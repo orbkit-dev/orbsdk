@@ -1,0 +1,41 @@
+# The LLVM this SDK is built with and ships against. See decision-8.
+#
+# Two parts from one tag: the binary toolchain that compiles everything, and the source the runtimes
+# are built from (decision-2). They must be the same generation, which is the whole point of pinning.
+#
+# Chosen on maturity, not on any distribution's default:
+#   22.1.8   2026-06-16   eighth patch release; the 22 series is closed now that 23 has shipped
+#   23.1.0   2026-08-25   one month old at the time of this pin
+#   23.1.1   2026-09-08   twelve days old at the time of this pin
+# A frozen series is a feature for a pin. Revisit deliberately, with a runtimes rebuild behind it.
+
+version: 22.1.8
+tag: llvmorg-22.1.8
+released: 2026-06-16
+pinned: 2026-09-20
+source: https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8
+
+[source]
+file: llvm-project-22.1.8.src.tar.xz
+sha256: 922f1817a0df7b1489272d18134ee0087a8b068828f87ac63b9861b1a9965888
+size: 167061596
+
+[toolchain.macos-arm64]
+file: LLVM-22.1.8-macOS-ARM64.tar.xz
+sha256: f260f4f7c0d430828a81ae8a3826a1d63fc0963ec2459489308cc23b1f7eab4f
+size: 1479903744
+
+[toolchain.linux-x64]
+file: LLVM-22.1.8-Linux-X64.tar.xz
+sha256: df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384
+size: 1938859476
+
+[toolchain.linux-arm64]
+file: LLVM-22.1.8-Linux-ARM64.tar.xz
+sha256: 805efad2bb91cb4967fa569e0881d10c0f69c04461cf671cccbae19f547acc34
+size: 1771004928
+
+# Not pinned here, and deliberately:
+#   macos-x64  — no official macOS x86_64 asset is published for this release.
+#   windows    — clang+llvm-22.1.8-{x86_64,aarch64}-pc-windows-msvc exist and can be added when a
+#                Windows host is actually attempted.
