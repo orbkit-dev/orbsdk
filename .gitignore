@@ -1,0 +1,52 @@
+# Backlog.md. Task state is scaffolding while the project has no external users, so it stays local
+# until the history is worth carrying; decisions and documents are tracked from the start, because an
+# untracked decision does not survive a lost laptop. See decision-12.
+#
+# Listed per directory on purpose: git cannot re-include a path under an ignored parent, so ignoring
+# `.backlog/` wholesale would take `decisions/` and `docs/` with it.
+.backlog/tasks/
+.backlog/drafts/
+.backlog/archive/
+.backlog/completed/
+.backlog/milestones/
+.backlog/.locks/
+
+# Build output. The repositories this one replaces leaked .o files, .elf/.oelf products and 38 run
+# logs into their trees; this is the moment that costs nothing to prevent.
+build/
+build-*/
+_build/
+*.o
+*.a
+*.so
+*.elf
+*.oelf
+*.prx
+*.sprx
+*.pkg
+*.gp4
+*.self
+eboot.bin
+
+# Console and build logs
+*.log
+logs/
+build-ps4-logs/
+
+# Fetched inputs. LLVM, FreeBSD source and the OpenOrbis release are pinned by version and fetched,
+# never vendored. See decision-8.
+.cache/
+downloads/
+
+# The assembled sysroot is output. Note that `sysroot/` itself is SOURCE — the recipes that build the
+# headers, libc, crt, runtimes, stubs and liborbis — so only the staging directory is ignored.
+sysroot/_stage/
+out/
+
+# Editors and hosts
+.DS_Store
+*.swp
+*.bak
+compile_commands.json
+.vscode/
+.idea/
