@@ -30,11 +30,12 @@ macro(_orbsdk_default var envvar default)
 endmacro()
 _orbsdk_default(ORBSDK_BUILD      ORBIS_BUILD       "${ORBSDK_ROOT}/build")
 _orbsdk_default(ORBSDK_SYSROOT    ORBSDK_SYSROOT    "${ORBSDK_BUILD}/sysroot")
+_orbsdk_default(ORBSDK_PORTLIBS   ORBSDK_PORTLIBS   "${ORBSDK_BUILD}/portlibs")
 _orbsdk_default(ORBSDK_CACHE      ORBIS_CACHE       "$ENV{HOME}/.orbis")
 _orbsdk_default(OO_PS4_TOOLCHAIN  OO_PS4_TOOLCHAIN  "$ENV{HOME}/.local/opt/openorbis")
 # try_compile projects re-read this file without the outer -D values.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_CACHE OO_PS4_TOOLCHAIN)
+     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_PORTLIBS ORBSDK_CACHE OO_PS4_TOOLCHAIN)
 
 if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
   message(FATAL_ERROR "orbsdk: no sysroot at ${ORBSDK_SYSROOT}; run scripts/build-sysroot.sh")
@@ -89,13 +90,36 @@ set(CMAKE_SHARED_LIBRARY_C_FLAGS   "")
 set(CMAKE_SHARED_LIBRARY_CXX_FLAGS "")
 
 # --- finding things ---------------------------------------------------------------------------------
-set(CMAKE_FIND_ROOT_PATH "${ORBSDK_SYSROOT}")
+# The sysroot, then the portlibs prefix, which is also where `cmake --install` goes (decision-17).
+set(CMAKE_FIND_ROOT_PATH "${ORBSDK_SYSROOT}" "${ORBSDK_PORTLIBS}")
+list(APPEND CMAKE_PREFIX_PATH "${ORBSDK_PORTLIBS}")
+set(CMAKE_INSTALL_PREFIX "${ORBSDK_PORTLIBS}" CACHE PATH "install prefix; orbsdk's portlibs prefix by default")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
-set(ENV{PKG_CONFIG_SYSROOT_DIR} "${ORBSDK_SYSROOT}")
-set(ENV{PKG_CONFIG_LIBDIR} "${ORBSDK_SYSROOT}/usr/lib/pkgconfig")
+# The portlibs' .pc files are relocatable (prefix=${pcfiledir}/../..), so no sysroot is prepended.
+set(ENV{PKG_CONFIG_SYSROOT_DIR} "")
+set(ENV{PKG_CONFIG_LIBDIR} "${ORBSDK_PORTLIBS}/lib/pkgconfig:${ORBSDK_SYSROOT}/usr/lib/pkgconfig")
+
+# Every portlib must have been built on this sysroot's headers. tools/orbis-portlib.sh build passes
+# ORBSDK_PORTLIBS_UNCHECKED while it rebuilds them.
+if(NOT CMAKE_IN_TRY_COMPILE AND NOT ORBSDK_PORTLIBS_UNCHECKED AND "$ENV{ORBSDK_PORTLIBS_UNCHECKED}" STREQUAL "")
+  file(GLOB _orbsdk_stamps "${ORBSDK_PORTLIBS}/share/orbsdk/portlibs/*.abi")
+  set(_orbsdk_stale "")
+  foreach(_s IN LISTS _orbsdk_stamps)
+    file(STRINGS "${_s}" _abi LIMIT_COUNT 1)
+    if(NOT _abi STREQUAL ORBSDK_SYSROOT_ABI)
+      get_filename_component(_n "${_s}" NAME_WE)
+      list(APPEND _orbsdk_stale "${_n} (${_abi})")
+    endif()
+  endforeach()
+  if(_orbsdk_stale)
+    string(JOIN ", " _orbsdk_stale ${_orbsdk_stale})
+    message(FATAL_ERROR "orbsdk: portlibs built on another sysroot ABI than ${ORBSDK_SYSROOT_ABI}: ${_orbsdk_stale}. "
+                        "Rebuild them: ${ORBSDK_ROOT}/tools/orbis-portlib.sh build --all")
+  endif()
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/orbsdk/package.cmake")
 

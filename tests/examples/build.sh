@@ -27,12 +27,12 @@ done
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-MESA_BUILD="${ORBIS_MESA_BUILD:-${ORBSDK_MESA_BUILD}}"
 WORK="${ORBSDK_WORK}/orbsdk-examples"
 
 [[ -d ${ORBSDK_ROOT}/examples/hello ]]     || incomplete "no examples at ${ORBSDK_ROOT}/examples"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -f ${MESA_BUILD}/.orbsdk ]]             || incomplete "no orbsdk Mesa at ${MESA_BUILD}; run tests/mesa/build.sh"
+"${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \
+  || incomplete "no current Mesa portlib; run tools/orbis-portlib.sh build orbis-mesa"
 
 mkdir -p "${WORK}"
 
@@ -64,4 +64,4 @@ build() {
 }
 
 build hello    ORBS00008
-build triangle ORBS00009 -DORBIS_MESA_SRC="${ORBSDK_MESA_SRC}" -DORBIS_MESA_BUILD="${MESA_BUILD}"
+build triangle ORBS00009

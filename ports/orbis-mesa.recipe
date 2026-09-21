@@ -1,0 +1,37 @@
+# Mesa for the PS4: EGL, GLES, gallium (zink) and RADV. See doc-13.
+upstream: https://gitlab.freedesktop.org/mesa/mesa.git
+ref: main
+fork: git@github.com:orbis-ports/mesa-ps4.git branch orbis, 48 commits on top of ac2f18a914963e (upstream main, 2026-08-04)
+pin: c8e5789bd9c1f9edf02370ce3f2bd5cd4e8be39f
+patches: fork - see the branch; the base is named above
+source: $ORBSDK_MESA_SRC
+
+# meson into $ORBSDK_MESA_BUILD, then mesa-ps4's packaging project (compiles nothing) into the prefix.
+build: $ORBSDK_ROOT/ports/orbis-mesa.sh
+
+version: 26.3.0-devel
+version-from: lib/pkgconfig/orbis-mesa-gl.pc
+
+find-package: OrbisMesa
+resolves: OrbisMesa_INCLUDE_DIR
+resolves: OrbisMesa_LIBDIR
+
+provides: lib/libEGL.a
+provides: lib/libGLESv2.a
+provides: lib/libGLESv1_CM.a
+provides: lib/libvulkan_radeon.a
+# meson names the gallium archive after the version.
+provides: lib/libgallium-*.a
+provides: lib/cmake/OrbisMesa/OrbisMesaConfig.cmake
+provides: lib/cmake/OrbisMesa/OrbisMesaConfigVersion.cmake
+provides: lib/pkgconfig/orbis-mesa-gl.pc
+provides: lib/pkgconfig/orbis-mesa-vulkan.pc
+provides: lib/pkgconfig/egl.pc
+provides: lib/pkgconfig/glesv2.pc
+provides: lib/pkgconfig/glesv1_cm.pc
+# Mesa's own headers: the SDK's include/ has PIGLET's EGL and GLES2, a different GL stack.
+provides: include/EGL/egl.h
+provides: include/GLES2/gl2.h
+provides: include/GLES/gl.h
+provides: include/vulkan/vulkan_core.h
+provides: share/licenses/orbis-mesa/MIT

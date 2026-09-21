@@ -1,0 +1,28 @@
+# zlib, from Mesa's meson wrap; RADV's shader cache needs it. See doc-13.
+upstream: http://zlib.net/fossils/zlib-1.3.1.tar.gz
+ref: 1.3.1
+upstream-sha256: 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23
+# zlib ships no meson.build; mesonbuild's wrapdb patch supplies it and installs the checked-in zconf.h.
+patches: upstream-wrapdb zlib_1.3.1-1 (wrapdb_version 1.3.1-1)
+patches-sha256: e79b98eb24a75392009cec6f99ca5cdca9881ff20bfa174e8b8926d5c7a47095
+patches-url: https://wrapdb.mesonbuild.com/v2/zlib_1.3.1-1/get_patch
+source: $ORBSDK_MESA_SRC/subprojects/zlib-1.3.1
+
+# One archive for both packages: the Mesa install puts lib/libz.a in the prefix once.
+built-by: orbis-mesa
+
+version: 1.3.1
+version-from: lib/pkgconfig/zlib.pc
+
+find-package: ZLIB
+resolves: ZLIB_INCLUDE_DIRS
+resolves: ZLIB_LIBRARY
+
+provides: lib/libz.a
+provides: include/zlib.h
+provides: include/zconf.h
+provides: lib/cmake/ZLIB/ZLIBConfig.cmake
+provides: lib/cmake/ZLIB/ZLIBConfigVersion.cmake
+provides: lib/pkgconfig/zlib.pc
+provides: share/licenses/zlib/LICENSE
+provides: share/licenses/zlib/LICENSE.build

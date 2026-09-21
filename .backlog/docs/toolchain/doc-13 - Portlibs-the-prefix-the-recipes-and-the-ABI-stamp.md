@@ -1,0 +1,61 @@
+---
+id: doc-13
+title: 'Portlibs: the prefix, the recipes and the ABI stamp'
+type: guide
+created_date: '2026-09-21 17:31'
+updated_date: '2026-09-21 17:32'
+---
+ORB-46, decision-17. How portlibs are built, installed and checked. The recipes and `orbis-portlib` came from orbis-porting-kit at 88508eb (`portlibs/`, `scripts/orbis-portlib.sh`, `PORTLIBS.md`); the kit only checked a prefix, orbsdk also builds it.
+
+## The prefix
+
+`build/portlibs` (`ORBSDK_PORTLIBS`), with `lib/`, `include/`, `lib/cmake/<Pkg>/`, `lib/pkgconfig/`, `share/licenses/<name>/` and `share/orbsdk/portlibs/<name>.abi`. `cmake/orbsdk.cmake`:
+
+- adds it to `CMAKE_FIND_ROOT_PATH` after the sysroot, and to `CMAKE_PREFIX_PATH`, so `find_package(SDL2)` or `find_package(OrbisMesa)` finds it;
+- sets `PKG_CONFIG_LIBDIR` to its `lib/pkgconfig` and the sysroot's, with no `PKG_CONFIG_SYSROOT_DIR`: every `.pc` here is relocatable (`prefix=${pcfiledir}/../..`), and a sysroot prefix would be prepended to an already absolute path;
+- makes it the default `CMAKE_INSTALL_PREFIX`, so `cmake --install` without `--prefix` lands there.
+
+## The ABI stamp
+
+`scripts/build-sysroot.sh` hashes every header in `usr/include` by path and content, writes the first 16 hex digits to `.orbsdk-abi` and to `orbsdk-config.cmake` as `ORBSDK_SYSROOT_ABI`. `orbis-portlib build` writes that value to `share/orbsdk/portlibs/<name>.abi` after a successful install. `cmake/orbsdk.cmake` compares every stamp in the prefix with the sysroot's and stops the configure, naming the stale portlibs and `tools/orbis-portlib.sh build --all`. The check is skipped in `try_compile` and while `orbis-portlib build` runs (`ORBSDK_PORTLIBS_UNCHECKED`, variable or environment), because a rebuild configures on a sysroot its old stamp disagrees with.
+
+Why headers only: a static portlib's objects depend on the layouts and constants they were compiled with, not on the sysroot's archives, which are linked into the final program. Why every header: a comment change is a false alarm that costs a rebuild; a missed layout change is decision-16's two-layouts-in-one-program failure, which links cleanly and fails on the console.
+
+`tests/portlibs/check.sh` checks the real prefix and runs the negative control on a scratch prefix: a current stamp configures, `0000000000000000` does not, and the failure is the stamp's.
+
+## Recipes
+
+`ports/<name>.recipe`: `key: value`, `#` starts a comment, a repeated key is a list (the `SERIES` format of doc-14).
+
+| key | meaning |
+|---|---|
+| `upstream:`, `ref:` | where the source comes from: upstream's URL, not our fork's |
+| `fork:`, `pin:` | our tree and its base; the commit the recipe was written against |
+| `patches:` | `none`, `fork` with the reason, or a wrap/registry reference |
+| `source:` | the checkout, as an `env.sh` variable |
+| `depends:` | portlibs to build first |
+| `build:` | shell lines, run in order with `set -euo pipefail` and the `ORBSDK_*` paths exported |
+| `built-by:` | another recipe's build installs this one (zlib, by orbis-mesa) |
+| `version:`, `version-from:` | what the prefix must report, and the `.pc` it is read from |
+| `find-package:`, `resolves:` | the package a consumer names, and path variables that must resolve inside the prefix |
+| `provides:` | every file in the prefix the recipe owns; a glob is allowed |
+
+`upstream:` and `fork:` are both kept because at an update the question is where the source comes from, and "our copy" does not answer it. `pin:` is what the recipe was written against, not what the prefix was built from; `check` reports a moved checkout as a note, not a failure.
+
+## orbis-portlib
+
+- `build <name>|--all`: builds `depends:` first and the owner of a `built-by:`; removes the stamp, runs the `build:` lines, stamps the recipe and everything it builds, then runs `check`.
+- `check <name>|--all`: every `provides:` is present; `version:` matches `version-from:`; the stamp exists and equals the sysroot's; `find_package(<find-package> CONFIG REQUIRED)` configures with `cmake/orbsdk.cmake` and every `resolves:` variable is set and inside the prefix. `--all` also notes archives and `.pc` files no recipe claims.
+- `list`, `show <name>`.
+
+The resolve check configures a consumer rather than grepping config files because of the 2026-09-20 outage: a Mesa install wrote `set_and_check(OrbisMesa_INCLUDE_DIR "/usr/local/include")` while its files landed in the prefix, since `include(GNUInstallDirs)` ran before the prefix was forced. Every file check passed. On a host where `/usr/local/include` exists, `set_and_check` passes too, and a cross build gets the host's headers.
+
+## The three portlibs
+
+- **orbis-mesa**: `ports/orbis-mesa.sh` runs meson in `$ORBSDK_MESA_BUILD` with mesa-ps4's own options and a cross file generated from the sysroot (the same compile and link line as `cmake/orbsdk.cmake`). A changed cross file wipes the meson build, because `--reconfigure` keeps the old link arguments. It then runs mesa-ps4's `build-support/orbis/portlib`, a CMake project that compiles nothing and installs the archives, Mesa's own EGL, GLES and Vulkan headers (the SDK's `include/` has PIGLET's, a different GL stack), and the `OrbisMesa` and `ZLIB` packages. `OrbisMesa::GL` and `OrbisMesa::Vulkan` add `--allow-multiple-definition`; `runtime/vkloader` uses the package's variables instead and links RADV `--whole-archive` without it.
+- **zlib**: Mesa's meson wrap (zlib 1.3.1 with wrapdb's `meson.build`, which installs the checked-in `zconf.h`). One `lib/libz.a`, installed once by the Mesa package and named by both `OrbisMesa` and `ZLIB`.
+- **sdl2**: `SDL2/orbis`, the `orbis-2.32` fork's CMake project, with the audio (sceAudioOut), joystick (libScePad) and EGL video backends. It finds Mesa's EGL headers through `find_package(OrbisMesa)` in the prefix.
+
+## Not here
+
+No binary packages and no package server (decision-14). A portlib installed by hand has no stamp and fails `check`.

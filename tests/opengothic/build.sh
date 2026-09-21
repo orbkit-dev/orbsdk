@@ -31,7 +31,6 @@ while [[ $# -gt 0 ]]; do
 done
 # Installs beside the predecessor's TMPS10021. TMPS10023 was the narrow build's id; it keeps its saves.
 TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk}"
-MESA_BUILD="${ORBIS_MESA_BUILD:-${ORBSDK_MESA_BUILD}}"
 WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
 
 [[ -f ${ORBSDK_OPENGOTHIC}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${ORBSDK_OPENGOTHIC}"
@@ -39,14 +38,12 @@ WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
 # branch still builds against the SDK's libc++ 11 and is not what this script builds.
 grep -q OG_PS4_STAT_INTERPOSER "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
   || incomplete "${ORBSDK_OPENGOTHIC} is not on its orbsdk branch (git -C ${ORBSDK_OPENGOTHIC} switch orbsdk)"
-[[ -f ${MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a ]] || incomplete "no Mesa build at ${MESA_BUILD}"
-
-# ⚠ The predecessor's Mesa has the SDK's struct stat. OpenGothic linked against it would carry two
-# layouts in one program — Mesa's shader cache sizes its reads from st_size. Refuse rather than produce it.
-[[ -f ${MESA_BUILD}/.orbsdk ]] || die "Mesa at ${MESA_BUILD} is not orbsdk's; run tests/mesa/build.sh"
+# Mesa from the portlibs prefix, built on this sysroot's ABI (decision-17).
+"${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \
+  || incomplete "no current Mesa portlib; run tools/orbis-portlib.sh build orbis-mesa"
 printf 'title    %s\n' "${TITLE_ID}"
 printf 'work     %s\n' "${WORK}"
-printf 'mesa     %s\n' "${MESA_BUILD}"
+printf 'portlibs %s\n' "${ORBSDK_PORTLIBS}"
 
 SR="${ORBSDK_SYSROOT}"
 [[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
@@ -62,8 +59,6 @@ if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cma
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
-  -DORBIS_MESA_BUILD="${MESA_BUILD}" \
-  -DORBIS_MESA_SRC="${ORBSDK_MESA_SRC}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DPS4_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \

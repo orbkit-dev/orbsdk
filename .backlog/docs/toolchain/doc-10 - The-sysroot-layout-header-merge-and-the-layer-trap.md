@@ -3,7 +3,7 @@ id: doc-10
 title: 'The sysroot: layout, header merge and the layer trap'
 type: specification
 created_date: '2026-09-21 13:40'
-updated_date: '2026-09-21 17:03'
+updated_date: '2026-09-21 17:32'
 ---
 ORB-11. The sysroot is a build artifact: `scripts/build-sysroot.sh` writes `build/sysroot/`. There is one ABI (decision-16). The repository keeps only its sources: `sysroot/headers`, `sysroot/ldscripts`, `sysroot/transitional`. Consumers compile with `--sysroot` and nothing else: `cmake/orbsdk.cmake` sets `CMAKE_SYSROOT`, and the smoke test has `--sysroot`.
 
@@ -12,6 +12,7 @@ ORB-11. The sysroot is a build artifact: `scripts/build-sysroot.sh` writes `buil
 ```
 build/sysroot/
   .orbsdk-sysroot                marker; the toolchain refuses a sysroot without it
+  .orbsdk-abi                    the ABI stamp, a hash of usr/include (decision-17, doc-13)
   usr/include/                   merged headers (below)
   usr/include/c++/v1/            orbsdk's libc++ 22 headers, where the FreeBSD driver looks
   usr/lib/libc.a, *.so           the SDK's libc and libkernel/Sce* import stubs
@@ -59,7 +60,7 @@ Until ORB-41, `cmake/orbsdk.cmake` dropped such include directories through a `C
 Since ORB-38, the smoke test (`--sysroot`), the examples, Mesa and OpenGothic all build on the sysroot:
 
 - liborbis, which holds the kit runtime since ORB-40, is built by `scripts/build-runtimes.sh`, not by CMake. CMake's compiler check links an executable, and the whole-archive members need `orbis_log` from liborbis, so liborbis must exist before the first configure.
-- `tests/mesa` generates its own meson cross file from the sysroot and no longer reads the kit's `orbis.ini.in`.
+- Mesa is a portlib since ORB-46: `ports/orbis-mesa.sh` generates its own meson cross file from the sysroot, and the result is installed into `build/portlibs` (doc-13).
 - `tests/opengothic` builds with `cmake/orbsdk.cmake`.
 
 `cmake/orbsdk-runtimes.cmake`, which wrapped the kit's toolchain file and rewrote its flag strings, is deleted. The build order is: `scripts/build-runtimes.sh`, then `scripts/build-sysroot.sh`, then everything else.

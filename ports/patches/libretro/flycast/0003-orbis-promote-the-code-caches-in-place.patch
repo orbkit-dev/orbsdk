@@ -1,0 +1,139 @@
+From: PS4 port
+Subject: [PATCH] orbis: promote the code caches in place instead of remapping
+
+0002 keeps the three dynarec code caches as 16 KiB-aligned arrays in the module's own .bss, which
+settles proximity for Xbyak's rel32 by construction. This settles permission, and it has to,
+because on this console a static array that large is neither writable nor executable as loaded.
+
+Both halves of that are already measured platform facts rather than guesses about flycast:
+
+  - EXECUTE. The kernel refuses PROT_EXEC at map time and grants it afterwards through
+    sceKernelMprotect, which does not trust its own return code either: on hardware
+    sceKernelQueryMemoryProtection answered 0x03 for ranges that were executing code, at sixteen
+    base addresses out of sixteen, so the promotion is proved by writing six bytes of x86-64 into
+    the block and CALLING them.
+
+  - WRITE. swanstation faulted with SEGV_ACCERR - mapped but not permitted - writing the first
+    element of a static array 49 MB into its own .bss. The module loader does not hand out
+    writable pages for all of a large .bss. flycast declares roughly 47 MB of it, so SH4_TCB is
+    squarely in that territory. One mprotect to RWX answers both questions at once.
+
+⚠ NONE OF WHICH IS IN THIS PATCH ANY MORE, WHICH IS THE POINT OF THIS REVISION. All of it is
+orbis_jit_protect() in orbis-compat, on every core's -isystem line as <orbis_jit.h>, and this
+patch is now the eight lines that call it. It used to declare an extern for
+RetroArch/ps4/orbis_exec_mem.c, a file in the frontend's tree with no header, and a standalone
+build of this core on this console could not have linked against it at all.
+
+WHY NOT region_set_exec, WHICH IS ALREADY THERE. It rounds with PAGE_MASK - 4095 here, while the
+granule is 16384 - and on failure it does not stop: control falls through to munmap() plus a fresh
+mmap(), which hands back a far pointer and reproduces `offset is too big` with an extra step. A
+refusal has to end the function, not redirect it.
+
+⚠ AND release_jit_block IS NOW A NO-OP HERE, WHICH IS NEW AND IS THE SAME OWNERSHIP QUESTION.
+Upstream's is `munmap(code_area, size)`, and after this patch code_area is not a mapping anybody
+made - it is three arrays inside the module's own .bss. munmap on this kernel is not interposed
+(orbis-compat intercepts musl's internal __munmap, not the public call), so it would reach
+sceKernelMunmap and take 15 MiB of this module's own image away on shutdown. Nothing freed it
+before either, because the old arm did not reach this function; naming it is how it stops being
+luck. orbis_jit_free is not the answer: orbis_jit never allocated these pages and says so quietly.
+
+THE THREE-BUFFER CASE IS WHY orbis_jit_protect CACHES PER RANGE. flycast asks three times about
+three different ranges - SH4_TCB 11 MiB, ARM7_TCB 4 MiB, the AICA DSP's 32 KiB. A single cached
+answer, which is what the predecessor had when it served only mupen64plus, would have reported the
+second and third executable without anything ever mprotecting them, and the first write into
+either would have faulted exactly the way s_fast_map did.
+
+Left open deliberately: a refusal returns false and flycast's callers verify() on it, so a console
+that will not promote these pages aborts with orbis_jit's own report in the log rather than
+clamping to the interpreter the way mupen64plus does. Clamping is a bigger change than this one
+and is worth making only if the refusal is ever actually observed.
+
+diff --git a/core/linux/posix_vmem.cpp b/core/linux/posix_vmem.cpp
+index 2d42410..2c43d6e 100644
+--- a/core/linux/posix_vmem.cpp
++++ b/core/linux/posix_vmem.cpp
+@@ -20,6 +20,16 @@
+ #define MAP_NOSYNC 0
+ #endif
+ 
++#ifdef __ORBIS__
++/* ⚠ INCLUDED, NOT DECLARED, AND THAT IS THE WHOLE OF THIS PATCH'S PLATFORM KNOWLEDGE NOW.
++ * This used to be a hand-written extern for RetroArch/ps4/orbis_exec_mem.c - a file in the
++ * frontend's tree that ships no header, so a patch on upstream code had nothing to include and
++ * a standalone build of this core on this console could not have linked at all. orbis_jit.h is
++ * orbis-compat's, it is on every build's -isystem line here, and it carries the reasoning, the
++ * 16 KiB granule and the flags with it. */
++#include <orbis_jit.h>
++#endif
++
+ #ifdef __ANDROID__
+ #include <linux/ashmem.h>
+ 
+@@ -248,6 +258,45 @@ void create_mappings(const Mapping *vmem_maps, unsigned nummaps) {
+ // Prepares the code region for JIT operations, thus marking it as RWX
+ bool prepare_jit_block(void *code_area, size_t size, void **code_area_rwx)
+ {
++#ifdef __ORBIS__
++	// ⚠ THE BUFFER THE CALLER BROUGHT, OR NOTHING - THERE IS NO SECOND CHOICE HERE.
++	// Every fallback below this point ends in mmap(), and on this kernel mmap answers wherever it
++	// likes: measured blocks at 0x899200000 and 0x8074d4000 against a module at 0x800870000.
++	// Xbyak emits rel32 for calls and jumps leaving generated code, so a cache more than 2 GiB
++	// from the module's text does not run slower, it throws:
++	//
++	//     libc++abi: terminating with uncaught exception of type Xbyak::Error: offset is too big
++	//
++	// core/oslib/virtmem.h's __ORBIS__ arm therefore keeps the caches as 16 KiB-aligned arrays in
++	// the module's own .bss, where proximity is true by construction. What is left is permission.
++	//
++	// ⚠ AND region_set_exec BELOW IS NOT THE WAY TO GET IT. It mprotects a range it rounds with
++	// PAGE_MASK - 4095 here, while this console's granule is 16384 - and on failure it does not
++	// stop, it falls through to the munmap/mmap path and hands back a far pointer, which is the
++	// abort above with an extra step. It also cannot tell a granted protection from an honoured
++	// one: sceKernelQueryMemoryProtection reports what a range was MAPPED with, not what mprotect
++	// has since made it, so neither the return code nor a read-back is evidence.
++	//
++	// orbis_jit_protect() is this port's answer and it proves the promotion by writing six bytes
++	// of x86-64 into the block and CALLING them. It also covers the other half of the platform
++	// fact: a module's own .bss this far in is not necessarily writable either - swanstation
++	// faulted with SEGV_ACCERR on a static array 49 MB into its .bss - and one mprotect to RWX
++	// answers both questions at once. It is idempotent PER RANGE, which these three caches are the
++	// reason for: a second call for pages already promoted must not re-run the stub over code the
++	// recompiler has since generated, and a single cached answer would have reported ARM7_TCB and
++	// the DSP buffer executable without ever touching them.
++	//
++	// Left open deliberately: a refusal returns false and flycast's callers verify() on it, so a
++	// console that will not promote these pages aborts with orbis_jit's own report in the log
++	// rather than clamping to the interpreter. Clamping is a bigger change than this one and is
++	// worth making only if the refusal is ever actually observed.
++	if (code_area != nullptr && orbis_jit_protect(code_area, size))
++	{
++		*code_area_rwx = code_area;
++		return true;
++	}
++	return false;
++#else
+     // Try to map is as RWX, this fails apparently on OSX (and perhaps other systems?)
+ 	if (code_area != nullptr && region_set_exec(code_area, size))
+     {
+@@ -279,9 +328,21 @@ bool prepare_jit_block(void *code_area, size_t size, void **code_area_rwx)
+ #endif
+     *code_area_rwx = ret_ptr;
+     return true;
++#endif
+ }
+ 
+ void release_jit_block(void *code_area, size_t size)
+ {
++#ifdef __ORBIS__
++	// ⚠ NOTHING TO RELEASE, AND munmap HERE WOULD TAKE THE MODULE APART. After 0002 the three
++	// code caches are arrays in this module's own .bss, so code_area is not a mapping anybody
++	// made and its pages belong to the loader. munmap is not interposed on this platform -
++	// orbis-compat intercepts musl's internal __munmap, not the public call - so this would
++	// reach sceKernelMunmap and unmap 15 MiB of the running module. orbis_jit_free is not it
++	// either: orbis_jit did not allocate these pages and stays quiet about an address it never
++	// handed out. The promotion is simply left in place for the life of the module.
++	(void)code_area; (void)size;
++#else
+ 	munmap(code_area, size);
++#endif
+ }

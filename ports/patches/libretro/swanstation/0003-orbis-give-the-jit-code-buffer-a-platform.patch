@@ -1,0 +1,188 @@
+From: PS4 port
+Subject: [PATCH] orbis: give the JIT code buffer a platform, and make it report
+
+The recompiler died before emitting anything:
+
+    [InitializeFastmem] Failed to install page fault handler
+    libc++abi: terminating with uncaught exception of type Xbyak::Error
+
+Xbyak was not the culprit - it is handed a buffer rather than allocating one
+(cpu_recompiler_code_generator_x64.cpp:2225 passes host_pc), so the throw came from being given
+nothing. JitCodeBuffer::Allocate had returned false, for the reason that keeps catching this port:
+
+    #elif defined(__linux__) || defined(__ANDROID__) || defined(__APPLE__) || defined(__HAIKU__) \
+       || defined(__FreeBSD__)
+
+__FreeBSD__ is undefined in every C++ TU here - this SDK's libc++ clears it on purpose so that a
+libc++ built against musl does not take FreeBSD's arms - and nothing names __ORBIS__. The chain
+fell through to `#else return false;`.
+
+Naming the platform is not enough, because the POSIX arm then does two things this kernel refuses:
+
+  * it maps with PROT_READ | PROT_WRITE | PROT_EXEC in ONE call. This kernel refuses PROT_EXEC at
+    map time and grants it to mprotect afterwards.
+  * ⚠ it checks the result with `if (!m_code_ptr)`. mmap reports failure as MAP_FAILED, which is
+    (void*)-1 and not NULL, so a refused mapping passes that test and travels on as a pointer.
+    Latent on every platform this arm serves.
+
+⚠ NEITHER OF WHICH IS SPELLED OUT IN THIS PATCH ANY MORE. Both paths call orbis-compat:
+orbis_jit_alloc() for the buffer this class owns, orbis_jit_protect() for one the caller brought.
+<orbis_jit.h> is on every build's -isystem line here and carries the 16 KiB granule, the outward
+rounding, and the six-byte stub that proves a promotion was HONOURED rather than merely granted -
+sceKernelQueryMemoryProtection answered 0x03 for ranges that were executing code at sixteen base
+addresses out of sixteen, so neither a return code nor a read-back is evidence on this console.
+swanstation takes the Initialize path in practice (USE_STATIC_CODE_BUFFER is unconditionally 1),
+and Allocate is its fallback; both are named because the fallback is what runs if the static buffer
+is ever refused.
+
+⚠ ORBIS_JIT_NEAR_TEXT ON THE Allocate PATH, AND IT IS THIS CORE'S OWN ABORT THAT ASKS FOR IT.
+The recompiler is Xbyak, which writes rel32 for calls and jumps leaving generated code, and the
+message at the top of this patch is what a buffer out of that range looks like. flycast measured
+the same thing at 0x899200000 against a module at 0x800870000. libretro builds -DNDEBUG, which
+deletes the emitter's own assertion, so out of range does not throw reliably - it writes a
+truncated displacement. The flag makes the allocator place the arena by address search inside the
+window around this module and REFUSE rather than hand back a far pointer.
+
+⚠ AND Destroy NO LONGER PUTS THE PROTECTION BACK, WHICH IS A CORRECTION RATHER THAN A SIMPLIFICATION.
+Upstream's non-owned path ends with `mprotect(m_code_ptr, m_total_size, m_old_protection)`, and
+m_old_protection is PROT_READ|PROT_WRITE on the POSIX arm - so shutting the code cache down
+REVOKED execute on a 48 MB range of this module's .bss. The next CodeCache::Initialize then asks
+orbis_jit_protect about pages it has already answered for, gets the cached "yes" without
+re-mprotecting - which is deliberate, a second stub call would scribble on generated code - and the
+recompiler writes into pages that are no longer executable. On this console a narrowed protection
+is also a request that may simply be refused and cannot be undone; orbis_jit.h states the rule as
+"there is no RW-to-RX toggle here and a consumer that has one must turn it off".
+
+⚠ AND THE Initialize ARM NOW SETS m_code_ptr, WHICH IS A DEFECT THIS REWRITE FOUND RATHER THAN
+INTRODUCED. The guard-page setup and the two assignments that end that function live INSIDE the
+POSIX arm, not after the #endif, so an __ORBIS__ arm of its own that stops at the promotion left
+m_code_ptr null - and four lines later `if (!m_code_ptr) return false;` failed Initialize with
+nothing logged. CodeCache then fell back to Allocate() and the 48 MB static buffer was abandoned on
+every run. The guard log this patch used to put inside the POSIX arm was unreachable for the same
+reason, and has moved with the rest.
+
+⚠ AND IT NOW REPORTS WHETHER THE PROMOTION WORKED, which matters more here than elsewhere: the
+buffer is a 48 MB static array in the module's .bss, and that is exactly the memory that needed
+explicit promotion for s_fast_map (patch 0004). A silent `return false` shows up downstream as a
+guard-page bug in a different file.
+
+diff --git a/src/common/jit_code_buffer.cpp b/src/common/jit_code_buffer.cpp
+--- a/src/common/jit_code_buffer.cpp
++++ b/src/common/jit_code_buffer.cpp
+@@ -1,4 +1,10 @@
+ #include "jit_code_buffer.h"
++#ifdef __ORBIS__
++#include "log.h"
++#include <cerrno>
++#include <orbis_jit.h>
++Log_SetChannel(JitCodeBuffer);
++#endif
+ #include "align.h"
+ #include "platform.h"
+ #include <algorithm>
+@@ -32,6 +38,28 @@
+   m_code_ptr = static_cast<uint8_t*>(VirtualAlloc(nullptr, m_total_size, MEM_COMMIT, PAGE_EXECUTE_READWRITE));
+   if (!m_code_ptr)
+     return false;
++#elif defined(__ORBIS__)
++  // ⚠ ONE CALL, AND EVERY PLATFORM FACT IT USED TO SPELL OUT IS IN <orbis_jit.h>. RW at map time
++  // and exec afterwards, because PROT_EXEC at MAP time is 0x8002000d, EACCES - understood and
++  // declined on policy; the 16 KiB granule; and the six-byte stub that is CALLED to prove the
++  // promotion, because a query API on this console does not measure the thing it names.
++  //
++  // ⚠ ORBIS_JIT_NEAR_TEXT, BECAUSE THE RECOMPILER IS Xbyak. It writes rel32 for calls and jumps
++  // leaving generated code, and a buffer more than 2 GiB from this module's text is not slower,
++  // it is wrong - `Xbyak::Error: offset is too big`, which is the exception at the top of this
++  // patch. -DNDEBUG deletes the emitter's own assertion, so out of range writes a truncated
++  // displacement instead of throwing. The flag places the arena inside the window around this
++  // module and returns NULL rather than falling back to a far pointer.
++  //
++  // It also answers the third defect in the POSIX arm below: that one checks `if (!m_code_ptr)`,
++  // which mmap failure does not satisfy - it returns (void*)-1 - while this returns NULL.
++  m_code_ptr = static_cast<uint8_t*>(orbis_jit_alloc(m_total_size, ORBIS_JIT_NEAR_TEXT));
++  if (!m_code_ptr)
++  {
++    Log_ErrorPrintf("orbis: no %u KiB of executable memory within rel32 reach of this module",
++                    m_total_size / 1024);
++    return false;
++  }
+ #elif defined(__linux__) || defined(__ANDROID__) || defined(__APPLE__) || defined(__HAIKU__) || defined(__FreeBSD__)
+   int flags = MAP_PRIVATE | MAP_ANONYMOUS;
+ #if defined(__APPLE__) && defined(__aarch64__)
+@@ -83,6 +111,46 @@
+ 
+   m_code_ptr = static_cast<uint8_t*>(buffer);
+   m_old_protection = static_cast<uint32_t>(old_protect);
++#elif defined(__ORBIS__)
++  // ⚠ THE CALLER'S OWN ARRAY, SO THIS PROMOTES RATHER THAN ALLOCATES - and it is orbis_jit_protect
++  // and not mprotect, because the granule is 16 KiB and has to be rounded OUTWARDS (rounding the
++  // base up would leave the first pages, the ones written first, unpromoted) and because the
++  // result has to be proved by executing something rather than read back.
++  //
++  // ⚠ IT ALSO ANSWERS A SECOND QUESTION AT THE SAME TIME: whether these pages are WRITABLE. This
++  // buffer is a 48 MB static array and the module loader does not hand out writable pages for all
++  // of a 50 MB .bss - that is what killed s_fast_map with SEGV_ACCERR (patch 0004). One promotion
++  // to RWX answers both. The call is idempotent per range, so a second Initialize costs nothing
++  // and, deliberately, does not re-run the stub over code that is already there.
++  //
++  // ⚠ REPORTED, NOT ASSUMED. This path used to return false without a word, and a silent false
++  // looks downstream like a guard-page bug in a different file.
++  if (!orbis_jit_protect(buffer, size))
++  {
++    Log_ErrorPrintf("orbis: the %u KiB code buffer at %p would not take execute - see the [orbis] "
++                    "jit line for which refusal it was", size / 1024, buffer);
++    return false;
++  }
++
++  // ⚠ THE GUARDS AND THE TWO ASSIGNMENTS ARE REPEATED HERE, AND LEAVING THEM OUT IS WHAT THE
++  // PREVIOUS VERSION OF THIS PATCH DID. They live inside the POSIX arm below, not after the
++  // #endif, so an arm of its own that ends at the promotion never sets m_code_ptr - and four
++  // lines later `if (!m_code_ptr) return false;` fails Initialize for the one reason nothing
++  // logs. The static 48 MB buffer was then quietly abandoned for the Allocate() fallback on
++  // every run, which is exactly the shape of bug this patch's subject is about.
++  if (guard_size > 0)
++  {
++    uint8_t* guard_at_end = (static_cast<uint8_t*>(buffer) + size) - guard_size;
++    if (mprotect(buffer, guard_size, PROT_NONE) != 0 || mprotect(guard_at_end, guard_size, PROT_NONE) != 0)
++    {
++      Log_ErrorPrintf("orbis: mprotect(guard, %u KiB) failed, errno %d", guard_size / 1024, errno);
++      return false;
++    }
++  }
++  m_code_ptr = static_cast<uint8_t*>(buffer);
++  m_old_protection = PROT_READ | PROT_WRITE;
++  Log_InfoPrintf("orbis: code buffer %p, %u KiB promoted rwx; guard %u KiB",
++                 buffer, size / 1024, guard_size / 1024);
+ #elif defined(__linux__) || defined(__ANDROID__) || defined(__APPLE__) || defined(__HAIKU__) || defined(__FreeBSD__)
+   if (mprotect(buffer, size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+     return false;
+@@ -125,7 +193,13 @@
+   {
+ #if defined(_WIN32)
+     VirtualFree(m_code_ptr, 0, MEM_RELEASE);
++#elif defined(__ORBIS__)
++    // ⚠ NOT munmap, AND NO LENGTH. The arena came from orbis_jit, which unmaps it AND releases the
++    // direct memory behind it - two handles for one allocation, and this class only ever saw the
++    // address. If the block was suballocated out of a shared arena, munmap here would have taken
++    // some other recompiler's code with it.
++    orbis_jit_free(m_code_ptr);
+ #elif defined(__linux__) || defined(__ANDROID__) || defined(__APPLE__) || defined(__HAIKU__) || defined(__FreeBSD__)
+     munmap(m_code_ptr, m_total_size);
+ #endif
+   }
+@@ -134,6 +208,15 @@
+     DWORD old_protect = 0;
+     VirtualProtect(m_code_ptr, m_total_size, m_old_protection, &old_protect);
++#elif defined(__ORBIS__)
++    // ⚠ THE PROTECTION IS NOT PUT BACK ON THIS CONSOLE, AND THAT IS THE POINT. m_old_protection is
++    // PROT_READ|PROT_WRITE, so this line REVOKED execute on 48 MB of the module's own .bss every
++    // time the code cache shut down. The next Initialize asks orbis_jit_protect about pages it has
++    // already answered for and gets the cached yes WITHOUT re-mprotecting - which is deliberate, a
++    // second stub call would overwrite generated code - so the recompiler would then write into
++    // pages that are no longer executable. And a narrowing here is a request this kernel may refuse
++    // outright and that cannot be undone; see <orbis_jit.h>, "there is no RW-to-RX toggle here".
++    // The promotion is simply left in place for the life of the module.
+ #else
+     mprotect(m_code_ptr, m_total_size, m_old_protection);
+ #endif
+   }

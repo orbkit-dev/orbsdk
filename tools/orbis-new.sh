@@ -54,7 +54,7 @@ if [[ -f ${ORBSDK_SDK}/lib/libc.a ]]; then ok "OpenOrbis SDK at ${ORBSDK_SDK}"; 
 if [[ -s ${ORBSDK_PREFIX}/lib/liborbis.a ]]; then ok "runtimes in ${ORBSDK_PREFIX}"; else miss "orbsdk's runtimes" "${ORBSDK_ROOT}/scripts/build-runtimes.sh"; fi
 if [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]]; then ok "sysroot at ${ORBSDK_SYSROOT}"; else miss "the sysroot" "${ORBSDK_ROOT}/scripts/build-sysroot.sh"; fi
 if [[ $TYPE == vulkan ]]; then
-  if [[ -f ${ORBSDK_MESA_BUILD}/.orbsdk ]]; then ok "Mesa at ${ORBSDK_MESA_BUILD}"; else miss "orbsdk's Mesa build" "${ORBSDK_ROOT}/tests/mesa/build.sh"; fi
+  if "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null 2>&1; then ok "Mesa in ${ORBSDK_PORTLIBS}"; else miss "the Mesa portlib, built on this sysroot" "${ORBSDK_ROOT}/tools/orbis-portlib.sh build orbis-mesa"; fi
 fi
 
 echo

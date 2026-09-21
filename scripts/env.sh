@@ -8,6 +8,7 @@
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
 #   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
 #   ORBSDK_MESA_SRC    mesa-ps4 checkout                override: ORBIS_MESA_SRC
+#   ORBSDK_SDL2_SRC    SDL2 checkout (orbis-2.32)       override: ORBIS_SDL2_DIR
 #   ORBSDK_OPENGOTHIC  OpenGothic checkout              override: OPENGOTHIC_DIR
 #   ORBSDK_BUILD       runtimes and prefixes            override: ORBIS_BUILD
 #   ORBSDK_WORK        per-product build directories    override: ORBSDK_WORK
@@ -16,13 +17,15 @@
 #
 #   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
 #   ORBSDK_SYSROOT     the assembled sysroot (scripts/build-sysroot.sh)
-#   ORBSDK_MESA_BUILD  where tests/mesa/build.sh puts Mesa
+#   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
+#   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
 
 ORBSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
 
 ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps4}"
+ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
 ORBSDK_OPENGOTHIC="${OPENGOTHIC_DIR:-${ORBSDK_PORTS}/OpenGothic}"
 ORBSDK_BUILD="${ORBIS_BUILD:-${ORBSDK_ROOT}/build}"
 ORBSDK_WORK="${ORBSDK_WORK:-${HOME}/.cache}"
@@ -42,6 +45,7 @@ ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
 ORBSDK_PREFIX="${ORBSDK_BUILD}/prefix"
 ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"
 ORBSDK_MESA_BUILD="${ORBSDK_WORK}/orbsdk-mesa/build"
+ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS:-${ORBSDK_BUILD}/portlibs}"
 
 # cmake/orbsdk.cmake and the SDK's tools read the SDK from the environment.
 export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}"

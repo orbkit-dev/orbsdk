@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
-# Build Mesa (RADV + zink + EGL/GLES) against orbsdk's headers and C++ runtime. ORB-1 4b.
+# Build Mesa (RADV, zink, EGL, GLES) on the sysroot and install it into the portlibs prefix. Run by
+# tools/orbis-portlib.sh build orbis-mesa (decision-17, doc-13).
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# ⚠ SEPARATE BUILD DIRECTORY, deliberately outside the Mesa tree. mesa-ps4/build-orbis is what the
-# known-good OpenGothic links against, and it is not touched. This builds into
-# ~/.cache/orbsdk-mesa/build and marks the result with .orbsdk, which is how tests/opengothic and
-# tests/examples tell it from the predecessor's Mesa before they will link it.
-#
-# The configure line is mesa-ps4's own (build-support/orbis/build.sh). The cross file is generated
-# from the assembled sysroot (ORB-38): --sysroot for headers and libraries, and the same compile and
-# link line as cmake/orbsdk.cmake.
+# meson builds into $ORBSDK_MESA_BUILD with mesa-ps4's own options and a cross file generated from
+# the sysroot. mesa-ps4's build-support/orbis/portlib then installs the archives, Mesa's headers and
+# the OrbisMesa and ZLIB packages into $ORBSDK_PORTLIBS; it compiles nothing.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../scripts/env.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+# shellcheck source=../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -134,4 +129,12 @@ printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is n
 "${ORBSDK_LLVM_BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args do not have the kernel's struct stat"
 
 : > "${BUILD}/.orbsdk"
-printf 'ok       %s\n' "$(du -h "${BUILD}/src/amd/vulkan/libvulkan_radeon.a" | cut -f1) libvulkan_radeon.a"
+
+# --- install: mesa-ps4's packaging project ---------------------------------------------------------
+PKGB="${WORK}/portlib"
+rm -rf "${PKGB}"
+cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_MESA_SRC}/build-support/orbis/portlib" -B "${PKGB}" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" -DORBIS_MESA_BUILD="${BUILD}" >"${PKGB}.log" 2>&1 \
+  || { tail -20 "${PKGB}.log" >&2; die "the portlib package did not configure"; }
+cmake --install "${PKGB}" --prefix "${ORBSDK_PORTLIBS}" >>"${PKGB}.log" 2>&1 || { tail -20 "${PKGB}.log" >&2; die "install failed"; }
+printf 'ok       %s libvulkan_radeon.a, installed into %s\n' "$(du -h "${BUILD}/src/amd/vulkan/libvulkan_radeon.a" | cut -f1)" "${ORBSDK_PORTLIBS}"

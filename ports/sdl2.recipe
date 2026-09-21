@@ -1,0 +1,35 @@
+# SDL2 with the orbis audio, joystick and EGL video backends. See doc-13.
+upstream: https://github.com/libsdl-org/SDL.git
+ref: release-2.32.10
+fork: git@github.com:orbis-ports/SDL.git branch orbis-2.32, based on release-2.32.10 (5d249570393f)
+pin: cadfc8582cc21352e0a1a4c87f7ff69c7d77832a
+patches: fork - 39 lines across ten upstream files; the rest is new files. See SDL2/orbis/CMakeLists.txt
+source: $ORBSDK_SDL2_SRC
+
+# The video backend compiles against OrbisMesa's EGL headers.
+depends: orbis-mesa
+build: cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" -DCMAKE_TOOLCHAIN_FILE="$ORBSDK_ROOT/cmake/orbsdk.cmake" -DCMAKE_BUILD_TYPE=Release
+build: cmake --build "$ORBSDK_WORK/orbsdk-sdl2"
+build: cmake --install "$ORBSDK_WORK/orbsdk-sdl2"
+
+version: 2.32.10
+version-from: lib/pkgconfig/sdl2.pc
+
+find-package: SDL2
+# SDL2_LIBRARIES is a target name, not a path, so it is not listed.
+resolves: SDL2_PREFIX
+resolves: SDL2_INCLUDE_DIRS
+resolves: SDL2_LIBDIR
+
+provides: lib/libSDL2.a
+provides: lib/cmake/SDL2/SDL2Config.cmake
+provides: lib/cmake/SDL2/SDL2ConfigVersion.cmake
+provides: lib/cmake/SDL2/SDL2staticTargets.cmake
+provides: lib/cmake/SDL2/sdlfind.cmake
+provides: lib/pkgconfig/sdl2.pc
+provides: bin/sdl2-config
+provides: include/SDL2/SDL.h
+# The two headers that make it the PS4 SDL: the selector and the configuration it selects.
+provides: include/SDL2/SDL_config.h
+provides: include/SDL2/SDL_config_orbis.h
+provides: share/licenses/SDL2/LICENSE.txt

@@ -1,0 +1,124 @@
+From: PS4 port
+Subject: [PATCH] orbis: one arena for compiled code, not one mapping per block
+
+Grand Theft Auto III reached its intro FMV at 3-5 fps and then died:
+
+    # reason: page fault (user write data, page not present)
+    # fault address: ffffffffffffffff        # rax: ffffffffffffffff
+
+    CPS2VM::UpdateEe -> CGenericMipsExecutor::CreateBlock -> CEeExecutor::BlockFactory
+                     -> CBasicBlock::Compile -> memcpy
+
+rax is MAP_FAILED. The MMAP arm calls mmap(PROT_WRITE | PROT_EXEC) once per CMemoryFunction, its
+assert() is a nop under NDEBUG, and memcpy then writes to (void*)-1. Both symptoms are the same
+cause: a PS2 recompiler makes thousands of these, this kernel's page is 16 KiB, and every basic
+block was costing a syscall and a whole page for a few hundred bytes of code - until the kernel
+stopped handing them out.
+
+⚠ orbis-compat's mmap interposer does not cover this and is not meant to: it admits exactly one
+tuple (anonymous, PROT_READ|PROT_WRITE, no address hint) and forwards anything carrying PROT_EXEC
+straight to the kernel.
+
+So this adds a MEMFUNC_USE_ORBIS arm, and since 2026-09-19 the arm is four lines: orbis_jit_alloc()
+and orbis_jit_free() from orbis-compat, which is one arena of executable direct memory shared by
+every recompiler in the module, suballocated with a coalescing free list and grown on demand.
+
+⚠ THE ARENA AND THE FREE LIST USED TO BE IN THIS PATCH - about 130 lines of them - and that is what
+this revision deletes. They were right and they were also the third copy: RetroArch's
+ps4/orbis_exec_mem.c and beetle-psx's ps4/orbis_lightrec_mem.c had the same sequence, and a
+recompiler per core meant a kernel arena per core in one process. The shim is that arena, once.
+
+⚠ ONE THING THE LOCAL COPY GOT WRONG AND THE SHIM FIXES: this file's OrbisJitFree took the block's
+SIZE from the caller and rounded it the same way OrbisJitAlloc did. That works here and does not
+generalise - the seam every other x86-64 consumer in this organisation reaches through is
+Xbyak::Allocator::free(uint8_t*), which has no size to pass - so orbis_jit keeps the length in a
+64-byte header in front of every block and orbis_jit_free takes an address alone.
+
+⚠ AND NO ORBIS_JIT_NEAR_TEXT HERE, WHICH IS A MEASUREMENT AND NOT AN OMISSION. That flag places the
+arena inside rel32 reach of this module's text and REFUSES rather than handing back a far pointer,
+for emitters that write a 32-bit displacement for calls leaving generated code - Xbyak is one, and
+flycast aborted with `offset is too big` 0.2 s into a run because of it. Play!'s CodeGen is not:
+the arm this replaces took whatever address an anonymous mmap gave it, measured nowhere near the
+module, and Grand Theft Auto III reached its intro that way. Asking for a window this emitter does
+not need would turn a working allocation into a NULL.
+
+diff --git a/deps/CodeGen/src/MemoryFunction.cpp b/deps/CodeGen/src/MemoryFunction.cpp
+index 73a3dab..617a2c7 100644
+--- a/deps/CodeGen/src/MemoryFunction.cpp
++++ b/deps/CodeGen/src/MemoryFunction.cpp
+@@ -31,6 +31,8 @@
+ #elif defined(__EMSCRIPTEN__)
+ 	#include <emscripten.h>
+ 	#define MEMFUNC_USE_WASM
++#elif defined(__ORBIS__)
++	#define MEMFUNC_USE_ORBIS
+ #else
+ 	#define MEMFUNC_USE_MMAP
+ #endif
+@@ -43,6 +45,36 @@
+ #elif defined(MEMFUNC_USE_MMAP)
+ #include <sys/mman.h>
+ #include <pthread.h>
++#elif defined(MEMFUNC_USE_ORBIS)
++// ⚠ ONE MAPPING PER COMPILED BLOCK IS WHAT THIS CONSOLE WILL NOT TOLERATE.
++//
++// The MMAP arm calls mmap(PROT_WRITE | PROT_EXEC) for every CMemoryFunction, and a PS2 recompiler
++// makes thousands of them. Two things follow on this kernel, and they were both observed running
++// Grand Theft Auto III:
++//
++//   * IT RUNS OUT. The mapping eventually returns MAP_FAILED, the assert() below it is a nop in
++//     Release, and memcpy() writes to (void*)-1:
++//         # reason: page fault (user write data, page not present)
++//         # fault address: ffffffffffffffff       # rax: ffffffffffffffff
++//         CPS2VM::UpdateEe -> CreateBlock -> CEeExecutor::BlockFactory
++//                          -> CBasicBlock::Compile -> memcpy
++//   * IT IS SLOW. Every block costs a kernel call and a whole page - this platform's page is
++//     16 KiB - for a function that is usually a few hundred bytes.
++//
++// ⚠ AND orbis-compat's mmap INTERPOSER DOES NOT HELP HERE, deliberately: it admits exactly one
++// tuple (anonymous, PROT_READ|PROT_WRITE, no address hint) and never sees a request carrying
++// PROT_EXEC. What DOES answer it is orbis_jit_alloc(): one arena of executable direct memory,
++// mapped read-write and promoted with sceKernelMprotect afterwards because this kernel refuses
++// PROT_EXEC at MAP time and grants it at PROTECT time, then PROVED by executing six bytes out of
++// it - suballocated through a coalescing free list, grown on demand, and SHARED with every other
++// recompiler in this module rather than owned by this one.
++//
++// ⚠ THIS ARM USED TO CARRY ITS OWN ARENA AND FREE LIST, 130 lines of them, and they are gone
++// rather than moved: orbis_jit is the same design with the block length kept in a header in front
++// of each block, so the free below needs no size. See <orbis_jit.h>, which is on this build's
++// -isystem line, for the whole platform argument and for why there is no RW-to-RX toggle and no
++// reserve-then-commit on this console.
++#include <orbis_jit.h>
+ #elif defined(MEMFUNC_USE_WASM)
+ EM_JS_DEPS(WasmMemoryFunction, "$addFunction,$removeFunction");
+ EM_JS(int, WasmCreateFunction, (emscripten::EM_VAL moduleHandle),
+@@ -128,6 +160,19 @@ CMemoryFunction::CMemoryFunction(const void* code, size_t size)
+ #ifdef MEMFUNC_MMAP_REQUIRES_JIT_WRITE_PROTECT
+ 	pthread_jit_write_protect_np(true);
+ #endif
++#elif defined(MEMFUNC_USE_ORBIS)
++	m_size = size;
++	// ⚠ THE NULL CHECK IS THE POINT, NOT THE assert. assert() is a nop under NDEBUG, which is how
++	// libretro builds, and the MMAP arm above relies on it - which is why a refusal there ended as
++	// a memcpy to (void*)-1 rather than as a message. orbis_jit_alloc returns NULL and reports
++	// which refusal it was; a null m_code leaves this CMemoryFunction empty, which is what the
++	// caller's own IsEmpty() already tests for.
++	m_code = orbis_jit_alloc(size, 0);
++	assert(m_code != nullptr);
++	if(m_code != nullptr)
++	{
++		memcpy(m_code, code, size);
++	}
+ #elif defined(MEMFUNC_USE_WASM)
+ 	m_wasmModule = emscripten::val::take_ownership(WasmCreateModule(reinterpret_cast<uintptr_t>(code), size));
+ 	m_size = size;
+@@ -165,6 +210,9 @@ void CMemoryFunction::Reset()
+ 		vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(m_code), m_size);
+ #elif defined(MEMFUNC_USE_MMAP)
+ 		munmap(m_code, m_size);
++#elif defined(MEMFUNC_USE_ORBIS)
++		// No length: the block carries its own, in a 64-byte header orbis_jit wrote in front of it.
++		orbis_jit_free(m_code);
+ #elif defined(MEMFUNC_USE_WASM)
+ 		WasmDeleteFunction(reinterpret_cast<int>(m_code));
+ #endif

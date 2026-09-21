@@ -3,8 +3,9 @@
 #
 # A triangle through RADV: ps4-vkloader, Mesa's driver and a swapchain on video-out.
 #
-#   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake \
-#         [-DORBIS_MESA_SRC=<mesa checkout>] [-DORBIS_MESA_BUILD=<tests/mesa build>]
+#   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake
+#
+# Mesa comes from the portlibs prefix: tools/orbis-portlib.sh build orbis-mesa.
 cmake_minimum_required(VERSION 3.16)
 project(orbsdk_triangle C)
 if(NOT PS4 OR NOT ORBSDK_ROOT)

@@ -1,0 +1,73 @@
+diff --git a/libpcsxcore/lightrec/plugin.c b/libpcsxcore/lightrec/plugin.c
+index ecc5883..a37a2ff 100644
+--- a/libpcsxcore/lightrec/plugin.c
++++ b/libpcsxcore/lightrec/plugin.c
+@@ -9,6 +9,39 @@
+ #include <sys/mman.h>
+ #endif
+ 
++#ifdef __ORBIS__
++/* ⚠ PROT_EXEC AT MAP TIME IS WHAT THIS CONSOLE WILL NOT DO, AND THAT IS THE WHOLE OF IT.
++ *
++ * Asked for at MAP time it is 0x8002000d, EACCES - understood and declined on policy, not
++ * malformed - while execute added AFTERWARDS with sceKernelMprotect is granted. There is a second,
++ * weaker reason to leave mmap out of it: anonymous memory is FLEXIBLE memory, about 417 MiB for
++ * the whole process and already being grown into by musl's malloc, which is not a budget a code
++ * buffer belongs in. (The mmap CONSTANTS are fine - the SDK's bits/mman.h gives
++ * MAP_PRIVATE|MAP_ANON 0x1002 - and anonymous pages here CAN be promoted; Play!'s arena is one
++ * and it runs on hardware. The pool, not the permission, is the reason.)
++ *
++ * None of that is restated here, and nothing is declared by hand any more either.
++ * orbis_jit_alloc() in orbis-compat is one arena of executable direct memory shared by every
++ * recompiler in the module, suballocated, with the 16 KiB granule and the six-byte stub it calls
++ * to prove the promotion was HONOURED rather than merely granted. <orbis_jit.h> is on this build's
++ * -isystem line; the predecessor was a file in RetroArch's own tree with no header, which a
++ * standalone build of this core on this console could not have reached.
++ *
++ * ⚠ NO ORBIS_JIT_NEAR_TEXT, AND THAT IS MEASURED. That flag exists for emitters that write rel32
++ * for calls leaving generated code - Xbyak, new_dynarec, dolphin's - and would refuse a buffer
++ * more than 2 GiB from this module's text rather than truncate a displacement. Lightrec emits
++ * through GNU lightning, and beetle-psx's Lightrec buffer on this console sits beside the emulated
++ * machine's address space, tens of gigabytes from the module, and RUNS. rel32 reach is a property
++ * of the emitter; asking for it here would refuse buffers that work.
++ *
++ * ⚠ AND THE FAILURE THIS REPLACES WAS SILENT. mmap returns (void*)-1 here, not NULL, so
++ * `code_buffer` would have been a non-null pointer that MAP_FAILED catches only because the
++ * comparison below is written against MAP_FAILED - and anything downstream reading it as
++ * "allocated" would have been writing recompiled code to address -1. orbis_jit_alloc returns NULL.
++ */
++#include <orbis_jit.h>
++#endif
++
+ #include "lightrec.h"
+ #include "../cdrom.h"
+ #include "../gpu.h"
+@@ -412,7 +445,11 @@ static int lightrec_plugin_init(void)
+ 	lightrec_map[PSX_MAP_PARALLEL_PORT].address = psxRegs.ptrs.psxP;
+ 
+ 	if (!LIGHTREC_CUSTOM_MAP) {
+-#if P_HAVE_MMAP
++#if defined(__ORBIS__)
++		code_buffer = orbis_jit_alloc(CODE_BUFFER_SIZE, 0);
++		if (!code_buffer)
++			return -ENOMEM;
++#elif P_HAVE_MMAP
+ 		code_buffer = mmap(0, CODE_BUFFER_SIZE,
+ 				   PROT_EXEC | PROT_READ | PROT_WRITE,
+ 				   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+@@ -703,7 +740,14 @@ static void lightrec_plugin_shutdown(void)
+ 	lightrec_destroy(lightrec_state);
+ 
+ 	if (!LIGHTREC_CUSTOM_MAP) {
+-#if P_HAVE_MMAP
++#if defined(__ORBIS__)
++		/* ⚠ NO LENGTH, BY DESIGN. munmap alone would leave the physical pages allocated - direct
++		 * memory is released by the offset the allocator returned, a second handle this file never
++		 * sees - and the block's length lives with orbis_jit rather than with the caller, because
++		 * the seam every x86-64 consumer here reaches through (Xbyak::Allocator::free) has no size
++		 * argument to pass on. */
++		orbis_jit_free(code_buffer);
++#elif P_HAVE_MMAP
+ 		munmap(code_buffer, CODE_BUFFER_SIZE);
+ #else
+ 		free(code_buffer);
