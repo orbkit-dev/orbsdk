@@ -63,8 +63,8 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${SRC}" -B "${WORK
   -DPS4_PKG_REMASTERED_AUDIO="${REMASTER}" -DPS4_REMASTER_BIN="${REMASTER_BIN}" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >"${WORK}.configure.log" 2>&1 \
   || { tail -20 "${WORK}.configure.log" >&2; die "configure failed"; }
-cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=${ORBSDK_SYSROOT}" || die "the build does not use the sysroot"
-! cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -qE '/orbis-porting-kit|/orbis-compat' || die "the build names orbis-porting-kit or orbis-compat"
+grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not use the sysroot"
+! grep -qE '/orbis-porting-kit|/orbis-compat' "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build names orbis-porting-kit or orbis-compat"
 TARGET=Sonic3AIR; [[ ${BUILD_PKG} == ON ]] && TARGET=Sonic3AIR_pkg
 cmake --build "${WORK}" --target "${TARGET}" -j "${JOBS}" || die "build failed"
 

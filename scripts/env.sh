@@ -12,6 +12,7 @@
 #   ORBSDK_OPENGOTHIC  OpenGothic checkout              override: OPENGOTHIC_DIR
 #   ORBSDK_SONIC3AIR   sonic3air checkout               override: SONIC3AIR_DIR
 #   ORBSDK_RETROARCH   RetroArch checkout               override: RETROARCH_DIR
+#   ORBSDK_VKGLCTS     VK-GL-CTS checkout               override: VKGLCTS_DIR
 #   ORBSDK_BUILD       runtimes and prefixes            override: ORBIS_BUILD
 #   ORBSDK_WORK        per-product build directories    override: ORBSDK_WORK
 #   ORBSDK_LLVM_BIN    the pinned LLVM (llvm.lock)      override: ORBIS_CACHE (holds llvm/)
@@ -31,6 +32,7 @@ ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
 ORBSDK_OPENGOTHIC="${OPENGOTHIC_DIR:-${ORBSDK_PORTS}/OpenGothic}"
 ORBSDK_SONIC3AIR="${SONIC3AIR_DIR:-${ORBSDK_PORTS}/sonic3air}"
 ORBSDK_RETROARCH="${RETROARCH_DIR:-${ORBSDK_PORTS}/RetroArch}"
+ORBSDK_VKGLCTS="${VKGLCTS_DIR:-${ORBSDK_PORTS}/VK-GL-CTS}"
 ORBSDK_BUILD="${ORBIS_BUILD:-${ORBSDK_ROOT}/build}"
 ORBSDK_WORK="${ORBSDK_WORK:-${HOME}/.cache}"
 ORBSDK_CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"

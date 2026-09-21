@@ -51,10 +51,10 @@ build() {
   grep -q 'orbis-tls.ld' "${b}/build.ninja" && die "${name}: the link still names orbis-tls.ld"
   grep -q 'ldscripts/orbis.ld' "${b}/build.ninja" || die "${name}: the link does not name orbsdk's orbis.ld"
   # ORB-11: headers and libraries come from the sysroot alone.
-  cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -qE -- '-isysroot|-I[^ ]*(openorbis|orbis-compat)/include|-isystem [^ ]*(openorbis|orbis-compat)' && die "${name}: the build still adds SDK or overlay include paths by hand"
-  cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=${ORBSDK_SYSROOT}" || die "${name}: the build does not use the assembled sysroot"
+  grep -qE -- '-isysroot|-I[^ ]*(openorbis|orbis-compat)/include|-isystem [^ ]*(openorbis|orbis-compat)' "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" && die "${name}: the build still adds SDK or overlay include paths by hand"
+  grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not use the assembled sysroot"
   # ORB-41: the build names nothing in the kit or the overlay.
-  cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -qE '/orbis-porting-kit|/orbis-compat' && die "${name}: the build names orbis-porting-kit or orbis-compat"
+  grep -qE '/orbis-porting-kit|/orbis-compat' "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" && die "${name}: the build names orbis-porting-kit or orbis-compat"
   local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # ps4_create_pkg's output
   [[ -s ${pkg} ]] || die "${name}: no ${pkg}"
   printf 'ok       %s %s\n' "${name}" "${pkg}"

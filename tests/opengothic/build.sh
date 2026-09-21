@@ -71,11 +71,12 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHI
 ! grep -q 'orbis-tls.ld' "${WORK}/build.ninja" || die "the link still names orbis-tls.ld (ORB-4)"
 grep -q 'ldscripts/orbis.ld' "${WORK}/build.ninja" || die "the link does not name orbsdk's orbis.ld"
 # ORB-38: headers and libraries from the sysroot alone.
-! cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -qE -- '-isysroot|-isystem [^ ]*(openorbis|orbis-compat)|-I[^ ]*(openorbis|orbis-compat)[^ ]*/include' \
+! grep -qE -- '-isysroot|-isystem [^ ]*(openorbis|orbis-compat)|-I[^ ]*(openorbis|orbis-compat)[^ ]*/include' \
+    "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" \
   || die "the build still adds SDK or overlay include paths by hand"
-cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=${SR}" || die "the build does not use the sysroot"
+grep -q -- "--sysroot=${SR}" "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not use the sysroot"
 # ORB-41: nothing in the build comes from the kit or the overlay.
-! cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -qE '/orbis-porting-kit|/orbis-compat' || die "the build names orbis-porting-kit or orbis-compat"
+! grep -qE '/orbis-porting-kit|/orbis-compat' "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build names orbis-porting-kit or orbis-compat"
 cmake --build "${WORK}" --target Gothic2Notr -j "${JOBS}" || die "build failed"
 
 ELF="${WORK}/opengothic/Gothic2Notr.elf"

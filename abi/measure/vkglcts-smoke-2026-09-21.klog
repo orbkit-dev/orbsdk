@@ -1,0 +1,10 @@
+# vkglcts-TMPS10024-orb42d-2335: deqp-vk on orbsdk, targets/orbis/cases-smoke.txt (69 cases)
+23:37:30.489 <118>DONE!
+23:37:30.489 <118>Test run totals:
+23:37:30.489 <118>  Passed:        67/69 (97.1%)
+23:37:30.489 <118>  Failed:        0/69 (0.0%)
+23:37:30.489 <118>  Not supported: 2/69 (2.9%)
+23:37:30.489 <118>  Warnings:      0/69 (0.0%)
+23:37:30.489 <118>  Waived:        0/69 (0.0%)
+# /data/deqp-results.qpa, qpa-status.py: 69 verdicts: NotSupported 2, Pass 67; the last block closed.
+# NotSupported: sparse bindings (vktApiBufferTests.cpp:742); a size above maxBufferSize (vktApiBufferTests.cpp:737)

@@ -276,7 +276,7 @@ for src in "${LO}"/src/*.c "${LO}"/src/*.cpp; do
 done
 rm -f "${PREFIX}/lib/liborbis.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
-[[ ${#lo_objs[@]} == 9 ]] || die "liborbis: ${#lo_objs[@]} members, expected 9"
+[[ ${#lo_objs[@]} == 10 ]] || die "liborbis: ${#lo_objs[@]} members, expected 10"
 # Every orbis_* name the whole-archive members leave undefined must be defined here.
 lo_def="$("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis.a" | awk 'NF==3{print $3}' | sort -u)"
 for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | awk '$1=="U"{print $2}' | grep -E '^(orbis_|_ZN5orbis)' | sort -u); do
