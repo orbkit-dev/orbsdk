@@ -38,6 +38,7 @@ while [[ $# -gt 0 ]]; do
     --no-transitional) NO_TRANSITIONAL=1 ;;
     --no-signal) NO_SIGNAL=1 ;;   # leave libc.a's Linux-valued signal members in (ORB-34 negative control)
     --label)   shift; LABEL="${1:?--label needs text}" ;;
+    --tag)     shift; TAG="${1:?--tag needs text}" ;;
     -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]...\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -147,7 +148,7 @@ printf 'overlay  %s\n' "${COMPAT}"
   -Wl,--whole-archive ${OVERLAY} -Wl,--no-whole-archive \
   "${LIBC16[@]}" \
   "${PREFIX}/lib/libc++.a" "${PREFIX}/lib/libc++abi.a" "${PREFIX}/lib/libunwind.a" \
-  -lc -lkernel "${SDK}/lib/crt1.o" \
+  -lc -lkernel "${COMPAT}/build/crt/crt1.o" \
   -o "${OUT}/g1smoke.elf" || die "link failed"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved
@@ -197,5 +198,7 @@ printf 'ok       pkg %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -
 
 (( DEPLOY )) || { printf 'not deploying; pass --deploy\n'; exit 0; }
 
-"${KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "g1smoke-${TITLE_ID}" --host "${HOST}" \
+# The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
+TAG_SLUG="$(printf '%s' "${TAG:-${LABEL:-build}}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
+"${KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "g1smoke-${TITLE_ID}-${TAG_SLUG}" --host "${HOST}" \
   || die "deploy failed"

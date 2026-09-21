@@ -16,6 +16,7 @@ HOST="${ORBIS_CONSOLE:-192.168.50.231}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --deploy) DEPLOY=1 ;;
+    --tag) shift; TAG="${1:?--tag needs text}" ;;
     --host) shift; HOST="${1:?}" ;;
     -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>]\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
@@ -42,6 +43,8 @@ MAKEPKG="${KIT}/scripts/ps4/make-pkg.sh"
 export ORBSDK_ABI="${ABI}" ORBIS_KIT_DIR="${KIT}" ORBIS_COMPAT_DIR="${COMPAT}"
 mkdir -p "${WORK}"
 
+# The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
+TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
 build() {
   local name="$1" title_id="$2" title="$3"; shift 3
   local b="${WORK}/${name}"
@@ -61,7 +64,7 @@ build() {
   [[ -s ${pkg} ]] || die "${name}: make-pkg reported no usable package"
   printf 'ok       %s %s\n' "${name}" "${pkg}"
   if (( DEPLOY )); then
-    "${KIT}/scripts/ps4/deploy.sh" --pkg "${pkg}" --name "orbsdk-${name}-${title_id}" --host "${HOST}" || die "${name}: deploy failed"
+    "${KIT}/scripts/ps4/deploy.sh" --pkg "${pkg}" --name "orbsdk-${name}-${title_id}-${TAG_SLUG}" --host "${HOST}" || die "${name}: deploy failed"
   fi
 }
 

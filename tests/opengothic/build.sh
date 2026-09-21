@@ -24,6 +24,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --abi)    shift; ABI="${1:?}" ;;
     --deploy) DEPLOY=1 ;;
+    --tag) shift; TAG="${1:?--tag needs text}" ;;
     --host)   shift; HOST="${1:?}" ;;
     --jobs)   shift; JOBS="${1:?}" ;;
     -h|--help) printf 'usage: build.sh [--abi wide|narrow] [--deploy] [--host <ip>] [--jobs N]\n' >&2; exit 2 ;;
@@ -155,5 +156,7 @@ PKG="$(ls -t "${WORK}"/opengothic/IV0000-"${TITLE_ID}"_00-*.pkg 2>/dev/null | he
 printf 'ok       %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -f1)"
 
 (( DEPLOY )) || { printf 'not deploying; pass --deploy\n'; exit 0; }
-"${KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "opengothic-orbsdk-${ABI}" --host "${HOST}" \
+# The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
+TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
+"${KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "opengothic-${TITLE_ID}-${TAG_SLUG}" --host "${HOST}" \
   || die "deploy failed"

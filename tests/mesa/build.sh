@@ -88,6 +88,10 @@ t = t.replace("--target=x86_64-pc-freebsd12-elf", "--target=x86_64-unknown-freeb
 if "orbis-tls.ld'" not in t:
     sys.exit("the cross-file template no longer names orbis-tls.ld; update this rewrite")
 import re as _re
+# ORB-5: the overlay's MIT crt1.o instead of the SDK's.
+if f"'{sdk}/lib/crt1.o'" not in t:
+    sys.exit("the cross-file template no longer names the SDK's crt1.o; update this rewrite")
+t = t.replace(f"'{sdk}/lib/crt1.o'", f"'{compat}/build/crt/crt1.o'")
 t = _re.sub(r"'-Wl,--script=[^']*orbis-tls\.ld'", f"'-Wl,--script={root}/sysroot/ldscripts/orbis.ld','-Wl,-z,max-page-size=0x4000'", t)
 
 anchor = f"'-isystem','{compat}/include'"
@@ -123,6 +127,7 @@ grep -q "prefix-${ABI}/include/c++/v1" "${CROSS}/orbis.ini" || die "cross file d
 ! grep -q "openorbis/include/c++/v1" "${CROSS}/orbis.ini"   || die "cross file still names the SDK's libc++ 11 headers"
 ! grep -q -- "--target=x86_64-pc-freebsd12" "${CROSS}/orbis.ini" || die "cross file still targets the predecessor's triple"
 ! grep -q "orbis-tls.ld" "${CROSS}/orbis.ini" || die "cross file still names the kit's orbis-tls.ld (ORB-4)"
+! grep -q "openorbis/lib/crt1.o" "${CROSS}/orbis.ini" || die "cross file still names the SDK's crt1.o (ORB-5)"
 
 printf 'abi      %s\n' "${ABI}"
 printf 'tree     %s (%s)\n' "${TREE}" "$(git -C "${TREE}" rev-parse --short HEAD)"

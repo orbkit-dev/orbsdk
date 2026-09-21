@@ -76,7 +76,13 @@ endif()
 if(NOT EXISTS "${ORBIS_KIT_DIR}/cmake/ps4-openorbis.cmake")
   message(FATAL_ERROR "orbsdk-runtimes: no kit toolchain at ${ORBIS_KIT_DIR}/cmake/ps4-openorbis.cmake")
 endif()
+# ORB-5: the MIT crt1.o from the overlay, not the SDK's. The kit caches the choice, so it is forced;
+# a build directory configured before ORB-5 would otherwise keep "sdk".
+set(ORBIS_CRT own CACHE STRING "C runtime startup objects: sdk or own" FORCE)
 include("${ORBIS_KIT_DIR}/cmake/ps4-openorbis.cmake")
+if(NOT ORBIS_CRT1 MATCHES "/build/crt/crt1\\.o$" OR ORBIS_CRT1 MATCHES "openorbis")
+  message(FATAL_ERROR "orbsdk-runtimes: crt1.o is '${ORBIS_CRT1}', not the overlay's MIT crt (ORB-5)")
+endif()
 if(NOT CMAKE_CXX_COMPILER STREQUAL "${ORBSDK_LLVM_BIN}/clang++")
   message(FATAL_ERROR "orbsdk-runtimes: the kit replaced the compiler with ${CMAKE_CXX_COMPILER}; "
                       "the pinned one is ${ORBSDK_LLVM_BIN}/clang++")
