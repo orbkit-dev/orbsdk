@@ -40,5 +40,11 @@ sysroot), `orbis-cmake`, a `CMAKE_SYSTEM_NAME Orbis` Platform module holding `or
 - All four platform macros stay defined, because names here are read by tools nobody in this
   organisation wrote. New code uses `__ORBIS__`.
 - Depends on knowing exactly what clang's FreeBSD driver already adds, so the config file neither
-  duplicates nor fights it (ORB-8). In particular `-fuse-init-array` must be explicit, because that
-  driver defaults to `.ctors` below FreeBSD 12.
+  duplicates nor fights it (ORB-8, measured 2026-09-20). The driver adds `--eh-frame-hdr`,
+  `--hash-style=both`, `-dynamic-linker`, the crt objects from `<sysroot>/usr/lib` and
+  `-lgcc -lgcc_s -lc` — the last of which it emits even under `--rtlib=compiler-rt`. All of it is
+  moot under `-nostdlib`, which this link line already uses, so the config file supplies the crt
+  and libraries itself and the driver contributes only the three link flags.
+  ⚠ An earlier version of this entry said `-fuse-init-array` must be explicit because the driver
+  defaults to `.ctors` below FreeBSD 12. Measured at LLVM 22.1.8 that is not true — `freebsd11`
+  and `freebsd12` both emit `.init_array`. The flag is kept for explicitness, not necessity.

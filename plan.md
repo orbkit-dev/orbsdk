@@ -175,7 +175,10 @@ dir, then the clang executable's own directory. `<CFGDIR>` makes it relocatable.
 are linker-only and are placed after inputs. Keep all four platform macros defined — names here are
 read by tools nobody in this org wrote — but write new code against `__ORBIS__`.
 
-`-fuse-init-array` is explicit because clang's FreeBSD driver defaults to `.ctors` below FreeBSD 12.
+`-fuse-init-array` is listed for the record, not because it is needed: measured at LLVM 22.1.8,
+the FreeBSD driver emits `.init_array` at `freebsd11` and `freebsd12` alike. An earlier version of
+this file claimed it defaults to `.ctors` below 12; that was read from older sources and is
+withdrawn. See ORB-8.
 
 ### How a port declares what it needs
 
@@ -323,7 +326,7 @@ Each is cheap, each unblocks a decision, none is started.
 | **M2** | How much of the sce API actually takes `wchar_t*` in *structs*, not just parameters? | `grep -r wchar_t include/orbis` plus a sizeof survey. Expected answer: the IME dialog and a handful of string utilities, i.e. `char16_t` is fine. | afternoon | **the deferred triple decision, ORB-17** |
 | **M3** | Is there a clean host-initiated "launch title X" path on a jailbroken PS4? | Study what GoldHEN/ps4debug expose; `sceLncUtilLaunchApp` from a resident payload is the shape; `ps5-payload-dev`'s `elfldr`/`klogsrv` are the precedent. Fallback: a manual `orbis-test` command. | unknown | `ci/console.yml` |
 | **M4** | Do FreeBSD 11 `struct kevent`, `sigaction`, `rusage` match libkernel's actual writes? | The existing probe method, one console session per struct. | hours each | Phase 2 headers |
-| **M5** | What exactly does clang's FreeBSD driver add at this version? | Read `clang/lib/Driver/ToolChains/FreeBSD.cpp` at the pinned release: crt object names, `--eh-frame-hdr`, `.ctors` below 12, `--hash-style`, dynamic linker path. | hour | the config file |
+| ~~**M5**~~ | What exactly does clang's FreeBSD driver add at this version? | **Measured, 2026-09-20.** `-###` at the pinned version rather than reading the source. Answered: see doc-3. | done | the config file |
 
 ---
 
