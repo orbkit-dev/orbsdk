@@ -60,7 +60,7 @@ put() {
   local local_f="$1" remote_f="$2"
   echo "== $(orbis_size "${local_f}") B  ${local_f}"
   echo "   -> ${remote_f}"
-  lftp_do "put \"${local_f}\" -o \"${remote_f}\"" >/dev/null
+  lftp_do "mkdir -p -f \"$(dirname "${remote_f}")\"; put \"${local_f}\" -o \"${remote_f}\"" >/dev/null
 }
 
 # This FTP server answers only `cls -l <directory>`; the size is field 4, checked to be a number.
@@ -98,7 +98,12 @@ for spec in "${ALSO[@]}"; do
   l="${spec%%:*}"; r="${spec#*:}"
   [[ -f "$l" ]] || die "no such file: $l"
   put "$l" "$r"
-  if [[ "$(orbis_size "$l")" -lt 1048576 ]]; then verify_bytes "$l" "$r"; else verify_size "$l" "$r"; fi
+  # GoldHEN's FTP decrypts a SELF (.prx, eboot.bin) on the way back, so only its size can be compared.
+  if [[ "$(orbis_size "$l")" -lt 1048576 && "$(head -c4 "$l" | od -An -tx1 | tr -d ' ')" != 4f153d1d ]]; then
+    verify_bytes "$l" "$r"
+  else
+    verify_size "$l" "$r"
+  fi
 done
 
 if [[ -n "${PKG}" ]]; then
