@@ -89,12 +89,13 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-7 | Keep OpenOrbis's Go tools (`create-fself`, `create-gp4`, `readoelf`) and PkgTool. GPL does not reach a tool's output; vendor their source into the release to close §6. | accepted |
 | decision-8 | Do not build compilers. Pin an LLVM release per SDK release; fetch LLVM's official tarball. | accepted |
 | decision-9 | Threads stay libkernel's, with FreeBSD types. No wrapper except the measured default-stack-size policy. | accepted |
-| decision-10 | One repository, one version, one artifact. `orbis-compat` and `orbis-porting-kit` merge in. The split was right while the two had different lifecycles; owning the libc ends that. | accepted, executes in Phase 2 |
+| decision-10 | One repository, one version, one artifact. `orbis-compat` and `orbis-porting-kit` merge in. The split was right while the two had different lifecycles; owning the libc ends that. | accepted, executing since 2026-09-21 (ORB-22, split into ORB-39..42) |
 | decision-11 | Feature branches squashed to `main`; worktrees for parallel work. | accepted |
 | decision-12 | Backlog.md for tasks; `.backlog/` task state untracked until the project matures, decisions tracked from the start. | accepted |
 | decision-13 | Mesa stays a permanent fork. Plan the rebase cost in rather than planning to escape it. | accepted |
 | decision-14 | Local first. No GitHub Actions until the first release needs them; repository private until then. | accepted |
 | decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Conditional on gate G2; cheaply reversible until the first published binary cache, which waits for G2. See doc-7. | accepted |
+| decision-16 | One ABI: the kernel's `struct stat` (16-bit `mode_t`). No narrow/wide split, no stat layout translation. | accepted |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
@@ -205,6 +206,9 @@ second contributor could not reconstruct from anything else.
 ---
 
 ## 4. Phases
+
+Progress is tracked in the backlog (milestones m-0 to m-5), not here. As of 2026-09-21 Phase 0 is
+complete and Phase 1 is in progress.
 
 Each phase ends in something usable. **[IRREVERSIBLE]** decisions are placed as late as they can safely
 go, and each is gated on a stated measurement.
@@ -401,11 +405,7 @@ everything until the libc is ours.
 
 ---
 
-## 8. This week
+## 8. Next
 
-1. libc++ from source → link OpenGothic → delete the shim, the `condition_variable` rebuild and the
-   `stat` interposers.
-2. One `ORBIS_SDK` root; delete the six bootstrap blocks.
-3. `abi/orbis_abi.h`, compiled in every existing CI job.
-
-Then M1 and M2, which together settle the triple and `wchar_t` — the first irreversible decision.
+See the backlog: `backlog task list --plain`. On 2026-09-21 the next task is ORB-40 (liborbis), then
+ORB-41 and ORB-42, which finish merging the overlay and the kit (ORB-22).
