@@ -34,9 +34,9 @@ TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk}"
 WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
 
 [[ -f ${ORBSDK_OPENGOTHIC}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${ORBSDK_OPENGOTHIC}"
-# The port's orbsdk branch: it has the stat-interposer switch and no C++20 shim. Its ps4-support
-# branch still builds against the SDK's libc++ 11 and is not what this script builds.
-grep -q OG_PS4_STAT_INTERPOSER "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
+# The port's orbsdk branch takes vkloader from orbsdk and has no C++20 shim. Its ps4-support
+# branch builds against the SDK's libc++ 11 and is not what this script builds.
+grep -q 'runtime/vkloader' "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
   || incomplete "${ORBSDK_OPENGOTHIC} is not on its orbsdk branch (git -C ${ORBSDK_OPENGOTHIC} switch orbsdk)"
 # Mesa from the portlibs prefix, built on this sysroot's ABI (decision-17).
 "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \
@@ -63,7 +63,6 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHI
   -DPS4_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \
   -DOG_SOUND_NULL=OFF \
-  -DOG_PS4_STAT_INTERPOSER=OFF \
   -DOG_PS4_TITLE_ID="${TITLE_ID}" \
   "-DOG_PS4_TITLE=${TITLE}" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
