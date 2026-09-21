@@ -1,0 +1,51 @@
+Use the portable fstream copy path on Orbis
+
+libc++ chooses how filesystem::copy_file moves bytes by guessing the platform,
+and both guesses are wrong here:
+
+  copy_file_range  selected by `_LIBCPP_HAS_MUSL_LIBC || defined(__FreeBSD__)`,
+                   on the stated assumption that musl provides a wrapper. This
+                   SDK's musl is 1.2.0 (2020) and musl grew copy_file_range in
+                   1.2.2, so the symbol does not exist. The kernel is FreeBSD 9
+                   and does not have the syscall either; it arrived in 13.
+
+  sendfile         selected by `__has_include(<sys/sendfile.h>)`, which succeeds,
+                   after which libc++ calls Linux's four-argument form. The SDK
+                   declares FreeBSD's seven-argument one:
+                       int sendfile(int, int, off_t, size_t, struct sf_hdtr *,
+                                    off_t *, int);
+                   so the call does not compile: "too few arguments to function
+                   call, expected 7, have 4".
+
+The third path, reading and writing through fstream, is portable, always
+correct, and already present as the fallback the other two take at runtime.
+This selects it directly rather than leaving two dead branches that must each be
+made to compile.
+
+⚠ Revisit when the C library changes (decision-4). FreeBSD's libc has the real
+seven-argument sendfile and a copy_file_range on a new enough kernel; neither is
+true of this console, so this is about the platform and not only about musl.
+
+--- a/libcxx/src/filesystem/operations.cpp
++++ b/libcxx/src/filesystem/operations.cpp
+@@ -41,11 +41,18 @@
+ #include <time.h>
+ 
+ // since Linux 4.5 and FreeBSD 13, but the Linux libc wrapper is only provided by glibc >= 2.27 and musl
+-#if _LIBCPP_GLIBC_PREREQ(2, 27) || _LIBCPP_HAS_MUSL_LIBC || defined(__FreeBSD__)
++#if defined(__ORBIS__)
++// No copy_file_range: the kernel is FreeBSD 9 and the libc is musl 1.2.0, which predates the
++// wrapper. See sysroot/patches/0001.
++#elif _LIBCPP_GLIBC_PREREQ(2, 27) || _LIBCPP_HAS_MUSL_LIBC || defined(__FreeBSD__)
+ #  define _LIBCPP_FILESYSTEM_USE_COPY_FILE_RANGE
+ #endif
+ 
+-#if __has_include(<sys/sendfile.h>)
++#if defined(__ORBIS__)
++// <sys/sendfile.h> exists but declares FreeBSD's seven-argument sendfile, not the four-argument
++// form this file calls. Take the portable path instead. See sysroot/patches/0001.
++#  define _LIBCPP_FILESYSTEM_USE_FSTREAM
++#elif __has_include(<sys/sendfile.h>)
+ #  include <sys/sendfile.h>
+ #  define _LIBCPP_FILESYSTEM_USE_SENDFILE
+ #elif defined(__APPLE__) || __has_include(<copyfile.h>)
