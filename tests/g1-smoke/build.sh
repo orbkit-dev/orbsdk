@@ -125,7 +125,7 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
   "${LIBC16[@]}" \
   "${LIBDIR}/liborbis.a" \
   "${LIBDIR}/libc++.a" "${LIBDIR}/libc++abi.a" "${LIBDIR}/libunwind.a" \
-  -lc -lkernel "${CRT1}" \
+  -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state "${CRT1}" \
   -Wl,--why-extract="${OUT}/why-extract.txt" \
   -o "${OUT}/g1smoke.elf" || die "link failed"
 # No 16-bit wchar_t member of the SDK's libc.a in the program (ORB-42.2).

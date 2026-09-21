@@ -145,7 +145,7 @@ includedir=\${prefix}/include
 Name: orbsdk
 Description: PlayStation 4 runtime: liborbis, the overlay, orbsdk's replacements and C++ runtime, libc, libkernel
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -Wl,--whole-archive ${WHOLE} -Wl,--no-whole-archive ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel \${libdir}/crt1.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -Wl,--whole-archive ${WHOLE} -Wl,--no-whole-archive ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
 EOF
 # A loadable module (.prx): crtlib.o instead of crt1.o. The corrections are linked by name rather
@@ -158,7 +158,7 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -lorbis-compat -lorbsdk-signal -lorbsdk-transitional ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel \${libdir}/crtlib.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -lorbis-compat -lorbsdk-signal -lorbsdk-transitional ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF

@@ -28,6 +28,7 @@
 #include <mutex>
 #include <pthread.h>
 #include <pthread_np.h>
+#include <random>
 #include <csignal>
 #include <ctime>
 #include <sys/mman.h>
@@ -436,6 +437,18 @@ static void check_module() {
       by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
 }
 
+// std::random_device reaches arc4random, which liborbis defines over sceRandomGetRandomNumber (ORB-32).
+void check_random() {
+  std::random_device rd;
+  const unsigned a = rd(), b = rd(), c = rd(), d = rd();
+  uint32_t hits[6] = {};
+  for (int i = 0; i < 6000; ++i) ++hits[arc4random_uniform(6)];
+  const bool spread = std::all_of(std::begin(hits), std::end(hits), [](uint32_t h) { return h > 800 && h < 1200; });
+  say("random      random_device %08x %08x %08x %08x; uniform(6) %u %u %u %u %u %u   <- want 4 different values, each count 800..1200 (%s)",
+      a, b, c, d, hits[0], hits[1], hits[2], hits[3], hits[4], hits[5],
+      (a != b && b != c && c != d && a != c && spread) ? "ok" : "BAD");
+}
+
 int main() {
 #ifndef G1_VARIANT
 #  define G1_VARIANT "overlay complete"
@@ -452,6 +465,7 @@ int main() {
       g_prio_ctor.at ? "yes" : "NO", g_prio_ctor.at, g_plain_ctor.at);
   std::cout << "cout        std::cout works   <- want this line" << std::endl;
   check_wide_stdio();
+  check_random();
   check_module();
   check_condition_variable();
   check_filesystem();

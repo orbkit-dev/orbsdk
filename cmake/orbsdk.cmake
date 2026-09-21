@@ -83,7 +83,7 @@ list(SORT _orbsdk_libc16)
 string(JOIN " " _orbsdk_libc16 ${_orbsdk_libc16})
 set(CMAKE_EXE_LINKER_FLAGS_INIT
   "-nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=${_orbsdk_lib}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L${_orbsdk_lib} -Wl,--whole-archive ${ORBSDK_SYSROOT_WHOLE_ARCHIVE} -Wl,--no-whole-archive ${_orbsdk_libc16}")
-set(CMAKE_C_STANDARD_LIBRARIES   "-lorbis -lc++ -lc++abi -lunwind -lc -lkernel ${_orbsdk_lib}/crt1.o")
+set(CMAKE_C_STANDARD_LIBRARIES   "-lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state ${_orbsdk_lib}/crt1.o")
 set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES}")
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_SHARED_LIBRARY_C_FLAGS   "")
