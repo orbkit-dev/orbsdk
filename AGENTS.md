@@ -3,6 +3,9 @@
 The full working rules are in `CLAUDE.md`; read it. The rule below is repeated here because it
 is the one most often broken.
 
+If you were asked to write a clean-room replacement, do not open the existing solution. Your prompt
+names what that covers, and `CLAUDE.md` § Clean-room work says why.
+
 ### Documentation does not live in source files
 
 **Hard rule. Prose documentation goes to `backlog doc`, not into the code.**

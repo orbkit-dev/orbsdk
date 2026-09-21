@@ -116,6 +116,24 @@ This is the single habit that produced 405 `⚠` markers and a 2:1 comment-to-co
 toolchain file this repository replaces. That body of prose is valuable — and it is in the wrong
 place, which is why a stranger has to read a lab notebook to use the tool.
 
+## Clean-room work
+
+Some tasks replace code whose licence this repository cannot carry: orbis-tls.ld (ORB-4), create-fself
+and create-gp4 (ORB-26), the NID database and stub generator (ORB-12). A clean room is done like this:
+
+- **A fresh agent writes the replacement.** Spawn it without this session's context — a new agent, never
+  a fork. A session that has seen the existing solution does not write the new one.
+- **Its prompt forbids reading the existing solution** and names what that covers: the files, the
+  repositories, the release archives. It writes from zero.
+- **It gets facts, not code**: specifications, interface requirements, measurements, and behaviour read
+  off working output (`readelf` of a binary that ran, strings a tool looks up, the symptom a wrong layout
+  produces). The orchestrating session may prepare this fact sheet and may test and review the result,
+  but it never edits the result with anything taken from the original.
+- **Record the provenance in a document**: what the writer was given and what it was forbidden to read.
+
+orbis.ld (ORB-4) predates this rule. It was written by the orchestrating session without opening link.x
+or orbis-tls.ld, and it stays as it is (doc-9).
+
 ## The console
 
 Read doc-4 before building anything that runs on the PlayStation 4. In short: deploy over FTP on
