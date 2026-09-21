@@ -161,6 +161,22 @@ OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" "${FSELF}" \
 [[ -s ${OUT}/eboot.bin ]] || die "create-fself produced no eboot.bin"
 printf 'ok       eboot %s\n' "$(du -h "${OUT}/eboot.bin" | cut -f1)"
 
+# --- a loadable module, packaged beside the eboot (ORB-42.3) -------------------
+# Linked with orbsdk-module.pc and fself'd with --lib; main.cpp loads it from /app0.
+PC=(env PKG_CONFIG_LIBDIR="${SR}/usr/lib/pkgconfig" PKG_CONFIG_SYSROOT_DIR= pkg-config)
+read -r -a MODCFLAGS <<<"--target=${TRIPLE} --sysroot=${SR} -O2 $("${PC[@]}" --cflags orbsdk-module)"
+read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs orbsdk-module)"
+"${ORBSDK_LLVM_BIN}/clang" "${MODCFLAGS[@]}" -c "${HERE}/module/g1mod.c" -o "${OUT}/g1mod.o" || die "module compile failed"
+"${ORBSDK_LLVM_BIN}/clang++" "${MODCFLAGS[@]}" -std=c++17 -include orbis_prefix.h -c "${HERE}/module/g1modxx.cpp" -o "${OUT}/g1modxx.o" \
+  || die "module compile failed"
+"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1mod.o" "${OUT}/g1modxx.o" "${MODLIBS[@]}" -o "${OUT}/g1mod.elf" 2>&1 \
+  | grep -v 'cannot find entry symbol _start' || true
+[[ -s ${OUT}/g1mod.elf ]] || die "module link failed"
+( cd "${OUT}" && OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" "${FSELF}" -in=g1mod.elf -out=g1mod.oelf --lib=g1mod.prx \
+    --paid 0x3800000000000011 >/dev/null ) || die "create-fself --lib failed"
+[[ -s ${OUT}/g1mod.prx ]] || die "create-fself produced no g1mod.prx"
+printf 'ok       module g1mod.prx %s\n' "$(du -h "${OUT}/g1mod.prx" | cut -f1)"
+
 # --- package -----------------------------------------------------------------
 MAKEPKG="${ORBSDK_ROOT}/tools/make-pkg.sh"
 [[ -x ${MAKEPKG} ]] || incomplete "no make-pkg.sh at ${MAKEPKG}"
@@ -170,7 +186,7 @@ MAKEPKG="${ORBSDK_ROOT}/tools/make-pkg.sh"
 # the filesystem lists first, and `du -h` on the symlink prints 0B, which reads exactly like a
 # failed build in the log.
 pkgline="$("${MAKEPKG}" --eboot "${OUT}/eboot.bin" --out-dir "${OUT}" \
-             --title-id "${TITLE_ID}" --title "orbsdk G1 smoke" | tee /dev/stderr | grep '^pkg: ')" \
+             --title-id "${TITLE_ID}" --title "orbsdk G1 smoke" --extra "${OUT}/g1mod.prx:g1mod.prx" | tee /dev/stderr | grep '^pkg: ')" \
   || die "make-pkg failed"
 PKG="$(sed -n 's/^pkg: \(.*\) (.*)$/\1/p' <<<"${pkgline}")"
 [[ -n ${PKG} && -s ${PKG} ]] || die "make-pkg reported no usable package: ${pkgline:-<no output>}"

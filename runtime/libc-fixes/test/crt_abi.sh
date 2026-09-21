@@ -69,8 +69,14 @@ crtlib.o section .text                  0x63 against 0x78. Different code for th
 crtlib.o section .rela.text             three GOT loads against two, and no stack frame. This file
                                         is an independent implementation, not a transcription; if
                                         .text matched byte for byte that would be the surprise.
-crtlib.o section .eh_frame              0x80 against 0x98, with an identical .rela.eh_frame: four
-                                        FDEs either way, over functions of different lengths.
+crtlib.o section .eh_frame              different code, different frames; since ORB-42.3.1 one more
+crtlib.o section .rela.eh_frame         function (__orbsdk_module_init) and so one more FDE.
+crtlib.o symbol  __orbsdk_module_init   ORB-42.3.1: the console's loader calls DT_INIT (_init) and
+crtlib.o symbol  _orbsdk_module_inited  never module_start, so _init runs .init_array and _fini
+crtlib.o symbol  __fini_array_start     .fini_array (the bounds are the linker's), guarded by one
+crtlib.o symbol  __fini_array_end       flag in .data (4 more bytes there). __orbsdk_module_init is
+crtlib.o section .data                  the same once-only walk for a loader that does not (doc-15).
+crtlib.o bytes   .data                  the flag.
 EOF
 )
 

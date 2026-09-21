@@ -91,9 +91,10 @@ SECTIONS
    * .data.sce_process_param, so both begin on a page (doc-9). */
   .got.plt : ALIGN(0x4000) { *(.got.plt) *(.igot.plt) }
   /* create-fself finds these by name: the process parameters of an executable, the module
-   * parameters of a PRX. The names must survive into the output. */
+   * parameters of a PRX. The names must survive into the output. An image has one of them, and it
+   * begins the data segment on a page. */
   .data.sce_process_param : ALIGN(0x4000) { KEEP(*(.data.sce_process_param)) }
-  .data.sce_module_param  : { KEEP(*(.data.sce_module_param)) }
+  .data.sce_module_param  : ALIGN(0x4000) { KEEP(*(.data.sce_module_param)) }
   .data : { *(.data .data.*) }
   .bss :
   {

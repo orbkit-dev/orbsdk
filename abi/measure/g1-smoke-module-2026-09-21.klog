@@ -1,0 +1,6 @@
+21:15:37.663 <354> EXEC /app0/eboot.bin [user], vm#1, dmem#1  <39915610 msec>
+21:15:37.862 <118>orbsdk G1 smoke, libc++ 220108, variant: overlay complete
+21:15:37.862 <118>wide        fputwc 4/4, 10 bytes; fgetwc U+61 U+E9 U+20AC U+1F600; ungetwc ok   <- want 4/4, 10, U+61 U+E9 U+20AC U+1F600, ok
+21:15:37.862 <118>module      ctors 11 by the loader, 11 after __orbsdk_module_init; C "module says 42"; C++ 26 "constructed:alphabetagamma"; unload rc 0x0, dtor ran 1   <- want 11, 11, "module says 42", 26 "constructed:alphabetagamma", 0, 1
+21:15:38.664 <118>done
+21:15:39.463 # signal: 12 (SIGSYS)

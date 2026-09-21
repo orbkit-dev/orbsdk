@@ -406,6 +406,36 @@ static void check_wide_stdio() {
       put, bytes, got[0], got[1], got[2], got[3], back ? "ok" : "FAILED");
 }
 
+// A .prx linked with orbsdk-module.pc (ORB-42.3.1, doc-15). The loader calls its DT_INIT, which runs
+// the constructors (C +1, C++ +10); __orbsdk_module_init must not run them again; a C destructor
+// writes into this program's memory when the loader calls DT_FINI on unload.
+extern "C" int32_t sceKernelLoadStartModule(const char*, size_t, const void*, uint32_t, void*, void*);
+extern "C" int32_t sceKernelStopUnloadModule(int32_t, size_t, const void*, uint32_t, void*, int32_t*);
+extern "C" int32_t sceKernelDlsym(int32_t, const char*, void**);
+static void check_module() {
+  const int32_t h = sceKernelLoadStartModule("/app0/g1mod.prx", 0, nullptr, 0, nullptr, nullptr);
+  if (h < 0) { say("module      load -> 0x%08x   <- want a handle", (unsigned)h); return; }
+  void *inits = nullptr, *init = nullptr, *text = nullptr, *cxx = nullptr, *sink = nullptr;
+  const int r = sceKernelDlsym(h, "g1mod_inits", &inits) | sceKernelDlsym(h, "__orbsdk_module_init", &init)
+              | sceKernelDlsym(h, "g1mod_text", &text) | sceKernelDlsym(h, "g1mod_cxx", &cxx)
+              | sceKernelDlsym(h, "g1mod_set_sink", &sink);
+  if (r != 0 || !inits || !init || !text || !cxx || !sink) { say("module      dlsym failed rc %d", r); return; }
+  const int by_loader = reinterpret_cast<int (*)()>(inits)();
+  reinterpret_cast<int (*)()>(init)();
+  const int after = reinterpret_cast<int (*)()>(inits)();
+  char buf[64] = {};
+  const int n = reinterpret_cast<int (*)(char*, int)>(cxx)(buf, sizeof buf);
+  char ctext[32] = {};
+  std::snprintf(ctext, sizeof ctext, "%s", reinterpret_cast<const char* (*)()>(text)());
+  // Nothing in the module may be called after this: the unload unmaps it.
+  static volatile int dtor_runs = 0;
+  reinterpret_cast<void (*)(volatile int*)>(sink)(&dtor_runs);
+  int32_t res = 0;
+  const int ru = sceKernelStopUnloadModule(h, 0, nullptr, 0, nullptr, &res);
+  say("module      ctors %d by the loader, %d after __orbsdk_module_init; C \"%s\"; C++ %d \"%s\"; unload rc 0x%x, dtor ran %d   <- want 11, 11, \"module says 42\", 26 \"constructed:alphabetagamma\", 0, 1",
+      by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
+}
+
 int main() {
 #ifndef G1_VARIANT
 #  define G1_VARIANT "overlay complete"
@@ -422,6 +452,7 @@ int main() {
       g_prio_ctor.at ? "yes" : "NO", g_prio_ctor.at, g_plain_ctor.at);
   std::cout << "cout        std::cout works   <- want this line" << std::endl;
   check_wide_stdio();
+  check_module();
   check_condition_variable();
   check_filesystem();
 #if !defined(G1_NO_NLINK_CODE) && !defined(G1_SKIP_NLINK_CALL)

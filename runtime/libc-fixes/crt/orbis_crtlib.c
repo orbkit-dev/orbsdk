@@ -71,8 +71,10 @@
 // name reaches nothing and changing it would break nothing. It is kept so that a symbol-table diff
 // against the original has one fewer line of noise in it; `objdump -t crtlib.o` is where anyone
 // checking this will look first.
+// Not const: writable like crt1's process parameters, so it lands in the data segment and orbis.ld
+// can begin that segment with it on a page (ORB-42.3).
 __attribute__((section(".data.sce_module_param"), used, aligned(8)))
-static const struct orbis_module_param _sceProcessParam = {
+static struct orbis_module_param _sceProcessParam = {
     .size        = sizeof(struct orbis_module_param),
     .magic       = ORBIS_MODULE_PARAM_MAGIC,
     .sdk_version = 0x1000051,
@@ -100,24 +102,36 @@ static ORBIS_CRT_DATA void *_sceLibc = 0;
 extern void (*__init_array_start[])(void);
 extern void (*__init_array_end[])(void);
 
-// ---------------------------------------------------------------- entry and exit
-//
-// The loader's two calls. Hidden, matching the shipped object; `used` because nothing in this
-// translation unit references them.
-//
-// ⚠ `module_stop` DOES NOT WALK `.fini_array`, and that matches the SDK. Adding it would be inventing
-// a teardown contract rather than reproducing one, and a destructor that runs where the original ran
-// none is a behaviour change that could only be discovered on hardware - which is not available here.
-// If a module ever needs it, measure what the loader does with the return value first.
+extern void (*__fini_array_start[])(void);
+extern void (*__fini_array_end[])(void);
+
+// The console's loader calls a module's DT_INIT (_init) when it loads it, and never module_start,
+// hidden or not (measured, ORB-42.3.1, doc-15). So _init runs the constructors. __orbsdk_module_init
+// does the same for a loader that does not, and runs them at most once either way.
+static ORBIS_CRT_DATA int _orbsdk_module_inited = 0;
+
+static void orbsdk_module_run_init(void)
+{
+    if (_orbsdk_module_inited)
+        return;
+    _orbsdk_module_inited = 1;
+    for (void (**fn)(void) = __init_array_start; fn != __init_array_end; ++fn)
+        (*fn)();
+}
+
+__attribute__((visibility("default"), used))
+int32_t __orbsdk_module_init(void)
+{
+    orbsdk_module_run_init();
+    return 0;
+}
+
 __attribute__((visibility("hidden"), used))
 int32_t module_start(int64_t argc, const void *argp)
 {
     (void)argc;
     (void)argp;
-
-    for (void (**fn)(void) = __init_array_start; fn != __init_array_end; ++fn)
-        (*fn)();
-
+    orbsdk_module_run_init();
     return 0;
 }
 
@@ -134,10 +148,17 @@ int32_t module_stop(int64_t argc, const void *argp)
 // module that does not link libc still resolves them.
 int32_t _init(void)
 {
+    orbsdk_module_run_init();
     return 0;
 }
 
+// Destructors in reverse, once, and only after the constructors ran.
 int32_t _fini(void)
 {
+    if (_orbsdk_module_inited != 1)
+        return 0;
+    _orbsdk_module_inited = 2;
+    for (void (**fn)(void) = __fini_array_end; fn != __fini_array_start; )
+        (*--fn)();
     return 0;
 }
