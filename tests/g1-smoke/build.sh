@@ -19,7 +19,6 @@ DEPLOY=0
 WITHOUT=()
 NO_TRANSITIONAL=0
 NO_SIGNAL=0
-USE_SYSROOT=0
 DEFINES=()
 LABEL=""
 
@@ -34,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     --define)  shift; DEFINES+=("-D${1:?--define needs NAME or NAME=VALUE}") ;;
     --no-transitional) NO_TRANSITIONAL=1 ;;
     --no-signal) NO_SIGNAL=1 ;;
-    --sysroot) USE_SYSROOT=1 ;;  # build against scripts/build-sysroot.sh's sysroot (ORB-11)   # leave libc.a's Linux-valued signal members in (ORB-34 negative control)
+    --sysroot) ;;  # accepted for old command lines; the sysroot is the only way now
     --label)   shift; LABEL="${1:?--label needs text}" ;;
     --tag)     shift; TAG="${1:?--tag needs text}" ;;
     -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]...\n' >&2; exit 2 ;;
@@ -47,50 +46,24 @@ done
 [[ -x ${ORBSDK_LLVM_BIN}/clang++ ]]        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
 [[ -s ${PREFIX}/lib/libc++.a ]] || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -e ${ORBSDK_SDK}/link.x ]]         || incomplete "no SDK at ${ORBSDK_SDK}"
-[[ -d ${ORBSDK_COMPAT}/include ]]     || incomplete "no overlay at ${ORBSDK_COMPAT}"
 [[ -d ${ORBSDK_KIT}/cmake ]]          || incomplete "no porting kit at ${ORBSDK_KIT}"
 
 mkdir -p "${OUT}"
 TRIPLE="x86_64-unknown-freebsd11"
 
-# ⚠ -nostdinc++ with our include dir first. Without it the SDK's libc++ 11 headers are found and the
-# program compiles against a different library than it links against — which fails at runtime, far
-# from here, in whatever first touches a changed layout.
-CXXFLAGS=(
-  "--target=${TRIPLE}" -isysroot "${ORBSDK_SDK}"
-  -std=c++20 -O2 -fPIC -funwind-tables
-  -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1
-  -nostdinc++ -isystem "${PREFIX}/include/c++/v1"
-  -isystem "${ORBSDK_ROOT}/sysroot/headers"
-  -isystem "${ORBSDK_COMPAT}/include"
-  -isystem "${ORBSDK_SDK}/include"
-)
-
-# The kit's link line, with our runtimes substituted for -lc++. --whole-archive on the overlay
-# because nothing references an interposer; -lc last or __mmap is a duplicate symbol.
-mapfile -t LIBC16 < <(find "${ORBSDK_COMPAT}/build/libc16" -name 'libc16_*.o' 2>/dev/null | sort)
-LDFLAGS=(
-  "--target=${TRIPLE}" -isysroot "${ORBSDK_SDK}"
-  -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
-  -Wl,--script="${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
-  -Wl,--eh-frame-hdr -Wl,--no-rosegment
-  -L"${ORBSDK_SDK}/lib"
-)
-
-# --sysroot: the same program through the assembled sysroot, with no include path or library path of
-# its own. Everything below then takes the overlay, replacements and runtimes from usr/lib.
-LIBDIR="${PREFIX}/lib"; OVERLAY_SRC="${ORBSDK_COMPAT}/build/liborbis-compat.a"; CRT1="${ORBSDK_COMPAT}/build/crt/crt1.o"
-if (( USE_SYSROOT )); then
-  SR="${ORBSDK_SYSROOT}"
-  [[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-  CXXFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -std=c++20 -O2 -fPIC -funwind-tables
-            -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1)
-  LDFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
-           -Wl,--script="${SR}/usr/lib/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
-           -Wl,--eh-frame-hdr -Wl,--no-rosegment -L"${SR}/usr/lib")
-  mapfile -t LIBC16 < <(find "${SR}/usr/lib/libc16" -name 'libc16_*.o' | sort)
-  LIBDIR="${SR}/usr/lib"; OVERLAY_SRC="${SR}/usr/lib/liborbis-compat.a"; CRT1="${SR}/usr/lib/crt1.o"
-fi
+# Built through the assembled sysroot, with no include or library path of its own (ORB-11, ORB-39).
+# The overlay, replacements and runtimes all come from usr/lib.
+SR="${ORBSDK_SYSROOT}"
+[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+CXXFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -std=c++20 -O2 -fPIC -funwind-tables
+          -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1)
+# --whole-archive on the overlay because nothing references an interposer; -lc last or __mmap is a
+# duplicate symbol.
+LDFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
+         -Wl,--script="${SR}/usr/lib/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
+         -Wl,--eh-frame-hdr -Wl,--no-rosegment -L"${SR}/usr/lib")
+mapfile -t LIBC16 < <(find "${SR}/usr/lib/libc16" -name 'libc16_*.o' | sort)
+LIBDIR="${SR}/usr/lib"; OVERLAY_SRC="${SR}/usr/lib/liborbis-compat.a"; CRT1="${SR}/usr/lib/crt1.o"
 
 # --- the overlay, optionally with members removed ------------------------------
 #
@@ -106,8 +79,8 @@ if (( ${#WITHOUT[@]} )); then
   rm -f "${OVERLAY}"
   stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${OVERLAY_SRC}" )
   for w in "${WITHOUT[@]}"; do
-    # The sysroot's overlay is already without orbis_stat.o.
-    (( USE_SYSROOT )) && [[ ${w} == orbis_stat.o ]] && continue
+    # The sysroot's libc-fixes have no orbis_stat.o or orbis_cv_fix.o (ORB-39).
+    [[ ${w} == orbis_stat.o || ${w} == orbis_cv_fix.o ]] && continue
     [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${OVERLAY_SRC}"
     rm -f "${stage}/${w}"
   done
@@ -137,14 +110,13 @@ else
   OVERLAY="${OVERLAY} ${SIG}"
 fi
 
-(( USE_SYSROOT )) && VARIANT="${VARIANT}, sysroot"
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"
 
 printf 'llvm     %s\n' "${ORBSDK_LLVM_VERSION}"
 printf 'variant  %s\n' "${VARIANT}"
 printf 'title    %s\n' "${TITLE_ID}"
 printf 'runtimes %s\n' "${PREFIX}/lib"
-printf 'overlay  %s\n' "${ORBSDK_COMPAT}"
+printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
 
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" -DG1_VARIANT="\"${VARIANT}\"" \
   -c "${HERE}/main.cpp" -o "${OUT}/main.o" || die "compile failed"

@@ -25,7 +25,6 @@ the kernel's struct stat (16-bit mode_t, decision-16).
 
 Environment:
   OO_PS4_TOOLCHAIN   unpacked OpenOrbis SDK   (default ~/.local/opt/openorbis)
-  ORBIS_COMPAT_DIR   the overlay's include/   (default ../orbis-compat)
   ORBIS_CACHE        where fetch-llvm.sh put the toolchain (default ~/.orbis)
 EOF
 exit 2; }
@@ -53,7 +52,6 @@ SRC="${ORBSDK_LLVM}/src/runtimes"
 
 [[ -e ${ORBSDK_SDK}/link.x ]] || incomplete "no SDK at ${ORBSDK_SDK} (probed for link.x)"
 
-[[ -d ${ORBSDK_COMPAT}/include ]] || incomplete "no overlay headers at ${ORBSDK_COMPAT}/include"
 
 command -v cmake >/dev/null || incomplete "cmake is not on PATH"
 command -v ninja >/dev/null || incomplete "ninja is not on PATH"
@@ -113,14 +111,12 @@ FLAGS=(
   "-fPIC" "-funwind-tables"
   "-D__PS4__" "-DPS4" "-D__ORBIS__" "-D_BSD_SOURCE=1"
   "-isystem" "${ORBSDK_ROOT}/sysroot/headers"
-  "-isystem" "${ORBSDK_COMPAT}/include"
   "-isystem" "${ORBSDK_SDK}/include"
 )
 CFLAGS="${FLAGS[*]}"
 
 printf 'llvm     %s (%s)\n' "${ORBSDK_LLVM_VERSION}" "${ORBSDK_HOSTARCH}"
 printf 'sdk      %s\n' "${ORBSDK_SDK}"
-printf 'overlay  %s\n' "${ORBSDK_COMPAT}"
 printf 'triple   %s\n' "${TRIPLE}"
 printf 'build    %s\n' "${BUILD}"
 
@@ -208,18 +204,69 @@ ver="$(sed -n 's/^#[[:space:]]*define[[:space:]]*_LIBCPP_VERSION[[:space:]]*\([0
 # directory cannot pass for a fresh build.
 (( ver > 110000 )) || die "installed libc++ reports _LIBCPP_VERSION ${ver}; that is the SDK's, not ours"
 
+# --- libc-fixes: the predecessor overlay's corrections, built here (ORB-39) -----------------------
+#
+# runtime/libc-fixes is orbis-compat's src/, crt/ and tests at ff3c795 (verdicts in doc-11), without orbis_cv_fix (ORB-1)
+# and orbis_stat's layout translation (decision-16). Same flags as the overlay's build.sh, with the
+# pinned LLVM, decision-15's triple and libc++ 22's headers instead of the host clang, freebsd12 and
+# the SDK's libc++ 11. orbis_signal.c and orbis_stat_paths.cpp are built into their own archives below.
+LF="${ORBSDK_ROOT}/runtime/libc-fixes"
+LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj" "${LFO}/crt" "${LFO}/libc16"
+lf_objs=()
+for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
+  b="$(basename "${src}")"
+  case "${b}" in orbis_signal.c|orbis_stat_paths.cpp) continue ;; esac
+  o="${LFO}/obj/${b%.*}.o"
+  if [[ ${b} == *.cpp ]]; then
+    # shellcheck disable=SC2086
+    "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} \
+      -include orbis_prefix.h -std=c++17 -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+  else
+    # shellcheck disable=SC2086
+    "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+  fi
+  lf_objs+=("${o}")
+done
+rm -f "${PREFIX}/lib/liborbis-compat.a"
+"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis-compat.a" "${lf_objs[@]}"
+[[ ${#lf_objs[@]} == 15 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 15"
+
+# The MIT crt (ORB-5; ORB-36 replaces it). The overlay's flags: no -D, no unwind tables in crt1.
+CRTF=(--target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -isystem "${ORBSDK_ROOT}/sysroot/headers"
+      -isystem "${ORBSDK_SDK}/include" -fPIC -O2 -fomit-frame-pointer -fno-stack-protector -Wall -Wextra -std=c11)
+"${ORBSDK_LLVM_BIN}/clang" "${CRTF[@]}" -ffunction-sections -fno-asynchronous-unwind-tables -fno-unwind-tables \
+  -c "${LF}/crt/orbis_crt1.c" -o "${LFO}/crt/crt1.o" || die "crt1 did not compile"
+"${ORBSDK_LLVM_BIN}/clang" "${CRTF[@]}" -funwind-tables -c "${LF}/crt/orbis_crtlib.c" -o "${LFO}/crt/crtlib.o" || die "crtlib did not compile"
+"${ORBSDK_LLVM_BIN}/clang" --target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -c "${LF}/crt/orbis_crti.S" -o "${LFO}/crt/crti.o" || die "crti did not assemble"
+"${ORBSDK_LLVM_BIN}/clang" --target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -c "${LF}/crt/orbis_crtn.S" -o "${LFO}/crt/crtn.o" || die "crtn did not assemble"
+mkdir -p "${PREFIX}/lib/crt"; cp "${LFO}"/crt/*.o "${PREFIX}/lib/crt/"
+
+# libc16: five members of the SDK's libc.a that keep a 16-bit mbtowc/mbrtowc, renamed so they call
+# the 16-bit copies (the overlay's recipe, with the pinned llvm-ar and llvm-objcopy).
+( cd "${LFO}/libc16" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_SDK}/lib/libc.a" regcomp.lo regexec.lo vfscanf.lo mbtowc.lo mbrtowc.lo )
+for m in regcomp regexec mbtowc; do
+  "${ORBSDK_LLVM_BIN}/llvm-objcopy" --redefine-sym mbtowc=__orbis_libc16_mbtowc "${LFO}/libc16/${m}.lo" "${LFO}/libc16/libc16_${m}.o"
+done
+for m in vfscanf mbrtowc; do
+  "${ORBSDK_LLVM_BIN}/llvm-objcopy" --redefine-sym mbrtowc=__orbis_libc16_mbrtowc "${LFO}/libc16/${m}.lo" "${LFO}/libc16/libc16_${m}.o"
+done
+rm -f "${LFO}"/libc16/*.lo
+[[ $(ls "${LFO}"/libc16/*.o | wc -l | tr -d ' ') == 5 ]] || die "libc16: expected 5 objects"
+"${ORBSDK_LLVM_BIN}/llvm-nm" "${LFO}/libc16/libc16_regcomp.o" | grep -q '__orbis_libc16_mbtowc' || die "libc16: the rename did nothing"
+rm -rf "${PREFIX}/lib/libc16"; mkdir -p "${PREFIX}/lib/libc16"; cp "${LFO}"/libc16/*.o "${PREFIX}/lib/libc16/"
+
 # --- transitional: stat routing ----------------------------------------------------------------
 #
 # orbsdk links without the predecessor's stat interposer (decision-16), which also provided the only
-# working lstat and fstatat in the program and anchored relative paths for stat. sysroot/transitional/
-# puts those two jobs back without the layout translation. See doc-6.
+# working lstat and fstatat in the program and anchored relative paths for stat.
+# runtime/libc-fixes/src/orbis_stat_paths.cpp puts those two jobs back without the layout translation. See doc-6.
 {
   TR="${BUILD}/transitional"; mkdir -p "${TR}"
   # shellcheck disable=SC2086
   # libc++'s headers FIRST: its <cerrno> and <cstddef> refuse to work behind the C library's.
   "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -std=c++17 -O2 \
-    -c "${ORBSDK_ROOT}/sysroot/transitional/orbis_stat_paths.cpp" -o "${TR}/orbis_stat_paths.o" \
-    || die "sysroot/transitional/orbis_stat_paths.cpp did not compile"
+    -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_stat_paths.cpp" -o "${TR}/orbis_stat_paths.o" \
+    || die "runtime/libc-fixes/src/orbis_stat_paths.cpp did not compile"
   rm -f "${PREFIX}/lib/liborbsdk-transitional.a"
   "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_paths.o"
   for s in stat lstat fstatat lstat64 fstatat64; do
@@ -230,12 +277,12 @@ ver="$(sed -n 's/^#[[:space:]]*define[[:space:]]*_LIBCPP_VERSION[[:space:]]*\([0
 
 # --- transitional: the libc.a members that compiled Linux's signal values in ---------------------
 #
-# See sysroot/transitional/orbis_signal.c and ORB-34.
+# See runtime/libc-fixes/src/orbis_signal.c and ORB-34.
 TR="${BUILD}/transitional"; mkdir -p "${TR}"
 # shellcheck disable=SC2086
 "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -std=c11 -O2 \
-  -c "${ORBSDK_ROOT}/sysroot/transitional/orbis_signal.c" -o "${TR}/orbis_signal.o" \
-  || die "sysroot/transitional/orbis_signal.c did not compile"
+  -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_signal.c" -o "${TR}/orbis_signal.o" \
+  || die "runtime/libc-fixes/src/orbis_signal.c did not compile"
 rm -f "${PREFIX}/lib/liborbsdk-signal.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-signal.a" "${TR}/orbis_signal.o"
 # Every global symbol of each replaced libc.a member, or that member can still be extracted.

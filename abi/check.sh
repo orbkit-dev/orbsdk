@@ -63,14 +63,13 @@ SYSROOT="${ORBIS_SDK:-}"
 
 if [[ -n ${SYSROOT} && -d ${SYSROOT}/usr/include ]]; then
   HDRS=(--target=x86_64-unknown-freebsd11 --sysroot="${SYSROOT}")
-elif [[ -n ${ORBSDK_COMPAT} && -d ${ORBSDK_COMPAT}/include && -d ${ORBSDK_SDK}/include ]]; then
-  # The layered header state the sysroot is merged from: decision-15's triple, orbsdk's corrections,
-  # then the predecessor overlay ahead of the SDK.
+elif [[ -d ${ORBSDK_SDK}/include ]]; then
+  # The layered header state the sysroot is merged from: decision-15's triple, orbsdk's corrections
+  # (with the overlay's, ORB-39) ahead of the SDK.
   HDRS=(--target=x86_64-unknown-freebsd11 -isysroot "${ORBSDK_SDK}"
-        -isystem "${ORBSDK_ROOT}/sysroot/headers"
-        -isystem "${ORBSDK_COMPAT}/include" -isystem "${ORBSDK_SDK}/include" -D_BSD_SOURCE=1)
+        -isystem "${ORBSDK_ROOT}/sysroot/headers" -isystem "${ORBSDK_SDK}/include" -D_BSD_SOURCE=1)
 else
-  printf 'skip    header state: no sysroot and no overlay; set ORBIS_SDK or ORBIS_COMPAT_DIR\n'
+  printf 'skip    header state: no SDK at %s\n' "${ORBSDK_SDK}"
   printf 'ok      %s\n' "kernel truth only"
   exit 0
 fi

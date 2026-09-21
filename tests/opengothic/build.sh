@@ -40,7 +40,6 @@ WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
 grep -q OG_PS4_STAT_INTERPOSER "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
   || incomplete "${ORBSDK_OPENGOTHIC} is not on its orbsdk branch (git -C ${ORBSDK_OPENGOTHIC} switch orbsdk)"
 [[ -f ${ORBSDK_KIT}/cmake/ps4-package.cmake ]]          || incomplete "no kit at ${ORBSDK_KIT}"
-[[ -f ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]       || incomplete "no built overlay at ${ORBSDK_COMPAT}"
 [[ -f ${MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a ]] || incomplete "no Mesa build at ${MESA_BUILD}"
 
 # ⚠ The predecessor's Mesa has the SDK's struct stat. OpenGothic linked against it would carry two
@@ -100,18 +99,18 @@ ELF="${WORK}/opengothic/Gothic2Notr.elf"
 # CMakeFiles/rules.ninja — and so it failed a correct build.)
 #
 # ⚠ "Exactly one" is the goal and not yet the truth. Measured 2026-09-21, the executable
-# carries four identities, and each one other than the pinned version is a prebuilt input this
-# repository does not build yet. They are listed here with where they come from, so a FIFTH — a new
+# carries three identities, and each one other than the pinned version is a prebuilt input this
+# repository does not build yet. They are listed here with where they come from, so a fourth — a new
 # leak — fails the build instead of being lost among them:
 #
 #   11.0.0   the SDK's libc.a — 154 of its members
-#   18.1.4   the SDK's libc.a (1321 members), crt1.o, and the overlay's libc16_*.o extracted from it.
+#   18.1.4   the SDK's libc.a (1321 members), and the libc16_*.o extracted from it.
 #            The SDK's own libc is a mixture of two compiler generations. Replaced in Phase 2.
-#   23.1.1   liborbis-compat.a (17 members) and the kit's liborbis-runtime.a (4 members), which their
-#            own build scripts compile with whatever clang is on PATH. Rebuilt with the pinned
-#            compiler when they merge into this repository (ORB-22).
+#
+# 23.1.1, the host clang, is gone: the overlay (ORB-39) and the kit runtime (ORB-38) are built here
+# with the pinned compiler.
 WANT_LLVM="$(awk -F': *' '/^version:/{print $2; exit}' "${ORBSDK_ROOT}/llvm.lock")"
-ACCOUNTED=("clang version 11.0.0" "clang version 18.1.4" "clang version 23.1.1")
+ACCOUNTED=("clang version 11.0.0" "clang version 18.1.4")
 mapfile -t IDS < <(strings -a "${ELF}" | grep -oE 'clang version [0-9]+\.[0-9]+\.[0-9]+' | sort -u)
 printf '%s\n' "${IDS[@]}" | grep -qx "clang version ${WANT_LLVM}" \
   || die "the pinned compiler ${WANT_LLVM} built nothing in this executable: ${IDS[*]}"

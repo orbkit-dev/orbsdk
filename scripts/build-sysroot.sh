@@ -5,13 +5,15 @@
 #
 #   usage: build-sysroot.sh
 #
-# Headers are merged from layers, highest first: sysroot/headers, the overlay's include/, the SDK's include/. For each path the highest layer
+# Headers are merged from layers, highest first: sysroot/headers (orbsdk's corrections and the
+# overlay's, ORB-39), the SDK's include/, the kit runtime's headers. For each path the highest layer
 # wins, and its #include_next is replaced by the text of the same header from the layers below, so
 # the result is one file per header and no #include_next. The SDK's libc++ 11 is left out.
 #
-# Libraries: the SDK's libc.a and import stubs, orbsdk's C++ runtime and replacements, the overlay
-# (without its stat layout translation, decision-16) with its libc16 objects and its MIT crt, and the kit runtime when it has been
-# built. The SDK's own C++ runtime and GPL crt objects are left out (decision-2, ORB-5).
+# Libraries: the SDK's libc.a and import stubs; from build/prefix, orbsdk's C++ runtime, the
+# replacements and runtime/libc-fixes (the overlay without its stat translation, its libc16 objects
+# and its MIT crt); the kit runtime once tests/kit-runtime has installed it. The SDK's own C++
+# runtime and GPL crt objects are left out (decision-2, ORB-5).
 set -euo pipefail
 # shellcheck source=env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
@@ -32,8 +34,8 @@ OUT="${ORBSDK_SYSROOT}"
 KIT_RUNTIME="${ORBSDK_WORK}/orbsdk-kit-runtime"
 
 [[ -d ${ORBSDK_SDK}/include ]]                       || incomplete "no SDK at ${ORBSDK_SDK}"
-[[ -s ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]     || incomplete "no built overlay at ${ORBSDK_COMPAT}"
-[[ -s ${ORBSDK_COMPAT}/build/crt/crt1.o ]]            || incomplete "no MIT crt in ${ORBSDK_COMPAT}/build/crt"
+[[ -s ${PREFIX}/lib/liborbis-compat.a ]]              || incomplete "no libc-fixes; run scripts/build-runtimes.sh"
+[[ -s ${PREFIX}/lib/crt/crt1.o ]]                     || incomplete "no crt; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/libc++.a ]]                       || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/liborbsdk-signal.a ]]             || incomplete "no liborbsdk-signal.a; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
@@ -43,7 +45,7 @@ mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/o
 
 # --- headers ----------------------------------------------------------------------------------
 LAYERS=()
-LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_COMPAT}/include" "${ORBSDK_SDK}/include")
+LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_SDK}/include")
 # The kit runtime's headers are sources in the kit; its library is added by tests/kit-runtime/build.sh.
 for d in include ime data audio; do
   [[ -d ${ORBSDK_KIT}/runtime/${d} ]] && LAYERS+=("${ORBSDK_KIT}/runtime/${d}")
@@ -124,18 +126,14 @@ done
 cp "${PREFIX}"/lib/libc++.a "${PREFIX}"/lib/libc++abi.a "${PREFIX}"/lib/libunwind.a "${OUT}/usr/lib/"
 [[ -f ${PREFIX}/lib/libc++experimental.a ]] && cp "${PREFIX}/lib/libc++experimental.a" "${OUT}/usr/lib/"
 cp "${PREFIX}/lib/liborbsdk-signal.a" "${OUT}/usr/lib/"
-cp "${ORBSDK_COMPAT}"/build/crt/*.o "${OUT}/usr/lib/"
+cp "${PREFIX}"/lib/crt/*.o "${OUT}/usr/lib/"
 cp "${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" "${OUT}/usr/lib/ldscripts/"
-cp "${ORBSDK_COMPAT}"/build/libc16/libc16_*.o "${OUT}/usr/lib/libc16/" 2>/dev/null || true
+cp "${PREFIX}"/lib/libc16/libc16_*.o "${OUT}/usr/lib/libc16/"
 
-# The overlay, without orbis_stat.o, whose three jobs are split between the headers and
-# liborbsdk-transitional.a (doc-6, decision-16).
+# The overlay's corrections, built by scripts/build-runtimes.sh from runtime/libc-fixes (ORB-39), and
+# the stat routing that replaced its layout translation (doc-6, decision-16).
 [[ -s ${PREFIX}/lib/liborbsdk-transitional.a ]] || incomplete "no liborbsdk-transitional.a; run scripts/build-runtimes.sh"
-cp "${PREFIX}/lib/liborbsdk-transitional.a" "${OUT}/usr/lib/"
-stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_COMPAT}/build/liborbis-compat.a" )
-rm -f "${stage}/orbis_stat.o"
-"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${OUT}/usr/lib/liborbis-compat.a" "${stage}"/*.o
-rm -rf "${stage}"
+cp "${PREFIX}/lib/liborbsdk-transitional.a" "${PREFIX}/lib/liborbis-compat.a" "${OUT}/usr/lib/"
 # Kept across a rebuild of the sysroot: tests/kit-runtime/build.sh installs it here.
 [[ -s ${KIT_RUNTIME}/liborbis-runtime.a ]] && cp "${KIT_RUNTIME}/liborbis-runtime.a" "${OUT}/usr/lib/" || true
 
