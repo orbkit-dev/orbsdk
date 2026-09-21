@@ -45,3 +45,29 @@ library and an impossible C++ library.
 The export tables come from the public ps4libdoc database, which carries no licence. They are facts
 about an interface, kept as reference. See decision-7 for how the same question is handled for the
 import stubs, and ORB-12 for owning the database outright.
+
+## Evidence for each number in orbis_abi.h
+
+Every `[KERNEL]` and `[SONY]` constant, and where the measurement behind it lives. "Reproduced" means
+an orbsdk probe measured it again on hardware; "predecessor" means the number is still only as good
+as the predecessor overlay's measurement and has not been re-taken here.
+
+| constant | probe | log | status |
+|---|---|---|---|
+| `STAT_MODE` 0x08, `STAT_NLINK` 0x0a, `STAT_UID` 0x0c, `STAT_ATIM` 0x18 | tests/g1-smoke `dump_raw` (raw buffer, 0xAA fill) | g1-smoke-freebsd11-2026-09-21.klog `raw file/dir/newdir` | **reproduced** — mode and atim bracket the 16 bytes between |
+| `STAT_SIZE` 0x48 | tests/g1-smoke `check_filesystem` + layout line | same log, `file_size`, `layout` | **reproduced** |
+| `STAT_BLOCKS` 0x50 | tests/g1-smoke `dump_raw` (u64@50) | g1-smoke-measure-2026-09-21.klog `raw …` | **reproduced** — 512-byte units, 4096 B file = 8 |
+| `DATA_ST_DEV`, `DATA_ST_INO`, `DATA_ST_NLINK` = 0 | tests/g1-smoke `dump_raw` | same log, `raw …` bytes 0x00-0x0b | **reproduced** (doc-5) |
+| `ETIMEDOUT` 60 | tests/g1-smoke `check_condition_variable`, run without the overlay's cv rebuild | same log, `cv timeout after 120 ms` | **reproduced, indirectly**: libc++ compiled against 60 times out correctly |
+| `STACK_DEFAULT` 65536 | tests/g1-smoke `check_threads` | same log, `stack` | **reproduced** |
+| `STACK_MAIN` 2097152 | tests/g1-smoke `measure_predecessor_numbers` | g1-smoke-measure-2026-09-21.klog `m.stack` | **reproduced** |
+| `STACK_MIN` 16384 | same | g1-smoke-page-2026-09-21.klog `m.stackmin` | **measured, predecessor was wrong**: 2048 through 16383 return EINVAL (doc-8) |
+| pthread attr sizes ≥ 8 (header state) | tests/g1-smoke `check_threads` | same log, `sizes` | **reproduced** |
+| `CLOCKID_*` | same | g1-smoke-measure-2026-09-21.klog, g1-smoke-page-2026-09-21.klog `m.clock` | **reproduced**; id 4 newly asserted as MONOTONIC. The 14.96% measurement is still the predecessor's |
+| `SS_*`, `SA_SIGINFO`, `STACK_T_*` | same, raw libkernel `sigaltstack` | g1-smoke-measure-2026-09-21.klog `m.stack_t`, `m.ss_disable`, `m.siginfo` | **reproduced**. `SA_ONSTACK` still predecessor |
+| `PROT_RW`, `MAP_PRIVATE_ANON` | same, `sceKernelMmap` | g1-smoke-measure-2026-09-21.klog `m.mmap` | **reproduced** — Linux's 0x22 is refused |
+| `SYS_UMTX_OP` 454 and the CTS A/B | — | — | predecessor (orbis-compat include/sys/umtx.h) |
+| `DIRECT_ALIGN` 2 MiB | — | — | Sony sample allocator (orbis-compat src/orbis_mmap.cpp); not measured on purpose, risk of a hang (doc-8) |
+| `PAGE_SIZE` 16 KiB | tests/g1-smoke `page_granularity_last` | g1-smoke-page-2026-09-21.klog, last line | **measured, now [KERNEL]**: a write 4 KiB past a 4 KiB read-only range faulted (doc-8) |
+
+The negative control that proves the stat-family probes can fail is g1-smoke-negative-2026-09-21.klog.

@@ -1,0 +1,6 @@
+# klog, captured by the maintainer, 2026-09-21 11:50. tests/g1-smoke, title ORBS00005: the NEGATIVE control —
+# overlay without orbis_stat.o and nothing put back. The three stat-family checks must fail here. Program lines only.
+11:50:52.100 <118>stat rel    open rc ok, stat("orbsdk-g1-rel.bin") rc -1 errno 22 size 0   <- want rc 0, size 100
+11:50:52.100 <118>lstat       rc -1 errno 78 size 0   <- want rc 0, size 4096 (ENOSYS=78 means libc.a's stub)
+11:50:52.103 <118>fstatat     AT_FDCWD rel rc -1 errno 78 size 0   <- want rc 0, size 100
+11:50:52.103 <118>dir iter    1 entries, 1 regular, error none   <- want >= 1, >= 1, none

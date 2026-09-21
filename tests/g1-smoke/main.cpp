@@ -25,6 +25,10 @@
 #include <filesystem>
 #include <mutex>
 #include <pthread.h>
+#include <pthread_np.h>
+#include <csignal>
+#include <ctime>
+#include <sys/mman.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -43,6 +47,22 @@
 static_assert(sizeof(mode_t) == 2, "mode_t is not 16-bit: sysroot/headers/bits/alltypes.h is not in effect");
 static_assert(offsetof(struct stat, st_nlink) == 0x0a, "st_nlink is not where the kernel writes it");
 static_assert(offsetof(struct stat, st_size) == 0x48, "st_size is not where the kernel writes it");
+
+
+/* Kernel entry points, called directly: the overlay still interposes clock_gettime, mmap and
+ * pthread_create, so measuring through those would measure the overlay. */
+extern "C" {
+int32_t  sceKernelClockGettime(int32_t clockId, struct timespec* tp);
+uint64_t sceKernelGetProcessTimeCounter(void);
+uint64_t sceKernelGetProcessTimeCounterFrequency(void);
+int32_t  sceKernelMmap(void* addr, size_t len, int prot, int flags, int fd, off_t off, void** res);
+int32_t  sceKernelMunmap(void* addr, size_t len);
+int32_t  sceKernelMprotect(const void* addr, size_t len, int prot);
+int32_t  sceKernelUsleep(uint32_t usec);
+/* libkernel's sigaltstack, under a name the overlay's sigaltstack macro does not touch. libc.a has no
+ * static sigaltstack, so this resolves to the kernel's own, which takes FreeBSD's stack_t. */
+int orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
+}
 
 namespace {
 
@@ -143,6 +163,10 @@ void dump_raw(const char* label, const char* path) {
   std::memcpy(&at0c, raw + 0x0c, 2);
   std::memcpy(&at0c32, raw + 0x0c, 4);
   say("raw %-7s u16@08 0%o  u16@0a %u  u16@0c %u  u32@0c %u", label, at08, at0a, at0c, at0c32);
+  uint64_t q48 = 0, q50 = 0;
+  std::memcpy(&q48, raw + 0x48, 8);
+  std::memcpy(&q50, raw + 0x50, 8);
+  say("raw %-7s u64@48 %llu (size)  u64@50 %llu (blocks)", label, (unsigned long long)q48, (unsigned long long)q50);
 }
 #endif
 
@@ -202,6 +226,107 @@ void check_stat_family() {
       n, regular, ec ? ec.message().c_str() : "none");
 }
 
+/* 7. The numbers orbis_abi.h still took from the predecessor. Re-measured here so that abi/measure
+ *    can say "reproduced by orbsdk" beside them. Everything is reported, nothing asserted. */
+volatile sig_atomic_t g_si_ok = 0;
+void on_usr1(int sig, siginfo_t* info, void*) {
+  g_si_ok = (info != nullptr && info->si_signo == sig) ? 1 : -1;
+}
+
+double counter_ms(uint64_t a, uint64_t b) {
+  return double(b - a) * 1000.0 / double(sceKernelGetProcessTimeCounterFrequency());
+}
+
+void measure_predecessor_numbers() {
+  // --- threads: the main thread's own stack, and the minimum libkernel accepts ---------------
+  // ⚠ pthread_attr_t is FreeBSD's opaque pointer here (decision-9), and pthread_attr_get_np writes
+  // THROUGH it, so it must be pthread_attr_init'd first. An earlier version of this probe passed an
+  // uninitialised attr and crashed the test before its first line of output.
+  pthread_attr_t a;
+  size_t main_stack = 0;
+  int ri = pthread_attr_init(&a);
+  int rg = ri == 0 ? pthread_attr_get_np(pthread_self(), &a) : -1;
+  if (rg == 0) pthread_attr_getstacksize(&a, &main_stack);
+  if (ri == 0) pthread_attr_destroy(&a);
+  say("m.stack     main thread %zu B (init rc %d, get_np rc %d), PTHREAD_STACK_MIN in the header %d   <- predecessor: 2097152, 2048",
+      main_stack, ri, rg, (int)PTHREAD_STACK_MIN);
+  const size_t tries[] = {4096, 4097, 8192, 12288, 16383, 16384};
+  char buf[160]; int off = 0;
+  for (size_t n : tries) {
+    pthread_attr_t b; pthread_attr_init(&b);
+    int r = pthread_attr_setstacksize(&b, n);
+    off += std::snprintf(buf + off, sizeof(buf) - off, "%zu->%d ", n, r);
+    pthread_attr_destroy(&b);
+  }
+  say("m.stackmin  setstacksize rc: %s  (0 accepted, 22 EINVAL)", buf);
+
+  // --- clock ids: what each id actually advances with -------------------------------------
+  // 150 ms busy, then 150 ms asleep, timed by the process time counter. A wall clock sees ~300;
+  // a user-CPU clock sees ~150 and stops while asleep.
+  struct timespec s0[5], s1[5];
+  const int ids[] = {0, 1, 2, 4};
+  for (int id : ids) sceKernelClockGettime(id, &s0[id]);
+  uint64_t c0 = sceKernelGetProcessTimeCounter();
+  while (counter_ms(c0, sceKernelGetProcessTimeCounter()) < 150.0) {}
+  sceKernelUsleep(150000);
+  uint64_t c1 = sceKernelGetProcessTimeCounter();
+  for (int id : ids) sceKernelClockGettime(id, &s1[id]);
+  off = 0;
+  for (int id : ids) {
+    double ms = (s1[id].tv_sec - s0[id].tv_sec) * 1e3 + (s1[id].tv_nsec - s0[id].tv_nsec) / 1e6;
+    off += std::snprintf(buf + off, sizeof(buf) - off, "id%d %.0f  ", id, ms);
+  }
+  say("m.clock     wall %.0f ms: %s  <- predecessor: 1 = CLOCK_VIRTUAL (user cpu), 4 = MONOTONIC",
+      counter_ms(c0, c1), buf);
+
+  // --- signals: stack_t field order and SS_DISABLE, read back from the kernel raw --------------
+  alignas(16) static unsigned char alt[65536];
+  uint64_t ss[3] = {reinterpret_cast<uint64_t>(alt), sizeof(alt), 0};   // FreeBSD order: sp, size, flags
+  uint64_t old[3] = {0xAAAAAAAAAAAAAAAAull, 0xAAAAAAAAAAAAAAAAull, 0xAAAAAAAAAAAAAAAAull};
+  int r1 = orbsdk_raw_sigaltstack(ss, nullptr);
+  int r2 = orbsdk_raw_sigaltstack(nullptr, old);
+  say("m.stack_t   set rc %d, readback rc %d: [0]=%s [8]=%#llx [16]=%#llx   <- FreeBSD order puts sp, size, flags",
+      r1, r2, old[0] == ss[0] ? "our sp" : "OTHER", (unsigned long long)old[1], (unsigned long long)old[2]);
+  uint64_t dis[3] = {0, 0, 4};
+  uint64_t old2[3] = {0, 0, 0};
+  int r3 = orbsdk_raw_sigaltstack(dis, nullptr);
+  int r4 = orbsdk_raw_sigaltstack(nullptr, old2);
+  say("m.ss_disable set flags=4 rc %d, readback rc %d flags %#llx   <- predecessor: SS_DISABLE is 4 (Linux 2)",
+      r3, r4, (unsigned long long)old2[2]);
+
+  // --- SA_SIGINFO: does the header's value deliver siginfo? ---------------------------------
+  struct sigaction sa{};
+  sa.sa_sigaction = on_usr1;
+  sa.sa_flags = SA_SIGINFO;
+  int rs = sigaction(SIGUSR1, &sa, nullptr);
+  raise(SIGUSR1);
+  say("m.siginfo   SA_SIGINFO=%#x, sigaction rc %d, handler %s   <- predecessor: 0x40 (Linux 4)",
+      (unsigned)SA_SIGINFO, rs, g_si_ok == 1 ? "got siginfo" : g_si_ok == -1 ? "got NO siginfo" : "never ran");
+
+  // --- mmap flags, raw: FreeBSD's MAP_PRIVATE|MAP_ANON against Linux's -------------------------
+  void* p = nullptr;
+  int rb = sceKernelMmap(nullptr, 65536, 3, 0x1002, -1, 0, &p);
+  bool wr = false;
+  if (rb == 0 && p) { static_cast<volatile char*>(p)[0] = 1; wr = true; }
+  void* q = nullptr;
+  int rl = sceKernelMmap(nullptr, 65536, 3, 0x22, -1, 0, &q);
+  say("m.mmap      prot 3 flags 0x1002: rc %#x %s; Linux flags 0x22: rc %#x   <- predecessor: 0x1002 is right",
+      (unsigned)rb, wr ? "writable" : "not writable", (unsigned)rl);
+  if (rl == 0 && q) sceKernelMunmap(q, 65536);
+
+  // --- page granularity, by behaviour: what mprotect accepts ----------------------------------
+  // musl's getpagesize is a compile-time constant from its own headers, not a measurement, so the
+  // kernel is asked through what it refuses.
+  if (rb == 0 && p) {
+    char* c = static_cast<char*>(p);
+    int m4  = sceKernelMprotect(c + 4096,  4096,  1);
+    int m16 = sceKernelMprotect(c + 16384, 16384, 1);
+    say("m.page      mprotect at +4K len 4K rc %#x, at +16K len 16K rc %#x; getpagesize() says %d, sysconf %ld   <- ORB-31",
+        (unsigned)m4, (unsigned)m16, getpagesize(), sysconf(_SC_PAGESIZE));
+    sceKernelMunmap(p, 65536);
+  }
+}
+
 /* 4. The four pthread attribute types musl declares smaller than Sony writes. A thread that starts
  *    and returns proves the sizes are at least not fatal; the default stack is the measured 64 KiB
  *    policy the overlay raises. */
@@ -222,6 +347,24 @@ void check_threads() {
   std::thread t([&] { ran = 1; });
   t.join();
   say("thread      %s", ran == 1 ? "started and joined" : "DID NOT RUN");
+}
+
+/* 8. Page granularity, decisively. mprotect returning 0 on a 4 KiB range proves nothing on a FreeBSD
+ *    kernel, which rounds an unaligned range out to whole pages instead of refusing it. So: protect
+ *    [+4K, +8K) read-only and write at +8K. With 4 KiB pages +8K is a different page and the write
+ *    succeeds. With 16 KiB pages +8K shares a page with +4K, the range was rounded to [0, 16K), and
+ *    the write faults. Runs LAST, after "done", so a fault costs no other result — and a SIGSEGV
+ *    here, immediately after "page probe", IS the answer: 16 KiB. */
+void page_granularity_last() {
+  void* p = nullptr;
+  if (sceKernelMmap(nullptr, 65536, 3, 0x1002, -1, 0, &p) != 0 || !p) {
+    say("page        could not map a probe region; page granularity not measured");
+    return;
+  }
+  char* c = static_cast<char*>(p);
+  int r = sceKernelMprotect(c + 4096, 4096, 1);
+  say("page probe  mprotect [+4K,+8K) read-only rc %#x; now writing at +8K — a fault right after this line means 16 KiB pages", (unsigned)r);
+  static_cast<volatile char*>(p)[8192] = 1;
 }
 
 } // namespace
@@ -245,7 +388,10 @@ int main() {
 #endif
   check_stat_family();
   check_threads();
+  measure_predecessor_numbers();
 
   say("done");
+  page_granularity_last();
+  say("page        no fault: the write 4 KiB past a 4 KiB read-only range succeeded, so mprotect works at 4 KiB");
   return 0;
 }

@@ -1,0 +1,41 @@
+# klog, captured by the maintainer, 2026-09-21. tests/g1-smoke, title ORBS00007 "measure v2", orbsdk narrow,
+# x86_64-unknown-freebsd11. Verbatim.
+12:25:39.746 <142> EXEC /app0/eboot.bin [user], vm#1, dmem#1  <8118321 msec>
+12:25:39.946  +++ num clients 2
+12:25:39.947 <118>**** Base Mode ****
+12:25:39.947 <118>[SceShellCore] Best effort threads use 2 CPU cores.
+12:25:39.947 <118>[GoldHEN] <Plugins Loader> Started successfully
+12:25:39.947 <118>[GoldHEN] <Plugins Loader> Loaded 0 plugin(s)
+12:25:39.947 <118>orbsdk G1 smoke, libc++ 220108, variant: measure v2; without orbis_cv_fix.o orbis_stat.o
+12:25:39.947 <118>concepts    compiled; twice(21) = 42   <- want 42
+12:25:39.947 <118>algorithm   alpha beta gamma   <- want alpha beta gamma
+12:25:39.947 <118>cv          timeout after 120 ms   <- want timeout, 120 ms
+12:25:39.947 <118>file_size   wrote 4096, filesystem says 4096   <- want equal, nonzero
+12:25:39.947 <118>layout      mode_t 2 bytes, st_nlink @0x0a, st_size @0x48   <- want 2, 0x0a, 0x48
+12:25:39.947 <118>stat        st_size 4096, st_mode 0100644, st_nlink 0
+12:25:39.947 <118>raw file    00: 00 00 00 00 00 00 00 00 a4 81 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1e ea b0 6a 00 00 00 00
+12:25:39.947 <118>raw file    u16@08 0100644  u16@0a 0  u16@0c 0  u32@0c 0
+12:25:39.947 <118>raw file    u64@48 4096 (size)  u64@50 8 (blocks)
+12:25:39.950 <118>raw dir     00: 00 00 00 00 00 00 00 00 ff 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c7 cb 6c 6a 00 00 00 00
+12:25:39.950 <118>raw dir     u16@08 040777  u16@0a 0  u16@0c 0  u32@0c 0
+12:25:39.950 <118>raw dir     u64@48 8192 (size)  u64@50 16 (blocks)
+12:25:39.950 <118>raw newdir  00: 00 00 00 00 00 00 00 00 ed 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 15 f8 b0 6a 00 00 00 00
+12:25:39.950 <118>raw newdir  u16@08 040755  u16@0a 0  u16@0c 0  u32@0c 0
+12:25:39.950 <118>raw newdir  u64@48 512 (size)  u64@50 8 (blocks)
+12:25:39.950 <118>stat rel    open rc ok, stat("orbsdk-g1-rel.bin") rc 0 errno 0 size 100   <- want rc 0, size 100
+12:25:39.950 <118>lstat       rc 0 errno 0 size 4096   <- want rc 0, size 4096 (ENOSYS=78 means libc.a's stub)
+12:25:39.950 <118>fstatat     AT_FDCWD rel rc 0 errno 0 size 100   <- want rc 0, size 100
+12:25:39.950 <118>dir iter    1 entries, 1 regular, error none   <- want >= 1, >= 1, none
+12:25:39.950 <118>sizes       mutexattr 8 condattr 8 barrierattr 8 spinlock 8   <- want >= 8
+12:25:39.950 <118>stack       a fresh attr reports 65536
+12:25:39.950 <118>thread      started and joined
+12:25:39.950 <118>m.stack     main thread 2097152 B (init rc 0, get_np rc 0), PTHREAD_STACK_MIN in the header 2048   <- predecessor: 2097152, 2048
+12:25:39.950 <118>m.stackmin  setstacksize rc: 1024->22 2048->22 4096->22 16384->0   (0 accepted, 22 EINVAL)
+12:25:40.352 <118>m.clock     wall 300 ms: id0 300  id1 149  id2 150  id4 300    <- predecessor: 1 = CLOCK_VIRTUAL (user cpu), 4 = MONOTONIC
+12:25:40.352 <118>m.stack_t   set rc 0, readback rc 0: [0]=our sp [8]=0x10000 [16]=0   <- FreeBSD order puts sp, size, flags
+12:25:40.352 <118>m.ss_disable set flags=4 rc 0, readback rc 0 flags 0x4   <- predecessor: SS_DISABLE is 4 (Linux 2)
+12:25:40.352 <118>m.siginfo   SA_SIGINFO=0x40, sigaction rc 0, handler got siginfo   <- predecessor: 0x40 (Linux 4)
+12:25:40.352 <118>m.mmap      prot 3 flags 0x1002: rc 0 writable; Linux flags 0x22: rc 0x80020009   <- predecessor: 0x1002 is right
+12:25:40.352 <118>m.page      mprotect at +4K len 4K rc 0, at +16K len 16K rc 0; getpagesize() says 16384, sysconf 16384   <- ORB-31
+12:25:40.352 <118>done
+12:25:40.352 #

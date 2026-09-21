@@ -1,0 +1,24 @@
+# klog, captured by the maintainer, 2026-09-21 12:10, PS4 at 192.168.50.231.
+# Program: tests/g1-smoke, title ORBS00006, orbsdk narrow ABI, x86_64-unknown-freebsd11, pinned clang 22.1.8,
+# overlay without orbis_cv_fix.o and orbis_stat.o, sysroot/transitional linked. Only the program's own lines are kept.
+12:10:28.127 <118>orbsdk G1 smoke, libc++ 220108, variant: freebsd11; without orbis_cv_fix.o orbis_stat.o
+12:10:28.127 <118>concepts    compiled; twice(21) = 42   <- want 42
+12:10:28.127 <118>algorithm   alpha beta gamma   <- want alpha beta gamma
+12:10:28.127 <118>cv          timeout after 120 ms   <- want timeout, 120 ms
+12:10:28.327 <118>file_size   wrote 4096, filesystem says 4096   <- want equal, nonzero
+12:10:28.327 <118>layout      mode_t 2 bytes, st_nlink @0x0a, st_size @0x48   <- want 2, 0x0a, 0x48
+12:10:28.327 <118>stat        st_size 4096, st_mode 0100644, st_nlink 0
+12:10:28.327 <118>raw file    00: 00 00 00 00 00 00 00 00 a4 81 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1e ea b0 6a 00 00 00 00
+12:10:28.327 <118>raw file    u16@08 0100644  u16@0a 0  u16@0c 0  u32@0c 0
+12:10:28.327 <118>raw dir     00: 00 00 00 00 00 00 00 00 ff 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c7 cb 6c 6a 00 00 00 00
+12:10:28.327 <118>raw dir     u16@08 040777  u16@0a 0  u16@0c 0  u32@0c 0
+12:10:28.327 <118>raw newdir  00: 00 00 00 00 00 00 00 00 ed 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 15 f8 b0 6a 00 00 00 00
+12:10:28.327 <118>raw newdir  u16@08 040755  u16@0a 0  u16@0c 0  u32@0c 0
+12:10:28.327 <118>stat rel    open rc ok, stat("orbsdk-g1-rel.bin") rc 0 errno 0 size 100   <- want rc 0, size 100
+12:10:28.327 <118>lstat       rc 0 errno 0 size 4096   <- want rc 0, size 4096 (ENOSYS=78 means libc.a's stub)
+12:10:28.330 <118>fstatat     AT_FDCWD rel rc 0 errno 0 size 100   <- want rc 0, size 100
+12:10:28.330 <118>dir iter    1 entries, 1 regular, error none   <- want >= 1, >= 1, none
+12:10:28.330 <118>sizes       mutexattr 8 condattr 8 barrierattr 8 spinlock 8   <- want >= 8
+12:10:28.330 <118>stack       a fresh attr reports 65536
+12:10:28.330 <118>thread      started and joined
+12:10:28.330 <118>done
