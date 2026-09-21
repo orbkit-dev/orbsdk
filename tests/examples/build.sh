@@ -3,7 +3,7 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# Narrow ABI, orbsdk's runtimes, linker script and Mesa. Titles ORBS00008 (hello) and ORBS00009
+# Narrow ABI, built with cmake/orbsdk.cmake on the assembled sysroot (ORB-11), with orbsdk's Mesa. Titles ORBS00008 (hello) and ORBS00009
 # (triangle), beside the smoke test's ORBS00007. Output in ~/.cache/orbsdk-examples-narrow.
 set -euo pipefail
 
@@ -32,6 +32,7 @@ WORK="${ORBSDK_WORK}/orbsdk-examples-${ABI}"
 MAKEPKG="${ORBSDK_KIT}/scripts/ps4/make-pkg.sh"
 
 [[ -d ${ORBSDK_KIT}/examples/hello ]]          || incomplete "no kit examples at ${ORBSDK_KIT}/examples"
+[[ -f $(orbsdk_sysroot "${ABI}")/.orbsdk-${ABI} ]] || incomplete "no ${ABI} sysroot; run scripts/build-sysroot.sh --abi ${ABI}"
 [[ -f ${MESA_BUILD}/.orbsdk-narrow ]]   || incomplete "no narrow Mesa at ${MESA_BUILD}; run tests/mesa/build.sh --abi narrow"
 [[ -x ${MAKEPKG} ]]                     || incomplete "no make-pkg.sh at ${MAKEPKG}"
 
@@ -43,13 +44,16 @@ build() {
   local name="$1" title_id="$2" title="$3"; shift 3
   local b="${WORK}/${name}"
   cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_KIT}/examples/${name}" -B "${b}" \
-    -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk-runtimes.cmake" \
+    -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
     -DORBSDK_ABI="${ABI}" -DORBIS_KIT_DIR="${ORBSDK_KIT}" -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
     -DCMAKE_BUILD_TYPE=Release "$@" >"${b}.configure.log" 2>&1 \
     || { tail -20 "${b}.configure.log" >&2; die "${name}: configure failed"; }
   ninja -C "${b}" >"${b}.build.log" 2>&1 || { tail -20 "${b}.build.log" >&2; die "${name}: build failed"; }
   grep -q 'orbis-tls.ld' "${b}/build.ninja" && die "${name}: the link still names orbis-tls.ld"
-  grep -q 'sysroot/ldscripts/orbis.ld' "${b}/build.ninja" || die "${name}: the link does not name orbsdk's orbis.ld"
+  grep -q 'ldscripts/orbis.ld' "${b}/build.ninja" || die "${name}: the link does not name orbsdk's orbis.ld"
+  # ORB-11: headers and libraries come from the sysroot alone.
+  cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -qE -- '-isysroot|-I[^ ]*(openorbis|orbis-compat)/include|-isystem [^ ]*(openorbis|orbis-compat)' && die "${name}: the build still adds SDK or overlay include paths by hand"
+  cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=$(orbsdk_sysroot "${ABI}")" || die "${name}: the build does not use the assembled sysroot"
   local eboot="${b}/eboot.bin"   # where ps4_create_eboot writes it; make-pkg stages its own copy below
   [[ -s ${eboot} ]] || die "${name}: no ${eboot}"
   local line; line="$("${MAKEPKG}" --eboot "${eboot}" --out-dir "${b}" --title-id "${title_id}" --title "${title}" | grep '^pkg: ')" \

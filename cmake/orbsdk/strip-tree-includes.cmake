@@ -1,0 +1,33 @@
+# Included after every project() by cmake/orbsdk.cmake (CMAKE_PROJECT_INCLUDE). At the end of the
+# directory, removes include directories that point into the overlay's or the SDK's include tree.
+# Under the sysroot those headers are already merged into usr/include, and naming the tree again puts
+# a wrapper header ahead of its merged copy, whose shared include guard then hides the libc part.
+# Transitional: orbis-compat/optional adds its include/ PUBLIC, and it moves into orbsdk in ORB-22.
+function(_orbsdk_strip_tree_includes)
+  get_property(_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+  set(_trees "${ORBIS_COMPAT_DIR}/include" "${OO_PS4_TOOLCHAIN}/include")
+  set(_real "")
+  foreach(_t IN LISTS _trees)
+    get_filename_component(_r "${_t}" REALPATH)
+    list(APPEND _real "${_r}")
+  endforeach()
+  foreach(_tgt IN LISTS _targets)
+    foreach(_prop INCLUDE_DIRECTORIES INTERFACE_INCLUDE_DIRECTORIES)
+      get_target_property(_dirs ${_tgt} ${_prop})
+      if(NOT _dirs)
+        continue()
+      endif()
+      set(_keep "")
+      foreach(_d IN LISTS _dirs)
+        get_filename_component(_r "${_d}" REALPATH)
+        if(_r IN_LIST _real)
+          message(STATUS "orbsdk: ${_tgt} ${_prop}: dropped ${_d}; the sysroot has those headers")
+        else()
+          list(APPEND _keep "${_d}")
+        endif()
+      endforeach()
+      set_property(TARGET ${_tgt} PROPERTY ${_prop} "${_keep}")
+    endforeach()
+  endforeach()
+endfunction()
+cmake_language(DEFER CALL _orbsdk_strip_tree_includes)

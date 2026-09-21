@@ -1,0 +1,66 @@
+# klog, captured by the maintainer, 2026-09-21. orbsdk-triangle-ORBS00009-orb11-1523-20260921.pkg: the kit's triangle built with cmake/orbsdk.cmake,
+# on build/sysroot-narrow (ORB-11). Verbatim as pasted.
+15:39:35.741 <118>triangle: GPU 'PlayStation 4 Liverpool (RADV ORBIS) (RADV LIVERPOOL)', api 1.3.359, driver 0x06802063
+15:39:35.741 triangle: queue family 0 renders and presents
+15:39:35.741 <118>triangle: queue family 0 renders and presents
+15:39:35.741 <118>MESA: info: orbis-drm: device up, reporting amdgpu interface 3.54, memory backed by direct memory (one ONION arena)
+15:39:35.741 <118>MESA: info: orbis-drm: AMDGPU_VA_RANGE_HIGH ignored - this device reports no high VA window
+15:39:35.741 <118>MESA: info: orbis-drm: reserving one 16 KiB page of slack after every VA range - RADV's pad page cannot alias in a flat arena, so without it an overrun writes into the next allocation (ORBIS_NO_VA_GAP=1 disables it)
+15:39:35.741 <118>MESA: info: orbis-drm: BO table grown 0 -> 4096 slots
+15:39:35.744 <118>MESA: info: orbis-drm: live-mapping table grown 0 -> 8192 entries
+15:39:35.744 <118>MESA: info: orbis-drm: GPU-side read-only mappings are not enforceable here - one shared page table
+15:39:35.744 <118>MESA: info: orbis-drm: BO 3 (16 KiB, heap 0x6) is on GARLIC at 0x20a424000 - off the CPU's bus
+15:39:35.744 <118>MESA: info: orbis-drm: zeroing 16 KiB at 0x20a424000 - the BO asked for VRAM_CLEARED (RADV_DEBUG=zerovram or a buffer RADV reads back as zero)
+15:39:35.744 <118>MESA: info: orbis: PA_CL_NANINF_CNTL <- 0x00000000, written because CLEAR_STATE was measured leaving 0x8b47008d there (twelve bits of it in reserved space)
+15:39:35.942 triangle: ok   vkCreateDevice
+15:39:35.942 <118>triangle: ok   vkCreateDevice
+15:39:35.942 triangle: ok   vkGetPhysicalDeviceSurfaceCapabilitiesKHR
+15:39:35.942 <118>triangle: ok   vkGetPhysicalDeviceSurfaceCapabilitiesKHR
+15:39:35.942 triangle: surface 1920x1080, format 37, 4..0 images
+15:39:35.942 <118>triangle: surface 1920x1080, format 37, 4..0 images
+15:39:35.942 <118>MESA: info: wsi/orbis: scan-out up - 1920x1080 pitch 1920, 4 swapchain buffer(s), A8B8G8R8_SRGB linear - ZERO COPY, the flip shows what the GPU rendered into
+15:39:35.942 <118>MESA: info: wsi/orbis: present is DEFERRED by one frame - the GPU wait is overlapped with the next frame's recording
+15:39:35.942 triangle: ok   vkCreateSwapchainKHR
+15:39:35.942 <118>triangle: ok   vkCreateSwapchainKHR
+15:39:35.942 triangle: swapchain has 4 images
+15:39:35.942 <118>triangle: swapchain has 4 images
+15:39:35.942 triangle: ok   vkCreateRenderPass
+15:39:35.942 <118>triangle: ok   vkCreateRenderPass
+15:39:35.942 triangle: ok   vkCreateImageView
+15:39:35.942 <118>triangle: ok   vkCreateImageView
+15:39:35.942 triangle: ok   vkCreateFramebuffer
+15:39:35.942 <118>triangle: ok   vkCreateFramebuffer
+15:39:35.942 triangle: ok   vkCreateImageView
+15:39:35.942 <118>triangle: ok   vkCreateImageView
+15:39:35.945 triangle: ok   vkCreateFramebuffer
+15:39:35.945 <118>triangle: ok   vkCreateFramebuffer
+15:39:35.945 triangle: ok   vkCreateImageView
+15:39:35.945 <118>triangle: ok   vkCreateImageView
+15:39:35.945 triangle: ok   vkCreateFramebuffer
+15:39:35.945 <118>triangle: ok   vkCreateFramebuffer
+15:39:35.945 triangle: ok   vkCreateImageView
+15:39:35.945 <118>triangle: ok   vkCreateImageView
+15:39:35.945 triangle: ok   vkCreateFramebuffer
+15:39:35.945 <118>triangle: ok   vkCreateFramebuffer
+15:39:35.945 triangle: ok   vkCreateShaderModule(vert)
+15:39:35.945 <118>triangle: ok   vkCreateShaderModule(vert)
+15:39:35.945 triangle: ok   vkCreateShaderModule(frag)
+15:39:35.945 <118>triangle: ok   vkCreateShaderModule(frag)
+15:39:36.147 triangle: ok   vkCreatePipelineLayout
+15:39:36.147 <118>triangle: ok   vkCreatePipelineLayout
+15:39:36.147 <118>MESA: info: orbis-drm: BO 9 (256 KiB, heap 0x6) is on GARLIC at 0x20a44c000 - off the CPU's bus
+15:39:36.147 triangle: ok   vkCreateGraphicsPipelines
+15:39:36.147 <118>triangle: ok   vkCreateGraphicsPipelines
+15:39:36.147 triangle: ok   vkCreateCommandPool
+15:39:36.147 <118>triangle: ok   vkCreateCommandPool
+15:39:36.147 <118>MESA: info: orbis-drm: BO 10 maps 0x20a42c000..0x20a440000 INTO A RANGE BO 4 HELD until it was unmapped (0x20a42c000..0x20a440000). Anything still writing through the old pointer lands in the new tenant.
+15:39:36.147 triangle: ok   vkAllocateCommandBuffers
+15:39:36.147 <118>triangle: ok   vkAllocateCommandBuffers
+15:39:36.147 triangle: ok   vkCreateSemaphore(acquired)
+15:39:36.147 <118>triangle: ok   vkCreateSemaphore(acquired)
+15:39:36.147 triangle: ok   vkCreateSemaphore(rendered)
+15:39:36.147 <118>triangle: ok   vkCreateSemaphore(rendered)
+15:39:36.147 triangle: setup complete - presenting
+15:39:36.147 <118>triangle: setup complete - presenting
+15:39:36.147 <118>MESA: info: orbis-drm: BO 18 (8448 KiB, heap 0x6) is on GARLIC at 0x20c600000 - off the CPU's bus
+15:39:36.147 <118>MESA: info: orbis-drm: BO 19 (16 KiB, heap 0x6) is on GARLI

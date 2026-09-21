@@ -19,6 +19,7 @@ DEPLOY=0
 WITHOUT=()
 NO_TRANSITIONAL=0
 NO_SIGNAL=0
+USE_SYSROOT=0
 DEFINES=()
 LABEL=""
 
@@ -32,7 +33,8 @@ while [[ $# -gt 0 ]]; do
     --without) shift; WITHOUT+=("${1:?--without needs an archive member, e.g. orbis_cv_fix.o}") ;;
     --define)  shift; DEFINES+=("-D${1:?--define needs NAME or NAME=VALUE}") ;;
     --no-transitional) NO_TRANSITIONAL=1 ;;
-    --no-signal) NO_SIGNAL=1 ;;   # leave libc.a's Linux-valued signal members in (ORB-34 negative control)
+    --no-signal) NO_SIGNAL=1 ;;
+    --sysroot) USE_SYSROOT=1 ;;  # build against scripts/build-sysroot.sh's sysroot (ORB-11)   # leave libc.a's Linux-valued signal members in (ORB-34 negative control)
     --label)   shift; LABEL="${1:?--label needs text}" ;;
     --tag)     shift; TAG="${1:?--tag needs text}" ;;
     -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]...\n' >&2; exit 2 ;;
@@ -76,6 +78,21 @@ LDFLAGS=(
   -L"${ORBSDK_SDK}/lib"
 )
 
+# --sysroot: the same program through the assembled sysroot, with no include path or library path of
+# its own. Everything below then takes the overlay, replacements and runtimes from usr/lib.
+LIBDIR="${PREFIX}/lib"; OVERLAY_SRC="${ORBSDK_COMPAT}/build/liborbis-compat.a"; CRT1="${ORBSDK_COMPAT}/build/crt/crt1.o"
+if (( USE_SYSROOT )); then
+  SR="$(orbsdk_sysroot narrow)"
+  [[ -f ${SR}/.orbsdk-narrow ]] || incomplete "no narrow sysroot; run scripts/build-sysroot.sh --abi narrow"
+  CXXFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -std=c++20 -O2 -fPIC -funwind-tables
+            -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1)
+  LDFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
+           -Wl,--script="${SR}/usr/lib/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
+           -Wl,--eh-frame-hdr -Wl,--no-rosegment -L"${SR}/usr/lib")
+  mapfile -t LIBC16 < <(find "${SR}/usr/lib/libc16" -name 'libc16_*.o' | sort)
+  LIBDIR="${SR}/usr/lib"; OVERLAY_SRC="${SR}/usr/lib/liborbis-compat.a"; CRT1="${SR}/usr/lib/crt1.o"
+fi
+
 # --- the overlay, optionally with members removed ------------------------------
 #
 # --without is the negative control for ORB-1 criteria 5-7. The overlay is linked --whole-archive,
@@ -83,14 +100,16 @@ LDFLAGS=(
 # libc++ member that also defines it is simply never extracted. A run with the overlay complete
 # therefore tests the overlay's implementation, not ours, and proves nothing about whether the
 # overlay's version can be deleted. Dropping the member is the only way to make the question real.
-OVERLAY="${ORBSDK_COMPAT}/build/liborbis-compat.a"
+OVERLAY="${OVERLAY_SRC}"
 VARIANT="overlay complete"
 if (( ${#WITHOUT[@]} )); then
   OVERLAY="${OUT}/liborbis-compat-trimmed.a"
   rm -f "${OVERLAY}"
-  stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_COMPAT}/build/liborbis-compat.a" )
+  stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${OVERLAY_SRC}" )
   for w in "${WITHOUT[@]}"; do
-    [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${ORBSDK_COMPAT}/build/liborbis-compat.a"
+    # The narrow sysroot's overlay is already without orbis_stat.o.
+    (( USE_SYSROOT )) && [[ ${w} == orbis_stat.o ]] && continue
+    [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${OVERLAY_SRC}"
     rm -f "${stage}/${w}"
   done
   "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${OVERLAY}" "${stage}"/*.o
@@ -101,7 +120,7 @@ if (( ${#WITHOUT[@]} )); then
     # --no-transitional is the negative control for the stat-family checks: it removes the
     # interposer and does NOT put its lstat, fstatat and anchoring back, so those checks must fail.
     if [[ ${w} == orbis_stat.o && ${NO_TRANSITIONAL} == 0 ]]; then
-      TRANS="${PREFIX}/lib/liborbsdk-transitional.a"
+      TRANS="${LIBDIR}/liborbsdk-transitional.a"
       [[ -s ${TRANS} ]] || incomplete "no ${TRANS}; run scripts/build-runtimes.sh --abi narrow"
       OVERLAY="${OVERLAY} ${TRANS}"
     fi
@@ -114,11 +133,12 @@ fi
 if (( NO_SIGNAL )); then
   VARIANT="${VARIANT}, NO signal replacements"
 else
-  SIG="${PREFIX}/lib/liborbsdk-signal.a"
+  SIG="${LIBDIR}/liborbsdk-signal.a"
   [[ -s ${SIG} ]] || incomplete "no ${SIG}; run scripts/build-runtimes.sh --abi narrow"
   OVERLAY="${OVERLAY} ${SIG}"
 fi
 
+(( USE_SYSROOT )) && VARIANT="${VARIANT}, sysroot"
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"
 
 printf 'llvm     %s\n' "${ORBSDK_LLVM_VERSION}"
@@ -135,8 +155,8 @@ printf 'overlay  %s\n' "${ORBSDK_COMPAT}"
 "${ORBSDK_LLVM_BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" "${OUT}/measure_structs.o" \
   -Wl,--whole-archive ${OVERLAY} -Wl,--no-whole-archive \
   "${LIBC16[@]}" \
-  "${PREFIX}/lib/libc++.a" "${PREFIX}/lib/libc++abi.a" "${PREFIX}/lib/libunwind.a" \
-  -lc -lkernel "${ORBSDK_COMPAT}/build/crt/crt1.o" \
+  "${LIBDIR}/libc++.a" "${LIBDIR}/libc++abi.a" "${LIBDIR}/libunwind.a" \
+  -lc -lkernel "${CRT1}" \
   -o "${OUT}/g1smoke.elf" || die "link failed"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved

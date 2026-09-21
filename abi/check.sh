@@ -115,3 +115,28 @@ if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
 ${out}"
   printf 'ok      without sysroot/headers/signal.h the header state fails, on the signal numbers\n'
 fi
+
+# --- pass 3: the assembled sysroots (ORB-11) ------------------------------------------------------
+#
+# The same header-state assertions through a real --sysroot, with no include order applied by
+# hand. The narrow sysroot must pass; the wide one must fail on mode_t, which makes it this pass's
+# negative control.
+SN="$(orbsdk_sysroot narrow)"; SW="$(orbsdk_sysroot wide)"
+if [[ -d ${SN}/usr/include ]]; then
+  "${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -D_BSD_SOURCE=1 -I"${HERE}" \
+    --target=x86_64-unknown-freebsd11 --sysroot="${SN}" "${WORK}/headers.c" \
+    || die "the narrow sysroot's headers do not match the recorded ABI"
+  printf 'ok      the narrow sysroot matches the recorded ABI\n'
+  if [[ -d ${SW}/usr/include ]]; then
+    if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -D_BSD_SOURCE=1 -I"${HERE}" \
+                --target=x86_64-unknown-freebsd11 --sysroot="${SW}" "${WORK}/headers.c" 2>&1)"; then
+      die "the wide sysroot passed the narrow assertions; the sysroot pass cannot fail"
+    fi
+    grep -q "mode_t is not the kernel's 16 bits" <<<"${out}" \
+      || die "the wide sysroot failed for the wrong reason:
+${out}"
+    printf 'ok      the wide sysroot fails, on mode_t\n'
+  fi
+else
+  printf 'skip    no assembled sysroot; run scripts/build-sysroot.sh\n'
+fi

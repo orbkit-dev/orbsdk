@@ -65,6 +65,8 @@ only route, both verified against the CLI rather than assumed:
 - `backlog decision create` takes a title and a status but no body, so the Context / Decision /
   Consequences sections are written into the created file afterwards. Create through the CLI, then
   fill.
+- `backlog task edit --dep` **replaces** the whole dependency list; it does not add one. Pass every
+  dependency in one call (`--dep ORB-11,ORB-16`).
 - Neither `backlog doc` nor `backlog decision` has a delete command. Removing one is `rm` on the
   file. Ids are derived from what exists, so the next create reuses the freed number.
 
