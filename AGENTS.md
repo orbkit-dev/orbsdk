@@ -14,7 +14,7 @@ backlog doc create "Why the link line is ordered this way" -p toolchain -t guide
 Then the source file carries a pointer to it and nothing else:
 
 ```c
-/* Link order is load-bearing; see doc-4. */
+/* Link order is load-bearing; see doc-N. */
 ```
 
 Where the line falls:

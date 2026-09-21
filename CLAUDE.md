@@ -95,7 +95,7 @@ backlog doc create "Why the link line is ordered this way" -p toolchain -t guide
 Then the source file carries a pointer to it and nothing else:
 
 ```c
-/* Link order is load-bearing; see doc-4. */
+/* Link order is load-bearing; see doc-N. */
 ```
 
 Where the line falls:
@@ -115,6 +115,13 @@ without loading that whole file into context, and rots silently when the code be
 This is the single habit that produced 405 `⚠` markers and a 2:1 comment-to-code ratio in the
 toolchain file this repository replaces. That body of prose is valuable — and it is in the wrong
 place, which is why a stranger has to read a lab notebook to use the tool.
+
+## The console
+
+Read doc-4 before building anything that runs on the PlayStation 4. In short: deploy over FTP on
+port 2121 to `/data/pkg` and a person installs and launches it; results go to stdout, which is klog,
+and never to files on `/data`; a SIGSYS crash report immediately after the program's last line is
+this console's normal exit, not a failure.
 
 ## Scope
 
