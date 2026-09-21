@@ -96,6 +96,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-14 | Local first. No GitHub Actions until the first release needs them; repository private until then. | accepted |
 | decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Conditional on gate G2; cheaply reversible until the first published binary cache, which waits for G2. See doc-7. | accepted |
 | decision-16 | One ABI: the kernel's `struct stat` (16-bit `mode_t`). No narrow/wide split, no stat layout translation. | accepted |
+| decision-17 | Portlibs live in their own prefix (`build/portlibs`), each stamped with the sysroot's header hash; a stale stamp stops a consumer's configure. | accepted |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
@@ -407,5 +408,8 @@ everything until the libc is ours.
 
 ## 8. Next
 
-See the backlog: `backlog task list --plain`. On 2026-09-21 the next task is ORB-40 (liborbis), then
-ORB-41 and ORB-42, which finish merging the overlay and the kit (ORB-22).
+See the backlog: `backlog task list --plain`. On 2026-09-21 ORB-39, ORB-40, ORB-41 and ORB-46 are
+done, and ORB-42 moves the forks off the overlay and the kit one by one: OpenGothic, mesa-ps4, SDL2
+and sonic3air are done (ORB-42.1, ORB-42.2), orbsdk links loadable modules (ORB-42.3.1). Next is the
+RetroArch frontend (ORB-42.3.2), then its cores (ORB-42.3.3), VK-GL-CTS (ORB-42.4) and the archive of
+both repositories (ORB-42.5), which closes ORB-22.
