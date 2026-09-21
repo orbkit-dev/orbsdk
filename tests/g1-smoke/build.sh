@@ -86,19 +86,17 @@ if (( ${#WITHOUT[@]} )); then
   done
   "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${OVERLAY}" "${stage}"/*.o
   rm -rf "${stage}"
-  # Removing orbis_stat.o removes lstat, fstatat and stat's path anchoring as well as its layout
-  # translation. The transitional archive puts the first three back. See doc-6.
-  for w in "${WITHOUT[@]}"; do
-    # --no-transitional is the negative control for the stat-family checks: it removes the
-    # interposer and does NOT put its lstat, fstatat and anchoring back, so those checks must fail.
-    if [[ ${w} == orbis_stat.o && ${NO_TRANSITIONAL} == 0 ]]; then
-      TRANS="${LIBDIR}/liborbsdk-transitional.a"
-      [[ -s ${TRANS} ]] || incomplete "no ${TRANS}; run scripts/build-runtimes.sh"
-      OVERLAY="${OVERLAY} ${TRANS}"
-    fi
-  done
   VARIANT="without ${WITHOUT[*]}"
-  (( NO_TRANSITIONAL )) && VARIANT="${VARIANT}, NO transitional"
+fi
+# The sysroot's libc-fixes have no orbis_stat.o, so lstat, fstatat and stat's path anchoring come
+# from the transitional archive, as in cmake/orbsdk.cmake (doc-6). --no-transitional is the negative
+# control: without it those checks must fail.
+if (( NO_TRANSITIONAL )); then
+  VARIANT="${VARIANT}, NO transitional"
+else
+  TRANS="${LIBDIR}/liborbsdk-transitional.a"
+  [[ -s ${TRANS} ]] || incomplete "no ${TRANS}; run scripts/build-runtimes.sh"
+  OVERLAY="${OVERLAY} ${TRANS}"
 fi
 
 # The libc.a members that compiled Linux's signal values in are replaced (ORB-34).
@@ -126,6 +124,7 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
 "${ORBSDK_LLVM_BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" "${OUT}/measure_structs.o" \
   -Wl,--whole-archive ${OVERLAY} -Wl,--no-whole-archive \
   "${LIBC16[@]}" \
+  "${LIBDIR}/liborbis.a" \
   "${LIBDIR}/libc++.a" "${LIBDIR}/libc++abi.a" "${LIBDIR}/libunwind.a" \
   -lc -lkernel "${CRT1}" \
   -o "${OUT}/g1smoke.elf" || die "link failed"

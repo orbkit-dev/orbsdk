@@ -3,7 +3,7 @@ id: doc-10
 title: 'The sysroot: layout, header merge and the layer trap'
 type: specification
 created_date: '2026-09-21 13:40'
-updated_date: '2026-09-21 14:00'
+updated_date: '2026-09-21 16:15'
 ---
 ORB-11. The sysroot is a build artifact: `scripts/build-sysroot.sh` writes `build/sysroot/`. There is one ABI (decision-16). The repository keeps only its sources: `sysroot/headers`, `sysroot/ldscripts`, `sysroot/transitional`. Consumers compile with `--sysroot` and nothing else: `cmake/orbsdk.cmake` sets `CMAKE_SYSROOT`, and the smoke test has `--sysroot`.
 
@@ -18,10 +18,10 @@ build/sysroot/
   usr/lib/libc++.a, libc++abi.a, libunwind.a        orbsdk's (decision-2)
   usr/lib/liborbsdk-signal.a     ORB-34
   usr/lib/liborbsdk-transitional.a   lstat, fstatat, path anchoring (doc-6)
-  usr/lib/liborbis-compat.a      the overlay, without orbis_stat.o (decision-16)
+  usr/lib/liborbis-compat.a      the overlay's corrections, without orbis_stat.o (decision-16)
   usr/lib/libc16/libc16_*.o      the overlay's 16-bit wchar objects
   usr/lib/crt1.o, crti.o, crtn.o, crtlib.o   the overlay's MIT crt (ORB-5; ORB-36 replaces it)
-  usr/lib/liborbis-runtime.a     the kit runtime, when tests/kit-runtime/build.sh has run for that ABI
+  usr/lib/liborbis.a             the platform library, linked with -lorbis (ORB-40)
   usr/lib/ldscripts/orbis.ld     doc-9
   usr/lib/pkgconfig/orbsdk.pc    the link, for pkg-config consumers
   usr/lib/cmake/orbsdk/orbsdk-config.cmake   ABI and whole-archive set, read by cmake/orbsdk.cmake
@@ -33,10 +33,9 @@ The SDK's own libc++ 11 (headers and archives) and its crt objects (GPL-3.0) are
 
 The layers, highest first:
 
-1. `sysroot/headers`
-2. the overlay's `include/`
+1. `sysroot/headers`: orbsdk's corrections and the overlay's headers (ORB-39)
+2. `runtime/liborbis/include`: liborbis's headers (ORB-40)
 3. the SDK's `include/`
-4. the kit runtime's header directories
 
 For each relative path, the highest layer that has the file wins. Every `#include_next <X>` in the winning file is replaced by the text of `X` resolved from the layers below it, recursively. The result is one file per header, with no `#include_next`, and the build fails if one survives. On 2026-09-21 this merged 7 chains.
 
@@ -46,7 +45,7 @@ The inlined text keeps each layer's own include guard, so a merged file nests gu
 
 If a target adds `-I<overlay>/include`, the overlay's wrapper header is found first. Its `#include_next` then lands on the merged copy, and inside it the overlay's own guard is already defined, so the libc part of the file is skipped. With `stdlib.h`, `malloc` became undeclared. `orbis-compat/optional` (the `ps4-app` library that hello uses) does exactly this with `target_include_directories(... PUBLIC .../include)`.
 
-`cmake/orbsdk.cmake` therefore installs `cmake/orbsdk/strip-tree-includes.cmake` through `CMAKE_PROJECT_INCLUDE`. At the end of each directory, it drops any include directory that resolves to the overlay's or the SDK's include tree, and it says so in the configure log. This is transitional: the overlay's `optional/` moves into orbsdk in ORB-22 and stops naming its tree.
+`cmake/orbsdk.cmake` therefore installs `cmake/orbsdk/strip-tree-includes.cmake` through `CMAKE_PROJECT_INCLUDE`. At the end of each directory, it drops any include directory that resolves to the overlay's or the SDK's include tree, and it says so in the configure log. This is transitional. Since ORB-40, `ps4-app` is `runtime/ps4-app` in orbsdk and names no tree, and OpenGothic uses it. The kit's examples still add `orbis-compat/optional`; the hook goes when they move into orbsdk (ORB-41).
 
 ## Checks
 
@@ -57,10 +56,14 @@ If a target adds `-I<overlay>/include`, the overlay's wrapper header is found fi
 
 ## Every orbsdk build uses it
 
-Since ORB-38, the smoke test (`--sysroot`), the examples, the kit runtime, Mesa and OpenGothic all build on the sysroot:
+Since ORB-38, the smoke test (`--sysroot`), the examples, Mesa and OpenGothic all build on the sysroot:
 
-- `tests/kit-runtime` builds with `cmake/orbsdk.cmake` and installs `liborbis-runtime.a` into `usr/lib`. `build-sysroot.sh` carries it across a rebuild.
+- liborbis, which holds the kit runtime since ORB-40, is built by `scripts/build-runtimes.sh`, not by CMake. CMake's compiler check links an executable, and the whole-archive members need `orbis_log` from liborbis, so liborbis must exist before the first configure.
 - `tests/mesa` generates its own meson cross file from the sysroot and no longer reads the kit's `orbis.ini.in`.
 - `tests/opengothic` builds with `cmake/orbsdk.cmake`.
 
-`cmake/orbsdk-runtimes.cmake`, which wrapped the kit's toolchain file and rewrote its flag strings, is deleted. The build order is: `scripts/build-runtimes.sh`, then `scripts/build-sysroot.sh`, then `tests/kit-runtime/build.sh`, then everything else.
+`cmake/orbsdk-runtimes.cmake`, which wrapped the kit's toolchain file and rewrote its flag strings, is deleted. The build order is: `scripts/build-runtimes.sh`, then `scripts/build-sysroot.sh`, then everything else.
+
+## The link
+
+`-Wl,--whole-archive -lorbis-compat -lorbsdk-signal -lorbsdk-transitional -Wl,--no-whole-archive`, the libc16 objects, then `-lorbis -lc++ -lc++abi -lunwind -lc -lkernel crt1.o`. The whole-archive members are corrections that nothing names. liborbis is an ordinary archive: a member is linked when something names it. The corrections name `orbis_log`, `orbis_log_enabled`, `orbis_env_get` and `orbis::timerProbe`, so `orbis_log`, `orbis_env` and `orbis_timer` are always linked; `build-runtimes.sh` fails if a correction needs an `orbis_*` name that neither archive defines. The kit runtime's `ime` and `data` members need the `SceIme`, `SceCommonDialog`, `SceUserService` and `SceSysmodule` stubs, which the program that calls them links.

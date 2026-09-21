@@ -42,6 +42,8 @@ TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//;
 build() {
   local name="$1" title_id="$2" title="$3"; shift 3
   local b="${WORK}/${name}"
+  # Fresh each time: a CMake cache keeps the link flags of the toolchain it was configured with.
+  rm -rf "${b}"
   cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_KIT}/examples/${name}" -B "${b}" \
     -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
     -DORBIS_KIT_DIR="${ORBSDK_KIT}" -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \

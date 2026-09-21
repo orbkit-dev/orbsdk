@@ -6,13 +6,13 @@
 #   usage: build-sysroot.sh
 #
 # Headers are merged from layers, highest first: sysroot/headers (orbsdk's corrections and the
-# overlay's, ORB-39), the SDK's include/, the kit runtime's headers. For each path the highest layer
+# overlay's, ORB-39), liborbis's headers, the SDK's include/. For each path the highest layer
 # wins, and its #include_next is replaced by the text of the same header from the layers below, so
 # the result is one file per header and no #include_next. The SDK's libc++ 11 is left out.
 #
 # Libraries: the SDK's libc.a and import stubs; from build/prefix, orbsdk's C++ runtime, the
-# replacements and runtime/libc-fixes (the overlay without its stat translation, its libc16 objects
-# and its MIT crt); the kit runtime once tests/kit-runtime has installed it. The SDK's own C++
+# replacements, runtime/libc-fixes (the overlay without its stat translation, its libc16 objects
+# and its MIT crt) and liborbis (ORB-40). The SDK's own C++
 # runtime and GPL crt objects are left out (decision-2, ORB-5).
 set -euo pipefail
 # shellcheck source=env.sh
@@ -31,13 +31,13 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 PREFIX="${ORBSDK_PREFIX}"
 OUT="${ORBSDK_SYSROOT}"
-KIT_RUNTIME="${ORBSDK_WORK}/orbsdk-kit-runtime"
 
 [[ -d ${ORBSDK_SDK}/include ]]                       || incomplete "no SDK at ${ORBSDK_SDK}"
 [[ -s ${PREFIX}/lib/liborbis-compat.a ]]              || incomplete "no libc-fixes; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/crt/crt1.o ]]                     || incomplete "no crt; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/libc++.a ]]                       || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/liborbsdk-signal.a ]]             || incomplete "no liborbsdk-signal.a; run scripts/build-runtimes.sh"
+[[ -s ${PREFIX}/lib/liborbis.a ]]                     || incomplete "no liborbis.a; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
 
 rm -rf "${OUT}"
@@ -45,11 +45,7 @@ mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/o
 
 # --- headers ----------------------------------------------------------------------------------
 LAYERS=()
-LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_SDK}/include")
-# The kit runtime's headers are sources in the kit; its library is added by tests/kit-runtime/build.sh.
-for d in include ime data audio; do
-  [[ -d ${ORBSDK_KIT}/runtime/${d} ]] && LAYERS+=("${ORBSDK_KIT}/runtime/${d}")
-done
+LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${ORBSDK_SDK}/include")
 
 python3 - "${OUT}/usr/include" "${LAYERS[@]}" <<'PY' || die "header merge failed"
 import os, re, sys
@@ -134,8 +130,7 @@ cp "${PREFIX}"/lib/libc16/libc16_*.o "${OUT}/usr/lib/libc16/"
 # the stat routing that replaced its layout translation (doc-6, decision-16).
 [[ -s ${PREFIX}/lib/liborbsdk-transitional.a ]] || incomplete "no liborbsdk-transitional.a; run scripts/build-runtimes.sh"
 cp "${PREFIX}/lib/liborbsdk-transitional.a" "${PREFIX}/lib/liborbis-compat.a" "${OUT}/usr/lib/"
-# Kept across a rebuild of the sysroot: tests/kit-runtime/build.sh installs it here.
-[[ -s ${KIT_RUNTIME}/liborbis-runtime.a ]] && cp "${KIT_RUNTIME}/liborbis-runtime.a" "${OUT}/usr/lib/" || true
+cp "${PREFIX}/lib/liborbis.a" "${OUT}/usr/lib/"
 
 # --- the link, described once for pkg-config and CMake -------------------------------------------
 WHOLE="-lorbis-compat -lorbsdk-signal -lorbsdk-transitional"
@@ -145,9 +140,9 @@ libdir=\${prefix}/lib
 includedir=\${prefix}/include
 
 Name: orbsdk
-Description: PlayStation 4 runtime: the overlay, orbsdk's replacements and C++ runtime, libc, libkernel
+Description: PlayStation 4 runtime: liborbis, the overlay, orbsdk's replacements and C++ runtime, libc, libkernel
 Version: 0
-Libs: -L\${libdir} -Wl,--whole-archive ${WHOLE} -Wl,--no-whole-archive -lc++ -lc++abi -lunwind -lc -lkernel \${libdir}/crt1.o
+Libs: -L\${libdir} -Wl,--whole-archive ${WHOLE} -Wl,--no-whole-archive -lorbis -lc++ -lc++abi -lunwind -lc -lkernel \${libdir}/crt1.o
 Cflags: -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF

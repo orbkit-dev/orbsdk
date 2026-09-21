@@ -3,7 +3,7 @@ id: doc-11
 title: 'The overlay inside orbsdk: verdicts per member, merged headers'
 type: specification
 created_date: '2026-09-21 14:51'
-updated_date: '2026-09-21 14:52'
+updated_date: '2026-09-21 16:17'
 ---
 ORB-39. orbis-compat's sources moved into orbsdk from commit ff3c795:
 
@@ -30,16 +30,16 @@ The test is the overlay README's `nm` rule. A member that defines libc or C++ ru
 | orbis_thread | `pthread_create` | kept, correction (stack policy) |
 | orbis_thread_atexit | `__cxa_thread_atexit_impl` | kept, correction |
 | orbis_wchar32 | the 32-bit wide-character functions | kept, correction (the other half is libc16) |
-| orbis_env | only `orbis_*` | kept for now; library, ORB-40 |
-| orbis_log | only `orbis_*` | kept for now; library, ORB-40 |
-| orbis_sysconf | only `orbis_*` | kept for now; library, ORB-40 |
-| orbis_timer | only `orbis_*` | kept for now; library, ORB-40 |
+| orbis_env | only `orbis_*` | library; moved to runtime/liborbis (ORB-40) |
+| orbis_log | only `orbis_*` | library; moved to runtime/liborbis (ORB-40) |
+| orbis_sysconf | only `orbis_*` | library; moved to runtime/liborbis (ORB-40) |
+| orbis_timer | only `orbis_*` | library; moved to runtime/liborbis (ORB-40) |
 | orbis_cv_fix | libc++ 11's condition_variable, rebuilt | **deleted**. ORB-1 proved it unnecessary on libc++ 22 |
 | orbis_stat | fstat/stat/lstat layout translation | **deleted** (decision-16). lstat, fstatat and path anchoring live on in `orbis_stat_paths.cpp` (doc-6) |
 
 `orbis_stat.h` stays in `sysroot/headers`, because OpenGothic's boot probe uses its offset constants. The two functions it declares (`rawKernelFstat`, `sonyStatQword`) were defined in the deleted member, and nothing in orbsdk calls them.
 
-The archive keeps the name `liborbis-compat.a` until ORB-40 splits it. It has 15 members, and the build asserts that count. Its global symbols are the old archive's 143 (without the two deleted members) plus four libc++ 22 inline instantiations that replace libc++ 11 references.
+The archive keeps the name `liborbis-compat.a`. Since ORB-40 it has the 11 corrections, and the build asserts that count; the four library members are in liborbis (doc-10, The link). Its global symbols are the old archive's 143 (without the two deleted members) plus four libc++ 22 inline instantiations that replace libc++ 11 references.
 
 ## Headers
 

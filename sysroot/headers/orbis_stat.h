@@ -86,16 +86,9 @@ struct stat;
 
 namespace orbis {
 
-// Bytes the kernel actually writes for one fd, unmodified, for diagnostics that want
-// to see the raw layout rather than any interpretation of it. `out` must have room for
-// kSonyStatSize. Returns the underlying call's return value.
+// The kernel's struct stat: its size, and the offsets of st_size and st_blocks in it. The raw fstat
+// and the qword reader that used them went with the layout translation (decision-16).
 constexpr size_t kSonyStatSize = 120;
-int rawKernelFstat(int fd, void* out);
-
-// Read a little-endian signed 64-bit field out of such a buffer.
-int64_t sonyStatQword(const void* raw, size_t offset);
-
-// Offsets used above, so the probe and the translation cannot drift apart.
 constexpr size_t kSonyStatSizeOff   = 0x48;
 constexpr size_t kSonyStatBlocksOff = 0x50;
 

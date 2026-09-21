@@ -229,7 +229,7 @@ for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
 done
 rm -f "${PREFIX}/lib/liborbis-compat.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis-compat.a" "${lf_objs[@]}"
-[[ ${#lf_objs[@]} == 15 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 15"
+[[ ${#lf_objs[@]} == 11 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 11"
 
 # The MIT crt (ORB-5; ORB-36 replaces it). The overlay's flags: no -D, no unwind tables in crt1.
 CRTF=(--target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -isystem "${ORBSDK_ROOT}/sysroot/headers"
@@ -254,6 +254,41 @@ rm -f "${LFO}"/libc16/*.lo
 [[ $(ls "${LFO}"/libc16/*.o | wc -l | tr -d ' ') == 5 ]] || die "libc16: expected 5 objects"
 "${ORBSDK_LLVM_BIN}/llvm-nm" "${LFO}/libc16/libc16_regcomp.o" | grep -q '__orbis_libc16_mbtowc' || die "libc16: the rename did nothing"
 rm -rf "${PREFIX}/lib/libc16"; mkdir -p "${PREFIX}/lib/libc16"; cp "${LFO}"/libc16/*.o "${PREFIX}/lib/libc16/"
+
+# --- liborbis: the platform library, linked by name (ORB-40) -------------------------------------
+#
+# The kit's runtime and the overlay's orbis_env, orbis_log, orbis_sysconf and orbis_timer. The
+# libc-fixes members above call into it by name, so -lorbis resolves them without --whole-archive.
+LO="${ORBSDK_ROOT}/runtime/liborbis"
+LOO="${BUILD}/liborbis"; rm -rf "${LOO}"; mkdir -p "${LOO}"
+lo_objs=()
+for src in "${LO}"/src/*.c "${LO}"/src/*.cpp; do
+  b="$(basename "${src}")"; o="${LOO}/${b%.*}.o"
+  if [[ ${b} == *.cpp ]]; then
+    # shellcheck disable=SC2086
+    "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -I "${LO}/include" \
+      -include orbis_prefix.h -std=c++17 -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+  else
+    # shellcheck disable=SC2086
+    "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -I "${LO}/include" -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+  fi
+  lo_objs+=("${o}")
+done
+rm -f "${PREFIX}/lib/liborbis.a"
+"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
+[[ ${#lo_objs[@]} == 8 ]] || die "liborbis: ${#lo_objs[@]} members, expected 8"
+# Every orbis_* name the whole-archive members leave undefined must be defined here.
+lo_def="$("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis.a" | awk 'NF==3{print $3}' | sort -u)"
+for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | awk '$1=="U"{print $2}' | grep -E '^(orbis_|_ZN5orbis)' | sort -u); do
+  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis-compat.a" | awk 'NF==3{print $3}' | grep -qxF "${s}" && continue
+  grep -qxF "${s}" <<<"${lo_def}" || die "liborbis-compat.a needs ${s}, and neither it nor liborbis.a defines it"
+done
+# The crash handler must be on the kernel's SIGBUS 10, not Linux's 7 (ORB-34). The argument register
+# is loaded a few lines above the sigaction relocation.
+dis="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -dr --no-show-raw-insn "${LOO}/orbis_boot.o")"
+args="$(grep -B4 -E 'R_X86_64_PLT32[[:space:]]+sigaction' <<<"${dis}" | grep -oE 'movl[[:space:]]+\$0x[0-9a-f]+, %edi' | grep -oE '0x[0-9a-f]+' | tr '\n' ' ')"
+grep -qw 0xa <<<"${args}" || die "orbis_boot does not install a handler on signal 10 (SIGBUS); sigaction got: ${args}"
+! grep -qw 0x7 <<<"${args}" || die "orbis_boot installs a handler on 7, Linux's SIGBUS; sigaction got: ${args}"
 
 # --- transitional: stat routing ----------------------------------------------------------------
 #

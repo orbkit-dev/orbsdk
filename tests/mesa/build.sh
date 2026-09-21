@@ -60,7 +60,7 @@ link = (["--target=x86_64-unknown-freebsd11", f"--sysroot={sr}", "-nostdlib", "-
          "-Wl,-m,elf_x86_64", f"-Wl,--script={lib}/ldscripts/orbis.ld", "-Wl,-z,max-page-size=0x4000",
          "-Wl,--eh-frame-hdr", "-Wl,--no-rosegment", f"-L{lib}", "-Wl,--whole-archive"] + whole +
         ["-Wl,--no-whole-archive"] + sorted(glob.glob(f"{lib}/libc16/libc16_*.o")) +
-        ["-lc++", "-lc++abi", "-lunwind", "-lc", "-lkernel", f"{lib}/crt1.o"])
+        ["-lorbis", "-lc++", "-lc++abi", "-lunwind", "-lc", "-lkernel", f"{lib}/crt1.o"])
 open(dst, "w").write(f"""[binaries]
 c       = '{bin_}/clang'
 cpp     = '{bin_}/clang++'
@@ -95,7 +95,12 @@ printf 'build    %s\n' "${BUILD}"
 
 # --- configure: mesa-ps4's own options ------------------------------------------------
 BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" sysroot | shasum -a 256 | cut -c1-40)"
-SETUP=(); [[ -f ${BUILD}/build.ninja ]] && SETUP=(--reconfigure)
+# meson --reconfigure keeps the link arguments of the cross file it was set up with; a changed cross
+# file needs --wipe.
+SETUP=()
+if [[ -f ${BUILD}/build.ninja ]]; then
+  if cmp -s "${CROSS}/orbis.ini" "${BUILD}/.orbsdk-cross.ini"; then SETUP=(--reconfigure); else SETUP=(--wipe); fi
+fi
 
 ( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command env PKG_CONFIG_PATH= \
     PKG_CONFIG_LIBDIR="${CROSS}/lib/pkgconfig" \
@@ -108,6 +113,7 @@ SETUP=(); [[ -f ${BUILD}/build.ninja ]] && SETUP=(--reconfigure)
     -Dvideo-codecs= -Dllvm=disabled -Dxmlconfig=disabled -Dbuildtype=release \
     -Dplatforms=orbis -Dzlib=enabled -Dshader-cache=enabled -Dforce_fallback_for=zlib \
     "-Dradv-build-id=${BUILD_ID}" ) || die "meson setup failed"
+cp "${CROSS}/orbis.ini" "${BUILD}/.orbsdk-cross.ini"
 
 grep -q 'Checking for function "sysconf" : YES' "${BUILD}/meson-logs/meson-log.txt" \
   || die "configure did not find sysconf; util/os_misc.c would fail with #error Unsupported *BSD"

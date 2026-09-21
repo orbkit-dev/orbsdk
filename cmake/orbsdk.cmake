@@ -84,13 +84,9 @@ set(_orbsdk_lib "${ORBSDK_SYSROOT}/usr/lib")
 file(GLOB _orbsdk_libc16 "${_orbsdk_lib}/libc16/libc16_*.o")
 list(SORT _orbsdk_libc16)
 string(JOIN " " _orbsdk_libc16 ${_orbsdk_libc16})
-set(_orbsdk_runtime "")
-if(EXISTS "${_orbsdk_lib}/liborbis-runtime.a")
-  set(_orbsdk_runtime "${_orbsdk_lib}/liborbis-runtime.a")
-endif()
 set(CMAKE_EXE_LINKER_FLAGS_INIT
-  "-nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=${_orbsdk_lib}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L${_orbsdk_lib} -Wl,--whole-archive ${ORBSDK_SYSROOT_WHOLE_ARCHIVE} -Wl,--no-whole-archive ${_orbsdk_libc16} ${_orbsdk_runtime}")
-set(CMAKE_C_STANDARD_LIBRARIES   "-lc++ -lc++abi -lunwind -lc -lkernel ${_orbsdk_lib}/crt1.o")
+  "-nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=${_orbsdk_lib}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L${_orbsdk_lib} -Wl,--whole-archive ${ORBSDK_SYSROOT_WHOLE_ARCHIVE} -Wl,--no-whole-archive ${_orbsdk_libc16}")
+set(CMAKE_C_STANDARD_LIBRARIES   "-lorbis -lc++ -lc++abi -lunwind -lc -lkernel ${_orbsdk_lib}/crt1.o")
 set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES}")
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_SHARED_LIBRARY_C_FLAGS   "")
@@ -105,7 +101,8 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 set(ENV{PKG_CONFIG_SYSROOT_DIR} "${ORBSDK_SYSROOT}")
 set(ENV{PKG_CONFIG_LIBDIR} "${ORBSDK_SYSROOT}/usr/lib/pkgconfig")
 
-# Explicit include directories into the overlay or SDK tree are dropped at the end of each directory (doc-10).
+# Explicit include directories into the overlay or SDK tree are dropped at the end of each directory
+# (doc-10). The kit's examples still add orbis-compat's optional/ until they move here (ORB-41).
 list(APPEND CMAKE_PROJECT_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/orbsdk/strip-tree-includes.cmake")
 
 # --- the kit's API for ports: orbis_compat_verify, ps4_create_eboot, ps4_create_pkg -------------------

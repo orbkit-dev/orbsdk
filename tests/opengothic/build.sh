@@ -49,17 +49,15 @@ printf 'title    %s\n' "${TITLE_ID}"
 printf 'work     %s\n' "${WORK}"
 printf 'mesa     %s\n' "${MESA_BUILD}"
 
-# The kit's runtime rebuilt against orbsdk's headers, so its crash handler is on the kernel's SIGBUS
-# (ORB-34). The kit's own build is against the SDK's Linux numbers.
 SR="${ORBSDK_SYSROOT}"
 [[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -s ${SR}/usr/lib/liborbis-runtime.a ]] || incomplete "no kit runtime in the sysroot; run tests/kit-runtime/build.sh"
+[[ -s ${SR}/usr/lib/liborbis.a ]] || incomplete "no liborbis in the sysroot; run scripts/build-runtimes.sh and scripts/build-sysroot.sh"
 
 # The same configure line OpenGothic's own ps4/build.sh uses, with two differences: the toolchain
 # file is orbsdk's sysroot toolchain (ORB-38), and the C++20 shim is off because libc++ 22 has a real <concepts>.
 # ⚠ CMake caches the toolchain and the link flags on first configure, and a changed toolchain file
 # does not reach them. A cache from before ORB-38 names the kit-wrapping toolchain; drop it.
-if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cmake' "${WORK}/CMakeCache.txt"; then
+if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cmake|liborbis-runtime.a' "${WORK}/CMakeCache.txt"; then
   printf 'cache    from the old toolchain; removing CMakeCache.txt\n'
   rm -f "${WORK}/CMakeCache.txt"
 fi

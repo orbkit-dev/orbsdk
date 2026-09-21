@@ -62,4 +62,5 @@ printf 'ok       crt matches the SDK crt'"'"'s interface, and a decoy does not\n
 # 5. Every ORBIS_* knob is read through orbis_env_get, and the rule's own self-test fails as it should.
 "${LF}/test/check-env-knobs.sh" --self-test >/dev/null 2>&1 || die "check-env-knobs.sh --self-test failed"
 "${LF}/test/check-env-knobs.sh" "${LF}/src" >/dev/null || die "a knob in runtime/libc-fixes/src is read with getenv"
+"${LF}/test/check-env-knobs.sh" "${ORBSDK_ROOT}/runtime/liborbis/src" >/dev/null || die "a knob in runtime/liborbis/src is read with getenv"
 printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
