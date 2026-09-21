@@ -158,7 +158,7 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -lorbis-compat ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel \${libdir}/crtlib.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -lorbis-compat -lorbsdk-signal -lorbsdk-transitional ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel \${libdir}/crtlib.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
