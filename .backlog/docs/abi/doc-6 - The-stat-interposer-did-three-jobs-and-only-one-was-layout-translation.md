@@ -3,7 +3,7 @@ id: doc-6
 title: 'The stat interposer did three jobs, and only one was layout translation'
 type: specification
 created_date: '2026-09-21 09:38'
-updated_date: '2026-09-21 13:48'
+updated_date: '2026-09-21 14:00'
 ---
 Measured on hardware 2026-09-21 during ORB-1 4b. Read this before removing any member of the
 predecessor overlay, because the lesson generalises: **a member is not the job its name describes;
@@ -41,7 +41,7 @@ need them.
 
 ## The fix
 
-`sysroot/transitional/orbis_stat_narrow.cpp` is `orbis_stat.o` with the translation removed and the
+`sysroot/transitional/orbis_stat_paths.cpp` (orbis_stat_narrow.cpp until decision-16) is `orbis_stat.o` with the translation removed and the
 other two jobs kept:
 
 - `stat` anchors the path with `orbis::anchorPath` and calls `sceKernelStat` straight into the
@@ -51,9 +51,9 @@ other two jobs kept:
 - `lstat64` and `fstatat64` are aliases, because musl defines them weak in the same members as its
   own `lstat`/`fstatat` and naming them would pull those members in and duplicate `lstat`.
 
-It is built by `scripts/build-runtimes.sh --abi narrow` into `liborbsdk-transitional.a` and linked
+It is built by `scripts/build-runtimes.sh` into `liborbsdk-transitional.a` and linked
 inside the overlay's `--whole-archive` span by the sysroot link (`cmake/orbsdk.cmake`, doc-10; before ORB-38 by the kit-wrapping `cmake/orbsdk-runtimes.cmake`), so its definitions win
-over `libc.a`'s. It static-asserts the narrow ABI and would not compile against the wide one. It dies
+over `libc.a`'s. It static-asserts the kernel's 16-bit `mode_t`. Since decision-16 that is the only ABI orbsdk has. It dies
 with the C library change (decision-4), which does cwd tracking, `lstat` and `fstatat` natively.
 
 After the fix, the save games reappeared.
@@ -81,6 +81,6 @@ read fields at the wrong offsets.
 Those reading only `st_mode` are unaffected — it is at 0x08 in both layouts and every test of it masks
 with `S_IFMT`. Those reading `st_size` or the timestamps are not. **`__map_file` is the one that
 matters**: it sizes an `mmap` from `st_size`, which it now reads from 0x50, where the kernel keeps
-`st_blocks`. It is used to load timezone data. An earlier comment in `sysroot/headers-narrow` said
+`st_blocks`. It is used to load timezone data. An earlier comment in `sysroot/headers-narrow` (now `sysroot/headers/bits/alltypes.h`) said
 narrowing the header "neither helps nor harms" these members; that was wrong — removing the
 interposer harms them. They are fixed by replacing the C library, not by any header.

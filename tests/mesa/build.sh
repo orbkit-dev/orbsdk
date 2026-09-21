@@ -5,8 +5,8 @@
 #
 # ⚠ SEPARATE BUILD DIRECTORY, deliberately outside the Mesa tree. mesa-ps4/build-orbis is what the
 # known-good OpenGothic links against, and it is not touched. This builds into
-# ~/.cache/orbsdk-mesa-<abi>/build and marks the result with .orbsdk-<abi>, which is how
-# tests/opengothic/build.sh tells a narrow Mesa from a wide one before it will link a narrow port.
+# ~/.cache/orbsdk-mesa/build and marks the result with .orbsdk, which is how tests/opengothic and
+# tests/examples tell it from the predecessor's Mesa before they will link it.
 #
 # The configure line is mesa-ps4's own (build-support/orbis/build.sh). The cross file is generated
 # from the assembled sysroot (ORB-38): --sysroot for headers and libraries, and the same compile and
@@ -17,29 +17,26 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
-ABI="${ORBSDK_ABI:-narrow}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --abi) shift; ABI="${1:?}" ;;
-    -h|--help) printf 'usage: build.sh [--abi narrow|wide]\n' >&2; exit 2 ;;
+    -h|--help) printf 'usage: build.sh\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
 done
-[[ ${ABI} == narrow || ${ABI} == wide ]] || { printf 'bad --abi: %s\n' "${ABI}" >&2; exit 2; }
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-PREFIX="$(orbsdk_prefix "${ABI}")"
-BUILD="$(orbsdk_mesa_build "${ABI}")"
+PREFIX="${ORBSDK_PREFIX}"
+BUILD="${ORBSDK_MESA_BUILD}"
 WORK="$(dirname "${BUILD}")"
 CROSS="${WORK}/cross"
 
 
 [[ -f ${ORBSDK_MESA_SRC}/meson.build ]]                 || incomplete "no Mesa tree at ${ORBSDK_MESA_SRC}"
 [[ -f ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]   || incomplete "no built overlay at ${ORBSDK_COMPAT}"
-[[ -s ${PREFIX}/lib/libc++.a ]]              || incomplete "no ${ABI} runtimes; run scripts/build-runtimes.sh --abi ${ABI}"
+[[ -s ${PREFIX}/lib/libc++.a ]]              || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]]                        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
 command -v nix >/dev/null                    || incomplete "nix is not on PATH; Mesa's host build tools come from nixpkgs#mesa"
 [[ -d ${ORBSDK_MESA_SRC}/subprojects/zlib-1.3.1 ]]      || incomplete "zlib subproject missing; run mesa-ps4's own build once"
@@ -49,8 +46,8 @@ mkdir -p "${CROSS}/lib/pkgconfig"
 # --- the cross file ------------------------------------------------------------
 # Generated here from the sysroot (ORB-38), not from the kit's template: --sysroot and nothing else
 # for headers and libraries, the same compile and link line as cmake/orbsdk.cmake.
-SR="$(orbsdk_sysroot "${ABI}")"
-[[ -f ${SR}/.orbsdk-${ABI} ]] || incomplete "no ${ABI} sysroot; run scripts/build-sysroot.sh --abi ${ABI}"
+SR="${ORBSDK_SYSROOT}"
+[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 python3 - "${CROSS}/orbis.ini" "${SR}" "${ORBSDK_LLVM_BIN}" "${CROSS}" <<'PY'
 import glob, sys
 dst, sr, bin_, cross = sys.argv[1:]
@@ -93,12 +90,11 @@ PY
 ! grep -qE -- "-isysroot|-isystem|/openorbis/|/orbis-compat/|orbis-tls.ld|freebsd12" "${CROSS}/orbis.ini" \
   || die "cross file names something outside the sysroot: $(grep -oE -- '-isysroot|-isystem|/openorbis/|/orbis-compat/|orbis-tls.ld|freebsd12' "${CROSS}/orbis.ini" | sort -u | tr '\n' ' ')"
 
-printf 'abi      %s\n' "${ABI}"
 printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" rev-parse --short HEAD)"
 printf 'build    %s\n' "${BUILD}"
 
 # --- configure: mesa-ps4's own options ------------------------------------------------
-BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" "${ABI}" | shasum -a 256 | cut -c1-40)"
+BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" sysroot | shasum -a 256 | cut -c1-40)"
 SETUP=(); [[ -f ${BUILD}/build.ninja ]] && SETUP=(--reconfigure)
 
 ( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command env PKG_CONFIG_PATH= \
@@ -125,13 +121,12 @@ for a in src/amd/vulkan/libvulkan_radeon.a; do
   [[ -s ${BUILD}/${a} ]] || die "${a} was not produced"
 done
 
-# ⚠ Prove the ABI of what was built, not of what was asked for: compile a probe with the exact
+# ⚠ Prove the headers of what was built, not of what was asked for: compile a probe with the exact
 # c_args meson used for the driver and check sizeof(mode_t).
-want=2; [[ ${ABI} == wide ]] && want=4
 cargs="$(python3 -c "import ast,sys,re; t=open(sys.argv[1]).read(); m=re.search(r'^c_args\s*=\s*(\[.*\])', t, re.M); print(' '.join(ast.literal_eval(m.group(1))))" "${CROSS}/orbis.ini")"
-printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "wrong ABI");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' "${want}" > "${WORK}/abi-probe.c"
+printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' > "${WORK}/abi-probe.c"
 # shellcheck disable=SC2086
-"${ORBSDK_LLVM_BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args are not the ${ABI} ABI"
+"${ORBSDK_LLVM_BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args do not have the kernel's struct stat"
 
-printf '%s\n' "${ABI}" > "${BUILD}/.orbsdk-${ABI}"
-printf 'ok       %s ABI, %s\n' "${ABI}" "$(du -h "${BUILD}/src/amd/vulkan/libvulkan_radeon.a" | cut -f1) libvulkan_radeon.a"
+: > "${BUILD}/.orbsdk"
+printf 'ok       %s\n' "$(du -h "${BUILD}/src/amd/vulkan/libvulkan_radeon.a" | cut -f1) libvulkan_radeon.a"

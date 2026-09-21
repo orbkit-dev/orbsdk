@@ -11,10 +11,10 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
-PREFIX="$(orbsdk_prefix narrow)"
+PREFIX="${ORBSDK_PREFIX}"
 OUT="${HERE}/build"
 
-TITLE_ID="${TITLE_ID:-ORBS00001}"
+TITLE_ID="${TITLE_ID:-ORBS00007}"
 DEPLOY=0
 WITHOUT=()
 NO_TRANSITIONAL=0
@@ -45,7 +45,7 @@ done
 
 
 [[ -x ${ORBSDK_LLVM_BIN}/clang++ ]]        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
-[[ -s ${PREFIX}/lib/libc++.a ]] || incomplete "no narrow runtimes; run scripts/build-runtimes.sh --abi narrow"
+[[ -s ${PREFIX}/lib/libc++.a ]] || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -e ${ORBSDK_SDK}/link.x ]]         || incomplete "no SDK at ${ORBSDK_SDK}"
 [[ -d ${ORBSDK_COMPAT}/include ]]     || incomplete "no overlay at ${ORBSDK_COMPAT}"
 [[ -d ${ORBSDK_KIT}/cmake ]]          || incomplete "no porting kit at ${ORBSDK_KIT}"
@@ -61,7 +61,6 @@ CXXFLAGS=(
   -std=c++20 -O2 -fPIC -funwind-tables
   -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1
   -nostdinc++ -isystem "${PREFIX}/include/c++/v1"
-  -isystem "${ORBSDK_ROOT}/sysroot/headers-narrow"
   -isystem "${ORBSDK_ROOT}/sysroot/headers"
   -isystem "${ORBSDK_COMPAT}/include"
   -isystem "${ORBSDK_SDK}/include"
@@ -82,8 +81,8 @@ LDFLAGS=(
 # its own. Everything below then takes the overlay, replacements and runtimes from usr/lib.
 LIBDIR="${PREFIX}/lib"; OVERLAY_SRC="${ORBSDK_COMPAT}/build/liborbis-compat.a"; CRT1="${ORBSDK_COMPAT}/build/crt/crt1.o"
 if (( USE_SYSROOT )); then
-  SR="$(orbsdk_sysroot narrow)"
-  [[ -f ${SR}/.orbsdk-narrow ]] || incomplete "no narrow sysroot; run scripts/build-sysroot.sh --abi narrow"
+  SR="${ORBSDK_SYSROOT}"
+  [[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
   CXXFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -std=c++20 -O2 -fPIC -funwind-tables
             -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1)
   LDFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
@@ -107,7 +106,7 @@ if (( ${#WITHOUT[@]} )); then
   rm -f "${OVERLAY}"
   stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${OVERLAY_SRC}" )
   for w in "${WITHOUT[@]}"; do
-    # The narrow sysroot's overlay is already without orbis_stat.o.
+    # The sysroot's overlay is already without orbis_stat.o.
     (( USE_SYSROOT )) && [[ ${w} == orbis_stat.o ]] && continue
     [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${OVERLAY_SRC}"
     rm -f "${stage}/${w}"
@@ -115,13 +114,13 @@ if (( ${#WITHOUT[@]} )); then
   "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${OVERLAY}" "${stage}"/*.o
   rm -rf "${stage}"
   # Removing orbis_stat.o removes lstat, fstatat and stat's path anchoring as well as its layout
-  # translation. The narrow transitional archive puts the first three back. See doc-6.
+  # translation. The transitional archive puts the first three back. See doc-6.
   for w in "${WITHOUT[@]}"; do
     # --no-transitional is the negative control for the stat-family checks: it removes the
     # interposer and does NOT put its lstat, fstatat and anchoring back, so those checks must fail.
     if [[ ${w} == orbis_stat.o && ${NO_TRANSITIONAL} == 0 ]]; then
       TRANS="${LIBDIR}/liborbsdk-transitional.a"
-      [[ -s ${TRANS} ]] || incomplete "no ${TRANS}; run scripts/build-runtimes.sh --abi narrow"
+      [[ -s ${TRANS} ]] || incomplete "no ${TRANS}; run scripts/build-runtimes.sh"
       OVERLAY="${OVERLAY} ${TRANS}"
     fi
   done
@@ -129,12 +128,12 @@ if (( ${#WITHOUT[@]} )); then
   (( NO_TRANSITIONAL )) && VARIANT="${VARIANT}, NO transitional"
 fi
 
-# The libc.a members that compiled Linux's signal values in are replaced, both ABIs (ORB-34).
+# The libc.a members that compiled Linux's signal values in are replaced (ORB-34).
 if (( NO_SIGNAL )); then
   VARIANT="${VARIANT}, NO signal replacements"
 else
   SIG="${LIBDIR}/liborbsdk-signal.a"
-  [[ -s ${SIG} ]] || incomplete "no ${SIG}; run scripts/build-runtimes.sh --abi narrow"
+  [[ -s ${SIG} ]] || incomplete "no ${SIG}; run scripts/build-runtimes.sh"
   OVERLAY="${OVERLAY} ${SIG}"
 fi
 

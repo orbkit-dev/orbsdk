@@ -64,11 +64,10 @@ SYSROOT="${ORBIS_SDK:-}"
 if [[ -n ${SYSROOT} && -d ${SYSROOT}/usr/include ]]; then
   HDRS=(--target=x86_64-unknown-freebsd11 --sysroot="${SYSROOT}")
 elif [[ -n ${ORBSDK_COMPAT} && -d ${ORBSDK_COMPAT}/include && -d ${ORBSDK_SDK}/include ]]; then
-  # Transitional: what orbsdk builds with today — decision-15's triple, the narrow ABI correction,
-  # orbsdk's build shims, then the predecessor overlay ahead of the SDK. This is the header state
-  # every narrow orbsdk build compiles against, so it is the one the assertions describe.
+  # The layered header state the sysroot is merged from: decision-15's triple, orbsdk's corrections,
+  # then the predecessor overlay ahead of the SDK.
   HDRS=(--target=x86_64-unknown-freebsd11 -isysroot "${ORBSDK_SDK}"
-        -isystem "${ORBSDK_ROOT}/sysroot/headers-narrow" -isystem "${ORBSDK_ROOT}/sysroot/headers"
+        -isystem "${ORBSDK_ROOT}/sysroot/headers"
         -isystem "${ORBSDK_COMPAT}/include" -isystem "${ORBSDK_SDK}/include" -D_BSD_SOURCE=1)
 else
   printf 'skip    header state: no sysroot and no overlay; set ORBIS_SDK or ORBIS_COMPAT_DIR\n'
@@ -82,61 +81,35 @@ printf '#define ORBIS_ABI_CHECK_HEADERS 1\n#include <orbis_abi.h>\n' > "${WORK}/
 Read the assertion that fired before changing it: it is a measurement, not a preference."
 printf 'ok      header state matches the recorded ABI\n'
 
-# --- negative control for pass 2 ---------------------------------------------
+# --- negative controls for pass 2 ---------------------------------------------
 #
-# The same header-state assertions, with the narrow ABI correction taken out, must fail — and fail on
-# mode_t, which is the one thing sysroot/headers-narrow changes. If this compiles, the assertions
-# above pass whatever the headers say.
-WIDE=()
-for a in "${HDRS[@]}"; do [[ ${a} == "${ORBSDK_ROOT}/sysroot/headers-narrow" ]] && { unset 'WIDE[${#WIDE[@]}-1]'; continue; }; WIDE+=("${a}"); done
-if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
-  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${WIDE[@]}" "${WORK}/headers.c" 2>&1)"; then
-    die "header state compiled WITHOUT sysroot/headers-narrow; the layout assertions cannot fail"
+# The same assertions, with one correction taken out of a copy of sysroot/headers, must fail, and fail
+# on the thing that correction changes. If one compiles, the assertions pass whatever the headers say.
+without() { # <file under sysroot/headers> <expected message> <what it corrects>
+  rm -rf "${WORK}/headers-without" && cp -R "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-without" \
+    && rm "${WORK}/headers-without/$1"
+  local cut=()
+  for a in "${HDRS[@]}"; do [[ ${a} == "${ORBSDK_ROOT}/sysroot/headers" ]] && a="${WORK}/headers-without"; cut+=("${a}"); done
+  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${cut[@]}" "${WORK}/headers.c" 2>&1)"; then
+    die "header state compiled WITHOUT sysroot/headers/$1; the $3 assertions cannot fail"
   fi
-  grep -q "mode_t is not the kernel's 16 bits" <<<"${out}" \
-    || die "header negative control failed for the wrong reason:
+  grep -q "$2" <<<"${out}" || die "negative control without $1 failed for the wrong reason:
 ${out}"
-  printf 'ok      without headers-narrow the header state fails, on mode_t\n'
+  printf 'ok      without sysroot/headers/%s the header state fails, on %s\n' "$1" "$3"
+}
+if [[ ${HDRS[*]} == *"${ORBSDK_ROOT}/sysroot/headers"* ]]; then
+  without bits/alltypes.h "mode_t is not the kernel's 16 bits" "mode_t"
+  without signal.h        "SIGBUS is not the kernel's"         "the signal numbers"
 fi
 
-# --- the same, for sysroot/headers/signal.h ------------------------------------
+# --- pass 3: the assembled sysroot (ORB-11) --------------------------------------------------------
 #
-# Without the signal correction the agreement asserts must fail on the signal numbers, which is the
-# thing it changes. A copy of sysroot/headers without signal.h stands in for it.
-if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
-  rm -rf "${WORK}/headers-nosig" && cp -R "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-nosig" && rm "${WORK}/headers-nosig/signal.h"
-  NOSIG=()
-  for a in "${HDRS[@]}"; do [[ ${a} == "${ORBSDK_ROOT}/sysroot/headers" ]] && a="${WORK}/headers-nosig"; NOSIG+=("${a}"); done
-  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${NOSIG[@]}" "${WORK}/headers.c" 2>&1)"; then
-    die "header state compiled WITHOUT sysroot/headers/signal.h; the signal assertions cannot fail"
-  fi
-  grep -q "SIGBUS is not the kernel's" <<<"${out}" \
-    || die "signal negative control failed for the wrong reason:
-${out}"
-  printf 'ok      without sysroot/headers/signal.h the header state fails, on the signal numbers\n'
-fi
-
-# --- pass 3: the assembled sysroots (ORB-11) ------------------------------------------------------
-#
-# The same header-state assertions through a real --sysroot, with no include order applied by
-# hand. The narrow sysroot must pass; the wide one must fail on mode_t, which makes it this pass's
-# negative control.
-SN="$(orbsdk_sysroot narrow)"; SW="$(orbsdk_sysroot wide)"
-if [[ -d ${SN}/usr/include ]]; then
+# The same header-state assertions through a real --sysroot, with no include order applied by hand.
+if [[ -d ${ORBSDK_SYSROOT}/usr/include ]]; then
   "${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -D_BSD_SOURCE=1 -I"${HERE}" \
-    --target=x86_64-unknown-freebsd11 --sysroot="${SN}" "${WORK}/headers.c" \
-    || die "the narrow sysroot's headers do not match the recorded ABI"
-  printf 'ok      the narrow sysroot matches the recorded ABI\n'
-  if [[ -d ${SW}/usr/include ]]; then
-    if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -D_BSD_SOURCE=1 -I"${HERE}" \
-                --target=x86_64-unknown-freebsd11 --sysroot="${SW}" "${WORK}/headers.c" 2>&1)"; then
-      die "the wide sysroot passed the narrow assertions; the sysroot pass cannot fail"
-    fi
-    grep -q "mode_t is not the kernel's 16 bits" <<<"${out}" \
-      || die "the wide sysroot failed for the wrong reason:
-${out}"
-    printf 'ok      the wide sysroot fails, on mode_t\n'
-  fi
+    --target=x86_64-unknown-freebsd11 --sysroot="${ORBSDK_SYSROOT}" "${WORK}/headers.c" \
+    || die "the sysroot's headers do not match the recorded ABI"
+  printf 'ok      the sysroot matches the recorded ABI\n'
 else
   printf 'skip    no assembled sysroot; run scripts/build-sysroot.sh\n'
 fi

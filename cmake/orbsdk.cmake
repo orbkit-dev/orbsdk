@@ -3,7 +3,7 @@
 #
 # CMake toolchain file for the PlayStation 4 on orbsdk's assembled sysroot. ORB-11.
 #
-#   cmake -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake [-DORBSDK_ABI=narrow|wide] ...
+#   cmake -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake ...
 #
 # It does not include the kit's toolchain file. The compiler finds headers and libraries through
 # CMAKE_SYSROOT alone: no -isysroot, no -isystem order. The sysroot comes from scripts/build-sysroot.sh. The kit's two API modules, orbis-compat.cmake
@@ -20,16 +20,6 @@ set(ORBIS TRUE)
 if(NOT DEFINED ORBSDK_ROOT)
   get_filename_component(ORBSDK_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 endif()
-if(NOT ORBSDK_ABI)
-  if(DEFINED ENV{ORBSDK_ABI} AND NOT "$ENV{ORBSDK_ABI}" STREQUAL "")
-    set(ORBSDK_ABI "$ENV{ORBSDK_ABI}")
-  else()
-    set(ORBSDK_ABI narrow)
-  endif()
-endif()
-if(NOT ORBSDK_ABI MATCHES "^(narrow|wide)$")
-  message(FATAL_ERROR "orbsdk: ORBSDK_ABI is narrow or wide (got '${ORBSDK_ABI}')")
-endif()
 macro(_orbsdk_default var envvar default)
   if(NOT ${var})
     if(DEFINED ENV{${envvar}} AND NOT "$ENV{${envvar}}" STREQUAL "")
@@ -41,18 +31,17 @@ macro(_orbsdk_default var envvar default)
 endmacro()
 get_filename_component(_orbsdk_ports "${ORBSDK_ROOT}/.." ABSOLUTE)
 _orbsdk_default(ORBSDK_BUILD      ORBIS_BUILD       "${ORBSDK_ROOT}/build")
-_orbsdk_default(ORBSDK_SYSROOT    ORBSDK_SYSROOT    "${ORBSDK_BUILD}/sysroot-${ORBSDK_ABI}")
+_orbsdk_default(ORBSDK_SYSROOT    ORBSDK_SYSROOT    "${ORBSDK_BUILD}/sysroot")
 _orbsdk_default(ORBSDK_CACHE      ORBIS_CACHE       "$ENV{HOME}/.orbis")
 _orbsdk_default(OO_PS4_TOOLCHAIN  OO_PS4_TOOLCHAIN  "$ENV{HOME}/.local/opt/openorbis")
 _orbsdk_default(ORBIS_COMPAT_DIR  ORBIS_COMPAT_DIR  "${_orbsdk_ports}/orbis-compat")
 _orbsdk_default(ORBIS_KIT_DIR     ORBIS_KIT_DIR     "${_orbsdk_ports}/orbis-porting-kit")
 # try_compile projects re-read this file without the outer -D values.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-     ORBSDK_ROOT ORBSDK_ABI ORBSDK_SYSROOT ORBSDK_CACHE OO_PS4_TOOLCHAIN ORBIS_COMPAT_DIR ORBIS_KIT_DIR)
+     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_CACHE OO_PS4_TOOLCHAIN ORBIS_COMPAT_DIR ORBIS_KIT_DIR)
 
-if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-${ORBSDK_ABI}")
-  message(FATAL_ERROR "orbsdk: no ${ORBSDK_ABI} sysroot at ${ORBSDK_SYSROOT}; run "
-                      "scripts/build-sysroot.sh --abi ${ORBSDK_ABI}")
+if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
+  message(FATAL_ERROR "orbsdk: no sysroot at ${ORBSDK_SYSROOT}; run scripts/build-sysroot.sh")
 endif()
 set(CMAKE_SYSROOT "${ORBSDK_SYSROOT}")
 

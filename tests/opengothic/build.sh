@@ -12,7 +12,6 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
-ABI="${ORBSDK_ABI:-wide}"
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 DEPLOY=0
 
@@ -21,54 +20,41 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --abi)    shift; ABI="${1:?}" ;;
     --deploy) DEPLOY=1 ;;
     --tag) shift; TAG="${1:?--tag needs text}" ;;
     --host)   shift; HOST="${1:?}" ;;
     --jobs)   shift; JOBS="${1:?}" ;;
-    -h|--help) printf 'usage: build.sh [--abi wide|narrow] [--deploy] [--host <ip>] [--jobs N]\n' >&2; exit 2 ;;
+    -h|--help) printf 'usage: build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
 done
-[[ ${ABI} == wide || ${ABI} == narrow ]] || { printf 'bad --abi: %s\n' "${ABI}" >&2; exit 2; }
-# Each ABI installs beside the other and beside the predecessor's TMPS10021.
-if [[ ${ABI} == narrow ]]; then
-  TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk narrow}"
-else
-  TITLE_ID="${TITLE_ID:-TMPS10022}"; TITLE="${TITLE:-OpenGothic orbsdk}"
-fi
-
-# Narrow links the Mesa that tests/mesa/build.sh builds; wide, the predecessor's.
-if [[ ${ABI} == narrow ]]; then MESA_DEFAULT="$(orbsdk_mesa_build narrow)"; else MESA_DEFAULT="${ORBSDK_MESA_SRC}/build-orbis"; fi
-MESA_BUILD="${ORBIS_MESA_BUILD:-${MESA_DEFAULT}}"
-WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk-${ABI}"
+# Installs beside the predecessor's TMPS10021. TMPS10023 was the narrow build's id; it keeps its saves.
+TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk}"
+MESA_BUILD="${ORBIS_MESA_BUILD:-${ORBSDK_MESA_BUILD}}"
+WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
 
 [[ -f ${ORBSDK_OPENGOTHIC}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${ORBSDK_OPENGOTHIC}"
 # The port's orbsdk branch: it has the stat-interposer switch and no C++20 shim. Its ps4-support
 # branch still builds against the SDK's libc++ 11 and is not what this script builds.
 grep -q OG_PS4_STAT_INTERPOSER "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
   || incomplete "${ORBSDK_OPENGOTHIC} is not on its orbsdk branch (git -C ${ORBSDK_OPENGOTHIC} switch orbsdk)"
-[[ -f ${ORBSDK_KIT}/cmake/ps4-openorbis.cmake ]]        || incomplete "no kit at ${ORBSDK_KIT}"
+[[ -f ${ORBSDK_KIT}/cmake/ps4-package.cmake ]]          || incomplete "no kit at ${ORBSDK_KIT}"
 [[ -f ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]       || incomplete "no built overlay at ${ORBSDK_COMPAT}"
 [[ -f ${MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a ]] || incomplete "no Mesa build at ${MESA_BUILD}"
 
-# ⚠ Mesa is built wide. A narrow OpenGothic linked against it would carry two struct stat layouts in
-# one program — Mesa's shader cache sizes its reads from st_size. Refuse rather than produce it.
-if [[ ${ABI} == narrow && ! -f ${MESA_BUILD}/.orbsdk-narrow ]]; then
-  die "Mesa at ${MESA_BUILD} is not marked as built narrow; a narrow port cannot link it (ORB-1 4b)"
-fi
-
-printf 'abi      %s\n' "${ABI}"
+# ⚠ The predecessor's Mesa has the SDK's struct stat. OpenGothic linked against it would carry two
+# layouts in one program — Mesa's shader cache sizes its reads from st_size. Refuse rather than produce it.
+[[ -f ${MESA_BUILD}/.orbsdk ]] || die "Mesa at ${MESA_BUILD} is not orbsdk's; run tests/mesa/build.sh"
 printf 'title    %s\n' "${TITLE_ID}"
 printf 'work     %s\n' "${WORK}"
 printf 'mesa     %s\n' "${MESA_BUILD}"
 
 # The kit's runtime rebuilt against orbsdk's headers, so its crash handler is on the kernel's SIGBUS
 # (ORB-34). The kit's own build is against the SDK's Linux numbers.
-SR="$(orbsdk_sysroot "${ABI}")"
-[[ -f ${SR}/.orbsdk-${ABI} ]] || incomplete "no ${ABI} sysroot; run scripts/build-sysroot.sh --abi ${ABI}"
-[[ -s ${SR}/usr/lib/liborbis-runtime.a ]] || incomplete "no kit runtime in the sysroot; run tests/kit-runtime/build.sh --abi ${ABI}"
+SR="${ORBSDK_SYSROOT}"
+[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -s ${SR}/usr/lib/liborbis-runtime.a ]] || incomplete "no kit runtime in the sysroot; run tests/kit-runtime/build.sh"
 
 # The same configure line OpenGothic's own ps4/build.sh uses, with two differences: the toolchain
 # file is orbsdk's sysroot toolchain (ORB-38), and the C++20 shim is off because libc++ 22 has a real <concepts>.
@@ -80,7 +66,6 @@ if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cma
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
-  -DORBSDK_ABI="${ABI}" \
   -DORBIS_KIT_DIR="${ORBSDK_KIT}" \
   -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
   -DORBIS_MESA_BUILD="${MESA_BUILD}" \
@@ -89,7 +74,7 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHI
   -DPS4_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \
   -DOG_SOUND_NULL=OFF \
-  -DOG_PS4_STAT_INTERPOSER="$([[ ${ABI} == narrow ]] && echo OFF || echo ON)" \
+  -DOG_PS4_STAT_INTERPOSER=OFF \
   -DOG_PS4_TITLE_ID="${TITLE_ID}" \
   "-DOG_PS4_TITLE=${TITLE}" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
@@ -114,7 +99,7 @@ ELF="${WORK}/opengothic/Gothic2Notr.elf"
 # build.ninja, where the Ninja generator does not put the compiler at all — it lives in
 # CMakeFiles/rules.ninja — and so it failed a correct build.)
 #
-# ⚠ "Exactly one" is the goal and not yet the truth. Measured 2026-09-21, the narrow executable
+# ⚠ "Exactly one" is the goal and not yet the truth. Measured 2026-09-21, the executable
 # carries four identities, and each one other than the pinned version is a prebuilt input this
 # repository does not build yet. They are listed here with where they come from, so a FIFTH — a new
 # leak — fails the build instead of being lost among them:

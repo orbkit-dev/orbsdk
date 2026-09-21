@@ -13,29 +13,26 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
-ABI="${ORBSDK_ABI:-narrow}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --abi) shift; ABI="${1:?}" ;;
-    -h|--help) printf 'usage: build.sh [--abi narrow|wide]\n' >&2; exit 2 ;;
+    -h|--help) printf 'usage: build.sh\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
 done
-[[ ${ABI} == narrow || ${ABI} == wide ]] || { printf 'bad --abi: %s\n' "${ABI}" >&2; exit 2; }
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-WORK="${ORBSDK_WORK}/orbsdk-kit-runtime-${ABI}"
+WORK="${ORBSDK_WORK}/orbsdk-kit-runtime"
 
 [[ -f ${ORBSDK_KIT}/runtime/CMakeLists.txt ]] || incomplete "no kit runtime at ${ORBSDK_KIT}/runtime"
-[[ -f $(orbsdk_sysroot "${ABI}")/.orbsdk-${ABI} ]] || incomplete "no ${ABI} sysroot; run scripts/build-sysroot.sh --abi ${ABI}"
-[[ -s $(orbsdk_prefix "${ABI}")/lib/liborbsdk-signal.a ]] || incomplete "no ${ABI} runtimes; run scripts/build-runtimes.sh --abi ${ABI}"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -s ${ORBSDK_PREFIX}/lib/liborbsdk-signal.a ]] || incomplete "no runtimes; run scripts/build-runtimes.sh"
 
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_KIT}/runtime" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
-  -DORBSDK_ABI="${ABI}" -DORBIS_KIT_DIR="${ORBSDK_KIT}" -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
+  -DORBIS_KIT_DIR="${ORBSDK_KIT}" -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
   -DCMAKE_BUILD_TYPE=Release >/dev/null || die "configure failed"
 ninja -C "${WORK}" >/dev/null || die "build failed"
 LIB="${WORK}/liborbis-runtime.a"
@@ -53,5 +50,5 @@ args="$(grep -B4 -E 'R_X86_64_PLT32[[:space:]]+sigaction' <<<"${dis}" | grep -oE
 grep -qw 0xa <<<"${args}" || die "installCrashHandlers does not install a handler on signal 10 (SIGBUS); sigaction got: ${args}"
 ! grep -qw 0x7 <<<"${args}" || die "installCrashHandlers still installs a handler on 7, Linux's SIGBUS; sigaction got: ${args}"
 # Into the sysroot, where cmake/orbsdk.cmake links it (ORB-38).
-cp "${LIB}" "$(orbsdk_sysroot "${ABI}")/usr/lib/liborbis-runtime.a"
+cp "${LIB}" "${ORBSDK_SYSROOT}/usr/lib/liborbis-runtime.a"
 printf 'ok       %s (sigaction on: %s)\n' "${LIB}" "${args}"

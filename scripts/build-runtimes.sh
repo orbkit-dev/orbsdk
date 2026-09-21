@@ -18,14 +18,10 @@ die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 usage() { cat >&2 <<EOF
-usage: build-runtimes.sh [--clean] [--jobs N] [--abi narrow|wide]
+usage: build-runtimes.sh [--clean] [--jobs N]
 
-Builds into \${ORBIS_BUILD:-<repo>/build}/runtimes-<abi> and installs into .../prefix-<abi>.
-
-  --abi narrow   (default) mode_t is 16 bits, as the kernel has it. sysroot/headers-narrow is in
-                 effect. Every object in a program linked against this must be built the same way.
-  --abi wide     mode_t stays the SDK's 32 bits. For linking against objects already built wide —
-                 today, Mesa — while a single change is being tested. Needs the stat interposers.
+Builds into \${ORBIS_BUILD:-<repo>/build}/runtimes and installs into .../prefix. The headers have
+the kernel's struct stat (16-bit mode_t, decision-16).
 
 Environment:
   OO_PS4_TOOLCHAIN   unpacked OpenOrbis SDK   (default ~/.local/opt/openorbis)
@@ -36,12 +32,10 @@ exit 2; }
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 CLEAN=0
-ABI=narrow
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --clean) CLEAN=1 ;;
     --jobs)  shift; JOBS="${1:?--jobs needs a number}" ;;
-    --abi)   shift; ABI="${1:?--abi needs narrow or wide}" ;;
     -h|--help) usage ;;
     *) printf 'unknown option: %s\n' "$1" >&2; usage ;;
   esac
@@ -92,13 +86,8 @@ Delete ${src} and re-run scripts/fetch-llvm.sh to start from a clean tree."
 }
 apply_patches
 
-[[ ${ABI} == narrow || ${ABI} == wide ]] || { printf 'bad --abi: %s\n' "${ABI}" >&2; usage; }
-
-# ⚠ ONE LAYOUT PER PROGRAM. struct stat, and anything else mode_t reaches, must have the same layout
-# in every object that is linked together. Two ABIs are therefore two prefixes, never one prefix
-# rebuilt in place, so that nothing narrow can be linked by accident into something wide.
-BUILD="${WORK}/runtimes-${ABI}"
-PREFIX="$(orbsdk_prefix "${ABI}")"
+BUILD="${WORK}/runtimes"
+PREFIX="${ORBSDK_PREFIX}"
 (( CLEAN )) && rm -rf "${BUILD}" "${PREFIX}"
 
 # --- the target --------------------------------------------------------------
@@ -117,15 +106,12 @@ TRIPLE="x86_64-unknown-freebsd11"
 #   our headers ahead of both     — the sysroot being built owes nothing to either, and this is
 #                                  where a correction the overlay does not carry goes; today that
 #                                  is math.h alone (see sysroot/headers/math.h)
-ABI_INCLUDE=""
-[[ ${ABI} == narrow ]] && ABI_INCLUDE="-isystem ${ORBSDK_ROOT}/sysroot/headers-narrow"
 
 FLAGS=(
   "--target=${TRIPLE}"
   "-isysroot" "${ORBSDK_SDK}"
   "-fPIC" "-funwind-tables"
   "-D__PS4__" "-DPS4" "-D__ORBIS__" "-D_BSD_SOURCE=1"
-  ${ABI_INCLUDE}
   "-isystem" "${ORBSDK_ROOT}/sysroot/headers"
   "-isystem" "${ORBSDK_COMPAT}/include"
   "-isystem" "${ORBSDK_SDK}/include"
@@ -136,7 +122,6 @@ printf 'llvm     %s (%s)\n' "${ORBSDK_LLVM_VERSION}" "${ORBSDK_HOSTARCH}"
 printf 'sdk      %s\n' "${ORBSDK_SDK}"
 printf 'overlay  %s\n' "${ORBSDK_COMPAT}"
 printf 'triple   %s\n' "${TRIPLE}"
-printf 'abi      %s\n' "${ABI}"
 printf 'build    %s\n' "${BUILD}"
 
 # --- configure ---------------------------------------------------------------
@@ -223,27 +208,27 @@ ver="$(sed -n 's/^#[[:space:]]*define[[:space:]]*_LIBCPP_VERSION[[:space:]]*\([0
 # directory cannot pass for a fresh build.
 (( ver > 110000 )) || die "installed libc++ reports _LIBCPP_VERSION ${ver}; that is the SDK's, not ours"
 
-# --- transitional: narrow stat routing -------------------------------------------------------
+# --- transitional: stat routing ----------------------------------------------------------------
 #
-# The narrow ABI removes the predecessor's stat interposer, which also provided the only working
-# lstat and fstatat in the program and anchored relative paths for stat. sysroot/transitional/
+# orbsdk links without the predecessor's stat interposer (decision-16), which also provided the only
+# working lstat and fstatat in the program and anchored relative paths for stat. sysroot/transitional/
 # puts those two jobs back without the layout translation. See doc-6.
-if [[ ${ABI} == narrow ]]; then
+{
   TR="${BUILD}/transitional"; mkdir -p "${TR}"
   # shellcheck disable=SC2086
   # libc++'s headers FIRST: its <cerrno> and <cstddef> refuse to work behind the C library's.
   "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -std=c++17 -O2 \
-    -c "${ORBSDK_ROOT}/sysroot/transitional/orbis_stat_narrow.cpp" -o "${TR}/orbis_stat_narrow.o" \
-    || die "sysroot/transitional/orbis_stat_narrow.cpp did not compile"
+    -c "${ORBSDK_ROOT}/sysroot/transitional/orbis_stat_paths.cpp" -o "${TR}/orbis_stat_paths.o" \
+    || die "sysroot/transitional/orbis_stat_paths.cpp did not compile"
   rm -f "${PREFIX}/lib/liborbsdk-transitional.a"
-  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_narrow.o"
+  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_paths.o"
   for s in stat lstat fstatat lstat64 fstatat64; do
     "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-transitional.a" | grep -qw "${s}" \
       || die "liborbsdk-transitional.a does not define ${s}"
   done
-fi
+}
 
-# --- transitional: the libc.a members that compiled Linux's signal values in, both ABIs -----------
+# --- transitional: the libc.a members that compiled Linux's signal values in ---------------------
 #
 # See sysroot/transitional/orbis_signal.c and ORB-34.
 TR="${BUILD}/transitional"; mkdir -p "${TR}"
@@ -260,15 +245,13 @@ for s in signal bsd_signal __sysv_signal siginterrupt __block_all_sigs __block_a
     || die "liborbsdk-signal.a does not define ${s}"
 done
 
-# ⚠ AND PROVE THE ABI IS THE ONE ASKED FOR. The two prefixes differ only in one header on the
-# include path, which is exactly the kind of difference that goes wrong silently — a path typo and
-# a "narrow" build is wide, and links cleanly against everything.
-want=2; [[ ${ABI} == wide ]] && want=4
-printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "mode_t is not the %s ABI");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' \
-  "${want}" "${ABI}" > "${BUILD}/abi-probe.c"
+# ⚠ AND PROVE THE HEADERS ARE THE KERNEL'S. mode_t is corrected by one header on the include path,
+# which is exactly the kind of difference that goes wrong silently: a path typo and the build is
+# back on the SDK's layout, and links cleanly against everything.
+printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s 16 bits");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' \
+  > "${BUILD}/abi-probe.c"
 # shellcheck disable=SC2086
 "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -fsyntax-only "${BUILD}/abi-probe.c" \
-  || die "the headers this was built with are not the ${ABI} ABI"
+  || die "the headers this was built with do not have the kernel's struct stat"
 
-printf 'ok       libc++ %s, libc++abi, libunwind, %s ABI (mode_t %d bytes), in %s/lib\n' \
-  "${ver}" "${ABI}" "${want}" "${PREFIX}"
+printf 'ok       libc++ %s, libc++abi, libunwind, in %s/lib\n' "${ver}" "${PREFIX}"

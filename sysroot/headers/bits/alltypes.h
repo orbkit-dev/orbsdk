@@ -38,7 +38,7 @@
  * get_current_dir_name, getspnam_r, glob, mktemp, nftw, realpath, tempnam, tmpnam, ttyname_r. They
  * are already compiled. ⚠ An earlier version of this comment said narrowing the header "neither
  * helps nor harms them". That was wrong: with the predecessor's stat interposer their stat calls
- * were translated into the wide layout they expect, and the narrow ABI removes that interposer. They
+ * were translated into the wide layout they expect, and orbsdk removes that interposer (decision-16). They
  * now receive the kernel's layout. Those that read only st_mode are unaffected — it is at 0x08 in
  * both — but __map_file sizes an mmap from st_size and now reads it from 0x50, where the kernel keeps
  * st_blocks. They are fixed by replacing the C library (decision-4), not by any header. See doc-6.

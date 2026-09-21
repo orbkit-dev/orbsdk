@@ -320,7 +320,7 @@ _Static_assert(SA_SIGINFO == ORBIS_ABI_SA_SIGINFO, "SA_SIGINFO is Linux's 4 agai
 
 /* THE AGREEMENT. Until 2026-09-21 this block asserted the opposite — that the header placed
  * st_size somewhere other than 0x48 — with a message saying to delete it the day the headers became
- * correct. sysroot/headers-narrow made them correct, the assertion fired as designed, and it was
+ * correct. sysroot/headers/bits/alltypes.h made them correct, the assertion fired as designed, and it was
  * replaced by these. Every field the kernel writes is now where the header reads it. */
 _Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel's 16 bits");
 _Static_assert(offsetof(struct stat, st_mode)   == ORBIS_ABI_STAT_MODE,   "st_mode moved");

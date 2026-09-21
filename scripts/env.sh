@@ -16,9 +16,9 @@
 #   ORBSDK_LLVM_BIN    the pinned LLVM (llvm.lock)      override: ORBIS_CACHE (holds llvm/)
 #   ORBSDK_CONSOLE     the console's address            override: ORBIS_CONSOLE
 #
-# orbsdk_prefix <abi>   the runtimes prefix for an ABI
-# orbsdk_sysroot <abi>  the assembled sysroot for an ABI (scripts/build-sysroot.sh)
-# orbsdk_mesa_build <abi>  where tests/mesa/build.sh puts Mesa for an ABI
+#   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
+#   ORBSDK_SYSROOT     the assembled sysroot (scripts/build-sysroot.sh)
+#   ORBSDK_MESA_BUILD  where tests/mesa/build.sh puts Mesa
 
 ORBSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
@@ -43,9 +43,9 @@ esac
 ORBSDK_LLVM="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}"
 ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
 
-orbsdk_prefix() { printf '%s/prefix-%s' "${ORBSDK_BUILD}" "$1"; }
-orbsdk_sysroot() { printf '%s/sysroot-%s' "${ORBSDK_BUILD}" "$1"; }
-orbsdk_mesa_build() { printf '%s/orbsdk-mesa-%s/build' "${ORBSDK_WORK}" "$1"; }
+ORBSDK_PREFIX="${ORBSDK_BUILD}/prefix"
+ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"
+ORBSDK_MESA_BUILD="${ORBSDK_WORK}/orbsdk-mesa/build"
 
 # The kit's toolchain file reads these from the environment as well as from -D.
 export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" ORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" ORBIS_KIT_DIR="${ORBSDK_KIT}"

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// stat, lstat and fstatat for the narrow ABI: the predecessor overlay's stat interposer with the
+// stat, lstat and fstatat on the kernel's struct stat (decision-16): the predecessor overlay's stat interposer with the
 // layout translation taken out and everything else kept. See doc-6.
 //
 // ⚠ TRANSITIONAL. The C library does all of this natively once it is ours (decision-4): cwd tracking,
@@ -12,12 +12,12 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 
-static_assert(sizeof(mode_t) == 2, "orbis_stat_narrow is only correct for the narrow ABI");
+static_assert(sizeof(mode_t) == 2, "orbis_stat_paths needs the kernel's 16-bit mode_t");
 
-// From the predecessor overlay's orbis_paths.o, which a narrow build still links.
+// From the predecessor overlay's orbis_paths.o, which orbsdk still links.
 namespace orbis { const char* anchorPath(const char* path, char* buf, size_t bufSize); }
 
-// libkernel's stat. Writes the kernel's own layout, which in the narrow ABI is the header's layout.
+// libkernel's stat. Writes the kernel's own layout, which is the header's layout.
 extern "C" int32_t sceKernelStat(const char* path, struct stat* out);
 
 // The kernel refuses relative paths, and open() is anchored by orbis_paths.o. stat must be anchored
