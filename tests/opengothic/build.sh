@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build OpenGothic against orbsdk's C++ runtime. ORB-1 criterion 4. See cmake/orbsdk-runtimes.cmake.
+# Build OpenGothic on orbsdk's sysroot with cmake/orbsdk.cmake. ORB-1 criterion 4, ORB-38.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
@@ -66,25 +66,25 @@ printf 'mesa     %s\n' "${MESA_BUILD}"
 
 # The kit's runtime rebuilt against orbsdk's headers, so its crash handler is on the kernel's SIGBUS
 # (ORB-34). The kit's own build is against the SDK's Linux numbers.
-KIT_RUNTIME="${ORBSDK_WORK}/orbsdk-kit-runtime-${ABI}/liborbis-runtime.a"
-[[ -s ${KIT_RUNTIME} ]] || incomplete "no ${KIT_RUNTIME}; run tests/kit-runtime/build.sh --abi ${ABI}"
+SR="$(orbsdk_sysroot "${ABI}")"
+[[ -f ${SR}/.orbsdk-${ABI} ]] || incomplete "no ${ABI} sysroot; run scripts/build-sysroot.sh --abi ${ABI}"
+[[ -s ${SR}/usr/lib/liborbis-runtime.a ]] || incomplete "no kit runtime in the sysroot; run tests/kit-runtime/build.sh --abi ${ABI}"
 
 # The same configure line OpenGothic's own ps4/build.sh uses, with two differences: the toolchain
-# file is orbsdk's wrapper, and the C++20 shim is off because libc++ 22 has a real <concepts>.
-# ⚠ CMake caches the link flags on first configure, and a changed toolchain file does not reach
-# them. A cache from before ORB-4 names orbis-tls.ld; drop it so the flags are recomputed.
-if [[ -f ${WORK}/CMakeCache.txt ]] && grep -q 'orbis-tls.ld' "${WORK}/CMakeCache.txt"; then
-  printf 'cache    names orbis-tls.ld; removing CMakeCache.txt\n'
+# file is orbsdk's sysroot toolchain (ORB-38), and the C++20 shim is off because libc++ 22 has a real <concepts>.
+# ⚠ CMake caches the toolchain and the link flags on first configure, and a changed toolchain file
+# does not reach them. A cache from before ORB-38 names the kit-wrapping toolchain; drop it.
+if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cmake' "${WORK}/CMakeCache.txt"; then
+  printf 'cache    from the old toolchain; removing CMakeCache.txt\n'
   rm -f "${WORK}/CMakeCache.txt"
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
-  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk-runtimes.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
   -DORBSDK_ABI="${ABI}" \
   -DORBIS_KIT_DIR="${ORBSDK_KIT}" \
   -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
   -DORBIS_MESA_BUILD="${MESA_BUILD}" \
   -DORBIS_MESA_SRC="${ORBSDK_MESA_SRC}" \
-  -DORBIS_RUNTIME_LIBRARY="${KIT_RUNTIME}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DPS4_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \
@@ -96,7 +96,11 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHI
   || die "configure failed"
 
 ! grep -q 'orbis-tls.ld' "${WORK}/build.ninja" || die "the link still names orbis-tls.ld (ORB-4)"
-grep -q 'sysroot/ldscripts/orbis.ld' "${WORK}/build.ninja" || die "the link does not name orbsdk's orbis.ld"
+grep -q 'ldscripts/orbis.ld' "${WORK}/build.ninja" || die "the link does not name orbsdk's orbis.ld"
+# ORB-38: headers and libraries from the sysroot alone.
+! cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -qE -- '-isysroot|-isystem [^ ]*(openorbis|orbis-compat)|-I[^ ]*(openorbis|orbis-compat)[^ ]*/include' \
+  || die "the build still adds SDK or overlay include paths by hand"
+cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=${SR}" || die "the build does not use the sysroot"
 cmake --build "${WORK}" --target Gothic2Notr -j "${JOBS}" || die "build failed"
 
 ELF="${WORK}/opengothic/Gothic2Notr.elf"

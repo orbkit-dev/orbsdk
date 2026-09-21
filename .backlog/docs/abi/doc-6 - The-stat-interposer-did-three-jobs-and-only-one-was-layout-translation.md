@@ -3,8 +3,8 @@ id: doc-6
 title: 'The stat interposer did three jobs, and only one was layout translation'
 type: specification
 created_date: '2026-09-21 09:38'
+updated_date: '2026-09-21 13:48'
 ---
-
 Measured on hardware 2026-09-21 during ORB-1 4b. Read this before removing any member of the
 predecessor overlay, because the lesson generalises: **a member is not the job its name describes;
 it is every symbol it defines.**
@@ -52,7 +52,7 @@ other two jobs kept:
   own `lstat`/`fstatat` and naming them would pull those members in and duplicate `lstat`.
 
 It is built by `scripts/build-runtimes.sh --abi narrow` into `liborbsdk-transitional.a` and linked
-inside the overlay's `--whole-archive` span by `cmake/orbsdk-runtimes.cmake`, so its definitions win
+inside the overlay's `--whole-archive` span by the sysroot link (`cmake/orbsdk.cmake`, doc-10; before ORB-38 by the kit-wrapping `cmake/orbsdk-runtimes.cmake`), so its definitions win
 over `libc.a`'s. It static-asserts the narrow ABI and would not compile against the wide one. It dies
 with the C library change (decision-4), which does cwd tracking, `lstat` and `fstatat` natively.
 

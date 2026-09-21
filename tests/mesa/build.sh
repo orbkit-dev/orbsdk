@@ -8,11 +8,9 @@
 # ~/.cache/orbsdk-mesa-<abi>/build and marks the result with .orbsdk-<abi>, which is how
 # tests/opengothic/build.sh tells a narrow Mesa from a wide one before it will link a narrow port.
 #
-# The configure line is mesa-ps4's own (build-support/orbis/build.sh), and the cross file is
-# generated from the kit's template the same way. What differs, and nothing else:
-#   c_args, cpp_args    orbsdk's headers ahead of the overlay; for cpp, -nostdinc++ with orbsdk's
-#                       libc++ headers instead of the SDK's libc++ 11
-#   *_link_args         orbsdk's libc++, libc++abi and libunwind instead of -lc++
+# The configure line is mesa-ps4's own (build-support/orbis/build.sh). The cross file is generated
+# from the assembled sysroot (ORB-38): --sysroot for headers and libraries, and the same compile and
+# link line as cmake/orbsdk.cmake.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,7 +38,6 @@ CROSS="${WORK}/cross"
 
 
 [[ -f ${ORBSDK_MESA_SRC}/meson.build ]]                 || incomplete "no Mesa tree at ${ORBSDK_MESA_SRC}"
-[[ -f ${ORBSDK_KIT}/cmake/orbis.ini.in ]]           || incomplete "no cross-file template in ${ORBSDK_KIT}"
 [[ -f ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]   || incomplete "no built overlay at ${ORBSDK_COMPAT}"
 [[ -s ${PREFIX}/lib/libc++.a ]]              || incomplete "no ${ABI} runtimes; run scripts/build-runtimes.sh --abi ${ABI}"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]]                        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
@@ -50,74 +47,51 @@ command -v nix >/dev/null                    || incomplete "nix is not on PATH; 
 mkdir -p "${CROSS}/lib/pkgconfig"
 
 # --- the cross file ------------------------------------------------------------
-# Same substitution as mesa-ps4 build-support/orbis/build.sh:107-111, but pointing the compilers at
-# the pinned LLVM rather than whatever clang is first on PATH.
-sed -e "s|@OO_PS4_TOOLCHAIN@|${ORBSDK_SDK}|g" -e "s|@ORBIS_CROSS@|${CROSS}|g" \
-    -e "s|@ORBIS_COMPAT@|${ORBSDK_COMPAT}|g" -e "s|@ORBIS_KIT@|${ORBSDK_KIT}|g" \
-    -e "s|@ORBIS_CC@|${ORBSDK_LLVM_BIN}/clang|g"  -e "s|@ORBIS_CXX@|${ORBSDK_LLVM_BIN}/clang++|g" \
-    -e "s|@ORBIS_AR@|${ORBSDK_LLVM_BIN}/llvm-ar|g" -e "s|@ORBIS_STRIP@|${ORBSDK_LLVM_BIN}/llvm-strip|g" \
-    "${ORBSDK_KIT}/cmake/orbis.ini.in" > "${CROSS}/orbis.ini.base"
+# Generated here from the sysroot (ORB-38), not from the kit's template: --sysroot and nothing else
+# for headers and libraries, the same compile and link line as cmake/orbsdk.cmake.
+SR="$(orbsdk_sysroot "${ABI}")"
+[[ -f ${SR}/.orbsdk-${ABI} ]] || incomplete "no ${ABI} sysroot; run scripts/build-sysroot.sh --abi ${ABI}"
+python3 - "${CROSS}/orbis.ini" "${SR}" "${ORBSDK_LLVM_BIN}" "${CROSS}" <<'PY'
+import glob, sys
+dst, sr, bin_, cross = sys.argv[1:]
+lib = f"{sr}/usr/lib"
+whole = open(f"{lib}/cmake/orbsdk/orbsdk-config.cmake").read().split('ORBSDK_SYSROOT_WHOLE_ARCHIVE "')[1].split('"')[0].split()
+q = lambda xs: "[" + ",".join(f"'{x}'" for x in xs) + "]"
+common = ["--target=x86_64-unknown-freebsd11", f"--sysroot={sr}", "-fPIC", "-funwind-tables",
+          "-D__PS4__", "-DPS4", "-D__ORBIS__", "-D_BSD_SOURCE=1"]
+link = (["--target=x86_64-unknown-freebsd11", f"--sysroot={sr}", "-nostdlib", "-fuse-ld=lld", "-pie",
+         "-Wl,-m,elf_x86_64", f"-Wl,--script={lib}/ldscripts/orbis.ld", "-Wl,-z,max-page-size=0x4000",
+         "-Wl,--eh-frame-hdr", "-Wl,--no-rosegment", f"-L{lib}", "-Wl,--whole-archive"] + whole +
+        ["-Wl,--no-whole-archive"] + sorted(glob.glob(f"{lib}/libc16/libc16_*.o")) +
+        ["-lc++", "-lc++abi", "-lunwind", "-lc", "-lkernel", f"{lib}/crt1.o"])
+open(dst, "w").write(f"""[binaries]
+c       = '{bin_}/clang'
+cpp     = '{bin_}/clang++'
+ar      = '{bin_}/llvm-ar'
+strip   = '{bin_}/llvm-strip'
+pkg-config = 'pkg-config'
+cmake = 'false'
 
-python3 - "${CROSS}/orbis.ini.base" "${CROSS}/orbis.ini" "${ABI}" "${ORBSDK_ROOT}" "${PREFIX}" "${ORBSDK_SDK}" "${ORBSDK_COMPAT}" <<'PY'
-import re, sys
-src, dst, abi, root, prefix, sdk, compat = sys.argv[1:]
-t = open(src).read()
+[host_machine]
+system     = 'freebsd'
+cpu_family = 'x86_64'
+cpu        = 'x86_64'
+endian     = 'little'
 
-ours = []
-if abi == "narrow":
-    ours += ["-isystem", f"{root}/sysroot/headers-narrow"]
-ours += ["-isystem", f"{root}/sysroot/headers"]
-q = lambda xs: ",".join(f"'{x}'" for x in xs)
+[built-in options]
+c_args   = {q(common)}
+cpp_args = {q(common)}
+c_link_args   = {q(link)}
+cpp_link_args = {q(link)}
 
-# decision-15: the kit's template names the predecessor's triple in all four argument lines.
-if "--target=x86_64-pc-freebsd12-elf" not in t:
-    sys.exit("the cross-file template no longer names x86_64-pc-freebsd12-elf; update this rewrite")
-t = t.replace("--target=x86_64-pc-freebsd12-elf", "--target=x86_64-unknown-freebsd11")
-
-# ORB-4: orbsdk's linker script instead of the kit's.
-if "orbis-tls.ld'" not in t:
-    sys.exit("the cross-file template no longer names orbis-tls.ld; update this rewrite")
-import re as _re
-# ORB-5: the overlay's MIT crt1.o instead of the SDK's.
-if f"'{sdk}/lib/crt1.o'" not in t:
-    sys.exit("the cross-file template no longer names the SDK's crt1.o; update this rewrite")
-t = t.replace(f"'{sdk}/lib/crt1.o'", f"'{compat}/build/crt/crt1.o'")
-t = _re.sub(r"'-Wl,--script=[^']*orbis-tls\.ld'", f"'-Wl,--script={root}/sysroot/ldscripts/orbis.ld','-Wl,-z,max-page-size=0x4000'", t)
-
-anchor = f"'-isystem','{compat}/include'"
-def edit(line, cpp):
-    if anchor not in line:
-        sys.exit(f"cross file line has no {anchor} to anchor on:\n  {line}")
-    line = line.replace(anchor, q(ours) + "," + anchor)
-    if cpp:
-        sdk_cxx = f"'-isystem','{sdk}/include/c++/v1'"
-        if sdk_cxx not in line:
-            sys.exit(f"cpp_args has no {sdk_cxx}:\n  {line}")
-        # drop the SDK's libc++ 11 headers, and put ours first with -nostdinc++
-        line = line.replace("," + sdk_cxx, "")
-        line = line.replace("cpp_args = [", "cpp_args = [" + q(["-nostdinc++", "-isystem", f"{prefix}/include/c++/v1"]) + ",", 1)
-    return line
-
-out = []
-for line in t.splitlines():
-    if line.startswith("c_args"):
-        line = edit(line, cpp=False)
-    elif line.startswith("cpp_args"):
-        line = edit(line, cpp=True)
-    elif line.startswith(("c_link_args", "cpp_link_args")):
-        if "'-lc++'" not in line:
-            sys.exit(f"link args have no '-lc++':\n  {line}")
-        rt = q([f"{prefix}/lib/libc++.a", f"{prefix}/lib/libc++abi.a", f"{prefix}/lib/libunwind.a"])
-        line = line.replace(",'-lc++'", "").replace(",'-lc',", "," + rt + ",'-lc',", 1)
-    out.append(line)
-open(dst, "w").write("\n".join(out) + "\n")
+[properties]
+pkg_config_libdir = '{cross}/lib/pkgconfig'
+needs_exe_wrapper = true
+""")
 PY
 [[ -s ${CROSS}/orbis.ini ]] || die "cross file not produced"
-grep -q "prefix-${ABI}/include/c++/v1" "${CROSS}/orbis.ini" || die "cross file does not name orbsdk's libc++ headers"
-! grep -q "openorbis/include/c++/v1" "${CROSS}/orbis.ini"   || die "cross file still names the SDK's libc++ 11 headers"
-! grep -q -- "--target=x86_64-pc-freebsd12" "${CROSS}/orbis.ini" || die "cross file still targets the predecessor's triple"
-! grep -q "orbis-tls.ld" "${CROSS}/orbis.ini" || die "cross file still names the kit's orbis-tls.ld (ORB-4)"
-! grep -q "openorbis/lib/crt1.o" "${CROSS}/orbis.ini" || die "cross file still names the SDK's crt1.o (ORB-5)"
+! grep -qE -- "-isysroot|-isystem|/openorbis/|/orbis-compat/|orbis-tls.ld|freebsd12" "${CROSS}/orbis.ini" \
+  || die "cross file names something outside the sysroot: $(grep -oE -- '-isysroot|-isystem|/openorbis/|/orbis-compat/|orbis-tls.ld|freebsd12' "${CROSS}/orbis.ini" | sort -u | tr '\n' ' ')"
 
 printf 'abi      %s\n' "${ABI}"
 printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" rev-parse --short HEAD)"

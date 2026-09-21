@@ -49,7 +49,8 @@ mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/o
 LAYERS=()
 [[ ${ABI} == narrow ]] && LAYERS+=("${ORBSDK_ROOT}/sysroot/headers-narrow")
 LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_COMPAT}/include" "${ORBSDK_SDK}/include")
-[[ -d ${KIT_RUNTIME} ]] && for d in include ime data audio; do
+# The kit runtime's headers are sources in the kit; its library is added by tests/kit-runtime/build.sh.
+for d in include ime data audio; do
   [[ -d ${ORBSDK_KIT}/runtime/${d} ]] && LAYERS+=("${ORBSDK_KIT}/runtime/${d}")
 done
 
@@ -144,7 +145,8 @@ if [[ ${ABI} == narrow ]]; then
 else
   cp "${ORBSDK_COMPAT}/build/liborbis-compat.a" "${OUT}/usr/lib/"
 fi
-[[ -s ${KIT_RUNTIME}/liborbis-runtime.a ]] && cp "${KIT_RUNTIME}/liborbis-runtime.a" "${OUT}/usr/lib/"
+# Kept across a rebuild of the sysroot: tests/kit-runtime/build.sh installs it here.
+[[ -s ${KIT_RUNTIME}/liborbis-runtime.a ]] && cp "${KIT_RUNTIME}/liborbis-runtime.a" "${OUT}/usr/lib/" || true
 
 # --- the link, described once for pkg-config and CMake -------------------------------------------
 WHOLE="-lorbis-compat -lorbsdk-signal"

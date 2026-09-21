@@ -5,9 +5,8 @@
 #
 #   cmake -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake [-DORBSDK_ABI=narrow|wide] ...
 #
-# Unlike cmake/orbsdk-runtimes.cmake, which wraps the kit's toolchain file, this one does not include
-# it. The compiler finds headers and libraries through CMAKE_SYSROOT alone: no -isysroot, no -isystem
-# order. The sysroot comes from scripts/build-sysroot.sh. The kit's two API modules, orbis-compat.cmake
+# It does not include the kit's toolchain file. The compiler finds headers and libraries through
+# CMAKE_SYSROOT alone: no -isysroot, no -isystem order. The sysroot comes from scripts/build-sysroot.sh. The kit's two API modules, orbis-compat.cmake
 # (orbis_compat_verify) and ps4-package.cmake (ps4_create_pkg), are included so that existing ports see
 # the same functions.
 

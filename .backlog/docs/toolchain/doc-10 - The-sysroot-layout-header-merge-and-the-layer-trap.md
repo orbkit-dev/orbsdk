@@ -3,7 +3,7 @@ id: doc-10
 title: 'The sysroot: layout, header merge and the layer trap'
 type: specification
 created_date: '2026-09-21 13:40'
-updated_date: '2026-09-21 13:40'
+updated_date: '2026-09-21 13:48'
 ---
 ORB-11. The sysroot is a build artifact, one per ABI: `scripts/build-sysroot.sh --abi narrow|wide` writes `build/sysroot-<abi>/`. The repository keeps only its sources: `sysroot/headers`, `sysroot/headers-narrow`, `sysroot/ldscripts`, `sysroot/transitional`. Consumers compile with `--sysroot` and nothing else: `cmake/orbsdk.cmake` sets `CMAKE_SYSROOT`, and the smoke test has `--sysroot`.
 
@@ -56,6 +56,12 @@ If a target adds `-I<overlay>/include`, the overlay's wrapper header is found fi
 - The smoke test built with `--sysroot` defines exactly the same 5064 symbols as the flag-built binary.
 - On the console, 2026-09-21: the smoke test, hello and triangle (g1-smoke-sysroot, sysroot-hello and sysroot-triangle klogs).
 
-## Not moved yet
+## Every orbsdk build uses it
 
-OpenGothic, Mesa and the kit runtime still build through `cmake/orbsdk-runtimes.cmake`, which wraps the kit's toolchain file and orders `-isystem` by hand. Moving them to `cmake/orbsdk.cmake` is a separate step.
+Since ORB-38, the smoke test (`--sysroot`), the examples, the kit runtime, Mesa and OpenGothic all build on the sysroot:
+
+- `tests/kit-runtime` builds with `cmake/orbsdk.cmake` and installs `liborbis-runtime.a` into `usr/lib`. `build-sysroot.sh` carries it across a rebuild.
+- `tests/mesa` generates its own meson cross file from the sysroot and no longer reads the kit's `orbis.ini.in`.
+- `tests/opengothic` builds with `cmake/orbsdk.cmake`.
+
+`cmake/orbsdk-runtimes.cmake`, which wrapped the kit's toolchain file and rewrote its flag strings, is deleted. The build order is: `scripts/build-runtimes.sh`, then `scripts/build-sysroot.sh`, then `tests/kit-runtime/build.sh`, then everything else.
