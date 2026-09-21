@@ -3,8 +3,8 @@ id: doc-4
 title: 'Working with the console: deploy, logs, and reading klog'
 type: guide
 created_date: '2026-09-21 07:33'
+updated_date: '2026-09-21 15:54'
 ---
-
 How a build gets onto the PlayStation 4, how its output gets back, and how to read what comes back.
 Three rules, each learned rather than assumed. Established 2026-09-21 during the first G1 runs.
 
@@ -89,3 +89,7 @@ If it ever needs settling, it belongs in `abi/measure/` with a probe, not in thi
   drops one overlay member so a run tests our implementation rather than the overlay's.
 - ORB-10 (M3) — a host-initiated launch path, which would remove the manual step in rule 1.
 - ORB-21 — CI on hardware, which depends on ORB-10 and on this document staying true.
+
+## klog timestamps are when a line arrived, not when it was written
+
+klog can deliver a burst of lines late, and every line in the burst then carries the arrival time. On 2026-09-21, hello logged `malloc_usable_size` and then, 16.6 s later by the timestamps, `thread census`. A second run showed 4 ms. An unrelated `[SceShellCore] Libc Heap Status` line carried the same millisecond as the late burst, and that is the tell. A gap between two lines of a klog is not a measurement of the program. To time something on the console, take `sceKernelGetProcessTimeCounter` inside the program and print the difference.

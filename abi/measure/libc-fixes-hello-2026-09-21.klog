@@ -1,0 +1,66 @@
+# klog, captured by the maintainer, 2026-09-21. orbsdk-hello-ORBS00008-orb39-1652-20260921.pkg, two runs (ORB-39, ORB-43), on build/sysroot. Verbatim as pasted.
+# Run 1 shows a 16.6 s gap before "thread census" that run 2 does not: klog delivered the lines late
+# (an unrelated SceShellCore line carries the same millisecond). See doc-4.
+# --- run 1, pasted in two parts
+17:51:49.717 <118>[AppDb] Terminate()[764]: [File:Close] DbAccessor::Terminate() call dbutil::Connection::Close().
+17:51:50.516 <268> EXEC /app0/eboot.bin [user], vm#1, dmem#1  <27688767 msec>
+17:51:50.734  +++ num clients 2
+17:51:50.735 <118>**** Base Mode ****
+17:51:50.735 <118>[SceShellCore] Best effort threads use 2 CPU cores.
+17:51:50.735 <118>[GoldHEN] <Plugins Loader> Started successfully
+17:51:50.735 <118>[GoldHEN] <Plugins Loader> Loaded 0 plugin(s)
+17:51:50.735 [hello] alive - main() entered, built 2026-09-21 14:00 v1-36-g88508eb-dirty
+17:51:50.735 [hello] log: channel=klog, file /data/orbis-hello.log (cap 8192 KiB, one rotation to /data/orbis-hello.log.1)
+17:51:50.735 [hello] run-cfg: no /app0/ps4-run.cfg (0x80020002) - console defaults, autoexit=0 frame-klog=0
+17:51:50.735 orbis-sdk bundle: hello
+17:51:50.735 [hello] hello: the log you are reading is the file; klog got the line above
+17:51:50.735 [hello] backtrace: 1 frames
+17:51:50.735 [hello] mem mmap-direct: ACTIVE - musl's anonymous mappings are served from DIRECT memory, carve-out 131072 KiB, cap 1572864 KiB (ORBIS_MMAP_DIRECT=1)
+17:51:50.735 [hello] mem mmap-direct: carve-out 0 taken - 131072 KiB at 0x200400000 (phys 0x200000), direct held 131072 KiB of a 1572864 KiB cap
+17:51:50.735 [hello] malloc_usable_size(64) = 80
+17:52:07.318 [hello] thread census [live]: 1 created, 1 raised to 2048 KiB - 1984 KiB of address space the platform's default would not have reserved; 0 on an alternate signal stack, 0 refused, 0 too small to spare one - 0 KiB, taken from those threads' own stacks rather than allocated
+17:52:07.318 [hello] thread alt stack: first worker thread - it INHERITED rc=0 errno=0 ss_sp=0 ss_size=0 ss_flags=4 (0=nothing set, 4=SS_DISABLE, a non-null sp is the MAIN thread's buffer and means td_sigstk is copied on create); installed 64 KiB of this thread's own stack at 0x7eede7f60 rc=0 errno=0 - a stack overflow on a WORKER thread can now report itself
+17:52:07.318 orbis-sdk bundle: all checks passed
+17:52:07.318 [hello] orbis-sdk bundle: all checks passed
+17:52:07.318 [hello] hello - idle, close the title with the PS button
+17:52:07.318 <118>[SceShellCore] Libc Heap Status: free 35%, in-use 3952.8 KB, trend +1.3 KB/min, peak 4470.7 KB, when 27687 [sec]
+# --- run 2
+17:53:09.319 <118>[Syscore App] new pid=0x10f[Syscore App] attributeExe= 0
+17:53:09.319 <118>[Syscore App] Ready to exec
+17:53:09.322 <118>[Syscore App] wait for NOTE_EXIT|NOTE_EXEC
+17:53:09.322 W:\Build\J02650690\sys\freebsd\sys\kern\kern_exec.c(534) do_execve
+17:53:09.322 <118>[VCS]checkCpuUsage() [LNC->VCS] ShellUI is Bg. Reduce cpu usage.
+17:53:09.518 [KERNEL] dmem_start_app_process pid: 271, map=0xffff857306b91148, app_maps_count[0], 0 -> 1
+17:53:09.518 <118>[Syscore App] Add event : pid=0x10f
+17:53:09.518 <118>[AppMgr Trace]: New Process, pid=0x10f, created.
+17:53:09.519 <118>[AppMgr Trace]: New App, appId=0x60004f0c, created
+17:53:09.519 <118>[Syscore App]  ExpandCpuSetMode : disable
+17:53:09.519 mDBG: Process 271 untraced!
+17:53:09.519 <118>[VCS]checkFocusStatus() [LNC->VCS] Focus Change. appType = 5(BIG_APP). appId = 0x60004f0c.
+17:53:09.519 <118>[SceShellUI] I/PSM.UI : [FirstClear] : ClearFrameBuffer=False
+17:53:09.722 <118>[AppDb] openDb()[1026]: [File:Open] openDb() call dbutil::Connection::Open() path[/c7QnbHndZB/priv/mms/app.db] flags[0x10000002] result[0x0, 0]
+17:53:09.722 <118>[AppDb] AppInfoDbInitializeDaemon()[54]: [File:Open] AppInfoDbInitializeDaemon() call DbAccessor::Init() path[/c7QnbHndZB/priv/mms/app.db] result[0x0, 0].
+17:53:09.722 <118>[AppDb] AppInfoDbTerminateDaemon()[67]: [File:Close] AppInfoDbTerminateDaemon() call DbAccessor::Terminate().
+17:53:09.722 <118>[AppDb] Terminate()[764]: [File:Close] DbAccessor::Terminate() call dbutil::Connection::Close().
+17:53:09.722 <118>sync call performance warning tid:0x00018832 kid:0x000001d0 name:ScePartyIpcService method id:0x0021004F time:0000000000034573 micro sec
+17:53:09.722 <118>[SL] AppFocusChanged [NPXS20001] -> [ORBS00008]
+17:53:10.518 <271> EXEC /app0/eboot.bin [user], vm#1, dmem#1  <27768694 msec>
+17:53:10.518  +++ num clients 2
+17:53:10.519 <118>**** Base Mode ****
+17:53:10.718 <118>[SceShellCore] Best effort threads use 2 CPU cores.
+17:53:10.719 <118>[GoldHEN] <Plugins Loader> Started successfully
+17:53:10.719 <118>[GoldHEN] <Plugins Loader> Loaded 0 plugin(s)
+17:53:10.719 [hello] alive - main() entered, built 2026-09-21 14:00 v1-36-g88508eb-dirty
+17:53:10.719 [hello] log: channel=klog, file /data/orbis-hello.log (cap 8192 KiB, one rotation to /data/orbis-hello.log.1)
+17:53:10.719 [hello] run-cfg: no /app0/ps4-run.cfg (0x80020002) - console defaults, autoexit=0 frame-klog=0
+17:53:10.719 orbis-sdk bundle: hello
+17:53:10.719 [hello] hello: the log you are reading is the file; klog got the line above
+17:53:10.719 [hello] backtrace: 1 frames
+17:53:10.719 [hello] mem mmap-direct: ACTIVE - musl's anonymous mappings are served from DIRECT memory, carve-out 131072 KiB, cap 1572864 KiB (ORBIS_MMAP_DIRECT=1)
+17:53:10.719 [hello] mem mmap-direct: carve-out 0 taken - 131072 KiB at 0x200400000 (phys 0x200000), direct held 131072 KiB of a 1572864 KiB cap
+17:53:10.719 [hello] malloc_usable_size(64) = 80
+17:53:10.723 [hello] thread alt stack: first worker thread - it INHERITED rc=0 errno=0 ss_sp=0 ss_size=0 ss_flags=4 (0=nothing set, 4=SS_DISABLE, a non-null sp is the MAIN thread's buffer and means td_sigstk is copied on create); installed 64 KiB of this thread's own stack at 0x7eede7f60 rc=0 errno=0 - a stack overflow on a WORKER thread can now report itself
+17:53:10.723 [hello] thread census [live]: 1 created, 1 raised to 2048 KiB - 1984 KiB of address space the platform's default would not have reserved; 0 on an alternate signal stack, 0 refused, 0 too small to spare one - 0 KiB, taken from those threads' own stacks rather than allocated
+17:53:10.723 orbis-sdk bundle: all checks passed
+17:53:10.723 [hello] orbis-sdk bundle: all checks passed
+17:53:10.723 [hello] hello - idle, close the title with the PS button
