@@ -15,7 +15,7 @@
 // pages. Measured on the SDK, 2026-09-18: those four symbols are exported by libkernel_sys.so,
 // libkernel_jvm.so, libkernel_ps2emu.so and libkernel_psmkit.so, and by NONE of them from
 // lib/libkernel.so, which is the stub `-lkernel` resolves against on every link line this port
-// makes (orbis-porting-kit/cmake/ps4-openorbis.cmake:346). Referencing one is a link error, not a
+// makes (cmake/orbsdk.cmake). Referencing one is a link error, not a
 // runtime refusal. The SDK's own declarations say the same thing a second way: they are spelled
 // `void sceKernelJitCreateSharedMemory();` with no parameters, so nobody here has ever called one.
 //

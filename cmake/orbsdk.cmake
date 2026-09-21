@@ -5,10 +5,9 @@
 #
 #   cmake -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake ...
 #
-# It does not include the kit's toolchain file. The compiler finds headers and libraries through
-# CMAKE_SYSROOT alone: no -isysroot, no -isystem order. The sysroot comes from scripts/build-sysroot.sh. The kit's two API modules, orbis-compat.cmake
-# (orbis_compat_verify) and ps4-package.cmake (ps4_create_pkg), are included so that existing ports see
-# the same functions.
+# The compiler finds headers and libraries through CMAKE_SYSROOT alone: no -isysroot, no -isystem
+# order. The sysroot comes from scripts/build-sysroot.sh. The API for programs (orbsdk_verify,
+# ps4_create_eboot, ps4_create_pkg) is cmake/orbsdk/package.cmake (ORB-41, doc-12).
 
 set(CMAKE_SYSTEM_NAME      Generic)
 set(CMAKE_SYSTEM_VERSION   1)
@@ -29,16 +28,13 @@ macro(_orbsdk_default var envvar default)
     endif()
   endif()
 endmacro()
-get_filename_component(_orbsdk_ports "${ORBSDK_ROOT}/.." ABSOLUTE)
 _orbsdk_default(ORBSDK_BUILD      ORBIS_BUILD       "${ORBSDK_ROOT}/build")
 _orbsdk_default(ORBSDK_SYSROOT    ORBSDK_SYSROOT    "${ORBSDK_BUILD}/sysroot")
 _orbsdk_default(ORBSDK_CACHE      ORBIS_CACHE       "$ENV{HOME}/.orbis")
 _orbsdk_default(OO_PS4_TOOLCHAIN  OO_PS4_TOOLCHAIN  "$ENV{HOME}/.local/opt/openorbis")
-_orbsdk_default(ORBIS_COMPAT_DIR  ORBIS_COMPAT_DIR  "${_orbsdk_ports}/orbis-compat")
-_orbsdk_default(ORBIS_KIT_DIR     ORBIS_KIT_DIR     "${_orbsdk_ports}/orbis-porting-kit")
 # try_compile projects re-read this file without the outer -D values.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_CACHE OO_PS4_TOOLCHAIN ORBIS_COMPAT_DIR ORBIS_KIT_DIR)
+     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_CACHE OO_PS4_TOOLCHAIN)
 
 if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
   message(FATAL_ERROR "orbsdk: no sysroot at ${ORBSDK_SYSROOT}; run scripts/build-sysroot.sh")
@@ -75,7 +71,7 @@ set(CMAKE_ASM_COMPILER_TARGET x86_64-unknown-freebsd11)
 set(_orbsdk_common "-fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1")
 set(CMAKE_C_FLAGS_INIT   "${_orbsdk_common}")
 set(CMAKE_ASM_FLAGS_INIT "${_orbsdk_common}")
-# orbis_prefix.h is the overlay's forced include for C++, as in the kit's toolchain file.
+# orbis_prefix.h is the overlay's forced include for C++ (sysroot/headers).
 set(CMAKE_CXX_FLAGS_INIT "${_orbsdk_common} -include orbis_prefix.h")
 
 # --- link -------------------------------------------------------------------------------------------
@@ -101,37 +97,10 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 set(ENV{PKG_CONFIG_SYSROOT_DIR} "${ORBSDK_SYSROOT}")
 set(ENV{PKG_CONFIG_LIBDIR} "${ORBSDK_SYSROOT}/usr/lib/pkgconfig")
 
-# Explicit include directories into the overlay or SDK tree are dropped at the end of each directory
-# (doc-10). The kit's examples still add orbis-compat's optional/ until they move here (ORB-41).
-list(APPEND CMAKE_PROJECT_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/orbsdk/strip-tree-includes.cmake")
-
-# --- the kit's API for ports: orbis_compat_verify, ps4_create_eboot, ps4_create_pkg -------------------
-if(CMAKE_HOST_APPLE)
-  set(OO_PS4_BINDIR "${OO_PS4_TOOLCHAIN}/bin/macos")
-else()
-  set(OO_PS4_BINDIR "${OO_PS4_TOOLCHAIN}/bin/linux")
-endif()
-include("${ORBIS_KIT_DIR}/cmake/orbis-compat.cmake")
-orbis_compat_locate()
-if(NOT COMMAND ps4_create_eboot)
-  function(ps4_create_eboot target)
-    find_program(PS4_CREATE_FSELF NAMES create-fself create-fself-macos PATHS "${OO_PS4_BINDIR}" NO_DEFAULT_PATH)
-    if(NOT PS4_CREATE_FSELF)
-      message(FATAL_ERROR "orbsdk: create-fself not found in ${OO_PS4_BINDIR}")
-    endif()
-    add_custom_command(TARGET ${target} POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E env "OO_PS4_TOOLCHAIN=${OO_PS4_TOOLCHAIN}" "${PS4_CREATE_FSELF}"
-              -in=$<TARGET_FILE:${target}>
-              -out=$<TARGET_FILE_DIR:${target}>/${target}.oelf
-              --eboot $<TARGET_FILE_DIR:${target}>/eboot.bin
-              --paid 0x3800000000000011
-      COMMENT "create-fself: ${target} -> eboot.bin")
-  endfunction()
-endif()
-include("${ORBIS_KIT_DIR}/cmake/ps4-package.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/orbsdk/package.cmake")
 
 # --- std::abs on a float must bind to the float overload -------------------------------------------
-# The trap the kit's toolchain file guards against: musl's <math.h> and libc++'s <cmath> in the wrong
+# musl's <math.h> and libc++'s <cmath> in the wrong
 # order make every float abs() truncate to int. Checked once per build directory, on this sysroot.
 if(NOT ORBSDK_ABS_CHECKED AND NOT CMAKE_IN_TRY_COMPILE)
   set(_orbsdk_abs "${CMAKE_BINARY_DIR}/CMakeFiles/orbsdk-abs-check.cpp")

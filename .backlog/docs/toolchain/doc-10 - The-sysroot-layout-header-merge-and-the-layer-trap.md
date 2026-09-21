@@ -3,7 +3,7 @@ id: doc-10
 title: 'The sysroot: layout, header merge and the layer trap'
 type: specification
 created_date: '2026-09-21 13:40'
-updated_date: '2026-09-21 16:15'
+updated_date: '2026-09-21 17:03'
 ---
 ORB-11. The sysroot is a build artifact: `scripts/build-sysroot.sh` writes `build/sysroot/`. There is one ABI (decision-16). The repository keeps only its sources: `sysroot/headers`, `sysroot/ldscripts`, `sysroot/transitional`. Consumers compile with `--sysroot` and nothing else: `cmake/orbsdk.cmake` sets `CMAKE_SYSROOT`, and the smoke test has `--sysroot`.
 
@@ -45,7 +45,7 @@ The inlined text keeps each layer's own include guard, so a merged file nests gu
 
 If a target adds `-I<overlay>/include`, the overlay's wrapper header is found first. Its `#include_next` then lands on the merged copy, and inside it the overlay's own guard is already defined, so the libc part of the file is skipped. With `stdlib.h`, `malloc` became undeclared. `orbis-compat/optional` (the `ps4-app` library that hello uses) does exactly this with `target_include_directories(... PUBLIC .../include)`.
 
-`cmake/orbsdk.cmake` therefore installs `cmake/orbsdk/strip-tree-includes.cmake` through `CMAKE_PROJECT_INCLUDE`. At the end of each directory, it drops any include directory that resolves to the overlay's or the SDK's include tree, and it says so in the configure log. This is transitional. Since ORB-40, `ps4-app` is `runtime/ps4-app` in orbsdk and names no tree, and OpenGothic uses it. The kit's examples still add `orbis-compat/optional`; the hook goes when they move into orbsdk (ORB-41).
+Until ORB-41, `cmake/orbsdk.cmake` dropped such include directories through a `CMAKE_PROJECT_INCLUDE` hook (`cmake/orbsdk/strip-tree-includes.cmake`). Since ORB-41 `ps4-app`, `vkloader` and the examples are orbsdk's and name no layer tree, and the hook is deleted. `orbsdk_verify()` (doc-12) now fails the configure of a project that puts another header tree ahead of the sysroot.
 
 ## Checks
 

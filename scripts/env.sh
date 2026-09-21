@@ -7,8 +7,6 @@
 #   ORBSDK_ROOT        this checkout
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
 #   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
-#   ORBSDK_COMPAT      orbis-compat checkout            override: ORBIS_COMPAT_DIR
-#   ORBSDK_KIT         orbis-porting-kit checkout       override: ORBIS_KIT_DIR
 #   ORBSDK_MESA_SRC    mesa-ps4 checkout                override: ORBIS_MESA_SRC
 #   ORBSDK_OPENGOTHIC  OpenGothic checkout              override: OPENGOTHIC_DIR
 #   ORBSDK_BUILD       runtimes and prefixes            override: ORBIS_BUILD
@@ -24,8 +22,6 @@ ORBSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
 
 ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
-ORBSDK_COMPAT="${ORBIS_COMPAT_DIR:-${ORBSDK_PORTS}/orbis-compat}"
-ORBSDK_KIT="${ORBIS_KIT_DIR:-${ORBSDK_PORTS}/orbis-porting-kit}"
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps4}"
 ORBSDK_OPENGOTHIC="${OPENGOTHIC_DIR:-${ORBSDK_PORTS}/OpenGothic}"
 ORBSDK_BUILD="${ORBIS_BUILD:-${ORBSDK_ROOT}/build}"
@@ -47,5 +43,5 @@ ORBSDK_PREFIX="${ORBSDK_BUILD}/prefix"
 ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"
 ORBSDK_MESA_BUILD="${ORBSDK_WORK}/orbsdk-mesa/build"
 
-# The kit's toolchain file reads these from the environment as well as from -D.
-export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" ORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" ORBIS_KIT_DIR="${ORBSDK_KIT}"
+# cmake/orbsdk.cmake and the SDK's tools read the SDK from the environment.
+export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}"

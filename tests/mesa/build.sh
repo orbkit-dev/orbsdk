@@ -35,7 +35,6 @@ CROSS="${WORK}/cross"
 
 
 [[ -f ${ORBSDK_MESA_SRC}/meson.build ]]                 || incomplete "no Mesa tree at ${ORBSDK_MESA_SRC}"
-[[ -f ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]   || incomplete "no built overlay at ${ORBSDK_COMPAT}"
 [[ -s ${PREFIX}/lib/libc++.a ]]              || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]]                        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
 command -v nix >/dev/null                    || incomplete "nix is not on PATH; Mesa's host build tools come from nixpkgs#mesa"

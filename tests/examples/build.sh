@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Build the kit's hello and triangle examples on orbsdk and package them. ORB-4 criterion 3.
+# Build examples/hello and examples/triangle and package them. ORB-4 criterion 3, ORB-41.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# Built with cmake/orbsdk.cmake on the assembled sysroot (ORB-11), with orbsdk's Mesa. Titles ORBS00008 (hello) and ORBS00009
-# (triangle), beside the smoke test's ORBS00007. Output in ~/.cache/orbsdk-examples.
+# Built with cmake/orbsdk.cmake on the assembled sysroot (ORB-11), with orbsdk's Mesa. Titles ORBS00008
+# (hello) and ORBS00009 (triangle), set in their CMakeLists, beside the smoke test's ORBS00007.
+# Output in ~/.cache/orbsdk-examples.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,25 +29,22 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 MESA_BUILD="${ORBIS_MESA_BUILD:-${ORBSDK_MESA_BUILD}}"
 WORK="${ORBSDK_WORK}/orbsdk-examples"
-MAKEPKG="${ORBSDK_KIT}/scripts/ps4/make-pkg.sh"
 
-[[ -d ${ORBSDK_KIT}/examples/hello ]]          || incomplete "no kit examples at ${ORBSDK_KIT}/examples"
+[[ -d ${ORBSDK_ROOT}/examples/hello ]]     || incomplete "no examples at ${ORBSDK_ROOT}/examples"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -f ${MESA_BUILD}/.orbsdk ]]   || incomplete "no orbsdk Mesa at ${MESA_BUILD}; run tests/mesa/build.sh"
-[[ -x ${MAKEPKG} ]]                     || incomplete "no make-pkg.sh at ${MAKEPKG}"
+[[ -f ${MESA_BUILD}/.orbsdk ]]             || incomplete "no orbsdk Mesa at ${MESA_BUILD}; run tests/mesa/build.sh"
 
 mkdir -p "${WORK}"
 
 # The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
 TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
 build() {
-  local name="$1" title_id="$2" title="$3"; shift 3
+  local name="$1" title_id="$2"; shift 2
   local b="${WORK}/${name}"
   # Fresh each time: a CMake cache keeps the link flags of the toolchain it was configured with.
   rm -rf "${b}"
-  cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_KIT}/examples/${name}" -B "${b}" \
+  cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_ROOT}/examples/${name}" -B "${b}" \
     -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
-    -DORBIS_KIT_DIR="${ORBSDK_KIT}" -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
     -DCMAKE_BUILD_TYPE=Release "$@" >"${b}.configure.log" 2>&1 \
     || { tail -20 "${b}.configure.log" >&2; die "${name}: configure failed"; }
   ninja -C "${b}" >"${b}.build.log" 2>&1 || { tail -20 "${b}.build.log" >&2; die "${name}: build failed"; }
@@ -55,17 +53,15 @@ build() {
   # ORB-11: headers and libraries come from the sysroot alone.
   cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -qE -- '-isysroot|-I[^ ]*(openorbis|orbis-compat)/include|-isystem [^ ]*(openorbis|orbis-compat)' && die "${name}: the build still adds SDK or overlay include paths by hand"
   cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=${ORBSDK_SYSROOT}" || die "${name}: the build does not use the assembled sysroot"
-  local eboot="${b}/eboot.bin"   # where ps4_create_eboot writes it; make-pkg stages its own copy below
-  [[ -s ${eboot} ]] || die "${name}: no ${eboot}"
-  local line; line="$("${MAKEPKG}" --eboot "${eboot}" --out-dir "${b}" --title-id "${title_id}" --title "${title}" | grep '^pkg: ')" \
-    || die "${name}: make-pkg failed"
-  local pkg; pkg="$(sed -n 's/^pkg: \(.*\) (.*)$/\1/p' <<<"${line}")"
-  [[ -s ${pkg} ]] || die "${name}: make-pkg reported no usable package"
+  # ORB-41: the build names nothing in the kit or the overlay.
+  cat "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" | grep -qE '/orbis-porting-kit|/orbis-compat' && die "${name}: the build names orbis-porting-kit or orbis-compat"
+  local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # ps4_create_pkg's output
+  [[ -s ${pkg} ]] || die "${name}: no ${pkg}"
   printf 'ok       %s %s\n' "${name}" "${pkg}"
   if (( DEPLOY )); then
-    "${ORBSDK_KIT}/scripts/ps4/deploy.sh" --pkg "${pkg}" --name "orbsdk-${name}-${title_id}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" || die "${name}: deploy failed"
+    "${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${pkg}" --name "orbsdk-${name}-${title_id}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" || die "${name}: deploy failed"
   fi
 }
 
-build hello    ORBS00008 "orbsdk hello"
-build triangle ORBS00009 "orbsdk triangle" -DORBIS_MESA_SRC="${ORBSDK_MESA_SRC}" -DORBIS_MESA_BUILD="${MESA_BUILD}"
+build hello    ORBS00008
+build triangle ORBS00009 -DORBIS_MESA_SRC="${ORBSDK_MESA_SRC}" -DORBIS_MESA_BUILD="${MESA_BUILD}"

@@ -39,7 +39,6 @@ WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
 # branch still builds against the SDK's libc++ 11 and is not what this script builds.
 grep -q OG_PS4_STAT_INTERPOSER "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
   || incomplete "${ORBSDK_OPENGOTHIC} is not on its orbsdk branch (git -C ${ORBSDK_OPENGOTHIC} switch orbsdk)"
-[[ -f ${ORBSDK_KIT}/cmake/ps4-package.cmake ]]          || incomplete "no kit at ${ORBSDK_KIT}"
 [[ -f ${MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a ]] || incomplete "no Mesa build at ${MESA_BUILD}"
 
 # ⚠ The predecessor's Mesa has the SDK's struct stat. OpenGothic linked against it would carry two
@@ -57,14 +56,12 @@ SR="${ORBSDK_SYSROOT}"
 # file is orbsdk's sysroot toolchain (ORB-38), and the C++20 shim is off because libc++ 22 has a real <concepts>.
 # ⚠ CMake caches the toolchain and the link flags on first configure, and a changed toolchain file
 # does not reach them. A cache from before ORB-38 names the kit-wrapping toolchain; drop it.
-if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cmake|liborbis-runtime.a' "${WORK}/CMakeCache.txt"; then
+if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cmake|liborbis-runtime.a|/orbis-porting-kit|/orbis-compat' "${WORK}/CMakeCache.txt"; then
   printf 'cache    from the old toolchain; removing CMakeCache.txt\n'
   rm -f "${WORK}/CMakeCache.txt"
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
-  -DORBIS_KIT_DIR="${ORBSDK_KIT}" \
-  -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
   -DORBIS_MESA_BUILD="${MESA_BUILD}" \
   -DORBIS_MESA_SRC="${ORBSDK_MESA_SRC}" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -83,6 +80,8 @@ grep -q 'ldscripts/orbis.ld' "${WORK}/build.ninja" || die "the link does not nam
 ! cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -qE -- '-isysroot|-isystem [^ ]*(openorbis|orbis-compat)|-I[^ ]*(openorbis|orbis-compat)[^ ]*/include' \
   || die "the build still adds SDK or overlay include paths by hand"
 cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -q -- "--sysroot=${SR}" || die "the build does not use the sysroot"
+# ORB-41: nothing in the build comes from the kit or the overlay.
+! cat "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" | grep -qE '/orbis-porting-kit|/orbis-compat' || die "the build names orbis-porting-kit or orbis-compat"
 cmake --build "${WORK}" --target Gothic2Notr -j "${JOBS}" || die "build failed"
 
 ELF="${WORK}/opengothic/Gothic2Notr.elf"
@@ -136,5 +135,5 @@ printf 'ok       %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -f1)"
 (( DEPLOY )) || { printf 'not deploying; pass --deploy\n'; exit 0; }
 # The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
 TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
-"${ORBSDK_KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "opengothic-${TITLE_ID}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" \
+"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "opengothic-${TITLE_ID}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" \
   || die "deploy failed"
