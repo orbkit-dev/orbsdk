@@ -114,9 +114,9 @@ PREFIX="${WORK}/prefix-${ABI}"
 
 # --- the target --------------------------------------------------------------
 #
-# ⚠ The triple here is the one the predecessor tree already used, deliberately. Changing it is
-# ORB-17 and is blocked on M1 and M2; doing both at once would make a failure ambiguous.
-TRIPLE="x86_64-pc-freebsd12-elf"
+# decision-15. The predecessor tree used x86_64-pc-freebsd12-elf, which predefines __FreeBSD__ 12 —
+# the ino64 release — beside headers pinned to 11.4 precisely to stay before it.
+TRIPLE="x86_64-unknown-freebsd11"
 
 # Include order is load-bearing and each position has a failure mode:
 #   libc++'s own headers first   — else the SDK's libc++ 11 headers are found instead of the ones
@@ -258,7 +258,7 @@ fi
 # include path, which is exactly the kind of difference that goes wrong silently — a path typo and
 # a "narrow" build is wide, and links cleanly against everything.
 want=2; [[ ${ABI} == wide ]] && want=4
-printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "mode_t is not the %s ABI");\n' \
+printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "mode_t is not the %s ABI");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' \
   "${want}" "${ABI}" > "${BUILD}/abi-probe.c"
 # shellcheck disable=SC2086
 "${BIN}/clang" ${CFLAGS} -fsyntax-only "${BUILD}/abi-probe.c" \

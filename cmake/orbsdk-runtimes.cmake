@@ -82,6 +82,25 @@ if(NOT CMAKE_CXX_COMPILER STREQUAL "${ORBSDK_LLVM_BIN}/clang++")
                       "the pinned one is ${ORBSDK_LLVM_BIN}/clang++")
 endif()
 
+# --- the triple (decision-15) -------------------------------------------------------------
+#
+# The kit sets PS4_TARGET_TRIPLE to x86_64-pc-freebsd12-elf unconditionally and bakes it into every
+# flag string, so it is replaced after the include rather than set before it. Idempotent, like the
+# rest: a flag string that already names the new triple is left alone.
+set(ORBSDK_TRIPLE "x86_64-unknown-freebsd11")
+set(_kit_triple "x86_64-pc-freebsd12-elf")
+foreach(_v CMAKE_C_FLAGS_INIT CMAKE_CXX_FLAGS_INIT CMAKE_ASM_FLAGS_INIT
+           CMAKE_EXE_LINKER_FLAGS_INIT CMAKE_SHARED_LINKER_FLAGS_INIT CMAKE_MODULE_LINKER_FLAGS_INIT)
+  string(REPLACE "--target=${_kit_triple}" "--target=${ORBSDK_TRIPLE}" ${_v} "${${_v}}")
+endforeach()
+set(CMAKE_C_COMPILER_TARGET   "${ORBSDK_TRIPLE}")
+set(CMAKE_CXX_COMPILER_TARGET "${ORBSDK_TRIPLE}")
+set(CMAKE_ASM_COMPILER_TARGET "${ORBSDK_TRIPLE}")
+set(PS4_TARGET_TRIPLE         "${ORBSDK_TRIPLE}")
+if(CMAKE_CXX_FLAGS_INIT MATCHES "freebsd12")
+  message(FATAL_ERROR "orbsdk-runtimes: the kit's triple survived in CMAKE_CXX_FLAGS_INIT:\n  ${CMAKE_CXX_FLAGS_INIT}")
+endif()
+
 # --- 1 and 2: include order ----------------------------------------------------
 
 set(_orbsdk_hdrs "-isystem ${ORBSDK_ROOT}/sysroot/headers")

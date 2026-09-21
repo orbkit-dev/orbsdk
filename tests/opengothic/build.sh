@@ -43,7 +43,10 @@ MESA_BUILD="${ORBIS_MESA_BUILD:-${MESA}/build-orbis}"
 WORK="${HOME}/.cache/opengothic-ps4-orbsdk-${ABI}"
 
 [[ -f ${OG}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${OG}"
-grep -q OG_PS4_CXX20_SHIM "${OG}/CMakeLists.txt" || incomplete "${OG} lacks OG_PS4_CXX20_SHIM; check out its orbsdk-runtimes branch"
+# The port's orbsdk branch: it has the stat-interposer switch and no C++20 shim. Its ps4-support
+# branch still builds against the SDK's libc++ 11 and is not what this script builds.
+grep -q OG_PS4_STAT_INTERPOSER "${OG}/CMakeLists.txt" && [[ ! -d ${OG}/ps4/cxx20shim ]] \
+  || incomplete "${OG} is not on its orbsdk branch (git -C ${OG} switch orbsdk)"
 [[ -f ${KIT}/cmake/ps4-openorbis.cmake ]]        || incomplete "no kit at ${KIT}"
 [[ -f ${COMPAT}/build/liborbis-compat.a ]]       || incomplete "no built overlay at ${COMPAT}"
 [[ -f ${MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a ]] || incomplete "no Mesa build at ${MESA_BUILD}"
@@ -75,7 +78,6 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${OG}" -B "${WORK}
   -DPS4_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \
   -DOG_SOUND_NULL=OFF \
-  -DOG_PS4_CXX20_SHIM=OFF \
   -DOG_PS4_STAT_INTERPOSER="$([[ ${ABI} == narrow ]] && echo OFF || echo ON)" \
   -DOG_PS4_TITLE_ID="${TITLE_ID}" \
   "-DOG_PS4_TITLE=${TITLE}" \

@@ -129,6 +129,25 @@ Task tracking for the product forks (RetroArch, OpenGothic, sonic3air, mesa-ps4,
 labelled, not in those repositories. They carry upstream history and are rebased onto it; task churn
 in a rebased branch costs on every rebase.
 
+### Porting a fork onto orbsdk
+
+Each product fork gets a branch named **`orbsdk`**, cut from its current PS4 branch (usually
+`ps4-support`). Everything that makes the port build and run on orbsdk goes there — and only there.
+
+- **The PS4 branch is not touched.** It still builds against the predecessor SDK and is what the
+  known-good release comes from. Both must be installable side by side on the console, so the orbsdk
+  build uses its own title id (OpenGothic: `TMPS10023` beside `TMPS10021`).
+- **The orbsdk branch may drop the predecessor.** It does not have to keep building against the SDK's
+  libc++ 11 or the overlay's workarounds. When orbsdk makes a workaround unnecessary, delete it there
+  (OpenGothic's `ps4/cxx20shim/` was deleted this way) rather than guarding it with a switch.
+- **The orbsdk build is driven from this repository** (`tests/<port>/build.sh`), which refuses to run
+  unless the fork is on its orbsdk branch.
+- **Merge the orbsdk branch into the PS4 branch** when the port runs on orbsdk on hardware and the
+  maintainer decides the predecessor build is no longer needed. That merge is the port's migration.
+
+Repositories this one absorbs — `orbis-compat`, `orbis-porting-kit` — are not forks and get no orbsdk
+branch; their workarounds are removed when they merge in (ORB-22).
+
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.52.0 -->
 <CRITICAL_INSTRUCTION>

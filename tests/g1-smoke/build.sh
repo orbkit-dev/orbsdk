@@ -58,7 +58,7 @@ BIN="${CACHE}/llvm/${VERSION}/${HOSTARCH}/bin"
 [[ -d ${KIT}/cmake ]]          || incomplete "no porting kit at ${KIT}"
 
 mkdir -p "${OUT}"
-TRIPLE="x86_64-pc-freebsd12-elf"
+TRIPLE="x86_64-unknown-freebsd11"
 
 # ⚠ -nostdinc++ with our include dir first. Without it the SDK's libc++ 11 headers are found and the
 # program compiles against a different library than it links against — which fails at runtime, far

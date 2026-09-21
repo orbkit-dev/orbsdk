@@ -94,7 +94,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-12 | Backlog.md for tasks; `.backlog/` task state untracked until the project matures, decisions tracked from the start. | accepted |
 | decision-13 | Mesa stays a permanent fork. Plan the rebase cost in rather than planning to escape it. | accepted |
 | decision-14 | Local first. No GitHub Actions until the first release needs them; repository private until then. | accepted |
-| *not yet written* | `wchar_t` width and target triple. Proposal: 32-bit `wchar_t` with Sony wide APIs as `char16_t`, and `x86_64-unknown-freebsd11` rather than `x86_64-scei-ps4`, whose driver hard-errors on `-fuse-ld`, execs `orbis-ld`, wants `SCE_ORBIS_SDK_DIR` with `target/{include,lib}` and adds no crt or `-lc`. **Blocked on M1 and M2; writing it now would record a guess as a decision.** | deferred to ORB-17 |
+| decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Conditional on gate G2; cheaply reversible until the first published binary cache, which waits for G2. See doc-7. | accepted |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.

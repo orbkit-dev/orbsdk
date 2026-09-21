@@ -79,6 +79,11 @@ if abi == "narrow":
 ours += ["-isystem", f"{root}/sysroot/headers"]
 q = lambda xs: ",".join(f"'{x}'" for x in xs)
 
+# decision-15: the kit's template names the predecessor's triple in all four argument lines.
+if "--target=x86_64-pc-freebsd12-elf" not in t:
+    sys.exit("the cross-file template no longer names x86_64-pc-freebsd12-elf; update this rewrite")
+t = t.replace("--target=x86_64-pc-freebsd12-elf", "--target=x86_64-unknown-freebsd11")
+
 anchor = f"'-isystem','{compat}/include'"
 def edit(line, cpp):
     if anchor not in line:
@@ -110,6 +115,7 @@ PY
 [[ -s ${CROSS}/orbis.ini ]] || die "cross file not produced"
 grep -q "prefix-${ABI}/include/c++/v1" "${CROSS}/orbis.ini" || die "cross file does not name orbsdk's libc++ headers"
 ! grep -q "openorbis/include/c++/v1" "${CROSS}/orbis.ini"   || die "cross file still names the SDK's libc++ 11 headers"
+! grep -q -- "--target=x86_64-pc-freebsd12" "${CROSS}/orbis.ini" || die "cross file still targets the predecessor's triple"
 
 printf 'abi      %s\n' "${ABI}"
 printf 'tree     %s (%s)\n' "${TREE}" "$(git -C "${TREE}" rev-parse --short HEAD)"
@@ -147,7 +153,7 @@ done
 # c_args meson used for the driver and check sizeof(mode_t).
 want=2; [[ ${ABI} == wide ]] && want=4
 cargs="$(python3 -c "import ast,sys,re; t=open(sys.argv[1]).read(); m=re.search(r'^c_args\s*=\s*(\[.*\])', t, re.M); print(' '.join(ast.literal_eval(m.group(1))))" "${CROSS}/orbis.ini")"
-printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "wrong ABI");\n' "${want}" > "${WORK}/abi-probe.c"
+printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "wrong ABI");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' "${want}" > "${WORK}/abi-probe.c"
 # shellcheck disable=SC2086
 "${BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args are not the ${ABI} ABI"
 
