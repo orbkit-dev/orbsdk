@@ -412,5 +412,5 @@ See the backlog: `backlog task list --plain`. On 2026-09-21 ORB-39, ORB-40, ORB-
 done, and ORB-42 moves the forks off the overlay and the kit one by one: OpenGothic, mesa-ps4, SDL2
 and sonic3air are done (ORB-42.1, ORB-42.2), orbsdk links loadable modules (ORB-42.3.1) and the
 RetroArch frontend and its cores run on it (ORB-42.3.2, ORB-42.3.3: 119 cores against the
-predecessor's 114). Next are VK-GL-CTS (ORB-42.4) and the archive of both repositories (ORB-42.5),
-which closes ORB-22.
+predecessor's 114) and deqp-vk runs (ORB-42.4). Next is the archive of both repositories
+(ORB-42.5), which closes ORB-22.
