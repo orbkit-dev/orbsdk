@@ -16,8 +16,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "${HERE}/../.." && pwd)"
-PORTS="$(cd "${ROOT}/.." && pwd)"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
 ABI="${ORBSDK_ABI:-narrow}"
 while [[ $# -gt 0 ]]; do
@@ -33,42 +33,32 @@ done
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-TREE="${ORBIS_MESA_SRC:-${PORTS}/mesa-ps4}"
-KIT="${ORBIS_KIT_DIR:-${PORTS}/orbis-porting-kit}"
-COMPAT="${ORBIS_COMPAT_DIR:-${PORTS}/orbis-compat}"
-SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
-PREFIX="${ROOT}/build/prefix-${ABI}"
-WORK="${HOME}/.cache/orbsdk-mesa-${ABI}"
-BUILD="${WORK}/build"
+PREFIX="$(orbsdk_prefix "${ABI}")"
+BUILD="$(orbsdk_mesa_build "${ABI}")"
+WORK="$(dirname "${BUILD}")"
 CROSS="${WORK}/cross"
 
-VERSION="$(awk -F': *' '/^version:/{print $2; exit}' "${ROOT}/llvm.lock")"
-case "$(uname -s)/$(uname -m)" in
-  Darwin/arm64) HOSTARCH=macos-arm64 ;; Linux/x86_64) HOSTARCH=linux-x64 ;;
-  Linux/aarch64|Linux/arm64) HOSTARCH=linux-arm64 ;; *) incomplete "unsupported host" ;;
-esac
-BIN="${HOME}/.orbis/llvm/${VERSION}/${HOSTARCH}/bin"
 
-[[ -f ${TREE}/meson.build ]]                 || incomplete "no Mesa tree at ${TREE}"
-[[ -f ${KIT}/cmake/orbis.ini.in ]]           || incomplete "no cross-file template in ${KIT}"
-[[ -f ${COMPAT}/build/liborbis-compat.a ]]   || incomplete "no built overlay at ${COMPAT}"
+[[ -f ${ORBSDK_MESA_SRC}/meson.build ]]                 || incomplete "no Mesa tree at ${ORBSDK_MESA_SRC}"
+[[ -f ${ORBSDK_KIT}/cmake/orbis.ini.in ]]           || incomplete "no cross-file template in ${ORBSDK_KIT}"
+[[ -f ${ORBSDK_COMPAT}/build/liborbis-compat.a ]]   || incomplete "no built overlay at ${ORBSDK_COMPAT}"
 [[ -s ${PREFIX}/lib/libc++.a ]]              || incomplete "no ${ABI} runtimes; run scripts/build-runtimes.sh --abi ${ABI}"
-[[ -x ${BIN}/clang ]]                        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
+[[ -x ${ORBSDK_LLVM_BIN}/clang ]]                        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
 command -v nix >/dev/null                    || incomplete "nix is not on PATH; Mesa's host build tools come from nixpkgs#mesa"
-[[ -d ${TREE}/subprojects/zlib-1.3.1 ]]      || incomplete "zlib subproject missing; run mesa-ps4's own build once"
+[[ -d ${ORBSDK_MESA_SRC}/subprojects/zlib-1.3.1 ]]      || incomplete "zlib subproject missing; run mesa-ps4's own build once"
 
 mkdir -p "${CROSS}/lib/pkgconfig"
 
 # --- the cross file ------------------------------------------------------------
 # Same substitution as mesa-ps4 build-support/orbis/build.sh:107-111, but pointing the compilers at
 # the pinned LLVM rather than whatever clang is first on PATH.
-sed -e "s|@OO_PS4_TOOLCHAIN@|${SDK}|g" -e "s|@ORBIS_CROSS@|${CROSS}|g" \
-    -e "s|@ORBIS_COMPAT@|${COMPAT}|g" -e "s|@ORBIS_KIT@|${KIT}|g" \
-    -e "s|@ORBIS_CC@|${BIN}/clang|g"  -e "s|@ORBIS_CXX@|${BIN}/clang++|g" \
-    -e "s|@ORBIS_AR@|${BIN}/llvm-ar|g" -e "s|@ORBIS_STRIP@|${BIN}/llvm-strip|g" \
-    "${KIT}/cmake/orbis.ini.in" > "${CROSS}/orbis.ini.base"
+sed -e "s|@OO_PS4_TOOLCHAIN@|${ORBSDK_SDK}|g" -e "s|@ORBIS_CROSS@|${CROSS}|g" \
+    -e "s|@ORBIS_COMPAT@|${ORBSDK_COMPAT}|g" -e "s|@ORBIS_KIT@|${ORBSDK_KIT}|g" \
+    -e "s|@ORBIS_CC@|${ORBSDK_LLVM_BIN}/clang|g"  -e "s|@ORBIS_CXX@|${ORBSDK_LLVM_BIN}/clang++|g" \
+    -e "s|@ORBIS_AR@|${ORBSDK_LLVM_BIN}/llvm-ar|g" -e "s|@ORBIS_STRIP@|${ORBSDK_LLVM_BIN}/llvm-strip|g" \
+    "${ORBSDK_KIT}/cmake/orbis.ini.in" > "${CROSS}/orbis.ini.base"
 
-python3 - "${CROSS}/orbis.ini.base" "${CROSS}/orbis.ini" "${ABI}" "${ROOT}" "${PREFIX}" "${SDK}" "${COMPAT}" <<'PY'
+python3 - "${CROSS}/orbis.ini.base" "${CROSS}/orbis.ini" "${ABI}" "${ORBSDK_ROOT}" "${PREFIX}" "${ORBSDK_SDK}" "${ORBSDK_COMPAT}" <<'PY'
 import re, sys
 src, dst, abi, root, prefix, sdk, compat = sys.argv[1:]
 t = open(src).read()
@@ -130,14 +120,14 @@ grep -q "prefix-${ABI}/include/c++/v1" "${CROSS}/orbis.ini" || die "cross file d
 ! grep -q "openorbis/lib/crt1.o" "${CROSS}/orbis.ini" || die "cross file still names the SDK's crt1.o (ORB-5)"
 
 printf 'abi      %s\n' "${ABI}"
-printf 'tree     %s (%s)\n' "${TREE}" "$(git -C "${TREE}" rev-parse --short HEAD)"
+printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" rev-parse --short HEAD)"
 printf 'build    %s\n' "${BUILD}"
 
 # --- configure: mesa-ps4's own options ------------------------------------------------
-BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${TREE}" rev-parse HEAD)" "${ABI}" | shasum -a 256 | cut -c1-40)"
+BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" "${ABI}" | shasum -a 256 | cut -c1-40)"
 SETUP=(); [[ -f ${BUILD}/build.ninja ]] && SETUP=(--reconfigure)
 
-( cd "${TREE}" && nix develop nixpkgs#mesa --command env PKG_CONFIG_PATH= \
+( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command env PKG_CONFIG_PATH= \
     PKG_CONFIG_LIBDIR="${CROSS}/lib/pkgconfig" \
   meson setup "${BUILD}" "${SETUP[@]}" --cross-file "${CROSS}/orbis.ini" \
     -Ddefault_library=static -Dwrap_mode=nodownload \
@@ -155,7 +145,7 @@ grep -q 'Checking for function "sysconf" : YES' "${BUILD}/meson-logs/meson-log.t
 # --- build -------------------------------------------------------------------------
 # ⚠ Not `ninja -k 0 || true`, which is what the predecessor build does and why its exit status is
 # meaningless. A failed target fails this script.
-( cd "${TREE}" && nix develop nixpkgs#mesa --command ninja -C "${BUILD}" ) || die "build failed"
+( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command ninja -C "${BUILD}" ) || die "build failed"
 
 for a in src/amd/vulkan/libvulkan_radeon.a; do
   [[ -s ${BUILD}/${a} ]] || die "${a} was not produced"
@@ -167,7 +157,7 @@ want=2; [[ ${ABI} == wide ]] && want=4
 cargs="$(python3 -c "import ast,sys,re; t=open(sys.argv[1]).read(); m=re.search(r'^c_args\s*=\s*(\[.*\])', t, re.M); print(' '.join(ast.literal_eval(m.group(1))))" "${CROSS}/orbis.ini")"
 printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "wrong ABI");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' "${want}" > "${WORK}/abi-probe.c"
 # shellcheck disable=SC2086
-"${BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args are not the ${ABI} ABI"
+"${ORBSDK_LLVM_BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args are not the ${ABI} ABI"
 
 printf '%s\n' "${ABI}" > "${BUILD}/.orbsdk-${ABI}"
 printf 'ok       %s ABI, %s\n' "${ABI}" "$(du -h "${BUILD}/src/amd/vulkan/libvulkan_radeon.a" | cut -f1) libvulkan_radeon.a"

@@ -9,12 +9,9 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "${HERE}/../.." && pwd)"
-CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"
-SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
-COMPAT="${ORBIS_COMPAT_DIR:-${ROOT}/../orbis-compat}"
-KIT="${ORBIS_KIT_DIR:-${ROOT}/../orbis-porting-kit}"
-PREFIX="${ORBIS_BUILD:-${ROOT}/build}/prefix-narrow"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+PREFIX="$(orbsdk_prefix narrow)"
 OUT="${HERE}/build"
 
 TITLE_ID="${TITLE_ID:-ORBS00001}"
@@ -24,7 +21,6 @@ NO_TRANSITIONAL=0
 NO_SIGNAL=0
 DEFINES=()
 LABEL=""
-HOST="${ORBIS_CONSOLE:-192.168.50.231}"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
@@ -45,20 +41,12 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-VERSION="$(awk -F': *' '/^version:/{print $2; exit}' "${ROOT}/llvm.lock")"
-case "$(uname -s)/$(uname -m)" in
-  Darwin/arm64)              HOSTARCH=macos-arm64 ;;
-  Linux/x86_64)              HOSTARCH=linux-x64   ;;
-  Linux/aarch64|Linux/arm64) HOSTARCH=linux-arm64 ;;
-  *) incomplete "unsupported host" ;;
-esac
-BIN="${CACHE}/llvm/${VERSION}/${HOSTARCH}/bin"
 
-[[ -x ${BIN}/clang++ ]]        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
+[[ -x ${ORBSDK_LLVM_BIN}/clang++ ]]        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
 [[ -s ${PREFIX}/lib/libc++.a ]] || incomplete "no narrow runtimes; run scripts/build-runtimes.sh --abi narrow"
-[[ -e ${SDK}/link.x ]]         || incomplete "no SDK at ${SDK}"
-[[ -d ${COMPAT}/include ]]     || incomplete "no overlay at ${COMPAT}"
-[[ -d ${KIT}/cmake ]]          || incomplete "no porting kit at ${KIT}"
+[[ -e ${ORBSDK_SDK}/link.x ]]         || incomplete "no SDK at ${ORBSDK_SDK}"
+[[ -d ${ORBSDK_COMPAT}/include ]]     || incomplete "no overlay at ${ORBSDK_COMPAT}"
+[[ -d ${ORBSDK_KIT}/cmake ]]          || incomplete "no porting kit at ${ORBSDK_KIT}"
 
 mkdir -p "${OUT}"
 TRIPLE="x86_64-unknown-freebsd11"
@@ -67,25 +55,25 @@ TRIPLE="x86_64-unknown-freebsd11"
 # program compiles against a different library than it links against — which fails at runtime, far
 # from here, in whatever first touches a changed layout.
 CXXFLAGS=(
-  "--target=${TRIPLE}" -isysroot "${SDK}"
+  "--target=${TRIPLE}" -isysroot "${ORBSDK_SDK}"
   -std=c++20 -O2 -fPIC -funwind-tables
   -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1
   -nostdinc++ -isystem "${PREFIX}/include/c++/v1"
-  -isystem "${ROOT}/sysroot/headers-narrow"
-  -isystem "${ROOT}/sysroot/headers"
-  -isystem "${COMPAT}/include"
-  -isystem "${SDK}/include"
+  -isystem "${ORBSDK_ROOT}/sysroot/headers-narrow"
+  -isystem "${ORBSDK_ROOT}/sysroot/headers"
+  -isystem "${ORBSDK_COMPAT}/include"
+  -isystem "${ORBSDK_SDK}/include"
 )
 
 # The kit's link line, with our runtimes substituted for -lc++. --whole-archive on the overlay
 # because nothing references an interposer; -lc last or __mmap is a duplicate symbol.
-mapfile -t LIBC16 < <(find "${COMPAT}/build/libc16" -name 'libc16_*.o' 2>/dev/null | sort)
+mapfile -t LIBC16 < <(find "${ORBSDK_COMPAT}/build/libc16" -name 'libc16_*.o' 2>/dev/null | sort)
 LDFLAGS=(
-  "--target=${TRIPLE}" -isysroot "${SDK}"
+  "--target=${TRIPLE}" -isysroot "${ORBSDK_SDK}"
   -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
-  -Wl,--script="${ROOT}/sysroot/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
+  -Wl,--script="${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
   -Wl,--eh-frame-hdr -Wl,--no-rosegment
-  -L"${SDK}/lib"
+  -L"${ORBSDK_SDK}/lib"
 )
 
 # --- the overlay, optionally with members removed ------------------------------
@@ -95,17 +83,17 @@ LDFLAGS=(
 # libc++ member that also defines it is simply never extracted. A run with the overlay complete
 # therefore tests the overlay's implementation, not ours, and proves nothing about whether the
 # overlay's version can be deleted. Dropping the member is the only way to make the question real.
-OVERLAY="${COMPAT}/build/liborbis-compat.a"
+OVERLAY="${ORBSDK_COMPAT}/build/liborbis-compat.a"
 VARIANT="overlay complete"
 if (( ${#WITHOUT[@]} )); then
   OVERLAY="${OUT}/liborbis-compat-trimmed.a"
   rm -f "${OVERLAY}"
-  stage="$(mktemp -d)"; ( cd "${stage}" && "${BIN}/llvm-ar" x "${COMPAT}/build/liborbis-compat.a" )
+  stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_COMPAT}/build/liborbis-compat.a" )
   for w in "${WITHOUT[@]}"; do
-    [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${COMPAT}/build/liborbis-compat.a"
+    [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${ORBSDK_COMPAT}/build/liborbis-compat.a"
     rm -f "${stage}/${w}"
   done
-  "${BIN}/llvm-ar" rcs "${OVERLAY}" "${stage}"/*.o
+  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${OVERLAY}" "${stage}"/*.o
   rm -rf "${stage}"
   # Removing orbis_stat.o removes lstat, fstatat and stat's path anchoring as well as its layout
   # translation. The narrow transitional archive puts the first three back. See doc-6.
@@ -133,27 +121,27 @@ fi
 
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"
 
-printf 'llvm     %s\n' "${VERSION}"
+printf 'llvm     %s\n' "${ORBSDK_LLVM_VERSION}"
 printf 'variant  %s\n' "${VARIANT}"
 printf 'title    %s\n' "${TITLE_ID}"
 printf 'runtimes %s\n' "${PREFIX}/lib"
-printf 'overlay  %s\n' "${COMPAT}"
+printf 'overlay  %s\n' "${ORBSDK_COMPAT}"
 
-"${BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" -DG1_VARIANT="\"${VARIANT}\"" \
+"${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" -DG1_VARIANT="\"${VARIANT}\"" \
   -c "${HERE}/main.cpp" -o "${OUT}/main.o" || die "compile failed"
-"${BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
+"${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
   -c "${HERE}/measure_structs.cpp" -o "${OUT}/measure_structs.o" || die "compile failed"
 
-"${BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" "${OUT}/measure_structs.o" \
+"${ORBSDK_LLVM_BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" "${OUT}/measure_structs.o" \
   -Wl,--whole-archive ${OVERLAY} -Wl,--no-whole-archive \
   "${LIBC16[@]}" \
   "${PREFIX}/lib/libc++.a" "${PREFIX}/lib/libc++abi.a" "${PREFIX}/lib/libunwind.a" \
-  -lc -lkernel "${COMPAT}/build/crt/crt1.o" \
+  -lc -lkernel "${ORBSDK_COMPAT}/build/crt/crt1.o" \
   -o "${OUT}/g1smoke.elf" || die "link failed"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved
 # std:: symbols from -lc++ would produce a working binary that tests nothing.
-if "${BIN}/llvm-nm" --undefined-only "${OUT}/g1smoke.elf" 2>/dev/null | grep -q '__cxa_throw'; then
+if "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${OUT}/g1smoke.elf" 2>/dev/null | grep -q '__cxa_throw'; then
   die "the C++ ABI is still undefined in the executable; libc++abi did not link"
 fi
 printf 'ok       linked %s\n' "$(du -h "${OUT}/g1smoke.elf" | cut -f1)"
@@ -162,11 +150,11 @@ printf 'ok       linked %s\n' "$(du -h "${OUT}/g1smoke.elf" | cut -f1)"
 # ⚠ The macOS binary is create-fself-macos, not create-fself. Searching only the Linux spelling
 # finds nothing on a Mac and produces no eboot, which surfaces much later as make-pkg refusing.
 # ⚠ Host directory FIRST, then name. Searching by name across directories finds
-# ${SDK}/bin/linux/create-fself on a Mac — it exists, it is executable, and it dies with
+# ${ORBSDK_SDK}/bin/linux/create-fself on a Mac — it exists, it is executable, and it dies with
 # "Exec format error" one step later.
 case "$(uname -s)" in
-  Darwin) FSELFDIR="${SDK}/bin/macos" ;;
-  Linux)  FSELFDIR="${SDK}/bin/linux" ;;
+  Darwin) FSELFDIR="${ORBSDK_SDK}/bin/macos" ;;
+  Linux)  FSELFDIR="${ORBSDK_SDK}/bin/linux" ;;
   *)      incomplete "no SDK host tools for $(uname -s)" ;;
 esac
 FSELF=""
@@ -175,14 +163,14 @@ for n in create-fself create-fself-macos; do
 done
 [[ -n ${FSELF} ]] || incomplete "create-fself not found in ${FSELFDIR}"
 
-OO_PS4_TOOLCHAIN="${SDK}" "${FSELF}" \
+OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" "${FSELF}" \
   -in="${OUT}/g1smoke.elf" -out="${OUT}/g1smoke.oelf" \
   --eboot "${OUT}/eboot.bin" --paid 0x3800000000000011 >/dev/null || die "create-fself failed"
 [[ -s ${OUT}/eboot.bin ]] || die "create-fself produced no eboot.bin"
 printf 'ok       eboot %s\n' "$(du -h "${OUT}/eboot.bin" | cut -f1)"
 
 # --- package -----------------------------------------------------------------
-MAKEPKG="${KIT}/scripts/ps4/make-pkg.sh"
+MAKEPKG="${ORBSDK_KIT}/scripts/ps4/make-pkg.sh"
 [[ -x ${MAKEPKG} ]] || incomplete "no make-pkg.sh at ${MAKEPKG}"
 
 # ⚠ Take the path make-pkg REPORTS rather than globbing. The directory holds two entries — the real
@@ -200,5 +188,5 @@ printf 'ok       pkg %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -
 
 # The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
 TAG_SLUG="$(printf '%s' "${TAG:-${LABEL:-build}}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
-"${KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "g1smoke-${TITLE_ID}-${TAG_SLUG}" --host "${HOST}" \
+"${ORBSDK_KIT}/scripts/ps4/deploy.sh" --pkg "${PKG}" --name "g1smoke-${TITLE_ID}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" \
   || die "deploy failed"

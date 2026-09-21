@@ -13,23 +13,16 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "${HERE}/.." && pwd)"
-CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"
+# shellcheck source=../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-VERSION="$(awk -F': *' '/^version:/{print $2; exit}' "${ROOT}/llvm.lock")"
-[[ -n ${VERSION} ]] || incomplete "cannot read version from llvm.lock"
+[[ -n ${ORBSDK_LLVM_VERSION} ]] || incomplete "cannot read version from llvm.lock"
 
-case "$(uname -s)/$(uname -m)" in
-  Darwin/arm64)              HOST=macos-arm64 ;;
-  Linux/x86_64)              HOST=linux-x64   ;;
-  Linux/aarch64|Linux/arm64) HOST=linux-arm64 ;;
-  *) incomplete "unsupported host $(uname -s)/$(uname -m)" ;;
-esac
 
-CC="${CACHE}/llvm/${VERSION}/${HOST}/bin/clang"
+CC="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}/${ORBSDK_HOSTARCH}/bin/clang"
 [[ -x ${CC} ]] || incomplete "no pinned clang at ${CC}; run scripts/fetch-llvm.sh"
 
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
@@ -67,18 +60,16 @@ printf 'ok      negative control fails, and with the expected message\n'
 # --- pass 2: header state ----------------------------------------------------
 
 SYSROOT="${ORBIS_SDK:-}"
-COMPAT="${ORBIS_COMPAT_DIR:-}"
-TOOLCHAIN="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 
 if [[ -n ${SYSROOT} && -d ${SYSROOT}/usr/include ]]; then
   HDRS=(--target=x86_64-unknown-freebsd11 --sysroot="${SYSROOT}")
-elif [[ -n ${COMPAT} && -d ${COMPAT}/include && -d ${TOOLCHAIN}/include ]]; then
+elif [[ -n ${ORBSDK_COMPAT} && -d ${ORBSDK_COMPAT}/include && -d ${ORBSDK_SDK}/include ]]; then
   # Transitional: what orbsdk builds with today — decision-15's triple, the narrow ABI correction,
   # orbsdk's build shims, then the predecessor overlay ahead of the SDK. This is the header state
   # every narrow orbsdk build compiles against, so it is the one the assertions describe.
-  HDRS=(--target=x86_64-unknown-freebsd11 -isysroot "${TOOLCHAIN}"
-        -isystem "${ROOT}/sysroot/headers-narrow" -isystem "${ROOT}/sysroot/headers"
-        -isystem "${COMPAT}/include" -isystem "${TOOLCHAIN}/include" -D_BSD_SOURCE=1)
+  HDRS=(--target=x86_64-unknown-freebsd11 -isysroot "${ORBSDK_SDK}"
+        -isystem "${ORBSDK_ROOT}/sysroot/headers-narrow" -isystem "${ORBSDK_ROOT}/sysroot/headers"
+        -isystem "${ORBSDK_COMPAT}/include" -isystem "${ORBSDK_SDK}/include" -D_BSD_SOURCE=1)
 else
   printf 'skip    header state: no sysroot and no overlay; set ORBIS_SDK or ORBIS_COMPAT_DIR\n'
   printf 'ok      %s\n' "kernel truth only"
@@ -97,7 +88,7 @@ printf 'ok      header state matches the recorded ABI\n'
 # mode_t, which is the one thing sysroot/headers-narrow changes. If this compiles, the assertions
 # above pass whatever the headers say.
 WIDE=()
-for a in "${HDRS[@]}"; do [[ ${a} == "${ROOT}/sysroot/headers-narrow" ]] && { unset 'WIDE[${#WIDE[@]}-1]'; continue; }; WIDE+=("${a}"); done
+for a in "${HDRS[@]}"; do [[ ${a} == "${ORBSDK_ROOT}/sysroot/headers-narrow" ]] && { unset 'WIDE[${#WIDE[@]}-1]'; continue; }; WIDE+=("${a}"); done
 if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
   if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${WIDE[@]}" "${WORK}/headers.c" 2>&1)"; then
     die "header state compiled WITHOUT sysroot/headers-narrow; the layout assertions cannot fail"
@@ -113,9 +104,9 @@ fi
 # Without the signal correction the agreement asserts must fail on the signal numbers, which is the
 # thing it changes. A copy of sysroot/headers without signal.h stands in for it.
 if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
-  rm -rf "${WORK}/headers-nosig" && cp -R "${ROOT}/sysroot/headers" "${WORK}/headers-nosig" && rm "${WORK}/headers-nosig/signal.h"
+  rm -rf "${WORK}/headers-nosig" && cp -R "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-nosig" && rm "${WORK}/headers-nosig/signal.h"
   NOSIG=()
-  for a in "${HDRS[@]}"; do [[ ${a} == "${ROOT}/sysroot/headers" ]] && a="${WORK}/headers-nosig"; NOSIG+=("${a}"); done
+  for a in "${HDRS[@]}"; do [[ ${a} == "${ORBSDK_ROOT}/sysroot/headers" ]] && a="${WORK}/headers-nosig"; NOSIG+=("${a}"); done
   if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${NOSIG[@]}" "${WORK}/headers.c" 2>&1)"; then
     die "header state compiled WITHOUT sysroot/headers/signal.h; the signal assertions cannot fail"
   fi

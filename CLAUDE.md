@@ -116,6 +116,14 @@ This is the single habit that produced 405 `⚠` markers and a 2:1 comment-to-co
 toolchain file this repository replaces. That body of prose is valuable — and it is in the wrong
 place, which is why a stranger has to read a lab notebook to use the tool.
 
+## Paths
+
+Every script sources `scripts/env.sh` and takes its paths from there (`ORBSDK_ROOT`, `ORBSDK_SDK`,
+`ORBSDK_COMPAT`, `ORBSDK_KIT`, `ORBSDK_LLVM_BIN`, `orbsdk_prefix <abi>`, …). A new script does the same
+and does not resolve a path of its own. Each path has one override variable, listed at the top of
+env.sh; with none set, everything is found beside this checkout. `cmake/orbsdk-runtimes.cmake`
+resolves the same defaults itself, so a CMake build needs no environment either. ORB-2.
+
 ## Clean-room work
 
 Some tasks replace code whose licence this repository cannot carry: orbis-tls.ld (ORB-4), create-fself

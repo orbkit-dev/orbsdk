@@ -10,8 +10,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "${HERE}/../.." && pwd)"
-PORTS="$(cd "${ROOT}/.." && pwd)"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
 ABI="${ORBSDK_ABI:-narrow}"
 while [[ $# -gt 0 ]]; do
@@ -27,24 +27,14 @@ done
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-KIT="${ORBIS_KIT_DIR:-${PORTS}/orbis-porting-kit}"
-COMPAT="${ORBIS_COMPAT_DIR:-${PORTS}/orbis-compat}"
-WORK="${HOME}/.cache/orbsdk-kit-runtime-${ABI}"
-VERSION="$(awk -F': *' '/^version:/{print $2; exit}' "${ROOT}/llvm.lock")"
-case "$(uname -s)/$(uname -m)" in
-  Darwin/arm64) HOSTARCH=macos-arm64 ;; Linux/x86_64) HOSTARCH=linux-x64 ;;
-  Linux/aarch64|Linux/arm64) HOSTARCH=linux-arm64 ;; *) incomplete "unsupported host" ;;
-esac
-BIN="${HOME}/.orbis/llvm/${VERSION}/${HOSTARCH}/bin"
+WORK="${ORBSDK_WORK}/orbsdk-kit-runtime-${ABI}"
 
-[[ -f ${KIT}/runtime/CMakeLists.txt ]] || incomplete "no kit runtime at ${KIT}/runtime"
-[[ -s ${ROOT}/build/prefix-${ABI}/lib/liborbsdk-signal.a ]] || incomplete "no ${ABI} runtimes; run scripts/build-runtimes.sh --abi ${ABI}"
+[[ -f ${ORBSDK_KIT}/runtime/CMakeLists.txt ]] || incomplete "no kit runtime at ${ORBSDK_KIT}/runtime"
+[[ -s $(orbsdk_prefix "${ABI}")/lib/liborbsdk-signal.a ]] || incomplete "no ${ABI} runtimes; run scripts/build-runtimes.sh --abi ${ABI}"
 
-# try_compile re-reads the toolchain file without our -D, so it takes these from the environment.
-export ORBSDK_ABI="${ABI}" ORBIS_KIT_DIR="${KIT}" ORBIS_COMPAT_DIR="${COMPAT}"
-cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${KIT}/runtime" -B "${WORK}" \
-  -DCMAKE_TOOLCHAIN_FILE="${ROOT}/cmake/orbsdk-runtimes.cmake" \
-  -DORBSDK_ABI="${ABI}" -DORBIS_KIT_DIR="${KIT}" -DORBIS_COMPAT_DIR="${COMPAT}" \
+cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_KIT}/runtime" -B "${WORK}" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk-runtimes.cmake" \
+  -DORBSDK_ABI="${ABI}" -DORBIS_KIT_DIR="${ORBSDK_KIT}" -DORBIS_COMPAT_DIR="${ORBSDK_COMPAT}" \
   -DCMAKE_BUILD_TYPE=Release >/dev/null || die "configure failed"
 ninja -C "${WORK}" >/dev/null || die "build failed"
 LIB="${WORK}/liborbis-runtime.a"
@@ -52,10 +42,10 @@ LIB="${WORK}/liborbis-runtime.a"
 
 # ⚠ Prove the crash handler is on the kernel's SIGBUS: installCrashHandlers must pass 10 to
 # sigaction, and must not pass 7.
-stage="$(mktemp -d)"; ( cd "${stage}" && "${BIN}/llvm-ar" x "${LIB}" )
+stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${LIB}" )
 boot=""; for f in "${stage}"/orbis_boot*.o "${stage}"/orbis_boot*.obj; do [[ -e ${f} ]] && { boot="${f}"; break; }; done
 [[ -n ${boot} ]] || die "no orbis_boot object in ${LIB}"
-dis="$("${BIN}/llvm-objdump" -dr --no-show-raw-insn "${boot}")"
+dis="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -dr --no-show-raw-insn "${boot}")"
 rm -rf "${stage}"
 # The argument register is loaded four lines above the relocation: movl, movq, xorl, callq, reloc.
 args="$(grep -B4 -E 'R_X86_64_PLT32[[:space:]]+sigaction' <<<"${dis}" | grep -oE 'movl[[:space:]]+\$0x[0-9a-f]+, %edi' | grep -oE '0x[0-9a-f]+' | tr '\n' ' ')"

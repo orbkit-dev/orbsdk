@@ -10,9 +10,9 @@
 # of machinery in the predecessor overlay exist only because of those four facts.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"
-WORK="${ORBIS_BUILD:-${ROOT}/build}"
+# shellcheck source=../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+WORK="${ORBSDK_BUILD}"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
@@ -50,27 +50,16 @@ done
 
 # --- inputs ------------------------------------------------------------------
 
-VERSION="$(awk -F': *' '/^version:/{print $2; exit}' "${ROOT}/llvm.lock")"
-[[ -n ${VERSION} ]] || incomplete "cannot read version from llvm.lock"
+[[ -n ${ORBSDK_LLVM_VERSION} ]] || incomplete "cannot read version from llvm.lock"
 
-case "$(uname -s)/$(uname -m)" in
-  Darwin/arm64)              HOST=macos-arm64 ;;
-  Linux/x86_64)              HOST=linux-x64   ;;
-  Linux/aarch64|Linux/arm64) HOST=linux-arm64 ;;
-  *) incomplete "unsupported host $(uname -s)/$(uname -m)" ;;
-esac
 
-LLVM="${CACHE}/llvm/${VERSION}"
-SRC="${LLVM}/src/runtimes"
-BIN="${LLVM}/${HOST}/bin"
+SRC="${ORBSDK_LLVM}/src/runtimes"
 [[ -d ${SRC} ]] || incomplete "no LLVM source at ${SRC}; run scripts/fetch-llvm.sh"
-[[ -x ${BIN}/clang ]] || incomplete "no pinned clang at ${BIN}/clang; run scripts/fetch-llvm.sh"
+[[ -x ${ORBSDK_LLVM_BIN}/clang ]] || incomplete "no pinned clang at ${ORBSDK_LLVM_BIN}/clang; run scripts/fetch-llvm.sh"
 
-SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
-[[ -e ${SDK}/link.x ]] || incomplete "no SDK at ${SDK} (probed for link.x)"
+[[ -e ${ORBSDK_SDK}/link.x ]] || incomplete "no SDK at ${ORBSDK_SDK} (probed for link.x)"
 
-COMPAT="${ORBIS_COMPAT_DIR:-${ROOT}/../orbis-compat}"
-[[ -d ${COMPAT}/include ]] || incomplete "no overlay headers at ${COMPAT}/include"
+[[ -d ${ORBSDK_COMPAT}/include ]] || incomplete "no overlay headers at ${ORBSDK_COMPAT}/include"
 
 command -v cmake >/dev/null || incomplete "cmake is not on PATH"
 command -v ninja >/dev/null || incomplete "ninja is not on PATH"
@@ -81,9 +70,9 @@ command -v ninja >/dev/null || incomplete "ninja is not on PATH"
 # patches live here and are applied by this script. Idempotency is by `patch --reverse --dry-run`
 # rather than a stamp file: a stamp can outlive the tree it describes.
 apply_patches() {
-  local src="${LLVM}/src" p
+  local src="${ORBSDK_LLVM}/src" p
   shopt -s nullglob
-  for p in "${ROOT}"/sysroot/patches/*.patch; do
+  for p in "${ORBSDK_ROOT}"/sysroot/patches/*.patch; do
     # Forward first. `patch --reverse --dry-run` is NOT a reliable "already applied" test — on an
     # unpatched tree it can match the hunks in reverse and exit 0, which silently skips the patch
     # and leaves the build failing on the very errors the patch exists to remove.
@@ -109,7 +98,7 @@ apply_patches
 # in every object that is linked together. Two ABIs are therefore two prefixes, never one prefix
 # rebuilt in place, so that nothing narrow can be linked by accident into something wide.
 BUILD="${WORK}/runtimes-${ABI}"
-PREFIX="${WORK}/prefix-${ABI}"
+PREFIX="$(orbsdk_prefix "${ABI}")"
 (( CLEAN )) && rm -rf "${BUILD}" "${PREFIX}"
 
 # --- the target --------------------------------------------------------------
@@ -129,23 +118,23 @@ TRIPLE="x86_64-unknown-freebsd11"
 #                                  where a correction the overlay does not carry goes; today that
 #                                  is math.h alone (see sysroot/headers/math.h)
 ABI_INCLUDE=""
-[[ ${ABI} == narrow ]] && ABI_INCLUDE="-isystem ${ROOT}/sysroot/headers-narrow"
+[[ ${ABI} == narrow ]] && ABI_INCLUDE="-isystem ${ORBSDK_ROOT}/sysroot/headers-narrow"
 
 FLAGS=(
   "--target=${TRIPLE}"
-  "-isysroot" "${SDK}"
+  "-isysroot" "${ORBSDK_SDK}"
   "-fPIC" "-funwind-tables"
   "-D__PS4__" "-DPS4" "-D__ORBIS__" "-D_BSD_SOURCE=1"
   ${ABI_INCLUDE}
-  "-isystem" "${ROOT}/sysroot/headers"
-  "-isystem" "${COMPAT}/include"
-  "-isystem" "${SDK}/include"
+  "-isystem" "${ORBSDK_ROOT}/sysroot/headers"
+  "-isystem" "${ORBSDK_COMPAT}/include"
+  "-isystem" "${ORBSDK_SDK}/include"
 )
 CFLAGS="${FLAGS[*]}"
 
-printf 'llvm     %s (%s)\n' "${VERSION}" "${HOST}"
-printf 'sdk      %s\n' "${SDK}"
-printf 'overlay  %s\n' "${COMPAT}"
+printf 'llvm     %s (%s)\n' "${ORBSDK_LLVM_VERSION}" "${ORBSDK_HOSTARCH}"
+printf 'sdk      %s\n' "${ORBSDK_SDK}"
+printf 'overlay  %s\n' "${ORBSDK_COMPAT}"
 printf 'triple   %s\n' "${TRIPLE}"
 printf 'abi      %s\n' "${ABI}"
 printf 'build    %s\n' "${BUILD}"
@@ -168,14 +157,14 @@ cmake -G Ninja -S "${SRC}" -B "${BUILD}" \
   -DCMAKE_SYSTEM_NAME=FreeBSD \
   -DCMAKE_SYSTEM_PROCESSOR=x86_64 \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-  -DCMAKE_C_COMPILER="${BIN}/clang" \
-  -DCMAKE_CXX_COMPILER="${BIN}/clang++" \
-  -DCMAKE_ASM_COMPILER="${BIN}/clang" \
+  -DCMAKE_C_COMPILER="${ORBSDK_LLVM_BIN}/clang" \
+  -DCMAKE_CXX_COMPILER="${ORBSDK_LLVM_BIN}/clang++" \
+  -DCMAKE_ASM_COMPILER="${ORBSDK_LLVM_BIN}/clang" \
   -DCMAKE_ASM_COMPILER_TARGET="${TRIPLE}" \
   -DCMAKE_ASM_FLAGS="${CFLAGS}" \
-  -DCMAKE_AR="${BIN}/llvm-ar" \
-  -DCMAKE_RANLIB="${BIN}/llvm-ranlib" \
-  -DCMAKE_NM="${BIN}/llvm-nm" \
+  -DCMAKE_AR="${ORBSDK_LLVM_BIN}/llvm-ar" \
+  -DCMAKE_RANLIB="${ORBSDK_LLVM_BIN}/llvm-ranlib" \
+  -DCMAKE_NM="${ORBSDK_LLVM_BIN}/llvm-nm" \
   -DCMAKE_C_COMPILER_TARGET="${TRIPLE}" \
   -DCMAKE_CXX_COMPILER_TARGET="${TRIPLE}" \
   -DCMAKE_C_FLAGS="${CFLAGS}" \
@@ -218,9 +207,9 @@ cmake --install "${BUILD}" >/dev/null || die "install failed"
 for lib in libc++.a libc++abi.a libunwind.a; do
   f="${PREFIX}/lib/${lib}"
   [[ -s ${f} ]] || die "${lib} was not produced"
-  "${BIN}/llvm-nm" --just-symbol-name "${f}" >/dev/null 2>&1 || die "${lib} is not a readable archive"
+  "${ORBSDK_LLVM_BIN}/llvm-nm" --just-symbol-name "${f}" >/dev/null 2>&1 || die "${lib} is not a readable archive"
 
-  wrong="$("${BIN}/llvm-objdump" -f "${f}" 2>/dev/null \
+  wrong="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -f "${f}" 2>/dev/null \
             | awk '/file format/ && $NF != "elf64-x86-64" { print }')"
   [[ -z ${wrong} ]] || die "${lib} contains objects built for the wrong target:
 ${wrong}"
@@ -243,13 +232,13 @@ if [[ ${ABI} == narrow ]]; then
   TR="${BUILD}/transitional"; mkdir -p "${TR}"
   # shellcheck disable=SC2086
   # libc++'s headers FIRST: its <cerrno> and <cstddef> refuse to work behind the C library's.
-  "${BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -std=c++17 -O2 \
-    -c "${ROOT}/sysroot/transitional/orbis_stat_narrow.cpp" -o "${TR}/orbis_stat_narrow.o" \
+  "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -std=c++17 -O2 \
+    -c "${ORBSDK_ROOT}/sysroot/transitional/orbis_stat_narrow.cpp" -o "${TR}/orbis_stat_narrow.o" \
     || die "sysroot/transitional/orbis_stat_narrow.cpp did not compile"
   rm -f "${PREFIX}/lib/liborbsdk-transitional.a"
-  "${BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_narrow.o"
+  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_narrow.o"
   for s in stat lstat fstatat lstat64 fstatat64; do
-    "${BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-transitional.a" | grep -qw "${s}" \
+    "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-transitional.a" | grep -qw "${s}" \
       || die "liborbsdk-transitional.a does not define ${s}"
   done
 fi
@@ -259,15 +248,15 @@ fi
 # See sysroot/transitional/orbis_signal.c and ORB-34.
 TR="${BUILD}/transitional"; mkdir -p "${TR}"
 # shellcheck disable=SC2086
-"${BIN}/clang" ${CFLAGS} -std=c11 -O2 \
-  -c "${ROOT}/sysroot/transitional/orbis_signal.c" -o "${TR}/orbis_signal.o" \
+"${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -std=c11 -O2 \
+  -c "${ORBSDK_ROOT}/sysroot/transitional/orbis_signal.c" -o "${TR}/orbis_signal.o" \
   || die "sysroot/transitional/orbis_signal.c did not compile"
 rm -f "${PREFIX}/lib/liborbsdk-signal.a"
-"${BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-signal.a" "${TR}/orbis_signal.o"
+"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-signal.a" "${TR}/orbis_signal.o"
 # Every global symbol of each replaced libc.a member, or that member can still be extracted.
 for s in signal bsd_signal __sysv_signal siginterrupt __block_all_sigs __block_app_sigs __restore_sigs \
          sigaddset sigdelset sigismember sigfillset __libc_current_sigrtmin __libc_current_sigrtmax; do
-  "${BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-signal.a" | grep -qw "${s}" \
+  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-signal.a" | grep -qw "${s}" \
     || die "liborbsdk-signal.a does not define ${s}"
 done
 
@@ -278,7 +267,7 @@ want=2; [[ ${ABI} == wide ]] && want=4
 printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == %d, "mode_t is not the %s ABI");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' \
   "${want}" "${ABI}" > "${BUILD}/abi-probe.c"
 # shellcheck disable=SC2086
-"${BIN}/clang" ${CFLAGS} -fsyntax-only "${BUILD}/abi-probe.c" \
+"${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -fsyntax-only "${BUILD}/abi-probe.c" \
   || die "the headers this was built with are not the ${ABI} ABI"
 
 printf 'ok       libc++ %s, libc++abi, libunwind, %s ABI (mode_t %d bytes), in %s/lib\n' \
