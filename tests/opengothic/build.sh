@@ -13,8 +13,6 @@ ROOT="$(cd "${HERE}/../.." && pwd)"
 PORTS="$(cd "${ROOT}/.." && pwd)"
 
 ABI="${ORBSDK_ABI:-wide}"
-TITLE_ID="${TITLE_ID:-TMPS10022}"
-TITLE="${TITLE:-OpenGothic orbsdk}"
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 DEPLOY=0
 HOST="${ORBIS_CONSOLE:-192.168.50.231}"
@@ -34,12 +32,20 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 [[ ${ABI} == wide || ${ABI} == narrow ]] || { printf 'bad --abi: %s\n' "${ABI}" >&2; exit 2; }
+# Each ABI installs beside the other and beside the predecessor's TMPS10021.
+if [[ ${ABI} == narrow ]]; then
+  TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk narrow}"
+else
+  TITLE_ID="${TITLE_ID:-TMPS10022}"; TITLE="${TITLE:-OpenGothic orbsdk}"
+fi
 
 OG="${OPENGOTHIC_DIR:-${PORTS}/OpenGothic}"
 KIT="${ORBIS_KIT_DIR:-${PORTS}/orbis-porting-kit}"
 COMPAT="${ORBIS_COMPAT_DIR:-${PORTS}/orbis-compat}"
 MESA="${ORBIS_MESA_SRC:-${PORTS}/mesa-ps4}"
-MESA_BUILD="${ORBIS_MESA_BUILD:-${MESA}/build-orbis}"
+# Narrow links the Mesa that tests/mesa/build.sh builds; wide, the predecessor's.
+if [[ ${ABI} == narrow ]]; then MESA_DEFAULT="${HOME}/.cache/orbsdk-mesa-narrow/build"; else MESA_DEFAULT="${MESA}/build-orbis"; fi
+MESA_BUILD="${ORBIS_MESA_BUILD:-${MESA_DEFAULT}}"
 WORK="${HOME}/.cache/opengothic-ps4-orbsdk-${ABI}"
 
 [[ -f ${OG}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${OG}"
@@ -62,6 +68,10 @@ printf 'title    %s\n' "${TITLE_ID}"
 printf 'work     %s\n' "${WORK}"
 printf 'mesa     %s\n' "${MESA_BUILD}"
 
+# The kit's runtime rebuilt against orbsdk's headers, so its crash handler is on the kernel's SIGBUS
+# (ORB-34). The kit's own build is against the SDK's Linux numbers.
+KIT_RUNTIME="${HOME}/.cache/orbsdk-kit-runtime-${ABI}/liborbis-runtime.a"
+[[ -s ${KIT_RUNTIME} ]] || incomplete "no ${KIT_RUNTIME}; run tests/kit-runtime/build.sh --abi ${ABI}"
 export ORBSDK_ABI="${ABI}" ORBIS_KIT_DIR="${KIT}" ORBIS_COMPAT_DIR="${COMPAT}"
 export OO_PS4_TOOLCHAIN="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 
@@ -74,6 +84,7 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${OG}" -B "${WORK}
   -DORBIS_COMPAT_DIR="${COMPAT}" \
   -DORBIS_MESA_BUILD="${MESA_BUILD}" \
   -DORBIS_MESA_SRC="${MESA}" \
+  -DORBIS_RUNTIME_LIBRARY="${KIT_RUNTIME}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DPS4_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \

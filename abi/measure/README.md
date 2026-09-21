@@ -67,6 +67,8 @@ as the predecessor overlay's measurement and has not been re-taken here.
 | `SS_*`, `SA_SIGINFO`, `STACK_T_*` | same, raw libkernel `sigaltstack` | g1-smoke-measure-2026-09-21.klog `m.stack_t`, `m.ss_disable`, `m.siginfo` | **reproduced** |
 | `SA_ONSTACK` 0x1 | tests/g1-smoke `probe_sa_onstack` | g1-smoke-structs-2026-09-21.klog `s.onstack` | **reproduced** — the handler's sp is inside the alternate stack |
 | `SIG*` numbers | tests/g1-smoke `probe_signal_numbers` + the kernel's crash report | g1-smoke-signum-2026-09-21.klog `s.signum`, `signal: 12 (SIGSYS)` | **measured; the header is Linux's, the kernel FreeBSD's** (doc-8, ORB-34) |
+| `SIG_BLOCK/UNBLOCK/SETMASK` 1/2/3 | tests/g1-smoke `probe_sigmask_how` | g1-smoke-how-2026-09-21.klog `s.how` | **measured; the header and libc.a use Linux's 0/1/2** (doc-8, ORB-34) |
+| the ORB-34 correction (sysroot/headers/signal.h, liborbsdk-signal.a) | tests/g1-smoke `check_signal_fix` | g1-smoke-signal-fix-2026-09-21.klog `sig.*`, `s.how` | **verified**: SIGUSR1 by name reaches its handler as 30, a mask round-trips, signal() installs SA_RESTART 0x2, SIGRTMIN+5 is addable |
 | `SIGACTION_*`, `SIGSET_SIZE`, `RUSAGE_*`, `TIMEVAL/TIMESPEC_SIZE`, `KEVENT_SIZE`, `POLLFD_*`, `IOVEC_*`, `SOCKADDR_FAMILY` | tests/g1-smoke `measure_structs.cpp` | g1-smoke-structs-2026-09-21.klog, g1-smoke-signum-2026-09-21.klog `s.*` | **measured** (ORB-9) |
 | `PROT_RW`, `MAP_PRIVATE_ANON` | same, `sceKernelMmap` | g1-smoke-measure-2026-09-21.klog `m.mmap` | **reproduced** — Linux's 0x22 is refused |
 | libkernel `_umtx_op` semantics (compare-and-wait, timeout, wake) | tests/g1-smoke `probe_umtx` | g1-smoke-structs-2026-09-21.klog `s.umtx` | **reproduced**. The raw syscall 454 is out of scope; the CTS A/B is still predecessor (ORB-35) |

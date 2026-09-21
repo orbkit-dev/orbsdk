@@ -107,3 +107,20 @@ if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
 ${out}"
   printf 'ok      without headers-narrow the header state fails, on mode_t\n'
 fi
+
+# --- the same, for sysroot/headers/signal.h ------------------------------------
+#
+# Without the signal correction the agreement asserts must fail on the signal numbers, which is the
+# thing it changes. A copy of sysroot/headers without signal.h stands in for it.
+if [[ ${#WIDE[@]} -lt ${#HDRS[@]} ]]; then
+  rm -rf "${WORK}/headers-nosig" && cp -R "${ROOT}/sysroot/headers" "${WORK}/headers-nosig" && rm "${WORK}/headers-nosig/signal.h"
+  NOSIG=()
+  for a in "${HDRS[@]}"; do [[ ${a} == "${ROOT}/sysroot/headers" ]] && a="${WORK}/headers-nosig"; NOSIG+=("${a}"); done
+  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${NOSIG[@]}" "${WORK}/headers.c" 2>&1)"; then
+    die "header state compiled WITHOUT sysroot/headers/signal.h; the signal assertions cannot fail"
+  fi
+  grep -q "SIGBUS is not the kernel's" <<<"${out}" \
+    || die "signal negative control failed for the wrong reason:
+${out}"
+  printf 'ok      without sysroot/headers/signal.h the header state fails, on the signal numbers\n'
+fi

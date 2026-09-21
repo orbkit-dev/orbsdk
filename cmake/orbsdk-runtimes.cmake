@@ -189,6 +189,30 @@ if(ORBSDK_ABI STREQUAL "narrow")
   endif()
 endif()
 
+# --- 4b: the libc.a members that compiled Linux's signal values in, both ABIs --------------------
+#
+# Replacements for signal, siginterrupt, the block/restore helpers, sigaddset and friends and the
+# realtime range (sysroot/transitional/orbis_signal.c, ORB-34). In the --whole-archive span beside
+# the overlay, so they win over libc.a's.
+set(_signal "${ORBSDK_PREFIX}/lib/liborbsdk-signal.a")
+if(NOT EXISTS "${_signal}")
+  message(FATAL_ERROR "orbsdk-runtimes: ${_signal} is missing; run "
+                      "scripts/build-runtimes.sh --abi ${ORBSDK_ABI}")
+endif()
+string(FIND "${CMAKE_EXE_LINKER_FLAGS_INIT}" "${_signal}" _sdone)
+if(_sdone EQUAL -1)
+  if(ORBSDK_ABI STREQUAL "narrow")
+    set(_after "${_transitional}")
+  else()
+    set(_after "${ORBIS_COMPAT_LIBRARY}")
+  endif()
+  string(FIND "${CMAKE_EXE_LINKER_FLAGS_INIT}" "${_after}" _at)
+  if(_at EQUAL -1)
+    message(FATAL_ERROR "orbsdk-runtimes: the link flags do not name ${_after}:\n  '${CMAKE_EXE_LINKER_FLAGS_INIT}'")
+  endif()
+  string(REPLACE "${_after}" "${_after} ${_signal}" CMAKE_EXE_LINKER_FLAGS_INIT "${CMAKE_EXE_LINKER_FLAGS_INIT}")
+endif()
+
 # --- 5: prioritised constructors ---------------------------------------------------------------
 #
 # ⚠ THE KIT'S LINKER SCRIPT DROPS EVERY CONSTRUCTOR THAT HAS A PRIORITY. Its rule is

@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 #include <poll.h>
@@ -373,6 +374,65 @@ void restore(int sig) {
   orbsdk_raw_sigaction(sig, act, nullptr);
 }
 
+/* --- the `how` of sigprocmask and the flags signal() installs ----------------------------------
+ * Linux's SIG_BLOCK/UNBLOCK/SETMASK are 0/1/2; FreeBSD's 1/2/3. libkernel's _sigprocmask took 1 as
+ * BLOCK (s.sigset). This asks what the header's values do through the two entry points code uses:
+ * libc.a's sigprocmask and libkernel's pthread_sigmask. The mask is read back raw each time.
+ * Start mask {SIGALRM}, argument {SIGTERM}. BLOCK gives both, UNBLOCK gives ALRM, SETMASK gives TERM. */
+uint32_t raw_mask_word0() {
+  alignas(16) unsigned char m[16];
+  orbsdk_raw_sigprocmask(1, nullptr, m);
+  return at<uint32_t>(m, 0);
+}
+
+void raw_set_mask(uint32_t w0) {
+  alignas(16) unsigned char m[16] = {};
+  memcpy(m, &w0, 4);
+  orbsdk_raw_sigprocmask(3 /* FreeBSD SIG_SETMASK */, m, nullptr);
+}
+
+const char* verdict(int rc, uint32_t w) {
+  const uint32_t alrm = 1u << 13, term = 1u << 14;
+  if (rc != 0) return "refused";
+  if (w == (alrm | term)) return "BLOCK";
+  if (w == alrm) return "UNBLOCK (or nothing)";
+  if (w == term) return "SETMASK";
+  return "other";
+}
+
+void probe_sigmask_how() {
+  const uint32_t saved = raw_mask_word0();
+  sigset_t arg;
+  sigemptyset(&arg);
+  sigaddset(&arg, 15);
+  const int hows[] = {SIG_BLOCK, SIG_UNBLOCK, SIG_SETMASK};
+  const char* names[] = {"SIG_BLOCK", "SIG_UNBLOCK", "SIG_SETMASK"};
+  for (int api = 0; api < 2; ++api) {
+    char line[320];
+    size_t o = 0;
+    for (int i = 0; i < 3; ++i) {
+      raw_set_mask(1u << 13);
+      errno = 0;
+      int rc = api == 0 ? sigprocmask(hows[i], &arg, nullptr) : pthread_sigmask(hows[i], &arg, nullptr);
+      int e = api == 0 ? errno : rc;
+      uint32_t w = raw_mask_word0();
+      o += (size_t)snprintf(line + o, sizeof(line) - o, " %s=%d->rc %d err %d mask %#x %s;", names[i], hows[i], rc, e, w,
+                            verdict(rc, w));
+    }
+    say("s.how       %s:%s", api == 0 ? "libc.a sigprocmask" : "pthread_sigmask", line);
+  }
+  raw_set_mask(saved);
+  say("s.how       header: SIG_BLOCK %d SIG_UNBLOCK %d SIG_SETMASK %d   <- FreeBSD: 1 2 3", SIG_BLOCK, SIG_UNBLOCK, SIG_SETMASK);
+
+  signal(14, on_any);
+  alignas(16) unsigned char old[32];
+  memset(old, FILL, sizeof old);
+  orbsdk_raw_sigaction(14, nullptr, old);
+  say("s.how       libc.a signal(SIGALRM) installed sa_flags %#x   <- FreeBSD SA_RESTART 0x2, Linux 0x10000000; header SA_RESTART %#x",
+      at<uint32_t>(old, 8), (unsigned)SA_RESTART);
+  restore(14);
+}
+
 void probe_signal_numbers() {
   char line[256];
   size_t o = 0;
@@ -415,6 +475,16 @@ void on_bus(int s) {
 }
 
 } // namespace
+
+/* musl's abort: raise(6); block all; reset 6 to default; raise(6); sigprocmask(1, {6}) meaning
+ * Linux UNBLOCK; hlt. A SIGABRT handler that returns gets past the first raise, so the crash report
+ * says whether the final unblock worked: 6 if it did, 10 or 11 from the hlt if `how` was read as
+ * FreeBSD's BLOCK. */
+void abort_probe_last() {
+  int r = install(6, on_any);
+  say("s.abort     SIGABRT handler that returns installed rc %d; calling libc.a abort(). Crash report signal 6 = unblock worked, 10/11 = hlt reached", r);
+  abort();
+}
 
 void sigbus_probe_last() {
   const char* path = "/data/orbsdk-g1-bus.bin";
@@ -484,6 +554,55 @@ void direct_memory_probe_last() {
 }
 
 namespace {
+
+/* --- ORB-34: the corrected header, used the way a port uses it ----------------------------------- */
+volatile int g_usr1_signo;
+void on_usr1_named(int s) { g_usr1_signo = s; }
+void on_alrm_named(int) {}
+
+} // namespace
+
+void check_signal_fix() {
+  struct sigaction sa;
+  memset(&sa, 0, sizeof sa);
+  sa.sa_handler = on_usr1_named;
+  int ri = sigaction(SIGUSR1, &sa, nullptr);
+  g_usr1_signo = 0;
+  int rk = kill(getpid(), SIGUSR1);
+  for (int i = 0; i < 100 && !g_usr1_signo; ++i) sceKernelUsleep(1000);
+  say("sig.usr1    SIGUSR1=%d: sigaction rc %d, kill rc %d, handler got %d   <- want 30, 0, 0, 30", SIGUSR1, ri, rk, g_usr1_signo);
+  memset(&sa, 0, sizeof sa);
+  sa.sa_handler = SIG_DFL;
+  sigaction(SIGUSR1, &sa, nullptr);
+
+  sigset_t add, old, now;
+  sigemptyset(&add);
+  sigaddset(&add, SIGUSR2);
+  int rb = pthread_sigmask(SIG_BLOCK, &add, &old);
+  uint32_t blocked = raw_mask_word0();
+  int rs = pthread_sigmask(SIG_SETMASK, &old, nullptr);
+  uint32_t restored = raw_mask_word0();
+  memcpy(&now, &old, sizeof now);
+  say("sig.mask    SIG_BLOCK(SIGUSR2) rc %d -> word0 %#x (bit 30 %s); SIG_SETMASK(old) rc %d -> word0 %#x (%s)   <- want set, then back to the start",
+      rb, blocked, (blocked >> 30) & 1 ? "set" : "NOT set", rs, restored,
+      restored == *(uint32_t*)&now ? "restored" : "NOT restored");
+
+  signal(SIGALRM, on_alrm_named);
+  alignas(16) unsigned char a[32];
+  memset(a, FILL, sizeof a);
+  orbsdk_raw_sigaction(SIGALRM, nullptr, a);
+  say("sig.signal  signal(SIGALRM) installed sa_flags %#x   <- want 0x2 (SA_RESTART)", at<uint32_t>(a, 8));
+  restore(SIGALRM);
+
+  sigset_t rt;
+  sigemptyset(&rt);
+  int ra = sigaddset(&rt, SIGRTMIN + 5);
+  say("sig.rt      SIGRTMIN %d SIGRTMAX %d NSIG %d; sigaddset(SIGRTMIN+5) rc %d, sigismember %d   <- want 65 126 129, 0, 1",
+      SIGRTMIN, SIGRTMAX, NSIG, ra, sigismember(&rt, SIGRTMIN + 5));
+}
+
+namespace {
+
 } // namespace
 
 void measure_kernel_structs() {
@@ -495,4 +614,5 @@ void measure_kernel_structs() {
   probe_sigaction();
   probe_sa_onstack();
   probe_signal_numbers();
+  probe_sigmask_how();
 }

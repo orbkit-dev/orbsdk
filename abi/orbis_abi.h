@@ -185,6 +185,15 @@ enum {
   ORBIS_ABI_SA_SIGINFO = 0x0040  /* Linux says 4; at Linux's value handlers lose siginfo */
 };
 
+/* sigprocmask's `how`, FreeBSD's. Measured 2026-09-21 through libc.a's sigprocmask and libkernel's
+ * pthread_sigmask: 0 is refused with EINVAL, 1 blocks, 2 unblocks. The SDK's header says Linux's
+ * 0/1/2, so SIG_BLOCK fails and SIG_SETMASK unblocks. See doc-8. */
+enum {
+  ORBIS_ABI_SIG_BLOCK   = 1,
+  ORBIS_ABI_SIG_UNBLOCK = 2,
+  ORBIS_ABI_SIG_SETMASK = 3
+};
+
 /* stack_t is a LAYOUT question, not a size one — both orders are 24 bytes, which is why the defect
  * was silent. FreeBSD orders it { ss_sp, ss_size, ss_flags }; Linux and therefore the SDK order it
  * { ss_sp, ss_flags, ss_size }. sigaltstack is libkernel's and reads FreeBSD's. */
@@ -340,15 +349,28 @@ _Static_assert(offsetof(struct rusage, ru_maxrss) == ORBIS_ABI_RUSAGE_MAXRSS, "r
  * writes and every field before it is where the kernel puts it. Delete when the header says 144. */
 _Static_assert(sizeof(struct rusage) > ORBIS_ABI_RUSAGE_SIZE, "rusage is now the kernel's size; delete this");
 
-/* THE DISAGREEMENT, harmful: the header's signal numbers are Linux's (doc-8). kill(pid, SIGUSR1)
- * sends SIGBUS; a SIGBUS or SIGSYS handler never sees the kernel's signal. ORB-34. Delete each line
- * when the sysroot's header gives the kernel's number. */
-_Static_assert(SIGBUS  != ORBIS_ABI_SIGBUS,  "SIGBUS is now the kernel's; delete this");
-_Static_assert(SIGUSR1 != ORBIS_ABI_SIGUSR1, "SIGUSR1 is now the kernel's; delete this");
-_Static_assert(SIGUSR2 != ORBIS_ABI_SIGUSR2, "SIGUSR2 is now the kernel's; delete this");
-_Static_assert(SIGCHLD != ORBIS_ABI_SIGCHLD, "SIGCHLD is now the kernel's; delete this");
-_Static_assert(SIGSTOP != ORBIS_ABI_SIGSTOP, "SIGSTOP is now the kernel's; delete this");
-_Static_assert(SIGSYS  != ORBIS_ABI_SIGSYS,  "SIGSYS is now the kernel's; delete this");
+/* THE AGREEMENT. Until ORB-34 these asserted the opposite: the SDK's header gave Linux's signal
+ * numbers, sigprocmask values and flags (doc-8). sysroot/headers/signal.h gives the kernel's. */
+_Static_assert(SIGBUS  == ORBIS_ABI_SIGBUS,  "SIGBUS is not the kernel's");
+_Static_assert(SIGSYS  == ORBIS_ABI_SIGSYS,  "SIGSYS is not the kernel's");
+_Static_assert(SIGURG  == ORBIS_ABI_SIGURG,  "SIGURG is not the kernel's");
+_Static_assert(SIGSTOP == ORBIS_ABI_SIGSTOP, "SIGSTOP is not the kernel's");
+_Static_assert(SIGTSTP == ORBIS_ABI_SIGTSTP, "SIGTSTP is not the kernel's");
+_Static_assert(SIGCONT == ORBIS_ABI_SIGCONT, "SIGCONT is not the kernel's");
+_Static_assert(SIGCHLD == ORBIS_ABI_SIGCHLD, "SIGCHLD is not the kernel's");
+_Static_assert(SIGTTIN == ORBIS_ABI_SIGTTIN, "SIGTTIN is not the kernel's");
+_Static_assert(SIGTTOU == ORBIS_ABI_SIGTTOU, "SIGTTOU is not the kernel's");
+_Static_assert(SIGIO   == ORBIS_ABI_SIGIO,   "SIGIO is not the kernel's");
+_Static_assert(SIGXCPU == ORBIS_ABI_SIGXCPU, "SIGXCPU is not the kernel's");
+_Static_assert(SIGXFSZ == ORBIS_ABI_SIGXFSZ, "SIGXFSZ is not the kernel's");
+_Static_assert(SIGWINCH == ORBIS_ABI_SIGWINCH, "SIGWINCH is not the kernel's");
+_Static_assert(SIGUSR1 == ORBIS_ABI_SIGUSR1, "SIGUSR1 is not the kernel's");
+_Static_assert(SIGUSR2 == ORBIS_ABI_SIGUSR2, "SIGUSR2 is not the kernel's");
+_Static_assert(SIG_BLOCK   == ORBIS_ABI_SIG_BLOCK,   "SIG_BLOCK is not the kernel's");
+_Static_assert(SIG_UNBLOCK == ORBIS_ABI_SIG_UNBLOCK, "SIG_UNBLOCK is not the kernel's");
+_Static_assert(SIG_SETMASK == ORBIS_ABI_SIG_SETMASK, "SIG_SETMASK is not the kernel's");
+_Static_assert(SA_ONSTACK == ORBIS_ABI_SA_ONSTACK && SA_SIGINFO == ORBIS_ABI_SA_SIGINFO, "SA_* are not the kernel's");
+_Static_assert(SIGRTMIN == 65 && SIGRTMAX == 126 && NSIG > SIGRTMAX, "the realtime range is not FreeBSD's");
 
 /* THE DISAGREEMENT. The header's PTHREAD_STACK_MIN is a size the kernel refuses with EINVAL
  * (doc-8). Delete this when the sysroot's header says ORBIS_ABI_STACK_MIN. */

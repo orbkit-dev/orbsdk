@@ -66,6 +66,8 @@ int orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
 
 void measure_kernel_structs(); /* measure_structs.cpp */
 void sigbus_probe_last();
+void abort_probe_last();
+void check_signal_fix();
 void direct_memory_probe_last();
 
 namespace {
@@ -396,10 +398,14 @@ int main() {
   check_threads();
   measure_predecessor_numbers();
   measure_kernel_structs();
+  check_signal_fix();
 
   say("done");
 #ifdef G1_DMEM_PROBE
   direct_memory_probe_last();
+#endif
+#ifdef G1_ABORT_PROBE
+  abort_probe_last();
 #endif
 #ifdef G1_SIGBUS_PROBE
   sigbus_probe_last();

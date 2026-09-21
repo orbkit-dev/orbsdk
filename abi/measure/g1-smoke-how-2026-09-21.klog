@@ -1,0 +1,103 @@
+# klog, captured by the maintainer, 2026-09-21. tests/g1-smoke, title ORBS00007 "measure v6 how" (G1_ABORT_PROBE,
+# without orbis_abort_report.o so libc.a's abort links), orbsdk narrow, x86_64-unknown-freebsd11. Verbatim from
+# "num clients"; the lines before it belong to the shell. Backtrace 0x49d312 is abort+0x46, the return from
+# the second raise(6). See doc-8.
+13:22:47.623  +++ num clients 2
+13:22:47.623 <118>**** Base Mode ****
+13:22:47.623 <118>[SceShellCore] Best effort threads use 2 CPU cores.
+13:22:47.623 <118>[GoldHEN] <Plugins Loader> Started successfully
+13:22:47.623 <118>[GoldHEN] <Plugins Loader> Loaded 0 plugin(s)
+13:22:47.623 <118>orbsdk G1 smoke, libc++ 220108, variant: measure v6 how; without orbis_cv_fix.o orbis_stat.o orbis_abort_report.o
+13:22:47.623 <118>concepts    compiled; twice(21) = 42   <- want 42
+13:22:47.623 <118>algorithm   alpha beta gamma   <- want alpha beta gamma
+13:22:47.823 <118>cv          timeout after 120 ms   <- want timeout, 120 ms
+13:22:47.824 <118>file_size   wrote 4096, filesystem says 4096   <- want equal, nonzero
+13:22:47.824 <118>layout      mode_t 2 bytes, st_nlink @0x0a, st_size @0x48   <- want 2, 0x0a, 0x48
+13:22:47.824 <118>stat        st_size 4096, st_mode 0100644, st_nlink 0
+13:22:47.824 <118>raw file    00: 00 00 00 00 00 00 00 00 a4 81 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1e ea b0 6a 00 00 00 00
+13:22:47.824 <118>raw file    u16@08 0100644  u16@0a 0  u16@0c 0  u32@0c 0
+13:22:47.824 <118>raw file    u64@48 4096 (size)  u64@50 8 (blocks)
+13:22:47.824 <118>raw dir     00: 00 00 00 00 00 00 00 00 ff 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c7 cb 6c 6a 00 00 00 00
+13:22:47.824 <118>raw dir     u16@08 040777  u16@0a 0  u16@0c 0  u32@0c 0
+13:22:47.824 <118>raw dir     u64@48 8192 (size)  u64@50 16 (blocks)
+13:22:47.824 <118>raw newdir  00: 00 00 00 00 00 00 00 00 ed 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 15 f8 b0 6a 00 00 00 00
+13:22:47.824 <118>raw newdir  u16@08 040755  u16@0a 0  u16@0c 0  u32@0c 0
+13:22:47.824 <118>raw newdir  u64@48 512 (size)  u64@50 8 (blocks)
+13:22:47.827 <118>stat rel    open rc ok, stat("orbsdk-g1-rel.bin") rc 0 errno 0 size 100   <- want rc 0, size 100
+13:22:47.827 <118>lstat       rc 0 errno 0 size 4096   <- want rc 0, size 4096 (ENOSYS=78 means libc.a's stub)
+13:22:47.827 <118>fstatat     AT_FDCWD rel rc 0 errno 0 size 100   <- want rc 0, size 100
+13:22:47.827 <118>dir iter    1 entries, 1 regular, error none   <- want >= 1, >= 1, none
+13:22:47.827 <118>sizes       mutexattr 8 condattr 8 barrierattr 8 spinlock 8   <- want >= 8
+13:22:47.827 <118>stack       a fresh attr reports 65536
+13:22:47.827 <118>thread      started and joined
+13:22:47.827 <118>m.stack     main thread 2097152 B (init rc 0, get_np rc 0), PTHREAD_STACK_MIN in the header 2048   <- predecessor: 2097152, 2048
+13:22:47.827 <118>m.stackmin  setstacksize rc: 4096->22 4097->22 8192->22 12288->22 16383->22 16384->0   (0 accepted, 22 EINVAL)
+13:22:48.023 <118>m.clock     wall 300 ms: id0 300  id1 150  id2 150  id4 300    <- predecessor: 1 = CLOCK_VIRTUAL (user cpu), 4 = MONOTONIC
+13:22:48.023 <118>m.stack_t   set rc 0, readback rc 0: [0]=our sp [8]=0x10000 [16]=0   <- FreeBSD order puts sp, size, flags
+13:22:48.023 <118>m.ss_disable set flags=4 rc 0, readback rc 0 flags 0x4   <- predecessor: SS_DISABLE is 4 (Linux 2)
+13:22:48.023 <118>m.siginfo   SA_SIGINFO=0x40, sigaction rc 0, handler got siginfo   <- predecessor: 0x40 (Linux 4)
+13:22:48.023 <118>m.mmap      prot 3 flags 0x1002: rc 0 writable; Linux flags 0x22: rc 0x80020009   <- predecessor: 0x1002 is right
+13:22:48.023 <118>m.page      mprotect at +4K len 4K rc 0, at +16K len 16K rc 0; getpagesize() says 16384, sysconf 16384   <- ORB-31
+13:22:48.023 <118>s.rusage    rc 0, kernel wrote 144 of 256 bytes; utime 0.149884 stime 0.520593 maxrss@32 166336   <- FreeBSD: 144 bytes
+13:22:48.023 <118>s.rusage    u64 words 4..17 c0 89 02 00 00 00 00 00  30 d7 09 00 00 00 00 00  30 63 0b 00 00 00 00 00  60 29 00 00 00 00 00 00  73 0a 00 00 00 00 00 00  41 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  14 00 00 00 00 00 00 00  01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  01 00 00 00 00 00 00 00  ac 00 00 00 00 00 00 00  1f 00 00 00 00 00 00 00
+13:22:48.023 <118>s.rusage    header: sizeof 272, ru_stime @16, ru_maxrss @32   <- FreeBSD: 144, 16, 32
+13:22:48.023 <118>s.timeval   sceKernelGettimeofday rc 0, wrote 16 of 32 bytes; sec 1789993355 usec 875853   <- FreeBSD: 16, usec < 1000000
+13:22:48.023 <118>s.timespec  sceKernelClockGettime(4) rc 0, wrote 16 of 32 bytes; sec 11544 nsec 619885361   <- FreeBSD: 16, nsec < 1e9
+13:22:48.023 <118>s.time      header: sizeof(timeval) 16, sizeof(timespec) 16
+13:22:48.023 <118>s.pollfd    pipe rc 0, poll rc 2; [0] revents@6 0x1 (want 0x1), [1] revents@14 0x4 (want 0x4), bytes 16.. untouched   <- 8-byte stride
+13:22:48.023 <118>s.iovec     readv rc 8: first "abc" second "defgh"   <- want 8, "abc", "defgh" (base @0, len @8)
+13:22:48.023 <118>s.io        header: sizeof(iovec) 16, iov_len @8, sizeof(pollfd) 8, revents @6
+13:22:48.023 <118>s.kevent    kqueue 14, register rc 0 errno 9, wait returned 2, kernel wrote 64 of 160 bytes   <- FreeBSD 11: 2 events, 64 bytes
+13:22:48.024 <118>s.kevent    [0] @0: ident 0x51 filter -7 flags 0x30 fflags 0 data 1 udata 0xc0de0000
+13:22:48.024 <118>s.kevent    [1] @32: ident 0x52 filter -7 flags 0x30 fflags 0 data 1 udata 0xc0de0001
+13:22:48.024 <118>s.kevent    bytes 64.. aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa
+13:22:48.026 <118>s.sockaddr  socket 14; bind Linux-shaped rc -1 errno 47, bind FreeBSD-shaped rc 0 errno 47; getsockname rc 0 len 16
+13:22:48.026 <118>s.sockaddr  bytes 10 02 d9 30 7f 00 00 01  00 00 00 00 00 00 00 00  aa aa aa aa
+13:22:48.026 <118>s.sockaddr  byte0 (sa_len) 16, byte1 (family) 2, port 55600, addr 127.0.0.1   <- FreeBSD: 16, 2, nonzero, 127.0.0.1
+13:22:48.026 <118>s.sockaddr  header: sizeof(sockaddr) 16, sa_family @1 size 1, sizeof(sockaddr_in) 16   <- FreeBSD: 16, 1, 1, 16
+13:22:48.227 <118>s.umtx      mismatch: rc 0 after 0.0 ms (want at once); match, 150 ms: rc -1 errno 60 after 149.8 ms (want ETIMEDOUT 60)
+13:22:48.227 <118>s.umtx      wake rc 0; the waiter (2 s deadline) returned rc 0 after 50.4 ms   <- want 0, about 50 ms
+13:22:48.227 <118>s.sigaction set rc 0, get rc 0, kernel wrote 32 of 64 bytes; flags@8 0x40 mask@12 0x200 0 0 0 handler@0 ours
+13:22:48.227 <118>s.sigaction bytes 50 68 40 00 00 00 00 00  40 00 00 00 00 02 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+13:22:48.227 <118>s.sigaction header: sizeof 32, sa_flags @8, sa_mask @12, sizeof(sigset_t) 16   <- FreeBSD 11: 32, 8, 12, 16
+13:22:48.227 <118>s.sigset    block rc 0, query rc 0, kernel wrote 16 of 128 bytes; word0 0x800 (want bit 11 set)   <- FreeBSD: 16 bytes
+13:22:48.227 <118>s.onstack   sigaltstack rc 0, sigaction(SA_ONSTACK=0x1) rc 0, kill rc 0; handler sp 0x527f9f, alt stack [0x518b10, 0x528b10): ON the alternate stack
+13:22:48.227 <118>s.signum    sigaction refuses: 9->EINVAL 17->EINVAL 19->ok   <- FreeBSD: 9 and 17 refused, 19 ok. Linux numbering: 9 and 19 refused
+13:22:48.429 <118>s.signum    SIGIO: install 23 rc 0, 29 rc 0; F_SETOWN rc -1 errno 22, F_SETFL|O_ASYNC rc 0 errno 22; delivered 23 x0, 29 x0   <- FreeBSD 23, Linux 29
+13:22:48.430 <118>s.signum    header: SIGBUS 7 SIGUSR1 10 SIGUSR2 12 SIGCHLD 17 SIGSTOP 19 SIGIO 29 SIGSYS 31   <- FreeBSD: 10 30 31 20 17 23 12
+13:22:48.430 <118>s.how       libc.a sigprocmask: SIG_BLOCK=0->rc -1 err 22 mask 0x2000 refused; SIG_UNBLOCK=1->rc 0 err 0 mask 0x6000 BLOCK; SIG_SETMASK=2->rc 0 err 0 mask 0x2000 UNBLOCK (or nothing);
+13:22:48.430 <118>s.how       pthread_sigmask: SIG_BLOCK=0->rc 22 err 22 mask 0x2000 refused; SIG_UNBLOCK=1->rc 0 err 0 mask 0x6000 BLOCK; SIG_SETMASK=2->rc 0 err 0 mask 0x2000 UNBLOCK (or nothing);
+13:22:48.430 <118>s.how       header: SIG_BLOCK 0 SIG_UNBLOCK 1 SIG_SETMASK 2   <- FreeBSD: 1 2 3
+13:22:48.430 <118>s.how       libc.a signal(SIGALRM) installed sa_flags 0x10000000   <- FreeBSD SA_RESTART 0x2, Linux 0x10000000; header SA_RESTART 0x2
+13:22:48.430 <118>done
+13:22:48.432 <118>s.abort     SIGABRT handler that returns installed rc 0; calling libc.a abort(). Crash report signal 6 = unblock worked, 10/11 = hlt reached
+13:22:48.627 #
+13:22:48.627 # A user thread receives a fatal signal
+13:22:48.627 #
+13:22:48.627 # exception: 0xa002031a (SYSTEM_ILLEGAL_EXCEPTION_CODE)
+13:22:48.627 # thread ID: 101618
+13:22:48.627 # thread name: eboot.bin
+13:22:48.627 # proc ID: 172
+13:22:48.627 # proc name: eboot.bin
+13:22:48.627 #
+13:22:48.627 # registers:
+13:22:48.627 # rax: 0000000000000000  rbx: 0000000000000000
+13:22:48.627 # rcx: 0000000800002a7c  rdx: 0000000000000000
+13:22:48.627 # rsi: 0000000000000006  rdi: 0000000000018cf2
+13:22:48.627 # rbp: 00000007eeff9ac0  rsp: 00000007eeff9ab8
+13:22:48.627 # r8 : 0000000000000000  r9 : 0000000000000000
+13:22:48.627 # r10: 000000000515ca11  r11: 0000000000000000
+13:22:48.627 # r12: 0000000000000085  r13: 000000000000001b
+13:22:48.627 # r14: 0000000000000000  r15: 0000000000004000
+13:22:48.627 # rip: 00000008000015bc  eflags: 00000202
+13:22:48.627 # BrF: 000000080000c212  BrT: 00000008000015b0
+13:22:48.627 #
+13:22:48.627 # backtrace:
+13:22:48.628 copyin: eboot.bin has nonsleeping lock
+13:22:48.628 # 000000000049d312
+13:22:48.628 # 0000000000401343
+13:22:48.628 # 00000000004aa559
+13:22:48.628 #
+13:22:48.628 # dynamic libraries:
+13:22:48.628 # /app0/eboot.bin
+13:22:48.628 #  text: 0000000000400000:00000000004f8000 r-x

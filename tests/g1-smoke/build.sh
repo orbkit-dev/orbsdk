@@ -21,6 +21,7 @@ TITLE_ID="${TITLE_ID:-ORBS00001}"
 DEPLOY=0
 WITHOUT=()
 NO_TRANSITIONAL=0
+NO_SIGNAL=0
 DEFINES=()
 LABEL=""
 HOST="${ORBIS_CONSOLE:-192.168.50.231}"
@@ -35,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --without) shift; WITHOUT+=("${1:?--without needs an archive member, e.g. orbis_cv_fix.o}") ;;
     --define)  shift; DEFINES+=("-D${1:?--define needs NAME or NAME=VALUE}") ;;
     --no-transitional) NO_TRANSITIONAL=1 ;;
+    --no-signal) NO_SIGNAL=1 ;;   # leave libc.a's Linux-valued signal members in (ORB-34 negative control)
     --label)   shift; LABEL="${1:?--label needs text}" ;;
     -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]...\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
@@ -117,6 +119,15 @@ if (( ${#WITHOUT[@]} )); then
   done
   VARIANT="without ${WITHOUT[*]}"
   (( NO_TRANSITIONAL )) && VARIANT="${VARIANT}, NO transitional"
+fi
+
+# The libc.a members that compiled Linux's signal values in are replaced, both ABIs (ORB-34).
+if (( NO_SIGNAL )); then
+  VARIANT="${VARIANT}, NO signal replacements"
+else
+  SIG="${PREFIX}/lib/liborbsdk-signal.a"
+  [[ -s ${SIG} ]] || incomplete "no ${SIG}; run scripts/build-runtimes.sh --abi narrow"
+  OVERLAY="${OVERLAY} ${SIG}"
 fi
 
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"

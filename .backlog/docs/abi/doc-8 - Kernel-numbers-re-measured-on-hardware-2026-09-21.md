@@ -3,7 +3,7 @@ id: doc-8
 title: 'Kernel numbers re-measured on hardware, 2026-09-21'
 type: specification
 created_date: '2026-09-21 10:30'
-updated_date: '2026-09-21 11:03'
+updated_date: '2026-09-21 11:24'
 ---
 Until 2026-09-21 most `[KERNEL]` numbers in `abi/orbis_abi.h` were only as good as the predecessor
 overlay's measurements. They were measured again with `tests/g1-smoke` (`measure_predecessor_numbers()` and
@@ -118,6 +118,36 @@ Two probes did not settle anything. They are kept for completeness:
 - SIGIO: `F_SETOWN` on a pipe returns EINVAL, so no signal was sent.
 - SIGBUS: a writable `MAP_SHARED` mapping of a file on `/data` is refused with `0x8002000d`
   (EACCES), so the probe never reached the access past EOF.
+
+## sigprocmask's `how` is FreeBSD's, and libc.a compiles in Linux's
+
+Measured with `probe_sigmask_how()`. Log: `g1-smoke-how-2026-09-21.klog`. The mask started as
+{SIGALRM}, the argument was {SIGTERM}, and the result was read back raw.
+
+| header value | libc.a `sigprocmask` | libkernel `pthread_sigmask` | meaning to the kernel |
+|---|---|---|---|
+| `SIG_BLOCK` 0 | EINVAL | EINVAL (rc 22) | invalid |
+| `SIG_UNBLOCK` 1 | blocked TERM | blocked TERM | FreeBSD SIG_BLOCK |
+| `SIG_SETMASK` 2 | mask unchanged (ALRM only) | same | FreeBSD SIG_UNBLOCK |
+
+Both entry points pass `how` through untranslated. Code that blocks signals with the header's
+`SIG_BLOCK` gets EINVAL and blocks nothing. Code that restores a saved mask with `SIG_SETMASK`
+unblocks that mask instead. Code that unblocks with `SIG_UNBLOCK` blocks. The same values are
+compiled into libc.a members: `__block_all_sigs` uses 0, and `__restore_sigs`, `sigsetjmp`,
+`system`, `aio` and `posix_spawn` use 2. The static audit behind this list is in ORB-34.
+
+libc.a's `signal()` installs `sa_flags` 0x10000000, Linux's SA_RESTART, compiled into the member.
+The overlay's header fix to 0x2 does not reach it. So handlers installed with `signal()` do not
+restart interrupted calls. OpenGothic's crash log installs its handlers this way.
+
+libc.a's `abort()` works, by accident. With a SIGABRT handler that returns, the program died inside
+abort's second `raise(6)` (backtrace `abort+0x46`). It did not reach the final `sigprocmask(1)`
+followed by `hlt`. The reason is that `__block_all_sigs` passes `how` 0, gets EINVAL and blocks
+nothing, so the second raise kills the process. If the block had worked, the final "unblock"
+(1 = FreeBSD BLOCK) would have left SIGABRT blocked and abort would have reached `hlt`.
+
+The kernel's crash report shows a SIGABRT death as `exception: 0xa002031a
+(SYSTEM_ILLEGAL_EXCEPTION_CODE)`, not as `signal: 6`.
 
 ## Direct memory works in 16 KiB, not 2 MiB (ORB-33)
 

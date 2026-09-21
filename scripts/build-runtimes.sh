@@ -254,6 +254,23 @@ if [[ ${ABI} == narrow ]]; then
   done
 fi
 
+# --- transitional: the libc.a members that compiled Linux's signal values in, both ABIs -----------
+#
+# See sysroot/transitional/orbis_signal.c and ORB-34.
+TR="${BUILD}/transitional"; mkdir -p "${TR}"
+# shellcheck disable=SC2086
+"${BIN}/clang" ${CFLAGS} -std=c11 -O2 \
+  -c "${ROOT}/sysroot/transitional/orbis_signal.c" -o "${TR}/orbis_signal.o" \
+  || die "sysroot/transitional/orbis_signal.c did not compile"
+rm -f "${PREFIX}/lib/liborbsdk-signal.a"
+"${BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-signal.a" "${TR}/orbis_signal.o"
+# Every global symbol of each replaced libc.a member, or that member can still be extracted.
+for s in signal bsd_signal __sysv_signal siginterrupt __block_all_sigs __block_app_sigs __restore_sigs \
+         sigaddset sigdelset sigismember sigfillset __libc_current_sigrtmin __libc_current_sigrtmax; do
+  "${BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-signal.a" | grep -qw "${s}" \
+    || die "liborbsdk-signal.a does not define ${s}"
+done
+
 # ⚠ AND PROVE THE ABI IS THE ONE ASKED FOR. The two prefixes differ only in one header on the
 # include path, which is exactly the kind of difference that goes wrong silently — a path typo and
 # a "narrow" build is wide, and links cleanly against everything.

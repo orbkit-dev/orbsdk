@@ -67,6 +67,9 @@ method for each one; this table carries the values.
 | `ORBIS_ABI_SS_DISABLE` | `0x0004` (4) | Linux says 2 |
 | `ORBIS_ABI_SA_ONSTACK` | `0x0001` (1) | Linux says 0x08000000 |
 | `ORBIS_ABI_SA_SIGINFO` | `0x0040` (64) | Linux says 4; at Linux's value handlers lose siginfo |
+| `ORBIS_ABI_SIG_BLOCK` | `1` |  |
+| `ORBIS_ABI_SIG_UNBLOCK` | `2` |  |
+| `ORBIS_ABI_SIG_SETMASK` | `3` |  |
 | `ORBIS_ABI_STACK_T_SIZE` | `24` |  |
 | `ORBIS_ABI_STACK_T_SS_SP` | `0` |  |
 | `ORBIS_ABI_STACK_T_SS_SIZE` | `8` |  |
