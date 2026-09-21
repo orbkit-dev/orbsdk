@@ -82,7 +82,7 @@ mapfile -t LIBC16 < <(find "${COMPAT}/build/libc16" -name 'libc16_*.o' 2>/dev/nu
 LDFLAGS=(
   "--target=${TRIPLE}" -isysroot "${SDK}"
   -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
-  -Wl,--script="${KIT}/cmake/orbis-tls.ld"
+  -Wl,--script="${ROOT}/sysroot/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
   -Wl,--eh-frame-hdr -Wl,--no-rosegment
   -L"${SDK}/lib"
 )

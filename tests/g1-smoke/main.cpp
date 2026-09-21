@@ -23,6 +23,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <iostream>
 #include <mutex>
 #include <pthread.h>
 #include <pthread_np.h>
@@ -65,6 +66,14 @@ int orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
 }
 
 void measure_kernel_structs(); /* measure_structs.cpp */
+
+/* ORB-4 criterion 5: a constructor with a priority lands in .init_array.N, which the linker script
+ * must collect before the unprioritised ones. g_order records who ran first. */
+static int g_ctor_seq = 0;
+struct PrioritisedCtor { int at; PrioritisedCtor() : at(++g_ctor_seq) {} };
+struct PlainCtor { int at; PlainCtor() : at(++g_ctor_seq) {} };
+PlainCtor g_plain_ctor;
+__attribute__((init_priority(200))) PrioritisedCtor g_prio_ctor;
 void sigbus_probe_last();
 void abort_probe_last();
 void check_signal_fix();
@@ -389,6 +398,9 @@ int main() {
   std::sort(v.begin(), v.end());
   say("algorithm   %s %s %s   <- want alpha beta gamma", v[0].c_str(), v[1].c_str(), v[2].c_str());
 
+  say("init_prio   prioritised ctor ran %s (at %d), plain at %d   <- want ran, 1, 2",
+      g_prio_ctor.at ? "yes" : "NO", g_prio_ctor.at, g_plain_ctor.at);
+  std::cout << "cout        std::cout works   <- want this line" << std::endl;
   check_condition_variable();
   check_filesystem();
 #if !defined(G1_NO_NLINK_CODE) && !defined(G1_SKIP_NLINK_CALL)

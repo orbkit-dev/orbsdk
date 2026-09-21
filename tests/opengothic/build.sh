@@ -77,6 +77,12 @@ export OO_PS4_TOOLCHAIN="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 
 # The same configure line OpenGothic's own ps4/build.sh uses, with two differences: the toolchain
 # file is orbsdk's wrapper, and the C++20 shim is off because libc++ 22 has a real <concepts>.
+# ⚠ CMake caches the link flags on first configure, and a changed toolchain file does not reach
+# them. A cache from before ORB-4 names orbis-tls.ld; drop it so the flags are recomputed.
+if [[ -f ${WORK}/CMakeCache.txt ]] && grep -q 'orbis-tls.ld' "${WORK}/CMakeCache.txt"; then
+  printf 'cache    names orbis-tls.ld; removing CMakeCache.txt\n'
+  rm -f "${WORK}/CMakeCache.txt"
+fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${OG}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ROOT}/cmake/orbsdk-runtimes.cmake" \
   -DORBSDK_ABI="${ABI}" \
@@ -95,6 +101,8 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${OG}" -B "${WORK}
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   || die "configure failed"
 
+! grep -q 'orbis-tls.ld' "${WORK}/build.ninja" || die "the link still names orbis-tls.ld (ORB-4)"
+grep -q 'sysroot/ldscripts/orbis.ld' "${WORK}/build.ninja" || die "the link does not name orbsdk's orbis.ld"
 cmake --build "${WORK}" --target Gothic2Notr -j "${JOBS}" || die "build failed"
 
 ELF="${WORK}/opengothic/Gothic2Notr.elf"

@@ -213,48 +213,23 @@ if(_sdone EQUAL -1)
   string(REPLACE "${_after}" "${_after} ${_signal}" CMAKE_EXE_LINKER_FLAGS_INIT "${CMAKE_EXE_LINKER_FLAGS_INIT}")
 endif()
 
-# --- 5: prioritised constructors ---------------------------------------------------------------
+# --- 5: orbsdk's linker script ---------------------------------------------------------------
 #
-# ⚠ THE KIT'S LINKER SCRIPT DROPS EVERY CONSTRUCTOR THAT HAS A PRIORITY. Its rule is
-#
-#     .init_array : { *(.init_array); }
-#
-# which matches the bare name only. A constructor declared with __attribute__((init_priority(N)))
-# lands in .init_array.N, matches nothing, and lld places it as an orphan output section of its own —
-# outside the .init_array the loader and crt walk. It is linked, and it never runs.
-#
-# libc++ 22 constructs std::cout, cerr and clog from .init_array.100. Measured on hardware
-# 2026-09-21: OpenGothic on this runtime crashed with SIGSEGV in basic_ostream::sentry::sentry at
-# `mov rax, [rax-0x18]` with rax 0 — the vptr of a stream that was never constructed. The SDK's
-# libc++ 11 put the same constructor in plain .init_array, which is why this never showed before; no
-# earlier build of this port carried a prioritised constructor at all. It is the same class of
-# defect the kit's script already documents for .tdata.* — a rule that matches the bare name only.
-#
-# The script is the SDK's link.x plus two lines and is GPL-3.0 (see ORB-4), so it is not copied into
-# this repository. It is rewritten at configure time into the build directory, and the rewrite is
-# checked: if the kit's rule ever changes, this refuses rather than silently doing nothing.
+# sysroot/ldscripts/orbis.ld replaces the kit's orbis-tls.ld (ORB-4, doc-9). It also collects
+# .init_array.N, which the kit's script dropped: libc++ 22 constructs std::cout from .init_array.100.
 set(_kit_ld "${ORBIS_KIT_DIR}/cmake/orbis-tls.ld")
-set(_our_ld "${CMAKE_BINARY_DIR}/orbsdk/orbis-tls.ld")
-file(READ "${_kit_ld}" _ld)
-set(_bare_rule "\t.init_array : {\n\t\t*(.init_array);\n\t}")
-string(FIND "${_ld}" "${_bare_rule}" _at)
-if(_at EQUAL -1)
-  message(FATAL_ERROR "orbsdk-runtimes: ${_kit_ld} no longer has the bare .init_array rule this "
-                      "file rewrites; check whether the kit fixed it, and update or remove this block")
-endif()
-# Ascending priority first, so .init_array.100 runs before ordinary constructors that may use cout.
-string(REPLACE "${_bare_rule}"
-  "\t.init_array : {\n\t\tKEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))\n\t\tKEEP(*(.init_array))\n\t}"
-  _ld "${_ld}")
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/orbsdk")
-file(WRITE "${_our_ld}" "${_ld}")
+set(_our_ld "${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld")
 foreach(_v CMAKE_EXE_LINKER_FLAGS_INIT CMAKE_SHARED_LINKER_FLAGS_INIT CMAKE_MODULE_LINKER_FLAGS_INIT)
-  string(REPLACE "--script=${_kit_ld}" "--script=${_our_ld}" ${_v} "${${_v}}")
+  string(REPLACE "--script=${_kit_ld}" "--script=${_our_ld} -Wl,-z,max-page-size=0x4000" ${_v} "${${_v}}")
 endforeach()
 string(FIND "${CMAKE_EXE_LINKER_FLAGS_INIT}" "--script=${_our_ld}" _at)
 if(_at EQUAL -1)
   message(FATAL_ERROR "orbsdk-runtimes: could not redirect the link to ${_our_ld}; the kit's link "
                       "flags do not name --script=${_kit_ld}:\n  ${CMAKE_EXE_LINKER_FLAGS_INIT}")
+endif()
+string(FIND "${CMAKE_EXE_LINKER_FLAGS_INIT}" "orbis-tls.ld" _at)
+if(NOT _at EQUAL -1)
+  message(FATAL_ERROR "orbsdk-runtimes: the link still names orbis-tls.ld:\n  ${CMAKE_EXE_LINKER_FLAGS_INIT}")
 endif()
 
 # --- the std::abs guard, re-run against the runtime actually in use ---------------------------
