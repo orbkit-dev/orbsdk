@@ -64,3 +64,9 @@ printf 'ok       crt matches the SDK crt'"'"'s interface, and a decoy does not\n
 "${LF}/test/check-env-knobs.sh" "${LF}/src" >/dev/null || die "a knob in runtime/libc-fixes/src is read with getenv"
 "${LF}/test/check-env-knobs.sh" "${ORBSDK_ROOT}/runtime/liborbis/src" >/dev/null || die "a knob in runtime/liborbis/src is read with getenv"
 printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
+
+# 6. The wide stdio replacements, on the host: a character outside the BMP through a FILE and back.
+"${HOST_CC:-cc}" -DORBIS_WCHAR32_TEST -w "${LF}/test/widestdio_host.c" "${LF}/src/orbis_wchar32.c" -o "${WORK}/widestdio_host" \
+  || die "widestdio_host did not compile for the host"
+"${WORK}/widestdio_host" >/dev/null || die "widestdio_host: $("${WORK}/widestdio_host" | tail -1)"
+printf 'ok       wide stdio round-trips U+1F600 on the host\n'

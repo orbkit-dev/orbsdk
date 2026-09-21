@@ -126,7 +126,10 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
   "${LIBDIR}/liborbis.a" \
   "${LIBDIR}/libc++.a" "${LIBDIR}/libc++abi.a" "${LIBDIR}/libunwind.a" \
   -lc -lkernel "${CRT1}" \
+  -Wl,--why-extract="${OUT}/why-extract.txt" \
   -o "${OUT}/g1smoke.elf" || die "link failed"
+# No 16-bit wchar_t member of the SDK's libc.a in the program (ORB-42.2).
+"${ORBSDK_ROOT}/tools/check-wchar-link.sh" "${OUT}/why-extract.txt" >/dev/null || die "a 16-bit wchar_t libc.a member was linked; see ${OUT}/why-extract.txt"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved
 # std:: symbols from -lc++ would produce a working binary that tests nothing.

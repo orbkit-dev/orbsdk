@@ -1522,3 +1522,88 @@ size_t W32(wcsftime)(w32_t *restrict s, size_t n, const w32_t *restrict f, const
 {
 	return W32(__wcsftime_l)(s, n, f, tm, 0);
 }
+
+/* ---------------------------------------------------------------- wide stdio: fputwc, fgetwc, ungetwc
+ *
+ * libc++'s iostream.cpp references fputwc, getwc and ungetwc for wcout, wcin and wcerr, so every C++
+ * program links them. The SDK's members use its 16-bit wchar_t: fgetwc keeps a 2-byte wchar_t on its
+ * stack and passes it to mbrtowc, which is the 32-bit one above and writes 4 bytes there. These
+ * replace the members fputwc.lo, fgetwc.lo, getwc.lo, putwc.lo, getwchar.lo, putwchar.lo and
+ * ungetwc.lo whole, on top of the narrow stdio and the conversions above. The stream's wide
+ * orientation (fwide) is not recorded; nothing in this port asks for it.
+ */
+w32_wint_t W32(__fputwc_unlocked)(w32_t c, FILE *f)
+{
+	char mb[W32_MB_LEN_MAX];
+	if ((unsigned)c < 0x80)
+		return putc_unlocked(c, f) == EOF ? W32_WEOF : (w32_wint_t)c;
+	size_t n = W32(wcrtomb)(mb, c, 0);
+	if (n == (size_t)-1) return W32_WEOF;          /* errno is EILSEQ */
+	return fwrite(mb, 1, n, f) == n ? (w32_wint_t)c : W32_WEOF;
+}
+
+w32_wint_t W32(fputwc)(w32_t c, FILE *f)
+{
+	flockfile(f);
+	w32_wint_t r = W32(__fputwc_unlocked)(c, f);
+	funlockfile(f);
+	return r;
+}
+
+w32_wint_t W32(fputwc_unlocked)(w32_t c, FILE *f) { return W32(__fputwc_unlocked)(c, f); }
+w32_wint_t W32(putwc_unlocked)(w32_t c, FILE *f) { return W32(__fputwc_unlocked)(c, f); }
+w32_wint_t W32(putwc)(w32_t c, FILE *f) { return W32(fputwc)(c, f); }
+w32_wint_t W32(putwchar)(w32_t c) { return W32(fputwc)(c, stdout); }
+w32_wint_t W32(putwchar_unlocked)(w32_t c) { return W32(__fputwc_unlocked)(c, stdout); }
+
+w32_wint_t W32(__fgetwc_unlocked)(FILE *f)
+{
+	w32_mbstate_t st = {0, 0};
+	w32_t wc;
+	int first = 1;
+	for (;;) {
+		int c = getc_unlocked(f);
+		if (c == EOF) {
+			if (!first) errno = EILSEQ;            /* the stream ended inside a character */
+			return W32_WEOF;
+		}
+		char b = (char)c;
+		size_t l = W32(mbrtowc)(&wc, &b, 1, &st);
+		if (l == (size_t)-1) {
+			if (!first) ungetc(c, f);              /* this byte may start the next character */
+			errno = EILSEQ;
+			return W32_WEOF;
+		}
+		if (l != (size_t)-2) return (w32_wint_t)wc;
+		first = 0;
+	}
+}
+
+w32_wint_t W32(fgetwc)(FILE *f)
+{
+	flockfile(f);
+	w32_wint_t r = W32(__fgetwc_unlocked)(f);
+	funlockfile(f);
+	return r;
+}
+
+w32_wint_t W32(fgetwc_unlocked)(FILE *f) { return W32(__fgetwc_unlocked)(f); }
+w32_wint_t W32(getwc_unlocked)(FILE *f) { return W32(__fgetwc_unlocked)(f); }
+w32_wint_t W32(getwc)(FILE *f) { return W32(fgetwc)(f); }
+w32_wint_t W32(getwchar)(void) { return W32(fgetwc)(stdin); }
+w32_wint_t W32(getwchar_unlocked)(void) { return W32(__fgetwc_unlocked)(stdin); }
+
+/* The character's bytes are pushed back last first; the SDK's ungetc keeps up to 8. */
+w32_wint_t W32(ungetwc)(w32_wint_t c, FILE *f)
+{
+	char mb[W32_MB_LEN_MAX];
+	if (c == W32_WEOF) return W32_WEOF;
+	size_t n = W32(wcrtomb)(mb, (w32_t)c, 0);
+	if (n == (size_t)-1) return W32_WEOF;
+	flockfile(f);
+	for (size_t i = n; i-- > 0; ) {
+		if (ungetc((unsigned char)mb[i], f) == EOF) { funlockfile(f); return W32_WEOF; }
+	}
+	funlockfile(f);
+	return c;
+}

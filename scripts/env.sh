@@ -10,6 +10,7 @@
 #   ORBSDK_MESA_SRC    mesa-ps4 checkout                override: ORBIS_MESA_SRC
 #   ORBSDK_SDL2_SRC    SDL2 checkout (orbis-2.32)       override: ORBIS_SDL2_DIR
 #   ORBSDK_OPENGOTHIC  OpenGothic checkout              override: OPENGOTHIC_DIR
+#   ORBSDK_SONIC3AIR   sonic3air checkout               override: SONIC3AIR_DIR
 #   ORBSDK_BUILD       runtimes and prefixes            override: ORBIS_BUILD
 #   ORBSDK_WORK        per-product build directories    override: ORBSDK_WORK
 #   ORBSDK_LLVM_BIN    the pinned LLVM (llvm.lock)      override: ORBIS_CACHE (holds llvm/)
@@ -27,6 +28,7 @@ ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps4}"
 ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
 ORBSDK_OPENGOTHIC="${OPENGOTHIC_DIR:-${ORBSDK_PORTS}/OpenGothic}"
+ORBSDK_SONIC3AIR="${SONIC3AIR_DIR:-${ORBSDK_PORTS}/sonic3air}"
 ORBSDK_BUILD="${ORBIS_BUILD:-${ORBSDK_ROOT}/build}"
 ORBSDK_WORK="${ORBSDK_WORK:-${HOME}/.cache}"
 ORBSDK_CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"

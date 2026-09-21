@@ -22,6 +22,7 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <cwchar>
 #include <filesystem>
 #include <iostream>
 #include <mutex>
@@ -386,6 +387,25 @@ void page_granularity_last() {
 
 } // namespace
 
+// libc++'s wide streams go through fputwc, fgetwc and ungetwc. The SDK's are 16-bit (ORB-42.2); the
+// sysroot's are orbis_wchar32.c's. A character outside the BMP, through a FILE in memory.
+static void check_wide_stdio() {
+  char buf[64] = {};
+  std::FILE* f = fmemopen(buf, sizeof buf, "w+");
+  if (!f) { say("wide        fmemopen failed errno %d", errno); return; }
+  const wchar_t text[] = {L'a', 0xE9, 0x20AC, 0x1F600};
+  int put = 0;
+  for (wchar_t c : text) put += std::fputwc(c, f) == static_cast<wint_t>(c);
+  const long bytes = std::ftell(f);
+  std::rewind(f);
+  unsigned got[4] = {};
+  for (unsigned& g : got) g = static_cast<unsigned>(std::fgetwc(f));
+  const bool back = std::ungetwc(got[3], f) == got[3] && static_cast<unsigned>(std::fgetwc(f)) == got[3];
+  std::fclose(f);
+  say("wide        fputwc %d/4, %ld bytes; fgetwc U+%X U+%X U+%X U+%X; ungetwc %s   <- want 4/4, 10, U+61 U+E9 U+20AC U+1F600, ok",
+      put, bytes, got[0], got[1], got[2], got[3], back ? "ok" : "FAILED");
+}
+
 int main() {
 #ifndef G1_VARIANT
 #  define G1_VARIANT "overlay complete"
@@ -401,6 +421,7 @@ int main() {
   say("init_prio   prioritised ctor ran %s (at %d), plain at %d   <- want ran, 1, 2",
       g_prio_ctor.at ? "yes" : "NO", g_prio_ctor.at, g_plain_ctor.at);
   std::cout << "cout        std::cout works   <- want this line" << std::endl;
+  check_wide_stdio();
   check_condition_variable();
   check_filesystem();
 #if !defined(G1_NO_NLINK_CODE) && !defined(G1_SKIP_NLINK_CALL)
