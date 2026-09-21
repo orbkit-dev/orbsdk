@@ -40,6 +40,7 @@ method for each one; this table carries the values.
 | constant | value | |
 |---|---|---|
 | `ORBIS_ABI_PAGE_SIZE` | `0x4000` (16384) |  |
+| `ORBIS_ABI_DIRECT_GRANULE` | `0x4000` (16384) |  |
 
 ## [KERNEL] clock ids
 
@@ -70,6 +71,48 @@ method for each one; this table carries the values.
 | `ORBIS_ABI_STACK_T_SS_SP` | `0` |  |
 | `ORBIS_ABI_STACK_T_SS_SIZE` | `8` |  |
 | `ORBIS_ABI_STACK_T_SS_FLAGS` | `16` |  |
+
+## [KERNEL] signal numbers
+
+| constant | value | |
+|---|---|---|
+| `ORBIS_ABI_SIGEMT` | `7` |  |
+| `ORBIS_ABI_SIGBUS` | `10` |  |
+| `ORBIS_ABI_SIGSYS` | `12` | measured: the crash report |
+| `ORBIS_ABI_SIGURG` | `16` |  |
+| `ORBIS_ABI_SIGSTOP` | `17` | measured: sigaction refuses it |
+| `ORBIS_ABI_SIGTSTP` | `18` |  |
+| `ORBIS_ABI_SIGCONT` | `19` | measured: sigaction accepts it |
+| `ORBIS_ABI_SIGCHLD` | `20` |  |
+| `ORBIS_ABI_SIGTTIN` | `21` |  |
+| `ORBIS_ABI_SIGTTOU` | `22` |  |
+| `ORBIS_ABI_SIGIO` | `23` |  |
+| `ORBIS_ABI_SIGXCPU` | `24` |  |
+| `ORBIS_ABI_SIGXFSZ` | `25` |  |
+| `ORBIS_ABI_SIGWINCH` | `28` |  |
+| `ORBIS_ABI_SIGINFO` | `29` |  |
+| `ORBIS_ABI_SIGUSR1` | `30` |  |
+| `ORBIS_ABI_SIGUSR2` | `31` |  |
+
+## [KERNEL] structs libkernel writes
+
+| constant | value | |
+|---|---|---|
+| `ORBIS_ABI_SIGACTION_SIZE` | `32` |  |
+| `ORBIS_ABI_SIGACTION_FLAGS` | `8` |  |
+| `ORBIS_ABI_SIGACTION_MASK` | `12` |  |
+| `ORBIS_ABI_SIGSET_SIZE` | `16` |  |
+| `ORBIS_ABI_RUSAGE_SIZE` | `144` |  |
+| `ORBIS_ABI_RUSAGE_STIME` | `16` |  |
+| `ORBIS_ABI_RUSAGE_MAXRSS` | `32` |  |
+| `ORBIS_ABI_TIMEVAL_SIZE` | `16` |  |
+| `ORBIS_ABI_TIMESPEC_SIZE` | `16` |  |
+| `ORBIS_ABI_KEVENT_SIZE` | `32` | FreeBSD 11; 12 grew it to 64 |
+| `ORBIS_ABI_POLLFD_SIZE` | `8` |  |
+| `ORBIS_ABI_POLLFD_REVENTS` | `6` |  |
+| `ORBIS_ABI_IOVEC_SIZE` | `16` |  |
+| `ORBIS_ABI_IOVEC_LEN` | `8` |  |
+| `ORBIS_ABI_SOCKADDR_FAMILY` | `1` | byte 0 is sa_len |
 
 ---
 

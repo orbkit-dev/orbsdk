@@ -1,0 +1,113 @@
+# klog, captured by the maintainer, 2026-09-21. tests/g1-smoke, title ORBS00007 "measure v5 dmem" (G1_DMEM_PROBE),
+# orbsdk narrow, x86_64-unknown-freebsd11. Verbatim from the EXEC line; the lines before it belong to the shell.
+# The d.* lines are ORB-33's direct-memory granularity; see doc-8.
+13:02:21.796 <166> EXEC /app0/eboot.bin [user], vm#1, dmem#1  <10320272 msec>
+13:02:21.797  +++ num clients 2
+13:02:21.797 <118>**** Base Mode ****
+13:02:21.797 <118>[SceShellCore] Best effort threads use 2 CPU cores.
+13:02:21.797 <118>[GoldHEN] <Plugins Loader> Started successfully
+13:02:21.797 <118>[GoldHEN] <Plugins Loader> Loaded 0 plugin(s)
+13:02:21.797 <118>orbsdk G1 smoke, libc++ 220108, variant: measure v5 dmem; without orbis_cv_fix.o orbis_stat.o
+13:02:21.797 <118>concepts    compiled; twice(21) = 42   <- want 42
+13:02:21.797 <118>algorithm   alpha beta gamma   <- want alpha beta gamma
+13:02:21.996 <118>cv          timeout after 120 ms   <- want timeout, 120 ms
+13:02:21.997 <118>file_size   wrote 4096, filesystem says 4096   <- want equal, nonzero
+13:02:21.997 <118>layout      mode_t 2 bytes, st_nlink @0x0a, st_size @0x48   <- want 2, 0x0a, 0x48
+13:02:21.997 <118>stat        st_size 4096, st_mode 0100644, st_nlink 0
+13:02:21.997 <118>raw file    00: 00 00 00 00 00 00 00 00 a4 81 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1e ea b0 6a 00 00 00 00
+13:02:21.997 <118>raw file    u16@08 0100644  u16@0a 0  u16@0c 0  u32@0c 0
+13:02:21.997 <118>raw file    u64@48 4096 (size)  u64@50 8 (blocks)
+13:02:21.997 <118>raw dir     00: 00 00 00 00 00 00 00 00 ff 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c7 cb 6c 6a 00 00 00 00
+13:02:21.997 <118>raw dir     u16@08 040777  u16@0a 0  u16@0c 0  u32@0c 0
+13:02:21.997 <118>raw dir     u64@48 8192 (size)  u64@50 16 (blocks)
+13:02:21.997 <118>raw newdir  00: 00 00 00 00 00 00 00 00 ed 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 15 f8 b0 6a 00 00 00 00
+13:02:21.997 <118>raw newdir  u16@08 040755  u16@0a 0  u16@0c 0  u32@0c 0
+13:02:21.997 <118>raw newdir  u64@48 512 (size)  u64@50 8 (blocks)
+13:02:22.000 <118>stat rel    open rc ok, stat("orbsdk-g1-rel.bin") rc 0 errno 0 size 100   <- want rc 0, size 100
+13:02:22.000 <118>lstat       rc 0 errno 0 size 4096   <- want rc 0, size 4096 (ENOSYS=78 means libc.a's stub)
+13:02:22.000 <118>fstatat     AT_FDCWD rel rc 0 errno 0 size 100   <- want rc 0, size 100
+13:02:22.000 <118>dir iter    1 entries, 1 regular, error none   <- want >= 1, >= 1, none
+13:02:22.000 <118>sizes       mutexattr 8 condattr 8 barrierattr 8 spinlock 8   <- want >= 8
+13:02:22.000 <118>stack       a fresh attr reports 65536
+13:02:22.000 <118>thread      started and joined
+13:02:22.000 <118>m.stack     main thread 2097152 B (init rc 0, get_np rc 0), PTHREAD_STACK_MIN in the header 2048   <- predecessor: 2097152, 2048
+13:02:22.000 <118>m.stackmin  setstacksize rc: 4096->22 4097->22 8192->22 12288->22 16383->22 16384->0   (0 accepted, 22 EINVAL)
+13:02:22.196 <118>m.clock     wall 300 ms: id0 300  id1 150  id2 150  id4 300    <- predecessor: 1 = CLOCK_VIRTUAL (user cpu), 4 = MONOTONIC
+13:02:22.196 <118>m.stack_t   set rc 0, readback rc 0: [0]=our sp [8]=0x10000 [16]=0   <- FreeBSD order puts sp, size, flags
+13:02:22.196 <118>m.ss_disable set flags=4 rc 0, readback rc 0 flags 0x4   <- predecessor: SS_DISABLE is 4 (Linux 2)
+13:02:22.196 <118>m.siginfo   SA_SIGINFO=0x40, sigaction rc 0, handler got siginfo   <- predecessor: 0x40 (Linux 4)
+13:02:22.196 <118>m.mmap      prot 3 flags 0x1002: rc 0 writable; Linux flags 0x22: rc 0x80020009   <- predecessor: 0x1002 is right
+13:02:22.196 <118>m.page      mprotect at +4K len 4K rc 0, at +16K len 16K rc 0; getpagesize() says 16384, sysconf 16384   <- ORB-31
+13:02:22.196 <118>s.rusage    rc 0, kernel wrote 144 of 256 bytes; utime 0.153302 stime 0.195362 maxrss@32 166336   <- FreeBSD: 144 bytes
+13:02:22.199 <118>s.rusage    u64 words 4..17 c0 89 02 00 00 00 00 00  c0 db 04 00 00 00 00 00  c0 67 08 00 00 00 00 00  d0 14 00 00 00 00 00 00  6b 0a 00 00 00 00 00 00  41 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  15 00 00 00 00 00 00 00  01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  01 00 00 00 00 00 00 00  a5 00 00 00 00 00 00 00  17 00 00 00 00 00 00 00
+13:02:22.199 <118>s.rusage    header: sizeof 272, ru_stime @16, ru_maxrss @32   <- FreeBSD: 144, 16, 32
+13:02:22.199 <118>s.timeval   sceKernelGettimeofday rc 0, wrote 16 of 32 bytes; sec 1789992130 usec 141849   <- FreeBSD: 16, usec < 1000000
+13:02:22.199 <118>s.timespec  sceKernelClockGettime(4) rc 0, wrote 16 of 32 bytes; sec 10318 nsec 885881016   <- FreeBSD: 16, nsec < 1e9
+13:02:22.199 <118>s.time      header: sizeof(timeval) 16, sizeof(timespec) 16
+13:02:22.199 <118>s.pollfd    pipe rc 0, poll rc 2; [0] revents@6 0x1 (want 0x1), [1] revents@14 0x4 (want 0x4), bytes 16.. untouched   <- 8-byte stride
+13:02:22.199 <118>s.iovec     readv rc 8: first "abc" second "defgh"   <- want 8, "abc", "defgh" (base @0, len @8)
+13:02:22.199 <118>s.io        header: sizeof(iovec) 16, iov_len @8, sizeof(pollfd) 8, revents @6
+13:02:22.395 <118>s.kevent    kqueue 14, register rc 0 errno 9, wait returned 2, kernel wrote 64 of 160 bytes   <- FreeBSD 11: 2 events, 64 bytes
+13:02:22.396 <118>s.kevent    [0] @0: ident 0x51 filter -7 flags 0x30 fflags 0 data 1 udata 0xc0de0000
+13:02:22.396 <118>s.kevent    [1] @32: ident 0x52 filter -7 flags 0x30 fflags 0 data 1 udata 0xc0de0001
+13:02:22.396 <118>s.kevent    bytes 64.. aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa
+13:02:22.396 <118>s.sockaddr  socket 14; bind Linux-shaped rc -1 errno 47, bind FreeBSD-shaped rc 0 errno 47; getsockname rc 0 len 16
+13:02:22.396 <118>s.sockaddr  bytes 10 02 c3 11 7f 00 00 01  00 00 00 00 00 00 00 00  aa aa aa aa
+13:02:22.396 <118>s.sockaddr  byte0 (sa_len) 16, byte1 (family) 2, port 49937, addr 127.0.0.1   <- FreeBSD: 16, 2, nonzero, 127.0.0.1
+13:02:22.396 <118>s.sockaddr  header: sizeof(sockaddr) 16, sa_family @1 size 1, sizeof(sockaddr_in) 16   <- FreeBSD: 16, 1, 1, 16
+13:02:22.396 <118>s.umtx      mismatch: rc 0 after 0.0 ms (want at once); match, 150 ms: rc -1 errno 60 after 150.8 ms (want ETIMEDOUT 60)
+13:02:22.596 <118>s.umtx      wake rc 0; the waiter (2 s deadline) returned rc 0 after 50.4 ms   <- want 0, about 50 ms
+13:02:22.596 <118>s.sigaction set rc 0, get rc 0, kernel wrote 32 of 64 bytes; flags@8 0x40 mask@12 0x200 0 0 0 handler@0 ours
+13:02:22.596 <118>s.sigaction bytes 70 63 40 00 00 00 00 00  40 00 00 00 00 02 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+13:02:22.596 <118>s.sigaction header: sizeof 32, sa_flags @8, sa_mask @12, sizeof(sigset_t) 16   <- FreeBSD 11: 32, 8, 12, 16
+13:02:22.596 <118>s.sigset    block rc 0, query rc 0, kernel wrote 16 of 128 bytes; word0 0x800 (want bit 11 set)   <- FreeBSD: 16 bytes
+13:02:22.596 <118>s.onstack   sigaltstack rc 0, sigaction(SA_ONSTACK=0x1) rc 0, kill rc 0; handler sp 0x527d8f, alt stack [0x518900, 0x528900): ON the alternate stack
+13:02:22.596 <118>s.signum    sigaction refuses: 9->EINVAL 17->EINVAL 19->ok   <- FreeBSD: 9 and 17 refused, 19 ok. Linux numbering: 9 and 19 refused
+13:02:22.795 <118>s.signum    SIGIO: install 23 rc 0, 29 rc 0; F_SETOWN rc -1 errno 22, F_SETFL|O_ASYNC rc 0 errno 22; delivered 23 x0, 29 x0   <- FreeBSD 23, Linux 29
+13:02:22.796 <118>s.signum    header: SIGBUS 7 SIGUSR1 10 SIGUSR2 12 SIGCHLD 17 SIGSTOP 19 SIGIO 29 SIGSYS 31   <- FreeBSD: 10 30 31 20 17 23 12
+13:02:22.796 <118>done
+13:02:22.796 <118>d.size      direct memory size 0x120000000
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x1000 ...
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x1000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x4000 ...
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x4000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x10000 ...
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x10000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x200000 ...
+13:02:22.796 <118>d.alloc     len 0x1000 align 0x200000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+13:02:22.796 <118>d.alloc     len 0x4000 align 0x1000 ...
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x1000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x4000 ...
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x4000: rc 0 phys 0x10000 (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x10000 ...
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x10000: rc 0 phys 0x10000 (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x200000 ...
+13:02:22.798 <118>d.alloc     len 0x4000 align 0x200000: rc 0 phys 0x8200000 (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x1000 ...
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x1000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x4000 ...
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x4000: rc 0 phys 0x10000 (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x10000 ...
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x10000: rc 0 phys 0x10000 (phys % align 0)
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x200000 ...
+13:02:22.798 <118>d.alloc     len 0x10000 align 0x200000: rc 0 phys 0x8200000 (phys % align 0)
+13:02:22.798 <118>d.map       backing 64 KiB at 0x10000 rc 0
+13:02:22.798 <118>d.map       len 0x1000 align 0x4000 ...
+13:02:22.798 <118>d.map       len 0x1000 align 0x4000: rc 0x80020016 va 0 (va % align 0)
+13:02:22.799 <118>d.map       len 0x1000 align 0x10000 ...
+13:02:22.799 <118>d.map       len 0x1000 align 0x10000: rc 0x80020016 va 0 (va % align 0)
+13:02:22.799 <118>d.map       len 0x4000 align 0x4000 ...
+13:02:22.799 <118>d.map       len 0x4000 align 0x4000: rc 0 va 0x200364000 (va % align 0), first and last byte written
+13:02:22.799 <118>d.map       len 0x4000 align 0x10000 ...
+13:02:22.862 <118>d.map       len 0x4000 align 0x10000: rc 0 va 0x200370000 (va % align 0), first and last byte written
+13:02:22.862 <118>d.map       len 0x10000 align 0x4000 ...
+13:02:22.862 <118>d.map       len 0x10000 align 0x4000: rc 0 va 0x200364000 (va % align 0), first and last byte written
+13:02:22.862 <118>d.map       len 0x10000 align 0x10000 ...
+13:02:22.862 <118>d.map       len 0x10000 align 0x10000: rc 0 va 0x200370000 (va % align 0), first and last byte written
+13:02:22.862 <118>d.map       phys +0x1000 len 16K ...
+13:02:22.862 <118>d.map       phys +0x1000 len 16K: rc 0x80020016 va 0
+13:02:22.862 <118>d.map       phys +0x4000 len 16K ...
+13:02:22.862 <118>d.map       phys +0x4000 len 16K: rc 0 va 0x200364000
+13:02:22.862 <118>d.done      released
+13:02:23.596 #
+13:02:23.596 # A user thread receives a fatal signal

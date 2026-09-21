@@ -64,10 +64,14 @@ as the predecessor overlay's measurement and has not been re-taken here.
 | `STACK_MIN` 16384 | same | g1-smoke-page-2026-09-21.klog `m.stackmin` | **measured, predecessor was wrong**: 2048 through 16383 return EINVAL (doc-8) |
 | pthread attr sizes ≥ 8 (header state) | tests/g1-smoke `check_threads` | same log, `sizes` | **reproduced** |
 | `CLOCKID_*` | same | g1-smoke-measure-2026-09-21.klog, g1-smoke-page-2026-09-21.klog `m.clock` | **reproduced**; id 4 newly asserted as MONOTONIC. The 14.96% measurement is still the predecessor's |
-| `SS_*`, `SA_SIGINFO`, `STACK_T_*` | same, raw libkernel `sigaltstack` | g1-smoke-measure-2026-09-21.klog `m.stack_t`, `m.ss_disable`, `m.siginfo` | **reproduced**. `SA_ONSTACK` still predecessor |
+| `SS_*`, `SA_SIGINFO`, `STACK_T_*` | same, raw libkernel `sigaltstack` | g1-smoke-measure-2026-09-21.klog `m.stack_t`, `m.ss_disable`, `m.siginfo` | **reproduced** |
+| `SA_ONSTACK` 0x1 | tests/g1-smoke `probe_sa_onstack` | g1-smoke-structs-2026-09-21.klog `s.onstack` | **reproduced** — the handler's sp is inside the alternate stack |
+| `SIG*` numbers | tests/g1-smoke `probe_signal_numbers` + the kernel's crash report | g1-smoke-signum-2026-09-21.klog `s.signum`, `signal: 12 (SIGSYS)` | **measured; the header is Linux's, the kernel FreeBSD's** (doc-8, ORB-34) |
+| `SIGACTION_*`, `SIGSET_SIZE`, `RUSAGE_*`, `TIMEVAL/TIMESPEC_SIZE`, `KEVENT_SIZE`, `POLLFD_*`, `IOVEC_*`, `SOCKADDR_FAMILY` | tests/g1-smoke `measure_structs.cpp` | g1-smoke-structs-2026-09-21.klog, g1-smoke-signum-2026-09-21.klog `s.*` | **measured** (ORB-9) |
 | `PROT_RW`, `MAP_PRIVATE_ANON` | same, `sceKernelMmap` | g1-smoke-measure-2026-09-21.klog `m.mmap` | **reproduced** — Linux's 0x22 is refused |
-| `SYS_UMTX_OP` 454 and the CTS A/B | — | — | predecessor (orbis-compat include/sys/umtx.h) |
-| `DIRECT_ALIGN` 2 MiB | — | — | Sony sample allocator (orbis-compat src/orbis_mmap.cpp); not measured on purpose, risk of a hang (doc-8) |
+| libkernel `_umtx_op` semantics (compare-and-wait, timeout, wake) | tests/g1-smoke `probe_umtx` | g1-smoke-structs-2026-09-21.klog `s.umtx` | **reproduced**. The raw syscall 454 is out of scope; the CTS A/B is still predecessor (ORB-35) |
+| `DIRECT_GRANULE` 16 KiB | tests/g1-smoke `direct_memory_probe_last` | g1-smoke-dmem-2026-09-21.klog `d.*` | **measured**: 4 KiB length, alignment or offset is refused with EINVAL; 16 KiB is accepted everywhere |
+| `DIRECT_ALIGN` 2 MiB | — | — | [SONY] the sample allocator's convention (orbis-compat src/orbis_mmap.cpp). Not a kernel limit, see `DIRECT_GRANULE` |
 | `PAGE_SIZE` 16 KiB | tests/g1-smoke `page_granularity_last` | g1-smoke-page-2026-09-21.klog, last line | **measured, now [KERNEL]**: a write 4 KiB past a 4 KiB read-only range faulted (doc-8) |
 
 The negative control that proves the stat-family probes can fail is g1-smoke-negative-2026-09-21.klog.

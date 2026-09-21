@@ -129,8 +129,10 @@ printf 'overlay  %s\n' "${COMPAT}"
 
 "${BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" -DG1_VARIANT="\"${VARIANT}\"" \
   -c "${HERE}/main.cpp" -o "${OUT}/main.o" || die "compile failed"
+"${BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
+  -c "${HERE}/measure_structs.cpp" -o "${OUT}/measure_structs.o" || die "compile failed"
 
-"${BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" \
+"${BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" "${OUT}/measure_structs.o" \
   -Wl,--whole-archive ${OVERLAY} -Wl,--no-whole-archive \
   "${LIBC16[@]}" \
   "${PREFIX}/lib/libc++.a" "${PREFIX}/lib/libc++abi.a" "${PREFIX}/lib/libunwind.a" \

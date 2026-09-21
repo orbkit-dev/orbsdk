@@ -64,6 +64,10 @@ int32_t  sceKernelUsleep(uint32_t usec);
 int orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
 }
 
+void measure_kernel_structs(); /* measure_structs.cpp */
+void sigbus_probe_last();
+void direct_memory_probe_last();
+
 namespace {
 
 void say(const char* fmt, ...) {
@@ -355,6 +359,7 @@ void check_threads() {
  *    succeeds. With 16 KiB pages +8K shares a page with +4K, the range was rounded to [0, 16K), and
  *    the write faults. Runs LAST, after "done", so a fault costs no other result — and a SIGSEGV
  *    here, immediately after "page probe", IS the answer: 16 KiB. */
+#ifdef G1_PAGE_PROBE
 void page_granularity_last() {
   void* p = nullptr;
   if (sceKernelMmap(nullptr, 65536, 3, 0x1002, -1, 0, &p) != 0 || !p) {
@@ -366,6 +371,7 @@ void page_granularity_last() {
   say("page probe  mprotect [+4K,+8K) read-only rc %#x; now writing at +8K — a fault right after this line means 16 KiB pages", (unsigned)r);
   static_cast<volatile char*>(p)[8192] = 1;
 }
+#endif
 
 } // namespace
 
@@ -389,9 +395,18 @@ int main() {
   check_stat_family();
   check_threads();
   measure_predecessor_numbers();
+  measure_kernel_structs();
 
   say("done");
+#ifdef G1_DMEM_PROBE
+  direct_memory_probe_last();
+#endif
+#ifdef G1_SIGBUS_PROBE
+  sigbus_probe_last();
+#endif
+#ifdef G1_PAGE_PROBE
   page_granularity_last();
   say("page        no fault: the write 4 KiB past a 4 KiB read-only range succeeded, so mprotect works at 4 KiB");
+#endif
   return 0;
 }

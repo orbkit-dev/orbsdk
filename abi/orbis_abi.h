@@ -77,8 +77,8 @@ enum {
 
 /* ------------------------------------------------------------------ [SONY] memory
  *
- * The direct-memory quantum, used as both length round-up and alignment, exactly as Sony's own
- * sample allocator does. A property of sceKernelAllocateDirectMemory, so it outlives the C library.
+ * The alignment Sony's sample allocator uses for direct memory, as both length round-up and
+ * alignment. A convention, not a kernel limit: the kernel accepts 16 KiB (ORBIS_ABI_DIRECT_GRANULE).
  */
 enum {
   ORBIS_ABI_DIRECT_ALIGN = 0x200000 /* 2 MiB */
@@ -102,6 +102,12 @@ enum {
 enum {
   ORBIS_ABI_PAGE_SIZE = 0x4000
 };
+/* The granule direct memory enforces. Allocation length and alignment, map length and physical offset
+ * must be multiples of it; 4 KiB is refused with EINVAL. Measured 2026-09-21, doc-8. */
+enum {
+  ORBIS_ABI_DIRECT_GRANULE = 0x4000
+};
+_Static_assert(ORBIS_ABI_DIRECT_GRANULE == ORBIS_ABI_PAGE_SIZE, "direct memory no longer works in pages");
 _Static_assert(ORBIS_ABI_DIRECT_ALIGN % ORBIS_ABI_PAGE_SIZE == 0,
                "direct-memory alignment no longer covers the page");
 
@@ -189,6 +195,52 @@ enum {
   ORBIS_ABI_STACK_T_SS_FLAGS = 16
 };
 
+/* ------------------------------------------------------------------ [KERNEL] signal numbers
+ *
+ * FreeBSD's numbering; the SDK's <bits/signal.h> carries Linux's. Measured 2026-09-21: sigaction
+ * refuses 9 and 17 and accepts 19, and the kernel's crash report names signal 12 SIGSYS. Numbers
+ * not listed here (1-6, 8, 9, 11, 13-15, 26, 27) are the same in both. See doc-8. */
+enum {
+  ORBIS_ABI_SIGEMT    = 7,
+  ORBIS_ABI_SIGBUS    = 10,
+  ORBIS_ABI_SIGSYS    = 12, /* measured: the crash report */
+  ORBIS_ABI_SIGURG    = 16,
+  ORBIS_ABI_SIGSTOP   = 17, /* measured: sigaction refuses it */
+  ORBIS_ABI_SIGTSTP   = 18,
+  ORBIS_ABI_SIGCONT   = 19, /* measured: sigaction accepts it */
+  ORBIS_ABI_SIGCHLD   = 20,
+  ORBIS_ABI_SIGTTIN   = 21,
+  ORBIS_ABI_SIGTTOU   = 22,
+  ORBIS_ABI_SIGIO     = 23,
+  ORBIS_ABI_SIGXCPU   = 24,
+  ORBIS_ABI_SIGXFSZ   = 25,
+  ORBIS_ABI_SIGWINCH  = 28,
+  ORBIS_ABI_SIGINFO   = 29,
+  ORBIS_ABI_SIGUSR1   = 30,
+  ORBIS_ABI_SIGUSR2   = 31
+};
+
+/* ------------------------------------------------------------------ [KERNEL] structs libkernel writes
+ *
+ * Measured 2026-09-21 by reading back what libkernel wrote into a filled buffer (ORB-9, doc-8). */
+enum {
+  ORBIS_ABI_SIGACTION_SIZE     = 32,
+  ORBIS_ABI_SIGACTION_FLAGS    = 8,
+  ORBIS_ABI_SIGACTION_MASK     = 12,
+  ORBIS_ABI_SIGSET_SIZE        = 16,
+  ORBIS_ABI_RUSAGE_SIZE        = 144,
+  ORBIS_ABI_RUSAGE_STIME       = 16,
+  ORBIS_ABI_RUSAGE_MAXRSS      = 32,
+  ORBIS_ABI_TIMEVAL_SIZE       = 16,
+  ORBIS_ABI_TIMESPEC_SIZE      = 16,
+  ORBIS_ABI_KEVENT_SIZE        = 32, /* FreeBSD 11; 12 grew it to 64 */
+  ORBIS_ABI_POLLFD_SIZE        = 8,
+  ORBIS_ABI_POLLFD_REVENTS     = 6,
+  ORBIS_ABI_IOVEC_SIZE         = 16,
+  ORBIS_ABI_IOVEC_LEN          = 8,
+  ORBIS_ABI_SOCKADDR_FAMILY    = 1  /* byte 0 is sa_len */
+};
+
 /* ------------------------------------------------------------------ [KERNEL] syscalls
  *
  * _umtx_op is syscall 454 and answers ENOSYS when issued directly. libkernel exports a working
@@ -196,7 +248,8 @@ enum {
  *
  * ⚠ Preferring libkernel's _umtx_op is NOT the default, on evidence: an A/B on the Vulkan CTS gave
  * 49/49 with a 64-bucket pthread implementation against 15 tests aborted with libkernel's. The
- * mechanism behind that is not established and the measurement stands until it is.
+ * mechanism behind that is not established and the measurement stands until ORB-35 repeats it.
+ * libkernel's _umtx_op itself works as a compare-and-wait (doc-8).
  */
 enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
 
@@ -208,8 +261,13 @@ enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
  */
 #ifdef ORBIS_ABI_CHECK_HEADERS
 #include <limits.h>
+#include <poll.h>
 #include <pthread.h>
 #include <signal.h>
+#include <sys/resource.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <sys/uio.h>
 #include <sys/stat.h>
 #include <wchar.h>
 
@@ -262,6 +320,35 @@ _Static_assert(offsetof(struct stat, st_uid)    == ORBIS_ABI_STAT_UID,    "st_ui
 _Static_assert(offsetof(struct stat, st_atim)   == ORBIS_ABI_STAT_ATIM,   "st_atim moved");
 _Static_assert(offsetof(struct stat, st_size)   == ORBIS_ABI_STAT_SIZE,   "st_size moved");
 _Static_assert(offsetof(struct stat, st_blocks) == ORBIS_ABI_STAT_BLOCKS, "st_blocks moved");
+
+/* Structs libkernel writes, where the header agrees. */
+_Static_assert(sizeof(struct sigaction) == ORBIS_ABI_SIGACTION_SIZE, "sigaction size");
+_Static_assert(offsetof(struct sigaction, sa_flags) == ORBIS_ABI_SIGACTION_FLAGS, "sa_flags moved");
+_Static_assert(offsetof(struct sigaction, sa_mask) == ORBIS_ABI_SIGACTION_MASK, "sa_mask moved");
+_Static_assert(sizeof(sigset_t) == ORBIS_ABI_SIGSET_SIZE, "sigset_t size");
+_Static_assert(sizeof(struct timeval) == ORBIS_ABI_TIMEVAL_SIZE, "timeval size");
+_Static_assert(sizeof(struct timespec) == ORBIS_ABI_TIMESPEC_SIZE, "timespec size");
+_Static_assert(sizeof(struct pollfd) == ORBIS_ABI_POLLFD_SIZE, "pollfd size");
+_Static_assert(offsetof(struct pollfd, revents) == ORBIS_ABI_POLLFD_REVENTS, "revents moved");
+_Static_assert(sizeof(struct iovec) == ORBIS_ABI_IOVEC_SIZE, "iovec size");
+_Static_assert(offsetof(struct iovec, iov_len) == ORBIS_ABI_IOVEC_LEN, "iov_len moved");
+_Static_assert(offsetof(struct sockaddr, sa_family) == ORBIS_ABI_SOCKADDR_FAMILY, "sa_family moved");
+_Static_assert(offsetof(struct rusage, ru_stime) == ORBIS_ABI_RUSAGE_STIME, "ru_stime moved");
+_Static_assert(offsetof(struct rusage, ru_maxrss) == ORBIS_ABI_RUSAGE_MAXRSS, "ru_maxrss moved");
+
+/* THE DISAGREEMENT, harmless: musl's rusage has a reserved tail, so it is larger than what the kernel
+ * writes and every field before it is where the kernel puts it. Delete when the header says 144. */
+_Static_assert(sizeof(struct rusage) > ORBIS_ABI_RUSAGE_SIZE, "rusage is now the kernel's size; delete this");
+
+/* THE DISAGREEMENT, harmful: the header's signal numbers are Linux's (doc-8). kill(pid, SIGUSR1)
+ * sends SIGBUS; a SIGBUS or SIGSYS handler never sees the kernel's signal. ORB-34. Delete each line
+ * when the sysroot's header gives the kernel's number. */
+_Static_assert(SIGBUS  != ORBIS_ABI_SIGBUS,  "SIGBUS is now the kernel's; delete this");
+_Static_assert(SIGUSR1 != ORBIS_ABI_SIGUSR1, "SIGUSR1 is now the kernel's; delete this");
+_Static_assert(SIGUSR2 != ORBIS_ABI_SIGUSR2, "SIGUSR2 is now the kernel's; delete this");
+_Static_assert(SIGCHLD != ORBIS_ABI_SIGCHLD, "SIGCHLD is now the kernel's; delete this");
+_Static_assert(SIGSTOP != ORBIS_ABI_SIGSTOP, "SIGSTOP is now the kernel's; delete this");
+_Static_assert(SIGSYS  != ORBIS_ABI_SIGSYS,  "SIGSYS is now the kernel's; delete this");
 
 /* THE DISAGREEMENT. The header's PTHREAD_STACK_MIN is a size the kernel refuses with EINVAL
  * (doc-8). Delete this when the sysroot's header says ORBIS_ABI_STACK_MIN. */
