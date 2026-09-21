@@ -107,3 +107,11 @@ int __cxa_thread_atexit_impl(void (*func)(void *), void *obj, void *dso_handle)
 
    return 0;
 }
+
+/* The entry point the compiler emits for a thread_local with a destructor. libc++abi defines it only
+ * on Linux and Fuchsia; on FreeBSD libc does, and this libc does not. ORB-47. */
+int __cxa_thread_atexit(void (*func)(void *), void *obj, void *dso_handle);
+int __cxa_thread_atexit(void (*func)(void *), void *obj, void *dso_handle)
+{
+   return __cxa_thread_atexit_impl(func, obj, dso_handle);
+}
