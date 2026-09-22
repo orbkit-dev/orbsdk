@@ -1,6 +1,8 @@
 /* musl's oldmalloc as of musl 1.1.24 - the allocator in the SDK's libc.a - with upstream commit
- * 3e16313f ("fix unbounded heap expansion race in malloc", musl 1.2.1) applied. Replaces libc.a's
- * malloc.lo; see ORB-50 and doc-12. Changes from upstream: musl's internal headers are replaced by
+ * 3e16313f ("fix unbounded heap expansion race in malloc", musl 1.2.1) applied, with its two
+ * follow-ups: cb5babdc (a shrinking realloc copied the old size into the smaller block) and
+ * fca7428c (a shrinking realloc splits in place again). Replaces libc.a's
+ * malloc.lo; see ORB-50 and doc-11. Changes from upstream: musl's internal headers are replaced by
  * the definitions below, PAGE_SIZE is checked to be the console's 16 KiB, and the locks always spin (SDK __wait
  * is a no-op, so there is nothing to sleep on), yielding when contended.
  *
@@ -98,8 +100,10 @@ int __malloc_replaced;
 static inline void lock(volatile int *lk)
 {
 	for (int spins = 0; a_swap(lk, 1); spins++) {
-		if (spins < 64) __builtin_ia32_pause();
-		else sched_yield();
+#if defined(__x86_64__)
+		if (spins < 64) { __builtin_ia32_pause(); continue; }
+#endif
+		sched_yield();
 	}
 }
 
@@ -421,6 +425,18 @@ void *realloc(void *p, size_t n)
 	/* Crash on corrupted footer (likely from buffer overflow) */
 	if (next->psize != self->csize) a_crash();
 
+	if (n < n0) {
+		int i = bin_index_up(n);
+		int j = bin_index(n0);
+		if (i<j && (mal.binmap & (1ULL << i)))
+			goto copy_realloc;
+		struct chunk *split = (void *)((char *)self + n);
+		self->csize = split->psize = n | C_INUSE;
+		split->csize = next->psize = n0-n | C_INUSE;
+		__bin_chunk(split);
+		return CHUNK_TO_MEM(self);
+	}
+
 	lock(mal.split_merge_lock);
 
 	size_t nsize = next->csize & C_INUSE ? 0 : CHUNK_SIZE(next);
@@ -445,7 +461,7 @@ copy_realloc:
 	new = malloc(n-OVERHEAD);
 	if (!new) return 0;
 copy_free_ret:
-	memcpy(new, p, n0-OVERHEAD);
+	memcpy(new, p, (n<n0 ? n : n0) - OVERHEAD);
 	free(CHUNK_TO_MEM(self));
 	return new;
 }

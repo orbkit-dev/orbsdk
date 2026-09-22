@@ -70,3 +70,12 @@ printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
   || die "widestdio_host did not compile for the host"
 "${WORK}/widestdio_host" >/dev/null || die "widestdio_host: $("${WORK}/widestdio_host" | tail -1)"
 printf 'ok       wide stdio round-trips U+1F600 on the host\n'
+
+# 7. orbis_malloc.c on the host: threads resizing and freeing blocks, every byte checked (ORB-50).
+"${HOST_CC:-cc}" -O2 -w -DPAGE_SIZE=16384 -DMREMAP_MAYMOVE=1 -Dmalloc=om_malloc -Dcalloc=om_calloc -Drealloc=om_realloc -Dfree=om_free \
+  -D__bin_chunk=om_bin_chunk -D__malloc_donate=om_malloc_donate -D__malloc_replaced=om_malloc_replaced \
+  -c "${LF}/src/orbis_malloc.c" -o "${WORK}/orbis_malloc_host.o" || die "orbis_malloc.c did not compile for the host"
+"${HOST_CC:-cc}" -O2 -w "${LF}/test/malloc_host.c" "${WORK}/orbis_malloc_host.o" -lpthread -o "${WORK}/malloc_host" \
+  || die "malloc_host did not link"
+"${WORK}/malloc_host" >/dev/null || die "malloc_host: the allocator lost or overwrote a block"
+printf 'ok       orbis_malloc survives threads resizing and freeing on the host\n'
