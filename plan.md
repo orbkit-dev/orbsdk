@@ -241,12 +241,13 @@ fails, stop and diagnose before Phase 1; the sysroot plan rests on it.
 
 ### Phase 1 — a sysroot, still on OpenOrbis's libc (1–3 months)
 
-- [ ] Lay out `sysroot/usr/{include,lib,lib/pkgconfig,lib/cmake}`. Merge the SDK's musl headers with
+- [x] Lay out `sysroot/usr/{include,lib,lib/pkgconfig,lib/cmake}`. Merge the SDK's musl headers with
       our corrected ones — **the corrected file wins outright; no more `#include_next`**. Add our libc++,
-      our crt, OpenOrbis's `libc.a` renamed into place.
-- [ ] Bootstrap `nids/` from ps4libdoc's names ∩ the exports of the modules on the console. MIT. Credit
+      our crt, OpenOrbis's `libc.a` renamed into place. (ORB-11, crt ORB-36, doc-10, doc-19)
+- [x] Bootstrap `nids/` from ps4libdoc's names ∩ the exports of the modules on the console. MIT. Credit
       ps4libdoc. Generate import libraries with `SONAME` set to the Sony module name, so `DT_NEEDED` is
-      right without `create-fself`'s dictionary; stubs are `.S` files of 11-byte returns.
+      right without `create-fself`'s dictionary; stubs are `.S` files of 11-byte returns. (ORB-12,
+      doc-18; BSD-2-Clause; 126 libraries still need create-fself's dictionary until ORB-26)
 - [x] Clang config file; `orbis-clang`, `orbis-clang++`, `orbis-pkg-config`, `orbis-cmake` wrappers;
       `CMAKE_SYSTEM_NAME Orbis` plus a Platform module; a **shipped** meson cross file. `CMAKE_SYSROOT`
       for real. (ORB-13, doc-16)
