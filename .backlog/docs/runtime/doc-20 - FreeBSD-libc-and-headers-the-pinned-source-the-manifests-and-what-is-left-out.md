@@ -1,0 +1,101 @@
+---
+id: doc-20
+title: >-
+  FreeBSD libc and headers: the pinned source, the manifests and what is left
+  out
+type: specification
+created_date: '2026-09-22 14:34'
+---
+
+ORB-18, decision-3, decision-4. The sysroot's headers and orbsdk's C library both come from FreeBSD 11. This document covers where they come from, how the file lists are made, and what is left out and why.
+
+## The pinned source
+
+`freebsd.lock` pins `stable/11` at `5ed7eb0d97ba`, the branch's last commit (2023-09-11). The branch is closed, so the commit is as fixed as a release tag, and it includes the errata and security fixes made after 11.4-RELEASE (`8c639945`). Nothing newer than 11 may be used: 12.0 brought ino64 (decision-3).
+
+`scripts/fetch-freebsd.sh` makes a sparse, blobless checkout of exactly that commit into `$ORBIS_CACHE/src/freebsd-<12 hex>` (`ORBSDK_FREEBSD` in env.sh). It checks out only the paths listed in the lock, about 60 MB. It refuses a checkout at any other commit or with local changes. `--check` verifies the checkout and downloads nothing. The source is never vendored into the repository.
+
+## The manifests
+
+`tools/freebsd-extract.py` runs **bmake** on FreeBSD's own `include/Makefile`, `lib/msun/Makefile` and `lib/libc/Makefile`, with the `share/mk` from the same commit. It writes two committed files:
+
+| file | what it lists |
+|---|---|
+| `sysroot/freebsd-headers.txt` | `<sysroot path> <FreeBSD path>`, one header per line. `@<path>` marks a link, as `include/Makefile` installs `errno.h` → `sys/errno.h` |
+| `runtime/libc/sources.txt` | the FreeBSD files `libc.a` is built from, and a header counting what was left out |
+
+The lists are therefore FreeBSD's own, not a hand copy. bmake is a maintainer tool (`brew install bmake`). The build reads only the manifests. `--check` regenerates both and fails if either differs from what is committed. `tests/libc/check.sh` runs it and skips the step when bmake is absent.
+
+Two traps the tool avoids:
+- `src.opts.mk` reads `WITHOUT_<X>`. An `MK_<X>=no` on the command line is silently ignored.
+- Some libc sources are generated under another name: `gdtoa_*.c` link to `contrib/gdtoa`, `cancelpoints_sem*.c` to `gen/sem*.c`, `C99_Exit.c` to `stdlib/_Exit.c`, and `subr_acl_nfs4.c` is a copy of `sys/kern/`. The manifest names the original, and meson compiles it.
+
+Options passed to bmake: `WITHOUT_NIS`, `WITHOUT_HESIOD`, `WITHOUT_NS_CACHING`, `WITHOUT_SYMVER`, `WITHOUT_TESTS`.
+
+## The headers
+
+`scripts/build-sysroot.sh` installs the manifest into `build/freebsd-include`. It generates `osreldate.h` from `sys/sys/param.h`, as `include/mk-osreldate.sh` does, and then applies `sysroot/patches/freebsd/*.patch`.
+
+Kernel header directories: only `bsm`, `net`, `netinet`, `netinet6`, `sys` and `vm` are taken, plus `machine` (`sys/amd64/include`), `machine/pc` and `x86`. The drivers, file systems and network stacks the console does not expose are left out. Of the `include/` subdirectories, only `arpa`, `protocols` and `xlocale` are taken. `rpc` and `rpcsvc` are left out (SunRPC and NIS; `rpcb_prot.h` needs rpcgen), and so is `gssapi`. `math.h` and `fenv.h` come from `lib/msun`.
+
+Each patch cites the measurement behind it. `abi/check.sh` reverses each patch on a copy of the headers and requires the matching assertion to fail.
+
+| patch | why |
+|---|---|
+| 0001 `machine/param.h` PAGE_SHIFT 14 | the kernel's page is 16 KiB (ORB-31) |
+| 0002 `pthread.h` PTHREAD_STACK_MIN 16384 | the kernel refuses smaller stacks (ORB-44) |
+| 0003 `sys/errno.h` ENODATA 9919 | Linux/XSR code needs the name; 9919 is libc++'s own fallback value (ORB-47) |
+| 0004 `math.h` INFINITY/NAN only if undefined | clang's `<float.h>` defines them too; the redefinition warning breaks `-Werror` |
+
+Header layers after ORB-18, highest first (doc-10):
+1. `sysroot/headers`: orbsdk's own headers (`orbis_*.h`, `ps4_app.h`, `execinfo.h`, the IME Dialog correction).
+2. liborbis.
+3. FreeBSD.
+4. The SDK's non-libc directories: `orbis/`, `EGL`, `GLES2`, `KHR`, `SDL2`, `freetype`, `stb`, `ft2build.h`.
+
+Every correction written for musl that FreeBSD already gets right was deleted: `bits/alltypes.h`, `signal.h`, `limits.h`, the `sys/` fillers, `xlocale.h`, `pthread_np.h`, `malloc_np.h`, `math.h`.
+
+Three header-level interposers were deleted as well. They could not coexist with a libc that defines the real functions:
+- the `sysctl`/`sysctlbyname` inline stubs in `sys/sysctl.h`;
+- the `#define sysconf orbis_sysconf` in `unistd.h`.
+
+They reported six CPUs where musl said one. That policy has to come back inside the libc (ORB-19).
+
+`sys/umtx.h`, orbsdk's own `_umtx_op` for Mesa, became `orbis_umtx.h` and nothing includes it. Mesa now reaches libkernel's `_umtx_op` through FreeBSD's `sys/umtx.h`. The A/B between the two is ORB-35, and Mesa's build is ORB-58.
+
+## The libc build
+
+`runtime/libc/meson.build` reads `sources.txt` and builds `libc.a` through `orbis-clang` with the shipped cross file. It compiles against the sysroot's headers, so `build-sysroot.sh` runs first. `scripts/build-libc.sh` writes `build/libc/libc.a`.
+
+Flags come from `lib/libc/Makefile` for amd64:
+- `-DINET6 -D__DBINTERFACE_PRIVATE -D_ACL_PRIVATE -DPOSIX_MISTAKE`;
+- `-fexceptions` (its CANCELPOINTS_CFLAGS);
+- its `-Wno-*` list, plus two warnings that clang 22 turns on and FreeBSD's clang 10 did not.
+
+Per-file flags: `-fno-strict-aliasing` for gdtoa, `-fwrapv` for `localtime.c`, `-DYY_BUF_SIZE=1024` for the name-service lexer. yacc/lex (`-p/-P _nsyy`) run at build time.
+
+Include paths:
+- `lib/libc/Makefile`'s `-I${SRCTOP}/include` is left out, because the public headers are the sysroot's, patched.
+- The msun and libutil directories go in with `-idirafter`, so that `lib/msun/src/math.h` does not shadow the patched one.
+- `runtime/libc/include` holds empty `rpc/rpc.h` and `rpcsvc/yp*.h`. FreeBSD includes them unconditionally and uses them only under `#ifdef YP`. The `rpc.h` stand-in includes `<sys/un.h>`, because `getaddrinfo.c` relies on the real one doing so.
+
+Left out of `lib/libc`:
+
+| part | why |
+|---|---|
+| `sys`, `amd64/sys`, `x86/sys` and the 386 generated syscall stubs | the syscall bottom; libkernel's exports replace it (ORB-56) |
+| `stdlib/jemalloc` | the allocator is chosen in ORB-57 |
+| `rpc`, `xdr`, `yp`, `net/rcmd.c`, `net/rcmdsh.c` | SunRPC, NIS, rsh |
+| `nls` | message catalogs (built without `-DNLS`) |
+| `gmon` | profiling |
+
+Result on 2026-09-22: 693 sources, 693 objects, 2.5 MB, no errors, and two clean builds are byte-identical. `libc.a` is not yet in the sysroot. The sysroot still ships the SDK's musl `libc.a` until the libc links a program (ORB-57), so this branch does not link programs in between.
+
+## What the libc still needs from outside
+
+162 symbols are referenced and not defined:
+- **Syscalls (ORB-56):** the `_`-prefixed and `__sys_` wrappers; `__error`, `__libc_interposing`, `__libc_sigaction` and related; `_umtx_op`, `sysarch`, `amd64_set_fsbase`; `.cerror`, `syscall`, `vfork`, `getcontext`/`setcontext`; the ksem, acl and mac calls; `__getcwd`, `__sysctl`, `fstatat`, `pipe2`.
+- **From libkernel (ORB-56):** `environ` and `__progname`, which it exports.
+- **Allocator (ORB-57):** `malloc`, `calloc`, `realloc`, `free`, `posix_memalign`, `__je_bootstrap_*`.
+- **Blocks runtime:** `_Block_copy`, for the `*_b` sort variants.
+- **Linker-defined:** `_DYNAMIC`.

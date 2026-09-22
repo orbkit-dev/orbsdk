@@ -1,0 +1,1 @@
+option('freebsd', type: 'string', value: '', description: 'the pinned FreeBSD checkout (scripts/fetch-freebsd.sh --print-root)')

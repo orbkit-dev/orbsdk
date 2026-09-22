@@ -1,0 +1,44 @@
+# The FreeBSD source the sysroot's headers and the libc are taken from. See decision-3, decision-4.
+#
+# stable/11 ended with FreeBSD 11's end of life; its last commit is frozen, so it pins as firmly as a
+# release tag and carries the errata and security fixes that landed after 11.4-RELEASE. The kernel
+# boundary is FreeBSD 9's (decision-3); nothing after 11 may come in, because 12.0 is ino64.
+#
+# A commit hash is a content hash of the whole tree, so fetching by it is reproducible without a
+# tarball checksum. scripts/fetch-freebsd.sh refuses a checkout whose HEAD is anything else.
+
+branch: stable/11
+commit: 5ed7eb0d97ba4436218e810f61bd059acba984c2
+committed: 2023-09-11
+pinned: 2026-09-22
+source: https://github.com/freebsd/freebsd-src.git
+
+# release/11.4.0 is 8c639945a44588f6cfdddfb057bb5aad88735da0, for comparison.
+
+# The paths scripts/fetch-freebsd.sh checks out. Everything else in the tree is never downloaded.
+[paths]
+path: /include/
+path: /lib/libc/
+path: /lib/libc_nonshared/
+path: /lib/libmd/
+path: /lib/libutil/
+path: /lib/msun/
+path: /contrib/gdtoa/
+path: /contrib/tzcode/
+path: /contrib/libc-vis/
+path: /contrib/libc-pwcache/
+path: /contrib/jemalloc/
+path: /share/mk/
+path: /sys/sys/
+path: /sys/amd64/include/
+path: /sys/x86/include/
+path: /sys/bsm/
+path: /sys/net/
+path: /sys/netinet/
+path: /sys/netinet6/
+path: /sys/rpc/
+path: /sys/vm/
+path: /sys/crypto/
+path: /sys/libkern/
+path: /sys/kern/
+path: /sys/conf/

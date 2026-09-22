@@ -1,0 +1,19 @@
+clang's <float.h> defines INFINITY and NAN (C23, and in every non-strict mode) as the same
+builtins math.h uses, and a translation unit that includes both gets a macro-redefined warning, 23 of
+them in the libc alone. That is an error under -Werror. Define them only when float.h has not. ORB-18.
+
+--- a/math.h
++++ b/math.h
+@@ -55,8 +55,12 @@
+ #ifdef __MATH_BUILTIN_CONSTANTS
+ #define	HUGE_VALF	__builtin_huge_valf()
+ #define	HUGE_VALL	__builtin_huge_vall()
++#ifndef INFINITY		/* clang's <float.h> defines it the same way */
+ #define	INFINITY	__builtin_inff()
++#endif
++#ifndef NAN
+ #define	NAN		__builtin_nanf("")
++#endif
+ #else
+ #define	HUGE_VALF	(float)HUGE_VAL
+ #define	HUGE_VALL	(long double)HUGE_VAL

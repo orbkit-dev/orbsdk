@@ -1,0 +1,14 @@
+The kernel's page is 16 KiB, not amd64's 4 KiB: mmap rounds every length to 0x4000 and the direct
+memory granule is the same size. Measured in ORB-31; abi/orbis_abi.h ORBIS_ABI_PAGE_SIZE.
+
+--- a/machine/param.h
++++ b/machine/param.h
+@@ -95,7 +95,7 @@
+ /* Size of the level 1 page table units */
+ #define NPTEPG		(PAGE_SIZE/(sizeof (pt_entry_t)))
+ #define	NPTEPGSHIFT	9		/* LOG2(NPTEPG) */
+-#define PAGE_SHIFT	12		/* LOG2(PAGE_SIZE) */
++#define PAGE_SHIFT	14		/* LOG2(PAGE_SIZE); the kernel's 16 KiB page, ORB-31 */
+ #define PAGE_SIZE	(1<<PAGE_SHIFT)	/* bytes/page */
+ #define PAGE_MASK	(PAGE_SIZE-1)
+ /* Size of the level 2 page directory units */

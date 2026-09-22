@@ -1,0 +1,15 @@
+PTHREAD_STACK_MIN at the kernel's minimum: pthread_attr_setstacksize refuses every size below
+16384 with EINVAL, where FreeBSD's header says __MINSIGSTKSZ (2048). Measured in ORB-44 (doc-8);
+abi/orbis_abi.h ORBIS_ABI_STACK_MIN.
+
+--- a/pthread.h
++++ b/pthread.h
+@@ -51,7 +51,7 @@
+  */
+ #define	PTHREAD_DESTRUCTOR_ITERATIONS		4
+ #define	PTHREAD_KEYS_MAX			256
+-#define	PTHREAD_STACK_MIN			__MINSIGSTKSZ
++#define	PTHREAD_STACK_MIN			16384	/* the kernel's minimum, ORB-44 */
+ #define	PTHREAD_THREADS_MAX			__ULONG_MAX
+ #define	PTHREAD_BARRIER_SERIAL_THREAD		-1
+ 

@@ -20,6 +20,7 @@
 #   ORBSDK_BUILD       runtimes and prefixes            override: ORBIS_BUILD
 #   ORBSDK_WORK        per-product build directories    override: ORBSDK_WORK
 #   ORBSDK_LLVM_BIN    the pinned LLVM (llvm.lock)      override: ORBIS_CACHE (holds llvm/)
+#   ORBSDK_FREEBSD     the pinned FreeBSD source (freebsd.lock), under ORBIS_CACHE
 #   ORBSDK_CONSOLE     the console's address            override: ORBIS_CONSOLE
 #
 #   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
@@ -67,6 +68,7 @@ case "$(uname -s)/$(uname -m)" in
   *)                         ORBSDK_HOSTARCH=unsupported ;;
 esac
 ORBSDK_LLVM="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}"
+ORBSDK_FREEBSD="${ORBSDK_CACHE}/src/freebsd-$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock")"
 ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
 (( ORBSDK_INSTALLED )) && ORBSDK_LLVM_BIN="${ORBSDK_BUILD}/llvm/bin"
 

@@ -5,8 +5,8 @@
 #
 # Two passes:
 #   kernel    orbis_abi.h alone, freestanding. Needs no sysroot, so it runs everywhere, always.
-#   headers   with ORBIS_ABI_CHECK_HEADERS, against whatever headers are in the include path.
-#             Skipped — and reported as skipped, never as a pass — when no target headers exist yet.
+#   headers   with ORBIS_ABI_CHECK_HEADERS, against the header layers scripts/build-sysroot.sh
+#             stages. Skipped — and reported as skipped, never as a pass — when none are staged yet.
 #
 # Each pass is followed by a negative control: a deliberately wrong assertion must fail to compile,
 # and must fail with the message this file expects. A check that cannot fail is not a check.
@@ -59,17 +59,15 @@ printf 'ok      negative control fails, and with the expected message\n'
 
 # --- pass 2: header state ----------------------------------------------------
 
-SYSROOT="${ORBIS_SDK:-}"
-
-if [[ -n ${SYSROOT} && -d ${SYSROOT}/usr/include ]]; then
-  HDRS=(--target=x86_64-unknown-freebsd11 --sysroot="${SYSROOT}")
-elif [[ -d ${ORBSDK_SDK}/include ]]; then
-  # The layered header state the sysroot is merged from: decision-15's triple, orbsdk's corrections
-  # (with the overlay's, ORB-39) ahead of the SDK.
-  HDRS=(--target=x86_64-unknown-freebsd11 -isysroot "${ORBSDK_SDK}"
-        -isystem "${ORBSDK_ROOT}/sysroot/headers" -isystem "${ORBSDK_SDK}/include" -D_BSD_SOURCE=1)
+# The layered header state the sysroot is merged from (scripts/build-sysroot.sh): decision-15's
+# triple, orbsdk's own headers, FreeBSD's with orbsdk's patches, the SDK's non-libc directories.
+FBINC="${ORBSDK_BUILD}/freebsd-include"
+SDKINC="${ORBSDK_BUILD}/sdk-include"
+if [[ -d ${FBINC} && -d ${SDKINC} ]]; then
+  HDRS=(--target=x86_64-unknown-freebsd11 -nostdlibinc -isystem "${ORBSDK_ROOT}/sysroot/headers"
+        -isystem "${FBINC}" -isystem "${SDKINC}" -D_BSD_SOURCE=1)
 else
-  printf 'skip    header state: no SDK at %s\n' "${ORBSDK_SDK}"
+  printf 'skip    header state: no staged FreeBSD headers; run scripts/build-sysroot.sh\n'
   printf 'ok      %s\n' "kernel truth only"
   exit 0
 fi
@@ -82,26 +80,34 @@ printf 'ok      header state matches the recorded ABI\n'
 
 # --- negative controls for pass 2 ---------------------------------------------
 #
-# The same assertions, with one correction taken out of a copy of sysroot/headers, must fail, and fail
-# on the thing that correction changes. If one compiles, the assertions pass whatever the headers say.
+# The same assertions, with one correction taken out, must fail, and fail on the thing that correction
+# changes. If one compiles, the assertions pass whatever the headers say. A correction is either a
+# file in sysroot/headers or a patch in sysroot/patches/freebsd, which is reversed on a copy.
+control() { # <layer to replace> <its replacement> <expected message> <what it corrects> <label>
+  local cut=()
+  for a in "${HDRS[@]}"; do [[ ${a} == "$1" ]] && a="$2"; cut+=("${a}"); done
+  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${cut[@]}" "${WORK}/headers.c" 2>&1)"; then
+    die "header state compiled WITHOUT $5; the $4 assertions cannot fail"
+  fi
+  grep -q "$3" <<<"${out}" || die "negative control without $5 failed for the wrong reason:
+${out}"
+  printf 'ok      without %s the header state fails, on %s\n' "$5" "$4"
+}
 without() { # <file under sysroot/headers> <expected message> <what it corrects>
   rm -rf "${WORK}/headers-without" && cp -R "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-without" \
     && rm "${WORK}/headers-without/$1"
-  local cut=()
-  for a in "${HDRS[@]}"; do [[ ${a} == "${ORBSDK_ROOT}/sysroot/headers" ]] && a="${WORK}/headers-without"; cut+=("${a}"); done
-  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" "${cut[@]}" "${WORK}/headers.c" 2>&1)"; then
-    die "header state compiled WITHOUT sysroot/headers/$1; the $3 assertions cannot fail"
-  fi
-  grep -q "$2" <<<"${out}" || die "negative control without $1 failed for the wrong reason:
-${out}"
-  printf 'ok      without sysroot/headers/%s the header state fails, on %s\n' "$1" "$3"
+  control "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-without" "$2" "$3" "sysroot/headers/$1"
 }
-if [[ ${HDRS[*]} == *"${ORBSDK_ROOT}/sysroot/headers"* ]]; then
-  without bits/alltypes.h "mode_t is not the kernel's 16 bits" "mode_t"
-  without signal.h        "SIGBUS is not the kernel's"         "the signal numbers"
-  without limits.h        "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
-  without orbis/_types/ime_dialog.h "OrbisImeKeycode.character is not UTF-16" "the IME Dialog's UTF-16"
-fi
+unpatched() { # <patch under sysroot/patches/freebsd> <expected message> <what it corrects>
+  rm -rf "${WORK}/freebsd-without" && cp -R "${FBINC}" "${WORK}/freebsd-without" \
+    && patch -s -R -p1 -d "${WORK}/freebsd-without" < "${ORBSDK_ROOT}/sysroot/patches/freebsd/$1" \
+    || die "cannot reverse $1 on the staged headers"
+  control "${FBINC}" "${WORK}/freebsd-without" "$2" "$3" "sysroot/patches/freebsd/$1"
+}
+without orbis/_types/ime_dialog.h "OrbisImeKeycode.character is not UTF-16" "the IME Dialog's UTF-16"
+unpatched 0001-machine-param-page-shift-14.patch "PAGE_SIZE is not the kernel's 16 KiB page" "PAGE_SIZE"
+unpatched 0002-pthread-stack-min-16k.patch "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
+unpatched 0003-errno-enodata.patch "use of undeclared identifier 'ENODATA'" "ENODATA"
 
 # --- pass 3: the assembled sysroot (ORB-11) --------------------------------------------------------
 #

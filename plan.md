@@ -263,7 +263,9 @@ After this, every published binary in the cache carries the choice.
 
 ### Phase 2 — the libc (3–12 months, elastic)
 
-- [ ] Extract FreeBSD 11-stable `lib/libc` into a meson build over libkernel exports. Replace the
+- [ ] Extract FreeBSD 11-stable `lib/libc` into a meson build over libkernel exports. (Headers and
+      top half: ORB-18, doc-20. Syscall bottom: ORB-56. hello: ORB-57. Products: ORB-58. The four
+      are stacked branches that reach `main` together, because the sysroot is swapped in place.) Replace the
       `syscalls.master`-generated bottom with a table mapping `__sys_open` → libkernel `open`/`_open`;
       the cancellation-point interposer layer collapses to direct calls. `__error` is libkernel's.
       Scope: `gen`, `stdio`, `stdlib`, `string`, `locale`, `regex`, `gdtoa`, `inet`, `net`, `resolv`,

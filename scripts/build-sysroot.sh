@@ -5,10 +5,11 @@
 #
 #   usage: build-sysroot.sh
 #
-# Headers are merged from layers, highest first: sysroot/headers (orbsdk's corrections and the
-# overlay's, ORB-39), liborbis's headers, the SDK's include/. For each path the highest layer
-# wins, and its #include_next is replaced by the text of the same header from the layers below, so
-# the result is one file per header and no #include_next. The SDK's libc++ 11 is left out.
+# Headers are merged from layers, highest first: sysroot/headers (orbsdk's own headers), liborbis's
+# headers, FreeBSD 11's (sysroot/freebsd-headers.txt from the pinned source, with the patches in
+# sysroot/patches/freebsd; ORB-18, decision-3, doc-20), and the SDK's non-libc directories. For each path the
+# highest layer wins, and its #include_next is replaced by the text of the same header from the
+# layers below, so the result is one file per header and no #include_next.
 #
 # Libraries: the SDK's libc.a; import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's
 # C++ runtime, the replacements, runtime/libc-fixes (the overlay without its stat translation, and its
@@ -39,13 +40,42 @@ OUT="${ORBSDK_SYSROOT}"
 [[ -s ${PREFIX}/lib/liborbsdk-signal.a ]]             || incomplete "no liborbsdk-signal.a; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/liborbis.a ]]                     || incomplete "no liborbis.a; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
+bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
 
 rm -rf "${OUT}"
 mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/orbsdk" "${OUT}/usr/lib/ldscripts" "${OUT}/usr/lib/libc16"
 
 # --- headers ----------------------------------------------------------------------------------
+# FreeBSD's headers, installed the way include/Makefile installs them: a file per manifest line, a
+# relative link where the line says @, osreldate.h from sys/param.h as include/mk-osreldate.sh
+# makes it. Then the corrections, each a patch that cites its measurement.
+FBINC="${ORBSDK_BUILD}/freebsd-include"
+rm -rf "${FBINC}"; mkdir -p "${FBINC}"
+while read -r dst src; do
+  [[ -z ${dst} || ${dst} == \#* ]] && continue
+  mkdir -p "${FBINC}/$(dirname "${dst}")"
+  if [[ ${src} == @* ]]; then
+    ln -s "$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], os.path.dirname(sys.argv[2])))' "${src#@}" "${dst}")" "${FBINC}/${dst}"
+  else
+    cp "${ORBSDK_FREEBSD}/${src}" "${FBINC}/${dst}"
+  fi
+done < "${ORBSDK_ROOT}/sysroot/freebsd-headers.txt"
+reldate="$(awk '/^#define[[:space:]]+__FreeBSD_version/{print $3; exit}' "${ORBSDK_FREEBSD}/sys/sys/param.h")"
+[[ -n ${reldate} ]] || die "no __FreeBSD_version in sys/sys/param.h"
+printf '/* orbsdk: generated from sys/sys/param.h, as include/mk-osreldate.sh does. */\n#ifndef _OSRELDATE_H_\n#define _OSRELDATE_H_\n#define __FreeBSD_version %s\n#endif\n' "${reldate}" > "${FBINC}/osreldate.h"
+for p in "${ORBSDK_ROOT}"/sysroot/patches/freebsd/*.patch; do
+  patch -s -p1 -d "${FBINC}" --no-backup-if-mismatch < "${p}" || die "$(basename "${p}") does not apply"
+done
+# The SDK's headers that are not its libc: Sony's API and the libraries the SDK ships.
+SDKINC="${ORBSDK_BUILD}/sdk-include"
+rm -rf "${SDKINC}"; mkdir -p "${SDKINC}"
+for d in orbis EGL GLES2 KHR SDL2 freetype stb ft2build.h; do
+  [[ -e ${ORBSDK_SDK}/include/${d} ]] || die "the SDK has no include/${d}"
+  cp -R "${ORBSDK_SDK}/include/${d}" "${SDKINC}/"
+done
+
 LAYERS=()
-LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${ORBSDK_SDK}/include")
+LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${FBINC}" "${SDKINC}")
 
 python3 - "${OUT}/usr/include" "${LAYERS[@]}" <<'PY' || die "header merge failed"
 import os, re, sys
@@ -54,8 +84,7 @@ NEXT = re.compile(r'^[ \t]*#[ \t]*include_next[ \t]*<([^>]+)>[ \t]*(?://.*|/\*.*
 HEADER_EXT = ('.h', '.hpp', '.hh', '.inc', '.def', '')
 
 def skip(layer, rel):
-    # The SDK's libc++ 11 headers: orbsdk's libc++ is installed at the same path below.
-    return layer.endswith('/include') and rel.split(os.sep)[0] == 'c++'
+    return False
 
 def find(rel, start):
     for i in range(start, len(layers)):
@@ -233,9 +262,10 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 
 | path | from | licence |
 |---|---|---|
-| usr/include, highest layer | orbsdk sysroot/headers (corrections and the overlay's headers) | orbsdk (MIT / BSD-2-Clause) |
-| usr/include, middle layer | orbsdk runtime/liborbis/include | MIT |
-| usr/include, lowest layer | the OpenOrbis PS4 Toolchain ${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
+| usr/include, highest layer | orbsdk sysroot/headers (orbsdk's own headers) | orbsdk (MIT / BSD-2-Clause) |
+| usr/include, second layer | orbsdk runtime/liborbis/include | MIT |
+| usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
+| usr/include/{orbis,EGL,GLES2,KHR,SDL2,freetype,stb}, ft2build.h | the OpenOrbis PS4 Toolchain ${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
 | usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
 | usr/lib/libc.a | the OpenOrbis PS4 Toolchain ${OO_VER} (musl) | MIT |
 | usr/lib/libc16/*.o | members of that libc.a with symbols renamed | MIT |

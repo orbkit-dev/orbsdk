@@ -269,6 +269,7 @@ enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
  * sysroot replaces the SDK's headers (decision-1, decision-3).
  */
 #ifdef ORBIS_ABI_CHECK_HEADERS
+#include <errno.h>
 #include <limits.h>
 #include <poll.h>
 #include <pthread.h>
@@ -277,6 +278,7 @@ enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/uio.h>
+#include <sys/param.h>
 #include <sys/stat.h>
 #include <wchar.h>
 #include <orbis/_types/ime_dialog.h>
@@ -292,23 +294,21 @@ _Static_assert(offsetof(OrbisImeKeycode, status) == 4 && offsetof(OrbisImeKeycod
 _Static_assert(sizeof(*((OrbisImeDialogSetting *)0)->inputTextBuffer) == 2
                && sizeof(*((OrbisImeDialogSetting *)0)->title) == 2, "OrbisImeDialogSetting's text is not UTF-16");
 
-/* The four attribute types musl declares smaller than Sony writes. */
+/* The four attribute types musl declared smaller than Sony writes. FreeBSD's are pointers. */
 _Static_assert(sizeof(pthread_mutexattr_t)   >= sizeof(void *), "pthread_mutexattr_t undersized");
 _Static_assert(sizeof(pthread_condattr_t)    >= sizeof(void *), "pthread_condattr_t undersized");
 _Static_assert(sizeof(pthread_barrierattr_t) >= sizeof(void *), "pthread_barrierattr_t undersized");
 _Static_assert(sizeof(pthread_spinlock_t)    >= sizeof(void *), "pthread_spinlock_t undersized");
 
-/* musl's sizes, kept deliberately. They were frozen while a prebuilt libc++ embedded them; since
- * decision-2 the C++ runtime is ours and they are free to change, but nothing has changed them. The
- * kernel's own pthread types are FreeBSD's opaque pointers (decision-9), and moving to those belongs
- * to the C library change (decision-4). These fail the day that happens, and must then be revisited
- * rather than relaxed. */
-_Static_assert(sizeof(pthread_mutex_t)  == 40, "pthread_mutex_t left musl's layout");
-_Static_assert(sizeof(pthread_cond_t)   == 48, "pthread_cond_t left musl's layout");
-_Static_assert(sizeof(pthread_rwlock_t) == 56, "pthread_rwlock_t left musl's layout");
+/* libkernel's pthread types are FreeBSD's opaque pointers (decision-9). Until ORB-18 these pinned
+ * musl's 40, 48 and 56 bytes, which libkernel accepted only because it reads the first pointer. */
+_Static_assert(sizeof(pthread_mutex_t)  == sizeof(void *), "pthread_mutex_t is not libkernel's pointer");
+_Static_assert(sizeof(pthread_cond_t)   == sizeof(void *), "pthread_cond_t is not libkernel's pointer");
+_Static_assert(sizeof(pthread_rwlock_t) == sizeof(void *), "pthread_rwlock_t is not libkernel's pointer");
 
-/* Four bytes, and correct at four: Sony's pthread_once writes one byte into it (measured). */
-_Static_assert(sizeof(pthread_once_t) == 4, "pthread_once_t changed — re-measure before trusting it");
+/* FreeBSD's { int state; pthread_mutex_t mutex; }. Sony's pthread_once writes one byte into the
+ * first word (measured), so the 4 bytes musl gave were enough and these 16 are too. */
+_Static_assert(sizeof(pthread_once_t) == 16, "pthread_once_t is not FreeBSD's — re-measure before trusting it");
 
 /* wchar_t is two languages agreeing. The SDK's C headers say `unsigned short`; clang and the
  * prebuilt libc++ say 32 bits, and in C++ the compiler wins whatever a header claims. Failure here
@@ -319,10 +319,10 @@ _Static_assert(sizeof(wchar_t) == 4, "wchar_t is not 32-bit here");
 _Static_assert(sizeof(size_t)    == 8, "size_t lost");
 _Static_assert(sizeof(pthread_t) == 8, "pthread_t lost");
 
-/* The SDK's stack_t must stay exactly as every prebuilt archive saw it, Linux-ordered, because the
- * correction is the swap between that and FreeBSD's. */
+/* THE AGREEMENT. Until ORB-18 this asserted the SDK's Linux order (ss_flags at 8), which the overlay
+ * swapped into the kernel's. FreeBSD's header is the kernel's. */
 _Static_assert(sizeof(stack_t) == ORBIS_ABI_STACK_T_SIZE, "stack_t is no longer 24 bytes");
-_Static_assert(offsetof(stack_t, ss_flags) == 8, "the SDK's stack_t stopped being Linux-ordered");
+_Static_assert(offsetof(stack_t, ss_flags) == ORBIS_ABI_STACK_T_SS_FLAGS, "stack_t is not the kernel's");
 
 /* The signal constants the headers hand out must be FreeBSD's, because they cross into libkernel. */
 _Static_assert(SS_ONSTACK == ORBIS_ABI_SS_ONSTACK, "SS_ONSTACK is not FreeBSD's");
@@ -332,8 +332,8 @@ _Static_assert(SA_SIGINFO == ORBIS_ABI_SA_SIGINFO, "SA_SIGINFO is Linux's 4 agai
 
 /* THE AGREEMENT. Until 2026-09-21 this block asserted the opposite — that the header placed
  * st_size somewhere other than 0x48 — with a message saying to delete it the day the headers became
- * correct. sysroot/headers/bits/alltypes.h made them correct, the assertion fired as designed, and it was
- * replaced by these. Every field the kernel writes is now where the header reads it. */
+ * correct. A corrected musl header made them correct, and since ORB-18 FreeBSD's header is the
+ * kernel's own. Every field the kernel writes is where the header reads it. */
 _Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel's 16 bits");
 _Static_assert(offsetof(struct stat, st_mode)   == ORBIS_ABI_STAT_MODE,   "st_mode moved");
 _Static_assert(offsetof(struct stat, st_nlink)  == ORBIS_ABI_STAT_NLINK,  "st_nlink moved");
@@ -357,12 +357,11 @@ _Static_assert(offsetof(struct sockaddr, sa_family) == ORBIS_ABI_SOCKADDR_FAMILY
 _Static_assert(offsetof(struct rusage, ru_stime) == ORBIS_ABI_RUSAGE_STIME, "ru_stime moved");
 _Static_assert(offsetof(struct rusage, ru_maxrss) == ORBIS_ABI_RUSAGE_MAXRSS, "ru_maxrss moved");
 
-/* THE DISAGREEMENT, harmless: musl's rusage has a reserved tail, so it is larger than what the kernel
- * writes and every field before it is where the kernel puts it. Delete when the header says 144. */
-_Static_assert(sizeof(struct rusage) > ORBIS_ABI_RUSAGE_SIZE, "rusage is now the kernel's size; delete this");
+/* Until ORB-18 musl's rusage was larger than what the kernel writes; FreeBSD's is the kernel's. */
+_Static_assert(sizeof(struct rusage) == ORBIS_ABI_RUSAGE_SIZE, "rusage is not the kernel's size");
 
 /* THE AGREEMENT. Until ORB-34 these asserted the opposite: the SDK's header gave Linux's signal
- * numbers, sigprocmask values and flags (doc-8). sysroot/headers/signal.h gives the kernel's. */
+ * numbers, sigprocmask values and flags (doc-8). Since ORB-18 FreeBSD's signal.h gives the kernel's. */
 _Static_assert(SIGBUS  == ORBIS_ABI_SIGBUS,  "SIGBUS is not the kernel's");
 _Static_assert(SIGSYS  == ORBIS_ABI_SIGSYS,  "SIGSYS is not the kernel's");
 _Static_assert(SIGURG  == ORBIS_ABI_SIGURG,  "SIGURG is not the kernel's");
@@ -382,10 +381,17 @@ _Static_assert(SIG_BLOCK   == ORBIS_ABI_SIG_BLOCK,   "SIG_BLOCK is not the kerne
 _Static_assert(SIG_UNBLOCK == ORBIS_ABI_SIG_UNBLOCK, "SIG_UNBLOCK is not the kernel's");
 _Static_assert(SIG_SETMASK == ORBIS_ABI_SIG_SETMASK, "SIG_SETMASK is not the kernel's");
 _Static_assert(SA_ONSTACK == ORBIS_ABI_SA_ONSTACK && SA_SIGINFO == ORBIS_ABI_SA_SIGINFO, "SA_* are not the kernel's");
-_Static_assert(SIGRTMIN == 65 && SIGRTMAX == 126 && NSIG > SIGRTMAX, "the realtime range is not FreeBSD's");
+/* FreeBSD's NSIG is 32 and counts only the old signals; _SIG_MAXSIG covers the realtime range. */
+_Static_assert(SIGRTMIN == 65 && SIGRTMAX == 126 && _SIG_MAXSIG > SIGRTMAX, "the realtime range is not FreeBSD's");
 
-/* sysroot/headers/limits.h (ORB-44); the SDK's 2048 is refused with EINVAL (doc-8). */
+/* sysroot/patches/freebsd/0002 (ORB-44); FreeBSD's 2048 is refused with EINVAL (doc-8). */
 _Static_assert(PTHREAD_STACK_MIN == ORBIS_ABI_STACK_MIN, "PTHREAD_STACK_MIN is not the kernel's minimum stack");
+
+/* sysroot/patches/freebsd/0001 (ORB-31); amd64's header says 4 KiB. */
+_Static_assert(PAGE_SIZE == ORBIS_ABI_PAGE_SIZE, "PAGE_SIZE is not the kernel's 16 KiB page");
+
+/* sysroot/patches/freebsd/0003 (ORB-47); FreeBSD has no ENODATA, and 9919 is libc++'s own value. */
+_Static_assert(ENODATA == 9919, "ENODATA is not the value libc++ falls back to");
 
 /* decision-15: the triple predefines __FreeBSD__ 11, matching the 11.4 header pin (decision-3). */
 _Static_assert(__FreeBSD__ == 11, "the triple is not decision-15's x86_64-unknown-freebsd11");

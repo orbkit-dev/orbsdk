@@ -1,0 +1,97 @@
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# orbsdk's C library: FreeBSD 11's lib/libc, built from the pinned source (freebsd.lock) against the
+# sysroot's headers. The file list is sources.txt, read off FreeBSD's own Makefiles by
+# tools/freebsd-extract.py. ORB-18, decision-4, doc-20.
+#
+#   meson setup <builddir> --cross-file <root>/bin/orbis.ini -Dfreebsd=<checkout>
+#
+# Driven by scripts/build-libc.sh.
+
+project('orbsdk-libc', 'c',
+  version: files('../../VERSION'),
+  meson_version: '>= 1.1',
+  default_options: ['buildtype=release', 'optimization=2', 'warning_level=0', 'c_std=gnu99',
+                    'default_library=static', 'b_staticpic=true'])
+
+fs = import('fs')
+fb = get_option('freebsd')
+if not fs.is_dir(fb / 'lib/libc')
+  error('no FreeBSD source at ' + fb + '; run scripts/fetch-freebsd.sh')
+endif
+libc_dir = fb / 'lib/libc'
+
+# lib/libc/Makefile's CFLAGS for amd64, less what belongs to left-out parts: -DNLS (catalogs),
+# -DSYMBOL_VERSIONING (a static libc), the jemalloc and SunRPC flags. -fexceptions is its
+# CANCELPOINTS_CFLAGS, so a thread cancelled inside a libc call can unwind through it.
+c_args = [
+  '-DINET6', '-D__DBINTERFACE_PRIVATE', '-D_ACL_PRIVATE', '-DPOSIX_MISTAKE',
+  '-fexceptions',
+  '-Wno-empty-body', '-Wno-string-plus-int', '-Wno-unused-const-variable',
+  '-Wno-tautological-compare', '-Wno-unused-value', '-Wno-parentheses-equality',
+  '-Wno-unused-function', '-Wno-enum-conversion', '-Wno-unused-local-typedef',
+  '-Wno-address-of-packed-member', '-Wno-switch', '-Wno-switch-enum',
+  '-Wno-knr-promoted-parameter', '-Qunused-arguments',
+  # FreeBSD 11 was built by clang 10, before these were on by default.
+  '-Wno-deprecated-non-prototype', '-Wno-strict-prototypes',
+]
+
+# lib/libc/Makefile's -I list, with orbsdk's stand-ins first. Its -I${SRCTOP}/include is left out:
+# the public headers are the sysroot's, which are FreeBSD's with orbsdk's patches.
+incs = include_directories(
+  'include',
+  libc_dir / 'include', libc_dir / 'amd64', libc_dir,
+  fb / 'contrib/gdtoa', fb / 'contrib/libc-vis', libc_dir / 'resolv', fb / 'lib/libmd',
+  fb / 'contrib/tzcode/stdtime', libc_dir / 'stdtime', libc_dir / 'locale',
+  is_system: false)
+# lib/libc/Makefile adds these after bsd.lib.mk, for libutil.h and msun's private headers. msun/src
+# also holds the public math.h, which must not shadow the sysroot's patched copy: -idirafter.
+foreach d : ['lib/libutil', 'lib/msun/amd64', 'lib/msun/x86', 'lib/msun/src']
+  c_args += ['-idirafter', fb / d]
+endforeach
+
+plain = []
+gdtoa = []
+special = {}
+yacc_src = ''
+lex_src = ''
+foreach l : fs.read('sources.txt').split('\n')
+  if l == '' or l.startswith('#')
+    continue
+  endif
+  if l.endswith('.y')
+    yacc_src = fb / l
+  elif l.endswith('.l')
+    lex_src = fb / l
+  elif l.startswith('contrib/gdtoa/')
+    gdtoa += fb / l          # gdtoa/Makefile.inc: CFLAGS.gdtoa_*+=-fno-strict-aliasing
+  elif l == 'contrib/tzcode/stdtime/localtime.c'
+    special += {'localtime': [fb / l, ['-fwrapv']]}   # stdtime/Makefile.inc
+  else
+    plain += fb / l
+  endif
+endforeach
+
+# The name-service switch parser: net/Makefile.inc runs yacc -p_nsyy and lex -P_nsyy.
+bison = find_program('bison', 'yacc')
+flex = find_program('flex', 'lex')
+nsparser = custom_target('nsparser',
+  input: yacc_src, output: ['nsparser.c', 'nsparser.h'],
+  command: [bison, '-y', '-d', '-p', '_nsyy', '-o', '@OUTPUT0@', '@INPUT@'])
+nslexer = custom_target('nslexer',
+  input: lex_src, output: 'nslexer.c',
+  command: [flex, '-P_nsyy', '-o', '@OUTPUT@', '@INPUT@'])
+
+parts = [
+  static_library('libc-gdtoa', gdtoa, include_directories: incs,
+                 c_args: c_args + ['-fno-strict-aliasing']),
+  static_library('libc-nss', [nsparser, nslexer], include_directories: incs,
+                 c_args: c_args + ['-DYY_BUF_SIZE=1024']),
+]
+foreach name, s : special
+  parts += static_library('libc-' + name, s[0], include_directories: incs, c_args: c_args + s[1])
+endforeach
+
+libc = static_library('c', plain, include_directories: incs, c_args: c_args,
+                      link_whole: parts, install: true)

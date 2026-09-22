@@ -34,11 +34,14 @@ The SDK's own libc++ 11 (headers and archives) and its crt objects (GPL-3.0) are
 
 The layers, highest first:
 
-1. `sysroot/headers`: orbsdk's corrections and the overlay's headers (ORB-39)
+1. `sysroot/headers`: orbsdk's own headers (ORB-39)
 2. `runtime/liborbis/include`: liborbis's headers (ORB-40)
-3. the SDK's `include/`
+3. FreeBSD 11's headers from the pinned source, with the patches in `sysroot/patches/freebsd` (ORB-18, doc-20)
+4. the SDK's non-libc directories: `orbis/`, `EGL`, `GLES2`, `KHR`, `SDL2`, `freetype`, `stb`, `ft2build.h`
 
-For each relative path, the highest layer that has the file wins. Every `#include_next <X>` in the winning file is replaced by the text of `X` resolved from the layers below it, recursively. The result is one file per header, with no `#include_next`, and the build fails if one survives. On 2026-09-21 this merged 7 chains.
+Until ORB-18 the third layer was the SDK's whole `include/`, musl's headers, and `sysroot/headers` held the corrections that made them the kernel's; those are gone with musl.
+
+For each relative path, the highest layer that has the file wins. Every `#include_next <X>` in the winning file is replaced by the text of `X` resolved from the layers below it, recursively. The result is one file per header, with no `#include_next`, and the build fails if one survives. On 2026-09-21 this merged 7 chains; since ORB-18, one (the IME Dialog correction).
 
 The inlined text keeps each layer's own include guard, so a merged file nests guards the way the chain did at compile time.
 
@@ -50,7 +53,7 @@ Until ORB-41, `cmake/orbsdk.cmake` dropped such include directories through a `C
 
 ## Checks
 
-- `abi/check.sh` compiles the header-state assertions through `--sysroot=build/sysroot`, which must pass. Its negative controls take one correction out of a copy of `sysroot/headers` at a time (`bits/alltypes.h`, `signal.h`), and each must fail on what that file corrects. Until decision-16 a wide sysroot served as the negative control.
+- `abi/check.sh` compiles the header-state assertions through `--sysroot=build/sysroot`, which must pass. Its negative controls take one correction away at a time, a file from a copy of `sysroot/headers` or a patch reversed on a copy of the staged FreeBSD headers, and each must fail on what it corrects. Until decision-16 a wide sysroot served as the negative control.
 - `build-sysroot.sh` ends by compiling a probe: `sizeof(mode_t) == 2`, and `SIGUSR1 == 30`.
 - The smoke test built with `--sysroot` defines exactly the same 5064 symbols as the flag-built binary.
 - On the console, 2026-09-21: the smoke test, hello and triangle (g1-smoke-sysroot, sysroot-hello and sysroot-triangle klogs).
