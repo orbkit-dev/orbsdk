@@ -215,7 +215,7 @@ LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj" "${LFO}/crt" "
 lf_objs=()
 for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
   b="$(basename "${src}")"
-  case "${b}" in orbis_signal.c|orbis_stat_paths.cpp) continue ;; esac
+  case "${b}" in orbis_signal.c|orbis_stat_paths.cpp|orbis_map_file.c) continue ;; esac
   o="${LFO}/obj/${b%.*}.o"
   if [[ ${b} == *.cpp ]]; then
     # shellcheck disable=SC2086
@@ -241,17 +241,17 @@ CRTF=(--target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -isystem "${ORBSDK_ROOT}/sy
 "${ORBSDK_LLVM_BIN}/clang" --target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -c "${LF}/crt/orbis_crtn.S" -o "${LFO}/crt/crtn.o" || die "crtn did not assemble"
 mkdir -p "${PREFIX}/lib/crt"; cp "${LFO}"/crt/*.o "${PREFIX}/lib/crt/"
 
-# libc16: five members of the SDK's libc.a that keep a 16-bit mbtowc/mbrtowc, renamed so they call
+# libc16: six members of the SDK's libc.a that keep a 16-bit mbtowc/mbrtowc, renamed so they call
 # the 16-bit copies (the overlay's recipe, with the pinned llvm-ar and llvm-objcopy).
-( cd "${LFO}/libc16" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_SDK}/lib/libc.a" regcomp.lo regexec.lo vfscanf.lo mbtowc.lo mbrtowc.lo )
-for m in regcomp regexec mbtowc; do
+( cd "${LFO}/libc16" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_SDK}/lib/libc.a" regcomp.lo regexec.lo fnmatch.lo vfscanf.lo mbtowc.lo mbrtowc.lo )
+for m in regcomp regexec fnmatch mbtowc; do
   "${ORBSDK_LLVM_BIN}/llvm-objcopy" --redefine-sym mbtowc=__orbis_libc16_mbtowc "${LFO}/libc16/${m}.lo" "${LFO}/libc16/libc16_${m}.o"
 done
 for m in vfscanf mbrtowc; do
   "${ORBSDK_LLVM_BIN}/llvm-objcopy" --redefine-sym mbrtowc=__orbis_libc16_mbrtowc "${LFO}/libc16/${m}.lo" "${LFO}/libc16/libc16_${m}.o"
 done
 rm -f "${LFO}"/libc16/*.lo
-[[ $(ls "${LFO}"/libc16/*.o | wc -l | tr -d ' ') == 5 ]] || die "libc16: expected 5 objects"
+[[ $(ls "${LFO}"/libc16/*.o | wc -l | tr -d ' ') == 6 ]] || die "libc16: expected 6 objects"
 "${ORBSDK_LLVM_BIN}/llvm-nm" "${LFO}/libc16/libc16_regcomp.o" | grep -q '__orbis_libc16_mbtowc' || die "libc16: the rename did nothing"
 rm -rf "${PREFIX}/lib/libc16"; mkdir -p "${PREFIX}/lib/libc16"; cp "${LFO}"/libc16/*.o "${PREFIX}/lib/libc16/"
 
@@ -302,9 +302,14 @@ grep -qw 0xa <<<"${args}" || die "orbis_boot does not install a handler on signa
   "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -std=c++17 -O2 \
     -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_stat_paths.cpp" -o "${TR}/orbis_stat_paths.o" \
     || die "runtime/libc-fixes/src/orbis_stat_paths.cpp did not compile"
+  # shellcheck disable=SC2086
+  # The SDK's __map_file reads st_size at the wide layout's offset (ORB-45, doc-6).
+  "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -O2 -Wall -Wextra \
+    -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_map_file.c" -o "${TR}/orbis_map_file.o" \
+    || die "runtime/libc-fixes/src/orbis_map_file.c did not compile"
   rm -f "${PREFIX}/lib/liborbsdk-transitional.a"
-  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_paths.o"
-  for s in stat lstat fstatat lstat64 fstatat64; do
+  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_paths.o" "${TR}/orbis_map_file.o"
+  for s in stat lstat fstatat lstat64 fstatat64 __map_file; do
     "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-transitional.a" | grep -qw "${s}" \
       || die "liborbsdk-transitional.a does not define ${s}"
   done

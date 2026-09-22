@@ -84,3 +84,25 @@ matters**: it sizes an `mmap` from `st_size`, which it now reads from 0x50, wher
 `st_blocks`. It is used to load timezone data. An earlier comment in `sysroot/headers-narrow` (now `sysroot/headers/bits/alltypes.h`) said
 narrowing the header "neither helps nor harms" these members; that was wrong — removing the
 interposer harms them. They are fixed by replacing the C library, not by any header.
+
+## Verdicts, member by member (ORB-45, 2026-09-22)
+
+Read off `llvm-objdump -dr` of each member of the SDK's `libc.a`: where the `struct stat` buffer sits
+in the frame, and which offsets from it the code reads. The wide layout and the kernel's agree on
+`st_dev` (0x00), `st_ino` (0x04) and the low 16 bits of `st_mode` (0x08); everything after differs.
+
+| member | reads | verdict |
+|---|---|---|
+| `__map_file` | `st_size` at +0x50 (rsp+0x58 against a buffer at rsp+0x08) as the `mmap` length and `*size` | **wrong**: +0x50 is the kernel's `st_blocks`. Replaced by `runtime/libc-fixes/src/orbis_map_file.c` in `liborbsdk-transitional.a`. Reached through `catopen` (RetroArch) and `__tz` |
+| `fdopendir` | `st_mode & S_IFMT` | harmless |
+| `ftok` | `st_ino` (16 bits), `st_dev` | harmless; SysV IPC is not on this console |
+| `get_current_dir_name` | `st_dev`, `st_ino` of `$PWD` and `.` | harmless |
+| `getspnam_r` | `st_mode & S_IFMT` | harmless; there is no `/etc/shadow` |
+| `glob` | `st_mode & S_IFMT` | harmless. It pulls `fnmatch`, a 16-bit wide member: now a `libc16` object like `regcomp` |
+| `mktemp`, `tempnam`, `tmpnam` | the return value and `errno` only | harmless |
+| `nftw` | `st_dev`, `st_ino`, `st_mode`; hands the buffer to the callback | harmless: the kernel fills it and the callback reads it with orbsdk's headers, the same layout |
+| `realpath` | `st_dev`, `st_ino` to compare two stats | harmless for the layout; it resolves through `readlink("/proc/self/fd/N")`, which the console lacks, so the smoke test measures it (reached from Mesa's `u_dl.c`) |
+| `ttyname_r` | `st_dev`, `st_ino` | harmless; there is no tty |
+
+The smoke test's `stat_rd` line checks `__map_file`'s size against the file's, and runs `realpath` and
+`glob` on `/data`.

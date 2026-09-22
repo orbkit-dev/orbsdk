@@ -29,6 +29,9 @@
 #include <pthread.h>
 #include <pthread_np.h>
 #include <random>
+#include <glob.h>
+#include <climits>
+#include <cstdlib>
 #include <csignal>
 #include <ctime>
 #include <sys/mman.h>
@@ -437,6 +440,28 @@ static void check_module() {
       by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
 }
 
+// libc.a members that stat a file and read the fields themselves (ORB-45, doc-6). __map_file is
+// orbsdk's transitional one: its size must be the file's, not the kernel's st_blocks.
+extern "C" const unsigned char* __map_file(const char*, size_t*);
+void check_stat_readers() {
+  const char* path = "/data/orbsdk-g1-map.bin";
+  if (FILE* f = std::fopen(path, "wb")) { for (int i = 0; i < 5000; ++i) std::fputc('a' + i % 26, f); std::fclose(f); }
+  size_t mapped = 0;
+  const unsigned char* m = __map_file(path, &mapped);
+  const bool bytes = m && m[0] == 'a' && m[4999] == char('a' + 4999 % 26);
+  if (m) munmap(const_cast<unsigned char*>(m), mapped);
+  char real[PATH_MAX] = {};
+  errno = 0;
+  const char* r = realpath(path, real);
+  const int rerr = errno;
+  glob_t g = {};
+  const int grc = glob("/data/orbsdk-g1-*.bin", 0, nullptr, &g);
+  const size_t gn = grc == 0 ? g.gl_pathc : 0;
+  if (grc == 0) globfree(&g);
+  say("stat_rd     __map_file size %zu, bytes %s; realpath %s (errno %d); glob rc %d, %zu match(es)   <- want 5000, ok, /data/orbsdk-g1-map.bin, rc 0 and >= 2",
+      mapped, bytes ? "ok" : "BAD", r ? r : "NULL", r ? 0 : rerr, grc, gn);
+}
+
 // A thread with the smallest stack the header allows must start (ORB-44: the SDK said 2048, the
 // kernel's minimum is 16384).
 void check_stack_min() {
@@ -482,6 +507,7 @@ int main() {
   check_wide_stdio();
   check_random();
   check_stack_min();
+  check_stat_readers();
   check_module();
   check_condition_variable();
   check_filesystem();
