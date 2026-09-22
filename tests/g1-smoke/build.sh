@@ -139,23 +139,11 @@ fi
 printf 'ok       linked %s\n' "$(du -h "${OUT}/g1smoke.elf" | cut -f1)"
 
 # --- eboot -------------------------------------------------------------------
-# ⚠ The macOS binary is create-fself-macos, not create-fself. Searching only the Linux spelling
-# finds nothing on a Mac and produces no eboot, which surfaces much later as make-pkg refusing.
-# ⚠ Host directory FIRST, then name. Searching by name across directories finds
-# ${ORBSDK_SDK}/bin/linux/create-fself on a Mac — it exists, it is executable, and it dies with
-# "Exec format error" one step later.
-case "$(uname -s)" in
-  Darwin) FSELFDIR="${ORBSDK_SDK}/bin/macos" ;;
-  Linux)  FSELFDIR="${ORBSDK_SDK}/bin/linux" ;;
-  *)      incomplete "no SDK host tools for $(uname -s)" ;;
-esac
-FSELF=""
-for n in create-fself create-fself-macos; do
-  [[ -x ${FSELFDIR}/${n} ]] && FSELF="${FSELFDIR}/${n}" && break
-done
-[[ -n ${FSELF} ]] || incomplete "create-fself not found in ${FSELFDIR}"
+# orbis-create-fself points create-fself at the sysroot's import stubs (ORB-12).
+FSELF="${ORBSDK_BIN}/orbis-create-fself"
+[[ -x ${FSELF} ]] || incomplete "no ${FSELF}; run scripts/build-sysroot.sh"
 
-OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" "${FSELF}" \
+"${FSELF}" \
   -in="${OUT}/g1smoke.elf" -out="${OUT}/g1smoke.oelf" \
   --eboot "${OUT}/eboot.bin" --paid 0x3800000000000011 >/dev/null || die "create-fself failed"
 [[ -s ${OUT}/eboot.bin ]] || die "create-fself produced no eboot.bin"
@@ -172,7 +160,7 @@ read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs or
 "${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1mod.o" "${OUT}/g1modxx.o" "${MODLIBS[@]}" -o "${OUT}/g1mod.elf" 2>&1 \
   | grep -v 'cannot find entry symbol _start' || true
 [[ -s ${OUT}/g1mod.elf ]] || die "module link failed"
-( cd "${OUT}" && OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" "${FSELF}" -in=g1mod.elf -out=g1mod.oelf --lib=g1mod.prx \
+( cd "${OUT}" && "${FSELF}" -in=g1mod.elf -out=g1mod.oelf --lib=g1mod.prx \
     --paid 0x3800000000000011 >/dev/null ) || die "create-fself --lib failed"
 [[ -s ${OUT}/g1mod.prx ]] || die "create-fself produced no g1mod.prx"
 printf 'ok       module g1mod.prx %s\n' "$(du -h "${OUT}/g1mod.prx" | cut -f1)"

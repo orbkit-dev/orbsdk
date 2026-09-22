@@ -10,7 +10,7 @@
 # wins, and its #include_next is replaced by the text of the same header from the layers below, so
 # the result is one file per header and no #include_next. The SDK's libc++ 11 is left out.
 #
-# Libraries: the SDK's libc.a and import stubs; from build/prefix, orbsdk's C++ runtime, the
+# Libraries: the SDK's libc.a; import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's C++ runtime, the
 # replacements, runtime/libc-fixes (the overlay without its stat translation, its libc16 objects
 # and its MIT crt) and liborbis (ORB-40). The SDK's own C++
 # runtime and GPL crt objects are left out (decision-2, ORB-5).
@@ -109,15 +109,23 @@ mkdir -p "${OUT}/usr/include/c++"
 cp -R "${PREFIX}/include/c++/v1" "${OUT}/usr/include/c++/v1"
 
 # --- libraries ----------------------------------------------------------------------------------
-# The SDK's libc and import stubs, without its C++ runtime and crt objects.
+# The SDK's libc, without its C++ runtime, crt objects and import stubs.
 for f in "${ORBSDK_SDK}"/lib/*; do
   b="$(basename "${f}")"
   case "${b}" in
     libc++.a|libc++abi.a|libc++experimental.a|libunwind.a) continue ;;   # decision-2
     crt1.o|crti.o|crtn.o|crtlib.o|crt_dyn.o|Scrt1.o|rcrt1.o) continue ;; # ORB-5
+    *.so) continue ;;                                                     # ORB-12, below
     README.md) continue ;;
   esac
   cp -R "${f}" "${OUT}/usr/lib/"
+done
+# The import stubs, generated from orbsdk's NID database (nids/). ORB-12. Not the module libc's
+# library libc: -lc is the SDK's libc.a, and a libc.so beside it would be found first.
+python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --out "${OUT}/usr/lib" \
+  --llvm-bin "${ORBSDK_LLVM_BIN}" --exclude libc || die "import stub generation failed"
+for a in "${OUT}"/usr/lib/*.a; do
+  [[ ! -e ${a%.a}.so ]] || die "$(basename "${a%.a}").so would take -l$(basename "${a%.a}" | sed 's/^lib//') from $(basename "${a}")"
 done
 cp "${PREFIX}"/lib/libc++.a "${PREFIX}"/lib/libc++abi.a "${PREFIX}"/lib/libunwind.a "${OUT}/usr/lib/"
 [[ -f ${PREFIX}/lib/libc++experimental.a ]] && cp "${PREFIX}/lib/libc++experimental.a" "${OUT}/usr/lib/"
@@ -171,9 +179,12 @@ EOF
 # $-prefixed options go after the inputs. Paths are relative to <CFGDIR>, so the root can move.
 BIN="$(dirname "${OUT}")/bin"
 rm -rf "${BIN}"; mkdir -p "${BIN}" "$(dirname "${OUT}")/share/orbsdk"
-cp "${ORBSDK_ROOT}"/toolchain/{orbis-clang,orbis-pkg-config,orbis-cmake,orbis.ini} "${BIN}/"
+cp "${ORBSDK_ROOT}"/toolchain/{orbis-clang,orbis-pkg-config,orbis-cmake,orbis-create-fself,orbis.ini} "${BIN}/"
 ln -s orbis-clang "${BIN}/orbis-clang++"
 ln -s "$(dirname "${ORBSDK_LLVM_BIN}")" "${BIN}/llvm"
+# A checkout's OpenOrbis tools, where an installed root has its own copy (orbis-create-fself).
+mkdir -p "$(dirname "${OUT}")/libexec"; rm -f "$(dirname "${OUT}")/libexec/openorbis"
+ln -s "${ORBSDK_SDK}" "$(dirname "${OUT}")/libexec/openorbis"
 # llvm-ar and llvm-objcopy take their mode from the name they are called by.
 for t in ar ranlib strip nm objcopy; do ln -s "llvm/bin/llvm-${t}" "${BIN}/orbis-${t}"; done
 rm -f "$(dirname "${OUT}")/share/orbsdk/cmake"; ln -s "${ORBSDK_ROOT}/cmake" "$(dirname "${OUT}")/share/orbsdk/cmake"

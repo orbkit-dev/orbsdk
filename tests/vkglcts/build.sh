@@ -66,12 +66,10 @@ syms="$("${ORBSDK_LLVM_BIN}/llvm-nm" "${ELF}")"
 grep -q ' D sceLibcHeapSize$' <<<"${syms}" || die "deqp-vk does not export sceLibcHeapSize; its static initialisers will exhaust the heap"
 printf 'ok       %s (%s)\n' "${ELF}" "$(du -h "${ELF}" | cut -f1)"
 
-FSELF=""
-case "$(uname -s)" in Darwin) BIN="${ORBSDK_SDK}/bin/macos" ;; *) BIN="${ORBSDK_SDK}/bin/linux" ;; esac
-for n in create-fself create-fself-macos; do [[ -x ${BIN}/${n} ]] && { FSELF="${BIN}/${n}"; break; }; done
-[[ -n ${FSELF} ]] || incomplete "create-fself not found in ${BIN}"
+FSELF="${ORBSDK_BIN}/orbis-create-fself"   # create-fself on the sysroot's import stubs (ORB-12)
+[[ -x ${FSELF} ]] || incomplete "no ${FSELF}; run scripts/build-sysroot.sh"
 PKGDIR="${WORK}/pkg"; rm -rf "${PKGDIR}"; mkdir -p "${PKGDIR}"
-( cd "${PKGDIR}" && OO_PS4_TOOLCHAIN="${ORBSDK_SDK}" "${FSELF}" -in="${ELF}" -out=deqp-vk.oelf \
+( cd "${PKGDIR}" && "${FSELF}" -in="${ELF}" -out=deqp-vk.oelf \
     --eboot eboot.bin --paid 0x3800000000000011 >/dev/null ) || die "create-fself failed"
 "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${PKGDIR}/eboot.bin" --out-dir "${PKGDIR}" \
   --title-id "${TITLE_ID}" --title "${TITLE}" >"${PKGDIR}/make-pkg.log" 2>&1 || { tail -5 "${PKGDIR}/make-pkg.log" >&2; die "make-pkg failed"; }

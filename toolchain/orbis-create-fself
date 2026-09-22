@@ -1,0 +1,14 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# OpenOrbis's create-fself with orbsdk's import stubs (ORB-12). create-fself decides each imported
+# symbol's library from the stubs of the ELF's DT_NEEDED in $OO_PS4_TOOLCHAIN/lib, so this points it
+# at the sysroot's, whatever the environment says. <root>/libexec/openorbis holds the tool.
+d=$(cd "$(dirname "$0")/.." && pwd)
+case "$(uname -s)" in
+  Darwin) b="$d/libexec/openorbis/bin/macos"; t="$b/create-fself-macos"; [ -x "$t" ] || t="$b/create-fself" ;;
+  *)      t="$d/libexec/openorbis/bin/linux/create-fself" ;;
+esac
+[ -x "$t" ] || { echo "orbis-create-fself: no create-fself in $d/libexec/openorbis" >&2; exit 1; }
+OO_PS4_TOOLCHAIN="$d/sysroot/usr" exec "$t" "$@"

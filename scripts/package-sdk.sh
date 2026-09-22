@@ -57,8 +57,6 @@ cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" 
 cp -R "${ORBSDK_SDK}/bin/${OO_HOST}" "${STAGE}/libexec/openorbis/bin/${OO_HOST}"
 cp "${ORBSDK_SDK}/src/modules/libc.prx" "${ORBSDK_SDK}/src/modules/libSceFios2.prx" "${STAGE}/libexec/openorbis/src/modules/"
 cp "${ORBSDK_SDK}/LICENSE" "${STAGE}/libexec/openorbis/LICENSE"
-# create-fself reads the import stubs from $OO_PS4_TOOLCHAIN/lib; the sysroot's are the same files.
-ln -s ../../sysroot/usr/lib "${STAGE}/libexec/openorbis/lib"
 cat > "${STAGE}/libexec/openorbis/NOTICE" <<EOF
 Taken unmodified from the OpenOrbis PS4 Toolchain ($(grep -m1 -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "${ORBSDK_SDK}/CHANGELOG.md")),
 GPL-3.0 (LICENSE here): bin/${OO_HOST}/ and src/modules/libc.prx, libSceFios2.prx. orbsdk runs these tools

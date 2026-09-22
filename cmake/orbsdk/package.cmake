@@ -4,7 +4,7 @@
 # The CMake API for a program on orbsdk, included by cmake/Platform/Orbis.cmake. ORB-41; see doc-12.
 #
 #   orbsdk_verify()                 in the project, after project(): the headers are the sysroot's
-#   orbis_create_eboot(<target>)    <target> -> eboot.bin beside it (the SDK's create-fself)
+#   orbis_create_eboot(<target>)    <target> -> eboot.bin beside it (orbis-create-fself)
 #   orbis_create_pkg(<target>
 #     TITLE_ID AAAA00000 TITLE "..." [VERSION 01.00] [CONTENT_LABEL LABEL] [ICON icon0.png]
 #     [EXTRA_FILES <src>:<path in the package> ...])
@@ -58,12 +58,9 @@ int main(void) { return 0; }
 endfunction()
 
 function(orbis_create_eboot target)
-  find_program(ORBIS_CREATE_FSELF NAMES create-fself create-fself-macos PATHS "${OO_PS4_BINDIR}" NO_DEFAULT_PATH)
-  if(NOT ORBIS_CREATE_FSELF)
-    message(FATAL_ERROR "orbsdk: create-fself not found in ${OO_PS4_BINDIR}")
-  endif()
   add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E env "OO_PS4_TOOLCHAIN=${OO_PS4_TOOLCHAIN}" "${ORBIS_CREATE_FSELF}"
+    # The wrapper points create-fself at the sysroot's import stubs (ORB-12).
+    COMMAND "${ORBSDK_BIN}/orbis-create-fself"
             -in=$<TARGET_FILE:${target}>
             -out=$<TARGET_FILE_DIR:${target}>/${target}.oelf
             --eboot $<TARGET_FILE_DIR:${target}>/eboot.bin
