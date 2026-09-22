@@ -49,13 +49,14 @@ build() {
     || { tail -20 "${b}.configure.log" >&2; die "${name}: configure failed"; }
   ninja -C "${b}" >"${b}.build.log" 2>&1 || { tail -20 "${b}.build.log" >&2; die "${name}: build failed"; }
   grep -q 'orbis-tls.ld' "${b}/build.ninja" && die "${name}: the link still names orbis-tls.ld"
-  grep -q 'ldscripts/orbis.ld' "${b}/build.ninja" || die "${name}: the link does not name orbsdk's orbis.ld"
+  # ORB-13: the flags and the link are orbis-clang's config file, not the build's.
+  grep -q "${ORBSDK_BIN}/orbis-clang" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not compile with orbis-clang"
   # ORB-11: headers and libraries come from the sysroot alone.
   grep -qE -- '-isysroot|-I[^ ]*(openorbis|orbis-compat)/include|-isystem [^ ]*(openorbis|orbis-compat)' "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" && die "${name}: the build still adds SDK or overlay include paths by hand"
   grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not use the assembled sysroot"
   # ORB-41: the build names nothing in the kit or the overlay.
   grep -qE '/orbis-porting-kit|/orbis-compat' "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" && die "${name}: the build names orbis-porting-kit or orbis-compat"
-  local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # ps4_create_pkg's output
+  local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # orbis_create_pkg's output
   [[ -s ${pkg} ]] || die "${name}: no ${pkg}"
   printf 'ok       %s %s\n' "${name}" "${pkg}"
   if (( DEPLOY )); then

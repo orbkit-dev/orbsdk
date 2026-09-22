@@ -20,6 +20,7 @@
 #
 #   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
 #   ORBSDK_SYSROOT     the assembled sysroot (scripts/build-sysroot.sh)
+#   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-sysroot.sh)
 #   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
 #   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
 
@@ -50,6 +51,7 @@ ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
 
 ORBSDK_PREFIX="${ORBSDK_BUILD}/prefix"
 ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"
+ORBSDK_BIN="${ORBSDK_BUILD}/bin"
 ORBSDK_MESA_BUILD="${ORBSDK_WORK}/orbsdk-mesa/build"
 ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS:-${ORBSDK_BUILD}/portlibs}"
 

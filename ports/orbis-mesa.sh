@@ -4,8 +4,8 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# meson builds into $ORBSDK_MESA_BUILD with mesa-ps4's own options and a cross file generated from
-# the sysroot. mesa-ps4's build-support/orbis/portlib then installs the archives, Mesa's headers and
+# meson builds into $ORBSDK_MESA_BUILD with mesa-ps4's own options and orbsdk's cross file,
+# <root>/bin/orbis.ini (ORB-13). mesa-ps4's build-support/orbis/portlib then installs the archives, Mesa's headers and
 # the OrbisMesa and ZLIB packages into $ORBSDK_PORTLIBS; it compiles nothing.
 set -euo pipefail
 
@@ -37,52 +37,11 @@ command -v nix >/dev/null                    || incomplete "nix is not on PATH; 
 
 mkdir -p "${CROSS}/lib/pkgconfig"
 
-# --- the cross file ------------------------------------------------------------
-# Generated here from the sysroot (ORB-38), not from the kit's template: --sysroot and nothing else
-# for headers and libraries, the same compile and link line as cmake/orbsdk.cmake.
-SR="${ORBSDK_SYSROOT}"
-[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-python3 - "${CROSS}/orbis.ini" "${SR}" "${ORBSDK_LLVM_BIN}" "${CROSS}" <<'PY'
-import glob, sys
-dst, sr, bin_, cross = sys.argv[1:]
-lib = f"{sr}/usr/lib"
-whole = open(f"{lib}/cmake/orbsdk/orbsdk-config.cmake").read().split('ORBSDK_SYSROOT_WHOLE_ARCHIVE "')[1].split('"')[0].split()
-q = lambda xs: "[" + ",".join(f"'{x}'" for x in xs) + "]"
-common = ["--target=x86_64-unknown-freebsd11", f"--sysroot={sr}", "-fPIC", "-funwind-tables",
-          "-D__PS4__", "-DPS4", "-D__ORBIS__", "-D_BSD_SOURCE=1"]
-link = (["--target=x86_64-unknown-freebsd11", f"--sysroot={sr}", "-nostdlib", "-fuse-ld=lld", "-pie",
-         "-Wl,-m,elf_x86_64", f"-Wl,--script={lib}/ldscripts/orbis.ld", "-Wl,-z,max-page-size=0x4000",
-         "-Wl,--eh-frame-hdr", "-Wl,--no-rosegment", f"-L{lib}", "-Wl,--whole-archive"] + whole +
-        ["-Wl,--no-whole-archive"] + sorted(glob.glob(f"{lib}/libc16/libc16_*.o")) +
-        ["-lorbis", "-lc++", "-lc++abi", "-lunwind", "-lc", "-lkernel", f"{lib}/crt1.o"])
-open(dst, "w").write(f"""[binaries]
-c       = '{bin_}/clang'
-cpp     = '{bin_}/clang++'
-ar      = '{bin_}/llvm-ar'
-strip   = '{bin_}/llvm-strip'
-pkg-config = 'pkg-config'
-cmake = 'false'
-
-[host_machine]
-system     = 'freebsd'
-cpu_family = 'x86_64'
-cpu        = 'x86_64'
-endian     = 'little'
-
-[built-in options]
-c_args   = {q(common)}
-cpp_args = {q(common)}
-c_link_args   = {q(link)}
-cpp_link_args = {q(link)}
-
-[properties]
-pkg_config_libdir = '{cross}/lib/pkgconfig'
-needs_exe_wrapper = true
-""")
-PY
-[[ -s ${CROSS}/orbis.ini ]] || die "cross file not produced"
-! grep -qE -- "-isysroot|-isystem|/openorbis/|/orbis-compat/|orbis-tls.ld|freebsd12" "${CROSS}/orbis.ini" \
-  || die "cross file names something outside the sysroot: $(grep -oE -- '-isysroot|-isystem|/openorbis/|/orbis-compat/|orbis-tls.ld|freebsd12' "${CROSS}/orbis.ini" | sort -u | tr '\n' ' ')"
+# --- the cross file: orbsdk's own, which names orbis-clang and nothing else (ORB-13) --------------
+CROSSFILE="${ORBSDK_BIN}/orbis.ini"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -s ${CROSSFILE} ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+# Mesa sees no portlib: orbis-pkg-config reads ORBSDK_PORTLIBS, pointed here at an empty prefix.
+rm -f "${CROSS}/orbis.ini"
 
 printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" rev-parse --short HEAD)"
 printf 'build    %s\n' "${BUILD}"
@@ -93,12 +52,12 @@ BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)
 # file needs --wipe.
 SETUP=()
 if [[ -f ${BUILD}/build.ninja ]]; then
-  if cmp -s "${CROSS}/orbis.ini" "${BUILD}/.orbsdk-cross.ini"; then SETUP=(--reconfigure); else SETUP=(--wipe); fi
+  if cmp -s "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini" && cmp -s "${ORBSDK_BIN}/orbis-common.cfg" "${BUILD}/.orbsdk-common.cfg"; then
+    SETUP=(--reconfigure); else SETUP=(--wipe); fi
 fi
 
-( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command env PKG_CONFIG_PATH= \
-    PKG_CONFIG_LIBDIR="${CROSS}/lib/pkgconfig" \
-  meson setup "${BUILD}" "${SETUP[@]}" --cross-file "${CROSS}/orbis.ini" \
+( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command env ORBSDK_PORTLIBS="${CROSS}" \
+  meson setup "${BUILD}" "${SETUP[@]}" --cross-file "${CROSSFILE}" \
     -Ddefault_library=static -Dwrap_mode=nodownload \
     -Dzstd=disabled -Dvalgrind=disabled -Dlmsensors=disabled -Dlibunwind=disabled \
     -Dvulkan-drivers=amd -Dgallium-drivers=zink \
@@ -107,7 +66,7 @@ fi
     -Dvideo-codecs= -Dllvm=disabled -Dxmlconfig=disabled -Dbuildtype=release \
     -Dplatforms=orbis -Dzlib=enabled -Dshader-cache=enabled -Dforce_fallback_for=zlib \
     "-Dradv-build-id=${BUILD_ID}" ) || die "meson setup failed"
-cp "${CROSS}/orbis.ini" "${BUILD}/.orbsdk-cross.ini"
+cp "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini"; cp "${ORBSDK_BIN}/orbis-common.cfg" "${BUILD}/.orbsdk-common.cfg"
 
 grep -q 'Checking for function "sysconf" : YES' "${BUILD}/meson-logs/meson-log.txt" \
   || die "configure did not find sysconf; util/os_misc.c would fail with #error Unsupported *BSD"
@@ -115,18 +74,16 @@ grep -q 'Checking for function "sysconf" : YES' "${BUILD}/meson-logs/meson-log.t
 # --- build -------------------------------------------------------------------------
 # ⚠ Not `ninja -k 0 || true`, which is what the predecessor build does and why its exit status is
 # meaningless. A failed target fails this script.
-( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command ninja -C "${BUILD}" ) || die "build failed"
+( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command env ORBSDK_PORTLIBS="${CROSS}" ninja -C "${BUILD}" ) || die "build failed"
 
 for a in src/amd/vulkan/libvulkan_radeon.a; do
   [[ -s ${BUILD}/${a} ]] || die "${a} was not produced"
 done
 
-# ⚠ Prove the headers of what was built, not of what was asked for: compile a probe with the exact
-# c_args meson used for the driver and check sizeof(mode_t).
-cargs="$(python3 -c "import ast,sys,re; t=open(sys.argv[1]).read(); m=re.search(r'^c_args\s*=\s*(\[.*\])', t, re.M); print(' '.join(ast.literal_eval(m.group(1))))" "${CROSS}/orbis.ini")"
+# ⚠ Prove the headers of what was built, not of what was asked for: compile a probe with the
+# compiler meson used for the driver and check sizeof(mode_t).
 printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' > "${WORK}/abi-probe.c"
-# shellcheck disable=SC2086
-"${ORBSDK_LLVM_BIN}/clang" ${cargs} -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's c_args do not have the kernel's struct stat"
+"${ORBSDK_BIN}/orbis-clang" -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's compiler does not have the kernel's struct stat"
 
 : > "${BUILD}/.orbsdk"
 

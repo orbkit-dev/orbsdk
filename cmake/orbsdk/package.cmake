@@ -1,22 +1,22 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# The CMake API for a program on orbsdk, included by cmake/orbsdk.cmake. ORB-41; see doc-12.
+# The CMake API for a program on orbsdk, included by cmake/Platform/Orbis.cmake. ORB-41; see doc-12.
 #
 #   orbsdk_verify()                 in the project, after project(): the headers are the sysroot's
-#   ps4_create_eboot(<target>)      <target> -> eboot.bin beside it (the SDK's create-fself)
-#   ps4_create_pkg(<target>
+#   orbis_create_eboot(<target>)    <target> -> eboot.bin beside it (the SDK's create-fself)
+#   orbis_create_pkg(<target>
 #     TITLE_ID AAAA00000 TITLE "..." [VERSION 01.00] [CONTENT_LABEL LABEL] [ICON icon0.png]
 #     [EXTRA_FILES <src>:<path in the package> ...])
 #
-# -DPS4_BUILD_PKG=OFF builds the eboot without the package.
+# -DORBIS_BUILD_PKG=OFF builds the eboot without the package.
 
 if(DEFINED ORBSDK_PACKAGE_CMAKE_INCLUDED)
   return()
 endif()
 set(ORBSDK_PACKAGE_CMAKE_INCLUDED TRUE)
 
-option(PS4_BUILD_PKG "Build a .pkg for every ps4_create_pkg target" ON)
+option(ORBIS_BUILD_PKG "Build a .pkg for every orbis_create_pkg target" ON)
 set(ORBSDK_TOOLS "${ORBSDK_ROOT}/tools")
 if(CMAKE_HOST_APPLE)
   set(OO_PS4_BINDIR "${OO_PS4_TOOLCHAIN}/bin/macos")
@@ -57,13 +57,13 @@ int main(void) { return 0; }
   endif()
 endfunction()
 
-function(ps4_create_eboot target)
-  find_program(PS4_CREATE_FSELF NAMES create-fself create-fself-macos PATHS "${OO_PS4_BINDIR}" NO_DEFAULT_PATH)
-  if(NOT PS4_CREATE_FSELF)
+function(orbis_create_eboot target)
+  find_program(ORBIS_CREATE_FSELF NAMES create-fself create-fself-macos PATHS "${OO_PS4_BINDIR}" NO_DEFAULT_PATH)
+  if(NOT ORBIS_CREATE_FSELF)
     message(FATAL_ERROR "orbsdk: create-fself not found in ${OO_PS4_BINDIR}")
   endif()
   add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E env "OO_PS4_TOOLCHAIN=${OO_PS4_TOOLCHAIN}" "${PS4_CREATE_FSELF}"
+    COMMAND "${CMAKE_COMMAND}" -E env "OO_PS4_TOOLCHAIN=${OO_PS4_TOOLCHAIN}" "${ORBIS_CREATE_FSELF}"
             -in=$<TARGET_FILE:${target}>
             -out=$<TARGET_FILE_DIR:${target}>/${target}.oelf
             --eboot $<TARGET_FILE_DIR:${target}>/eboot.bin
@@ -71,13 +71,13 @@ function(ps4_create_eboot target)
     COMMENT "create-fself: ${target} -> eboot.bin")
 endfunction()
 
-function(ps4_create_pkg target)
-  if(NOT PS4_BUILD_PKG)
+function(orbis_create_pkg target)
+  if(NOT ORBIS_BUILD_PKG)
     return()
   endif()
   cmake_parse_arguments(ARG "" "TITLE_ID;TITLE;VERSION;CONTENT_LABEL;ICON" "EXTRA_FILES" ${ARGN})
   if(NOT ARG_TITLE_ID OR NOT ARG_TITLE)
-    message(FATAL_ERROR "ps4_create_pkg(${target}): TITLE_ID and TITLE are required")
+    message(FATAL_ERROR "orbis_create_pkg(${target}): TITLE_ID and TITLE are required")
   endif()
   if(NOT ARG_VERSION)
     set(ARG_VERSION "01.00")
@@ -87,7 +87,7 @@ function(ps4_create_pkg target)
   endif()
   string(LENGTH "${ARG_CONTENT_LABEL}" _len)
   if(_len GREATER 16)
-    message(FATAL_ERROR "ps4_create_pkg(${target}): CONTENT_LABEL '${ARG_CONTENT_LABEL}' is longer than 16 characters")
+    message(FATAL_ERROR "orbis_create_pkg(${target}): CONTENT_LABEL '${ARG_CONTENT_LABEL}' is longer than 16 characters")
   endif()
 
   # The title's own icon must already be a 512x512 PNG. Otherwise one is generated from TITLE_ID,
@@ -96,18 +96,18 @@ function(ps4_create_pkg target)
   if(ARG_ICON)
     get_filename_component(_icon "${ARG_ICON}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     if(NOT EXISTS "${_icon}")
-      message(FATAL_ERROR "ps4_create_pkg(${target}): ICON ${_icon} does not exist")
+      message(FATAL_ERROR "orbis_create_pkg(${target}): ICON ${_icon} does not exist")
     endif()
     # The package is a POST_BUILD step; a changed icon must relink.
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${_icon}")
   else()
-    find_program(PS4_PYTHON3 NAMES python3 REQUIRED)
+    find_program(ORBIS_PYTHON3 NAMES python3 REQUIRED)
     set(_icon "${CMAKE_CURRENT_BINARY_DIR}/pkg-assets/${target}-icon0.png")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/pkg-assets")
-    execute_process(COMMAND "${PS4_PYTHON3}" "${ORBSDK_TOOLS}/gen-icon0.py" --out "${_icon}" --title-id "${ARG_TITLE_ID}"
+    execute_process(COMMAND "${ORBIS_PYTHON3}" "${ORBSDK_TOOLS}/gen-icon0.py" --out "${_icon}" --title-id "${ARG_TITLE_ID}"
                     RESULT_VARIABLE _rc OUTPUT_QUIET)
     if(NOT _rc EQUAL 0)
-      message(FATAL_ERROR "ps4_create_pkg(${target}): gen-icon0.py failed (${_rc})")
+      message(FATAL_ERROR "orbis_create_pkg(${target}): gen-icon0.py failed (${_rc})")
     endif()
   endif()
 

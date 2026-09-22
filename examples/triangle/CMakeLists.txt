@@ -34,5 +34,5 @@ add_subdirectory("${ORBSDK_ROOT}/runtime/vkloader" ps4-vkloader)
 target_link_libraries(triangle PRIVATE ps4-vkloader)
 
 orbsdk_verify()
-ps4_create_eboot(triangle)
-ps4_create_pkg(triangle TITLE_ID ORBS00009 TITLE "orbsdk triangle")
+orbis_create_eboot(triangle)
+orbis_create_pkg(triangle TITLE_ID ORBS00009 TITLE "orbsdk triangle")

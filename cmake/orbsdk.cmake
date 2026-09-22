@@ -5,11 +5,12 @@
 #
 #   cmake -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake ...
 #
-# The compiler finds headers and libraries through CMAKE_SYSROOT alone: no -isysroot, no -isystem
-# order. The sysroot comes from scripts/build-sysroot.sh. The API for programs (orbsdk_verify,
-# ps4_create_eboot, ps4_create_pkg) is cmake/orbsdk/package.cmake (ORB-41, doc-12).
+# The compiler is <root>/bin/orbis-clang, whose config file carries every compile and link flag
+# (ORB-13); this file sets no flag of its own. The sysroot comes from scripts/build-sysroot.sh. The
+# system is Orbis: cmake/Platform/Orbis.cmake is Generic plus the API for programs (orbsdk_verify,
+# orbis_create_eboot, orbis_create_pkg; cmake/orbsdk/package.cmake, doc-12).
 
-set(CMAKE_SYSTEM_NAME      Generic)
+set(CMAKE_SYSTEM_NAME      Orbis)
 set(CMAKE_SYSTEM_VERSION   1)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
 set(PS4 TRUE)
@@ -17,8 +18,11 @@ set(ORBIS TRUE)
 
 # --- where things are: the same defaults as scripts/env.sh ----------------------------------------
 if(NOT DEFINED ORBSDK_ROOT)
-  get_filename_component(ORBSDK_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+  # REALPATH: <root>/share/orbsdk/cmake is a link to this directory.
+  get_filename_component(_orbsdk_here "${CMAKE_CURRENT_LIST_FILE}" REALPATH)
+  get_filename_component(ORBSDK_ROOT "${_orbsdk_here}/../.." ABSOLUTE)
 endif()
+list(APPEND CMAKE_MODULE_PATH "${ORBSDK_ROOT}/cmake")
 macro(_orbsdk_default var envvar default)
   if(NOT ${var})
     if(DEFINED ENV{${envvar}} AND NOT "$ENV{${envvar}}" STREQUAL "")
@@ -42,49 +46,31 @@ if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
 endif()
 set(CMAKE_SYSROOT "${ORBSDK_SYSROOT}")
 
-# --- the pinned compiler ---------------------------------------------------------------------------
-file(READ "${ORBSDK_ROOT}/llvm.lock" _orbsdk_lock)
-string(REGEX MATCH "\nversion: *([0-9.]+)" _m "${_orbsdk_lock}")
-set(ORBSDK_LLVM_VERSION "${CMAKE_MATCH_1}")
-if(CMAKE_HOST_APPLE AND CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
-  set(_orbsdk_host macos-arm64)
-elseif(CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
-  set(_orbsdk_host linux-x64)
-else()
-  set(_orbsdk_host linux-arm64)
+# --- the compiler: orbis-clang and its config file --------------------------------------------------
+set(ORBSDK_BIN "${ORBSDK_BUILD}/bin")
+if(NOT EXISTS "${ORBSDK_BIN}/orbis-clang")
+  message(FATAL_ERROR "orbsdk: no orbis-clang in ${ORBSDK_BIN}; run scripts/build-sysroot.sh")
 endif()
-set(ORBSDK_LLVM_BIN "${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}/${_orbsdk_host}/bin")
-if(NOT EXISTS "${ORBSDK_LLVM_BIN}/clang++")
-  message(FATAL_ERROR "orbsdk: no pinned LLVM ${ORBSDK_LLVM_VERSION} at ${ORBSDK_LLVM_BIN}; run scripts/fetch-llvm.sh")
-endif()
-set(CMAKE_C_COMPILER   "${ORBSDK_LLVM_BIN}/clang")
-set(CMAKE_CXX_COMPILER "${ORBSDK_LLVM_BIN}/clang++")
-set(CMAKE_ASM_COMPILER "${ORBSDK_LLVM_BIN}/clang")
+set(ORBSDK_LLVM_BIN "${ORBSDK_BIN}/llvm/bin")
+set(CMAKE_C_COMPILER   "${ORBSDK_BIN}/orbis-clang")
+set(CMAKE_CXX_COMPILER "${ORBSDK_BIN}/orbis-clang++")
+set(CMAKE_ASM_COMPILER "${ORBSDK_BIN}/orbis-clang")
 set(CMAKE_AR           "${ORBSDK_LLVM_BIN}/llvm-ar")
 set(CMAKE_RANLIB       "${ORBSDK_LLVM_BIN}/llvm-ranlib")
 set(CMAKE_LINKER       "${ORBSDK_LLVM_BIN}/ld.lld")
 set(CMAKE_STRIP        "${ORBSDK_LLVM_BIN}/llvm-strip")
-set(CMAKE_C_COMPILER_TARGET   x86_64-unknown-freebsd11)   # decision-15
-set(CMAKE_CXX_COMPILER_TARGET x86_64-unknown-freebsd11)
-set(CMAKE_ASM_COMPILER_TARGET x86_64-unknown-freebsd11)
+set(PKG_CONFIG_EXECUTABLE "${ORBSDK_BIN}/orbis-pkg-config" CACHE FILEPATH "pkg-config for the sysroot and portlibs")
+# CMake keeps the compiler it detected first, so a build directory configured before orbis-clang
+# would go on compiling with the bare clang and none of the flags.
+file(GLOB _orbsdk_detected "${CMAKE_BINARY_DIR}/CMakeFiles/*/CMakeCCompiler.cmake")
+foreach(_f IN LISTS _orbsdk_detected)
+  file(STRINGS "${_f}" _cc REGEX "^set\\(CMAKE_C_COMPILER \"")
+  if(_cc AND NOT _cc MATCHES "orbis-clang")
+    message(FATAL_ERROR "orbsdk: ${CMAKE_BINARY_DIR} was configured with another compiler (${_cc}); delete the build directory")
+  endif()
+endforeach()
 
-# --- compile ----------------------------------------------------------------------------------------
-set(_orbsdk_common "-fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1")
-set(CMAKE_C_FLAGS_INIT   "${_orbsdk_common}")
-set(CMAKE_ASM_FLAGS_INIT "${_orbsdk_common}")
-# orbis_prefix.h is the overlay's forced include for C++ (sysroot/headers).
-set(CMAKE_CXX_FLAGS_INIT "${_orbsdk_common} -include orbis_prefix.h")
-
-# --- link -------------------------------------------------------------------------------------------
 include("${ORBSDK_SYSROOT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake")
-set(_orbsdk_lib "${ORBSDK_SYSROOT}/usr/lib")
-file(GLOB _orbsdk_libc16 "${_orbsdk_lib}/libc16/libc16_*.o")
-list(SORT _orbsdk_libc16)
-string(JOIN " " _orbsdk_libc16 ${_orbsdk_libc16})
-set(CMAKE_EXE_LINKER_FLAGS_INIT
-  "-nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=${_orbsdk_lib}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L${_orbsdk_lib} -Wl,--whole-archive ${ORBSDK_SYSROOT_WHOLE_ARCHIVE} -Wl,--no-whole-archive ${_orbsdk_libc16}")
-set(CMAKE_C_STANDARD_LIBRARIES   "-lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state ${_orbsdk_lib}/crt1.o")
-set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES}")
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_SHARED_LIBRARY_C_FLAGS   "")
 set(CMAKE_SHARED_LIBRARY_CXX_FLAGS "")
@@ -121,6 +107,8 @@ if(NOT CMAKE_IN_TRY_COMPILE AND NOT ORBSDK_PORTLIBS_UNCHECKED AND "$ENV{ORBSDK_P
   endif()
 endif()
 
+# The API is also cmake/Platform/Orbis.cmake's; included here too for a project that calls
+# orbsdk_verify() before project(), when no platform module has been read yet.
 include("${CMAKE_CURRENT_LIST_DIR}/orbsdk/package.cmake")
 
 # --- std::abs on a float must bind to the float overload -------------------------------------------
@@ -132,10 +120,8 @@ if(NOT ORBSDK_ABS_CHECKED AND NOT CMAKE_IN_TRY_COMPILE)
     "#include <cmath>\n#include <type_traits>\n"
     "static_assert(std::is_same<decltype(std::abs(-1.5f)), float>::value, \"std::abs(float) binds to an integer overload\");\n"
     "static_assert(std::is_same<decltype(std::abs(-1.5)), double>::value, \"std::abs(double) binds to an integer overload\");\n")
-  separate_arguments(_orbsdk_abs_flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS_INIT}")
   execute_process(
-    COMMAND "${CMAKE_CXX_COMPILER}" --target=x86_64-unknown-freebsd11 --sysroot=${ORBSDK_SYSROOT}
-            ${_orbsdk_abs_flags} -std=c++17 -fsyntax-only "${_orbsdk_abs}"
+    COMMAND "${CMAKE_CXX_COMPILER}" -std=c++17 -fsyntax-only "${_orbsdk_abs}"
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
   if(NOT _rc EQUAL 0)
     message(FATAL_ERROR "orbsdk: std::abs on a float does not resolve to a float overload on ${ORBSDK_SYSROOT}:\n${_out}")

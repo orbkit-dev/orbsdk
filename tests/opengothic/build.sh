@@ -57,10 +57,15 @@ if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cma
   printf 'cache    from the old toolchain; removing CMakeCache.txt\n'
   rm -f "${WORK}/CMakeCache.txt"
 fi
+# A cache from before orbis-clang (ORB-13) keeps the old compiler and its flags.
+if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qs 'orbis-clang++' "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
+  printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
+  rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
+fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
   -DCMAKE_BUILD_TYPE=Release \
-  -DPS4_BUILD_PKG=ON \
+  -DORBIS_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \
   -DOG_SOUND_NULL=OFF \
   -DOG_PS4_TITLE_ID="${TITLE_ID}" \
@@ -69,7 +74,8 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHI
   || die "configure failed"
 
 ! grep -q 'orbis-tls.ld' "${WORK}/build.ninja" || die "the link still names orbis-tls.ld (ORB-4)"
-grep -q 'ldscripts/orbis.ld' "${WORK}/build.ninja" || die "the link does not name orbsdk's orbis.ld"
+# ORB-13: the flags and the link are orbis-clang's config file, not the build's.
+grep -q "${ORBSDK_BIN}/orbis-clang" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not compile with orbis-clang"
 # ORB-38: headers and libraries from the sysroot alone.
 ! grep -qE -- '-isysroot|-isystem [^ ]*(openorbis|orbis-compat)|-I[^ ]*(openorbis|orbis-compat)[^ ]*/include' \
     "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" \

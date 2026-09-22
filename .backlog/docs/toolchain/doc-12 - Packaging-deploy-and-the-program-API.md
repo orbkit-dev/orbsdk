@@ -11,7 +11,8 @@ ORB-41. What a program on orbsdk uses to build, package and reach the console, a
 
 | path | what |
 |---|---|
-| `cmake/orbsdk/package.cmake` | `orbsdk_verify`, `ps4_create_eboot`, `ps4_create_pkg`; included by `cmake/orbsdk.cmake` |
+| `cmake/orbsdk/package.cmake` | `orbsdk_verify`, `orbis_create_eboot`, `orbis_create_pkg`; included by `cmake/Platform/Orbis.cmake` (`CMAKE_SYSTEM_NAME Orbis`) |
+| `toolchain/` | `orbis-clang`, `orbis-pkg-config`, `orbis-cmake`, `orbis.ini`, copied into `<root>/bin` with the generated config files (doc-16) |
 | `runtime/ps4-app` | the log sink and run-config policy, built by the consumer (ORB-40) |
 | `runtime/vkloader` | `ps4-vkloader`, the vk* entry points over RADV |
 | `examples/hello`, `examples/triangle` | ORBS00008 and ORBS00009; `tests/examples/build.sh` builds them |
@@ -27,8 +28,8 @@ Every tool sources `scripts/env.sh`. Not carried over: `ps4-openorbis.cmake`, `o
 ## The CMake API
 
 - `orbsdk_verify()` belongs in the project, after `project()`: it compiles a test program, and while a toolchain file is read there is no compiler to compile it with. It asserts the pthread type sizes, `sizeof(pthread_mutex_t) == 40`, `sizeof(mode_t) == 2` and `SIGUSR1 == 30` with the project's own flags, so an `-I` or `-isystem` into another header tree fails the configure. It uses C when the project enabled C, otherwise C++.
-- `ps4_create_eboot(<target>)` runs the SDK's `create-fself` with `--paid 0x3800000000000011`. ORB-26 replaces the tool.
-- `ps4_create_pkg(<target> TITLE_ID ... TITLE ...)` runs `tools/make-pkg.sh` after the build. Without `ICON`, `gen-icon0.py` makes one from the title id at configure time. An `ICON` is a link dependency, so a changed icon repackages. The content label is at most 16 characters; longer is an error, where the kit silently cut it.
+- `orbis_create_eboot(<target>)` runs the SDK's `create-fself` with `--paid 0x3800000000000011`. ORB-26 replaces the tool.
+- `orbis_create_pkg(<target> TITLE_ID ... TITLE ...)` runs `tools/make-pkg.sh` after the build. Without `ICON`, `gen-icon0.py` makes one from the title id at configure time. An `ICON` is a link dependency, so a changed icon repackages. The content label is at most 16 characters; longer is an error, where the kit silently cut it.
 - A program adds `runtime/ps4-app` and `runtime/vkloader` with `add_subdirectory("${ORBSDK_ROOT}/runtime/...")`. `ORBSDK_ROOT` is set by the toolchain file.
 
 ## make-pkg

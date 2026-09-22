@@ -17,5 +17,5 @@ add_subdirectory("${ORBSDK_ROOT}/runtime/ps4-app" ps4-app)
 target_link_libraries(hello PRIVATE ps4-app)
 
 orbsdk_verify()
-ps4_create_eboot(hello)
-ps4_create_pkg(hello TITLE_ID ORBS00008 TITLE "orbsdk hello")
+orbis_create_eboot(hello)
+orbis_create_pkg(hello TITLE_ID ORBS00008 TITLE "orbsdk hello")

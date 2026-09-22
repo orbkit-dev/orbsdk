@@ -102,8 +102,8 @@ CMAKE
   fi
   echo
   echo "orbsdk_verify()"
-  echo "ps4_create_eboot($NAME)"
-  echo "ps4_create_pkg($NAME TITLE_ID $TITLEID TITLE \"$NAME\")"
+  echo "orbis_create_eboot($NAME)"
+  echo "orbis_create_pkg($NAME TITLE_ID $TITLEID TITLE \"$NAME\")"
 } > "$PROJ/CMakeLists.txt"
 
 if [[ $TYPE == vulkan ]]; then

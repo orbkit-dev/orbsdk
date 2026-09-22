@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# cmake with orbsdk's toolchain file (ORB-13): `orbis-cmake -S . -B build`. Other cmake modes
+# (--build, --install) pass straight through.
+d=$(cd "$(dirname "$0")/.." && pwd)
+case "$1" in
+  --build|--install|-E|-P|--help|--version) exec cmake "$@" ;;
+esac
+exec cmake -DCMAKE_TOOLCHAIN_FILE="$d/share/orbsdk/cmake/orbsdk.cmake" "$@"
