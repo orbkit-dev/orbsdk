@@ -1,0 +1,27 @@
+_Alignof stops being a macro in C++, where clang has an _Alignof of its own.
+
+libc++'s C++03 branch defines _LIBCPP_ALIGNOF(...) as _Alignof(__VA_ARGS__) and calls it with a
+template-id: _LIBCPP_ALIGNOF(__max_align_impl<unsigned long long, double, long double,
+__struct_double, __struct_double4, int*>). A function-like macro counts those commas as arguments, so
+<type_traits> — and everything that includes it — does not compile at -std=c++98 or -std=c++03. Seven
+libretro cores are built in that mode and all seven failed on it (ORB-58). C is untouched: the macro
+is what C11's <stdalign.h> expects.
+
+--- a/sys/cdefs.h
++++ b/sys/cdefs.h
+@@ -272,9 +272,12 @@
+ #endif
+ #endif
+ 
+-#if defined(__cplusplus) && __cplusplus >= 201103L
+-#define	_Alignof(x)		alignof(x)
+-#else
++/*
++ * orbsdk: not a macro in C++, where clang has an _Alignof of its own. libc++'s C++03 branch defines
++ * _LIBCPP_ALIGNOF(...) as _Alignof(__VA_ARGS__) and calls it with a template-id, whose commas a
++ * function-like macro counts as arguments: <type_traits> does not compile at -std=c++98. ORB-58.
++ */
++#ifndef __cplusplus
+ #define	_Alignof(x)		__alignof(x)
+ #endif
+ 

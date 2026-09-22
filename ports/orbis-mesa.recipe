@@ -9,6 +9,10 @@ source: $ORBSDK_MESA_SRC
 # meson into $ORBSDK_MESA_BUILD, then mesa-ps4's packaging project (compiles nothing) into the prefix.
 build: $ORBSDK_ROOT/ports/orbis-mesa.sh
 
+# Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
+# against (ORB-58).
+build-dir: $ORBSDK_WORK/orbsdk-mesa
+
 version: 26.3.0-devel
 version-from: lib/pkgconfig/orbis-mesa-gl.pc
 

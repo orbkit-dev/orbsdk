@@ -447,26 +447,40 @@ static void check_module() {
       by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
 }
 
-// libc.a members that stat a file and read the fields themselves (ORB-45, doc-6). __map_file is
-// orbsdk's transitional one: its size must be the file's, not the kernel's st_blocks.
-extern "C" const unsigned char* __map_file(const char*, size_t*);
+// A libc that stats a file and reads the size itself, then maps that many bytes (ORB-45, doc-6): the
+// size must be the file's, not the kernel's st_blocks at the offset a wider struct stat would use.
+// This was musl's internal __map_file until ORB-58; it is the same question asked of any reader.
 void check_stat_readers() {
   const char* path = "/data/orbsdk-g1-map.bin";
   if (FILE* f = std::fopen(path, "wb")) { for (int i = 0; i < 5000; ++i) std::fputc('a' + i % 26, f); std::fclose(f); }
   size_t mapped = 0;
-  const unsigned char* m = __map_file(path, &mapped);
+  const unsigned char* m = nullptr;
+  if (const int fd = open(path, O_RDONLY); fd >= 0) {
+    struct stat st = {};
+    if (fstat(fd, &st) == 0) {
+      mapped = static_cast<size_t>(st.st_size);
+      void* p = mmap(nullptr, mapped, PROT_READ, MAP_SHARED, fd, 0);
+      if (p != MAP_FAILED) m = static_cast<const unsigned char*>(p);
+    }
+    close(fd);
+  }
   const bool bytes = m && m[0] == 'a' && m[4999] == char('a' + 4999 % 26);
   if (m) munmap(const_cast<unsigned char*>(m), mapped);
   char real[PATH_MAX] = {};
   errno = 0;
   const char* r = realpath(path, real);
   const int rerr = errno;
+  // And the missing-file half, which is the other thing a caller branches on (ORB-49).
+  char gone[PATH_MAX] = {};
+  errno = 0;
+  const char* rg = realpath("/data/orbsdk-g1-no-such-file.bin", gone);
+  const int gerr = errno;
   glob_t g = {};
   const int grc = glob("/data/orbsdk-g1-*.bin", 0, nullptr, &g);
   const size_t gn = grc == 0 ? g.gl_pathc : 0;
   if (grc == 0) globfree(&g);
-  say("stat_rd     __map_file size %zu, bytes %s; realpath %s (errno %d); glob rc %d, %zu match(es)   <- want 5000, ok, /data/orbsdk-g1-map.bin, rc 0 and >= 2",
-      mapped, bytes ? "ok" : "BAD", r ? r : "NULL", r ? 0 : rerr, grc, gn);
+  say("stat_rd     fstat size %zu, bytes %s; realpath %s (errno %d), missing one %s (errno %d); glob rc %d, %zu match(es)   <- want 5000, ok, /data/orbsdk-g1-map.bin, NULL with errno 2 (ENOENT), rc 0 and >= 2",
+      mapped, bytes ? "ok" : "BAD", r ? r : "NULL", r ? 0 : rerr, rg ? rg : "NULL", rg ? 0 : gerr, grc, gn);
 }
 
 // A thread with the smallest stack the header allows must start (ORB-44: the SDK said 2048, the

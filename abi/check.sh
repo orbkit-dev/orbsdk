@@ -65,7 +65,7 @@ FBINC="${ORBSDK_BUILD}/freebsd-include"
 SDKINC="${ORBSDK_BUILD}/sdk-include"
 if [[ -d ${FBINC} && -d ${SDKINC} ]]; then
   HDRS=(--target=x86_64-unknown-freebsd11 -nostdlibinc -isystem "${ORBSDK_ROOT}/sysroot/headers"
-        -isystem "${FBINC}" -isystem "${SDKINC}" -D_BSD_SOURCE=1)
+        -isystem "${FBINC}" -isystem "${SDKINC}")
 else
   printf 'skip    header state: no staged FreeBSD headers; run scripts/build-sysroot.sh\n'
   printf 'ok      %s\n' "kernel truth only"
@@ -113,7 +113,7 @@ unpatched 0003-errno-enodata.patch "use of undeclared identifier 'ENODATA'" "ENO
 #
 # The same header-state assertions through a real --sysroot, with no include order applied by hand.
 if [[ -d ${ORBSDK_SYSROOT}/usr/include ]]; then
-  "${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -D_BSD_SOURCE=1 -I"${HERE}" \
+  "${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${HERE}" \
     --target=x86_64-unknown-freebsd11 --sysroot="${ORBSDK_SYSROOT}" "${WORK}/headers.c" \
     || die "the sysroot's headers do not match the recorded ABI"
   printf 'ok      the sysroot matches the recorded ABI\n'

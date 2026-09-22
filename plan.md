@@ -269,9 +269,12 @@ After this, every published binary in the cache carries the choice.
       `syscalls.master`-generated bottom with a table mapping `__sys_open` → libkernel `open`/`_open`;
       the cancellation-point interposer layer collapses to direct calls. `__error` is libkernel's.
       Scope: `gen`, `stdio`, `stdlib`, `string`, `locale`, `regex`, `gdtoa`, `inet`, `net`, `resolv`,
-      `iconv`, `posix1e`, `amd64` (~1000 files). Drop `rpc`, `yp` and the `nls` catalogs initially.
+      `iconv`, `posix1e`, `amd64` (~1000 files). Drop `rpc` and `yp`; `nls` came in after all, because
+      libc++'s messages facet needs `catopen` (ORB-58). `lib/msun` and `lib/libstdthreads` are built
+      beside it, and compiler-rt's builtins beside those (decision-20).
 - [ ] Platform patches, each replacing an interposer that then dies: allocator page source on
-      `sceKernelMapDirectMemory` (the 128 MiB-lump `mmap` policy becomes native), userland cwd tracking
+      `sceKernelMapDirectMemory` (ORB-59: jemalloc takes its pages through its own `pages_map`, so the
+      carve-out pool is unreachable and every heap is flexible memory again), userland cwd tracking
       (~100 lines; the kernel returns ENOSYS for `getcwd` and refuses relative paths), resolver init via
       `sceNetGetDnsInfo`, klog/`/data` stdio via `funopen` rather than redefining `abort`, timers over
       `ktimer_*`, `clock_gettime` over the process counter, the measured default thread stack.

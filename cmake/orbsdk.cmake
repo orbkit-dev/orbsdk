@@ -60,6 +60,13 @@ set(ORBSDK_LLVM_BIN "${ORBSDK_BIN}/llvm/bin")
 # OpenOrbis's packaging tools and the two modules a package ships: <root>/libexec/openorbis, a link to
 # the SDK in a checkout's build and a copy in an installed root.
 set(ORBSDK_OPENORBIS "${ORBSDK_BUILD}/libexec/openorbis")
+# Its tools sit under a host subdirectory, which tools/make-pkg.sh resolves the same way. Exported so
+# that a port calling PkgTool.Core itself does not re-derive the host name (ORB-58).
+if(CMAKE_HOST_APPLE)
+  set(ORBSDK_OPENORBIS_BIN "${ORBSDK_OPENORBIS}/bin/macos")
+else()
+  set(ORBSDK_OPENORBIS_BIN "${ORBSDK_OPENORBIS}/bin/linux")
+endif()
 set(CMAKE_C_COMPILER   "${ORBSDK_BIN}/orbis-clang")
 set(CMAKE_CXX_COMPILER "${ORBSDK_BIN}/orbis-clang++")
 set(CMAKE_ASM_COMPILER "${ORBSDK_BIN}/orbis-clang")

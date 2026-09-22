@@ -1,0 +1,25 @@
+opendir asks whether a directory is the top of a union stack, and fails the whole call when the
+question cannot be answered. libkernel exports no statfs — fstatfs is a thunk onto libkernel's
+_fstatfs, which answers EPERM — so every opendir on this console failed with EPERM and no program
+could list a directory (measured with tests/g1-smoke on 2026-09-22: "dir iter 0 entries, error
+Operation not permitted"). There are no union mounts here, so an unanswerable question means "not a
+union stack" rather than failure. ORB-58.
+
+--- a/lib/libc/gen/opendir.c
++++ b/lib/libc/gen/opendir.c
+@@ -312,10 +312,12 @@
+ 	if (flags & DTF_NODUP) {
+ 		struct statfs sfb;
+ 
++		/* orbsdk: no statfs on this kernel, and no union mounts either. ORB-58. */
+ 		if (_fstatfs(fd, &sfb) < 0)
+-			goto fail;
+-		unionstack = !strcmp(sfb.f_fstypename, "unionfs")
+-		    || (sfb.f_flags & MNT_UNION);
++			unionstack = 0;
++		else
++			unionstack = !strcmp(sfb.f_fstypename, "unionfs")
++			    || (sfb.f_flags & MNT_UNION);
+ 	} else {
+ 		unionstack = 0;
+ 	}

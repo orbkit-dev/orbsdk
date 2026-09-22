@@ -15,13 +15,8 @@ OUT="${HERE}/build"
 
 TITLE_ID="${TITLE_ID:-ORBS00007}"
 DEPLOY=0
-WITHOUT=()
-NO_TRANSITIONAL=0
-NO_SIGNAL=0
 DEFINES=()
 LABEL=""
-CRT_DEFINES=()
-BIGHEAP=0
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
@@ -30,16 +25,11 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --deploy) DEPLOY=1 ;;
     --host)   shift; HOST="${1:?--host needs an address}" ;;
-    --without) shift; WITHOUT+=("${1:?--without needs an archive member, e.g. orbis_cv_fix.o}") ;;
     --define)  shift; DEFINES+=("-D${1:?--define needs NAME or NAME=VALUE}") ;;
-    --no-transitional) NO_TRANSITIONAL=1 ;;
-    --no-signal) NO_SIGNAL=1 ;;
     --sysroot) ;;  # accepted for old command lines; the sysroot is the only way now
     --label)   shift; LABEL="${1:?--label needs text}" ;;
-    --crt-define) shift; CRT_DEFINES+=("-D${1:?--crt-define needs a knob, e.g. ORBSDK_CRT_NO_LIBC_PARAM}") ;;
-    --bigheap) BIGHEAP=1 ;;
     --tag)     shift; TAG="${1:?--tag needs text}" ;;
-    -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]... [--crt-define KNOB]... [--bigheap]\n' >&2; exit 2 ;;
+    -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--define NAME[=VALUE]]... [--label <text>] [--tag <text>]\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
@@ -57,69 +47,14 @@ TRIPLE="x86_64-unknown-freebsd11"
 SR="${ORBSDK_SYSROOT}"
 [[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 CXXFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -std=c++20 -O2 -fPIC -funwind-tables
-          -D__PS4__ -DPS4 -D__ORBIS__ -D_BSD_SOURCE=1)
-# --whole-archive on the overlay because nothing references an interposer; -lc last or __mmap is a
-# duplicate symbol.
-LDFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64
-         -Wl,--script="${SR}/usr/lib/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000
-         -Wl,--eh-frame-hdr -Wl,--no-rosegment -L"${SR}/usr/lib")
-mapfile -t LIBC16 < <(find "${SR}/usr/lib/libc16" -name 'libc16_*.o' | sort)
-LIBDIR="${SR}/usr/lib"; OVERLAY_SRC="${SR}/usr/lib/liborbis-compat.a"; CRT1="${SR}/usr/lib/crt1.o"
-
-# --- the overlay, optionally with members removed ------------------------------
-#
-# --without is the negative control for ORB-1 criteria 5-7. The overlay is linked --whole-archive,
-# so its members are pulled in FIRST and a symbol they define is never looked for in libc++.a — the
-# libc++ member that also defines it is simply never extracted. A run with the overlay complete
-# therefore tests the overlay's implementation, not ours, and proves nothing about whether the
-# overlay's version can be deleted. Dropping the member is the only way to make the question real.
-OVERLAY="${OVERLAY_SRC}"
-VARIANT="overlay complete"
-if (( ${#WITHOUT[@]} )); then
-  OVERLAY="${OUT}/liborbis-compat-trimmed.a"
-  rm -f "${OVERLAY}"
-  stage="$(mktemp -d)"; ( cd "${stage}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${OVERLAY_SRC}" )
-  for w in "${WITHOUT[@]}"; do
-    # The sysroot's libc-fixes have no orbis_stat.o or orbis_cv_fix.o (ORB-39).
-    [[ ${w} == orbis_stat.o || ${w} == orbis_cv_fix.o ]] && continue
-    [[ -e ${stage}/${w} ]] || die "the overlay has no member ${w}; see: llvm-ar t ${OVERLAY_SRC}"
-    rm -f "${stage}/${w}"
-  done
-  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${OVERLAY}" "${stage}"/*.o
-  rm -rf "${stage}"
-  VARIANT="without ${WITHOUT[*]}"
-fi
-# The sysroot's libc-fixes have no orbis_stat.o, so lstat, fstatat and stat's path anchoring come
-# from the transitional archive, as in cmake/orbsdk.cmake (doc-6). --no-transitional is the negative
-# control: without it those checks must fail.
-if (( NO_TRANSITIONAL )); then
-  VARIANT="${VARIANT}, NO transitional"
-else
-  TRANS="${LIBDIR}/liborbsdk-transitional.a"
-  [[ -s ${TRANS} ]] || incomplete "no ${TRANS}; run scripts/build-runtimes.sh"
-  OVERLAY="${OVERLAY} ${TRANS}"
-fi
-
-# The libc.a members that compiled Linux's signal values in are replaced (ORB-34).
-if (( NO_SIGNAL )); then
-  VARIANT="${VARIANT}, NO signal replacements"
-else
-  SIG="${LIBDIR}/liborbsdk-signal.a"
-  [[ -s ${SIG} ]] || incomplete "no ${SIG}; run scripts/build-runtimes.sh"
-  OVERLAY="${OVERLAY} ${SIG}"
-fi
-
-# ORB-36 AC4 probes: a crt1 built with a knob from runtime/crt/crt1.c, and the libc heap settings.
-if (( ${#CRT_DEFINES[@]} )); then
-  "${ORBSDK_ROOT}/runtime/crt/build.sh" "${OUT}/crt-variant" "${CRT_DEFINES[@]}" || die "the crt variant did not build"
-  CRT1="${OUT}/crt-variant/crt1.o"
-  VARIANT="${VARIANT}, crt ${CRT_DEFINES[*]}"
-fi
-HEAPARGS=()
-if (( BIGHEAP )); then
-  HEAPARGS=(-Wl,-u,sceLibcHeapSize -Wl,-u,sceLibcHeapExtendedAlloc)
-  VARIANT="${VARIANT}, bigheap"
-fi
+          -D__PS4__ -DPS4 -D__ORBIS__)
+# ⚠ THE LINK IS NOT WRITTEN HERE ANY MORE. It was, while the overlay needed --whole-archive and the
+# renamed libc16 objects had to be named one by one; both went with musl (ORB-58). What is left is
+# exactly the link every orbsdk program gets, so the test reads it from the sysroot rather than
+# keeping a second copy that can drift — orbsdk.pc, the same file the module half below uses.
+PC=(env PKG_CONFIG_LIBDIR="${SR}/usr/lib/pkgconfig" PKG_CONFIG_SYSROOT_DIR= pkg-config)
+read -r -a EXELIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs orbsdk)"
+VARIANT="the sysroot's link"
 
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"
 
@@ -134,16 +69,8 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
   -c "${HERE}/measure_structs.cpp" -o "${OUT}/measure_structs.o" || die "compile failed"
 
-"${ORBSDK_LLVM_BIN}/clang++" "${LDFLAGS[@]}" "${OUT}/main.o" "${OUT}/measure_structs.o" \
-  -Wl,--whole-archive ${OVERLAY} -Wl,--no-whole-archive \
-  "${LIBC16[@]}" \
-  "${LIBDIR}/liborbis.a" \
-  "${LIBDIR}/libc++.a" "${LIBDIR}/libc++abi.a" "${LIBDIR}/libunwind.a" \
-  -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state "${CRT1}" \
-  "${HEAPARGS[@]}" -Wl,--why-extract="${OUT}/why-extract.txt" \
-  -o "${OUT}/g1smoke.elf" || die "link failed"
-# No 16-bit wchar_t member of the SDK's libc.a in the program (ORB-42.2).
-"${ORBSDK_ROOT}/tools/check-wchar-link.sh" "${OUT}/why-extract.txt" >/dev/null || die "a 16-bit wchar_t libc.a member was linked; see ${OUT}/why-extract.txt"
+"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/main.o" "${OUT}/measure_structs.o" "${EXELIBS[@]}" \
+  -Wl,--why-extract="${OUT}/why-extract.txt" -o "${OUT}/g1smoke.elf" || die "link failed"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved
 # std:: symbols from -lc++ would produce a working binary that tests nothing.
@@ -166,7 +93,6 @@ printf 'ok       eboot %s\n' "$(du -h "${OUT}/eboot.bin" | cut -f1)"
 
 # --- a loadable module, packaged beside the eboot (ORB-42.3) -------------------
 # Linked with orbsdk-module.pc and fself'd with --lib; main.cpp loads it from /app0.
-PC=(env PKG_CONFIG_LIBDIR="${SR}/usr/lib/pkgconfig" PKG_CONFIG_SYSROOT_DIR= pkg-config)
 read -r -a MODCFLAGS <<<"--target=${TRIPLE} --sysroot=${SR} -O2 $("${PC[@]}" --cflags orbsdk-module)"
 read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs orbsdk-module)"
 "${ORBSDK_LLVM_BIN}/clang" "${MODCFLAGS[@]}" -c "${HERE}/module/g1mod.c" -o "${OUT}/g1mod.o" || die "module compile failed"

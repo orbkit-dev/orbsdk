@@ -93,14 +93,21 @@ extern "C" int clock_gettime(clockid_t id, struct timespec* ts) {
     errno = EFAULT;
     return -1;
     }
+  // FreeBSD's clock ids, which the sysroot has had since ORB-18. Linux's CLOCK_MONOTONIC_RAW,
+  // _COARSE and CLOCK_BOOTTIME, which this switch used to name, do not exist here; the FAST and
+  // PRECISE variants below are FreeBSD's own and cover the same intent.
   switch(id) {
     case CLOCK_MONOTONIC:
-    case CLOCK_MONOTONIC_RAW:
-    case CLOCK_MONOTONIC_COARSE:
-    case CLOCK_BOOTTIME:
+    case CLOCK_MONOTONIC_PRECISE:
+    case CLOCK_MONOTONIC_FAST:
+    case CLOCK_UPTIME:
+    case CLOCK_UPTIME_PRECISE:
+    case CLOCK_UPTIME_FAST:
       return monotonicNow(ts);
     case CLOCK_REALTIME:
-    case CLOCK_REALTIME_COARSE:
+    case CLOCK_REALTIME_PRECISE:
+    case CLOCK_REALTIME_FAST:
+    case CLOCK_SECOND:
       return realtimeNow(ts);
     default:
       // The CPU-time clocks. Nothing here asks for them, and EINVAL would fail a caller for a

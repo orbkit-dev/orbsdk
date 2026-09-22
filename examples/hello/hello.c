@@ -13,6 +13,7 @@
 #include <orbis_prefix.h>   /* the -include prefix; here as a plain include so this file also
                                compiles for a reader who passes no -include at all         */
 #include <stdio.h>
+#include <malloc_np.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>    /* ENODATA, which is absent here as on FreeBSD; the overlay defines it */
@@ -37,18 +38,19 @@
 /* Compile-time assertions, so a wrong include ORDER is a compiler error rather than a
  * pthread_mutexattr_t overrun somebody finds on hardware six weeks later.
  *
- * ⚠ THE OVERLAY COMPILES AND DOES NOTHING WHEN IT IS BEHIND THE SDK'S DIRECTORY. It works by
- * defining musl's own __DEFINED_<name> guards before musl's bits/alltypes.h is reached, so
- * the failure mode of getting this wrong is not an error - it is silence. These four are the
- * four types the port measured on hardware as declared smaller than Sony writes. */
+ * The four attribute types and the mutex are opaque pointers in FreeBSD's <pthread.h>, which is the
+ * sysroot's since ORB-18; musl declared them as inline structs of other sizes. So this is the cheap
+ * test for "am I compiling against orbsdk's headers", and getting it wrong is a build failure rather
+ * than silence. abi/orbis_abi.h holds the whole table, asserted against the kernel. */
 _Static_assert(sizeof(pthread_mutexattr_t)   == sizeof(void *), "the sysroot's headers are not in use");
 _Static_assert(sizeof(pthread_condattr_t)    == sizeof(void *), "the sysroot's headers are not in use");
 _Static_assert(sizeof(pthread_barrierattr_t) == sizeof(void *), "the sysroot's headers are not in use");
 _Static_assert(sizeof(pthread_spinlock_t)    == sizeof(void *), "the sysroot's headers are not in use");
+_Static_assert(sizeof(pthread_mutex_t)       == sizeof(void *), "the sysroot's headers are not in use");
 
-/* pthread_once_t is deliberately NOT asserted to have changed: it was predicted to be the
- * worst of the five and needs nothing. The hardware wrote one byte; musl's four are right. */
-_Static_assert(sizeof(pthread_once_t) == 4, "pthread_once_t should be untouched");
+/* pthread_once_t is 16 bytes here, not musl's 4: FreeBSD's is { int state; pthread_mutex_t mutex; }
+ * (ORB-18, ABI.md). Sony's pthread_once writes one byte into it, which fits either way. */
+_Static_assert(sizeof(pthread_once_t) == 16, "pthread_once_t is not FreeBSD's");
 
 /* Three names the SDK's own headers leave out, each of which was a patch in a consumer before
  * it was a line in the overlay. Naming them here is what makes their absence a build failure
@@ -97,8 +99,9 @@ int main(void)
     n = (size_t)backtrace(frames, 8);
     ps4_log("backtrace: %zu frames", n);
 
-    /* malloc_usable_size through <stdlib.h>, which is where FreeBSD puts it and where portable
-     * code therefore looks; the SDK declares it in <malloc.h> only. */
+    /* malloc_usable_size through <malloc_np.h>, which is where FreeBSD declares it and jemalloc
+     * defines it (ORB-58). musl declared it in <stdlib.h>, so a port that reached for it there
+     * compiles no longer. */
     {
         void *p = malloc(64);
         ps4_log("malloc_usable_size(64) = %zu", p ? malloc_usable_size(p) : (size_t)0);

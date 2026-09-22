@@ -184,3 +184,16 @@ foreach l : fs.read('msun-sources.txt').split('\n')
   endif
 endforeach
 libm = static_library('m', m_srcs, include_directories: m_incs, c_args: m_args, install: true)
+
+# libstdthreads: FreeBSD's C11 <threads.h> over pthreads (lib/libstdthreads). ORB-58.
+#
+# FreeBSD keeps it out of libc and so does this, because that is where a port expects to find it:
+# -lstdthreads. It is in the sysroot's link by default all the same, for the same reason -lm is — and
+# because without it two libraries in one program each grow their own copy of mtx_init. That is not a
+# hypothetical: with musl's <threads.h> gone, Mesa compiled src/c11/threads_posix.c and OpenGothic's
+# dmusic compiled its own c11threads, and the link failed on fifteen duplicate symbols.
+libstdthreads = static_library('stdthreads',
+  [fb / 'lib/libstdthreads/call_once.c', fb / 'lib/libstdthreads/cnd.c',
+   fb / 'lib/libstdthreads/mtx.c', fb / 'lib/libstdthreads/thrd.c',
+   fb / 'lib/libstdthreads/tss.c'],
+  include_directories: incs, c_args: c_args, install: true)

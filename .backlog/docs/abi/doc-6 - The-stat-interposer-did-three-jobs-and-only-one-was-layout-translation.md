@@ -106,3 +106,20 @@ in the frame, and which offsets from it the code reads. The wide layout and the 
 
 The smoke test's `stat_rd` line checks `__map_file`'s size against the file's, and runs `realpath` and
 `glob` on `/data`.
+
+## What ORB-58 settled (2026-09-22)
+
+The table above is about the SDK's musl, which is gone. With FreeBSD's `lib/libc` over libkernel:
+
+- there is no layout translation left to do anywhere: the C library and the headers are the same
+  FreeBSD 11, and `stat`, `lstat` and `fstat` are libkernel's exports writing the kernel's own struct.
+  `orbis_stat_paths.cpp` and `orbis_map_file.c` are **deleted**, and with them
+  `liborbsdk-transitional.a`.
+- the `libc16` objects are deleted too: `wchar_t` is 32-bit in both languages and the libc's wide
+  functions agree, so `fnmatch` and `regcomp` need no renamed copy.
+- what survives is the part that was never about layout: **path anchoring**, in
+  `runtime/libc-fixes/src/orbis_paths.cpp`, because the kernel still refuses a relative path and
+  `getcwd` still answers EPERM (measured again on 2026-09-22 with the new libc, ORB-19).
+- the smoke test's `stat_rd` line no longer calls `__map_file`, which was musl's internal. It opens the
+  file, reads `st_size` with `fstat` and maps that many bytes — the same question asked of the C
+  library that is actually there.

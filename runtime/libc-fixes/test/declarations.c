@@ -7,11 +7,14 @@
  * union member. Compiled against the overlay it passes; compiled without it, it must not.
  */
 #include <errno.h>
+#include <malloc_np.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* dEQP's deMemory.c, which reaches for it through <stdlib.h> because clang says __FreeBSD__. */
+/* dEQP's deMemory.c. ⚠ NOT THROUGH <stdlib.h>, WHICH IS WHERE IT USED TO BE FOUND: musl declared it
+   there, FreeBSD declares it in <malloc_np.h>, and jemalloc defines it either way (ORB-58). A port
+   that included <stdlib.h> alone and compiled is a port that will not compile here. */
 static size_t usable(void *p)
 {
     return malloc_usable_size(p);
@@ -47,9 +50,9 @@ static int is_no_data(int r)
     return r == -ENODATA;
 }
 
-/* sigaltstack, which the overlay replaces with a layout-translating shim. Written the way a caller
- * writes it - by the POSIX name, with the tag still usable as a type - because the shim is a
- * function-LIKE macro and an object-like one would have rewritten `struct sigaltstack` too. */
+/* sigaltstack. The overlay used to replace it with a layout-translating shim, because the SDK's
+ * stack_t was Linux-ordered; the header is FreeBSD's own since ORB-18, so this is now only a check
+ * that the tag is still usable as a type and the fields are still spelled this way. */
 static int alt_stack(void *buf, size_t n)
 {
     struct sigaltstack ss;

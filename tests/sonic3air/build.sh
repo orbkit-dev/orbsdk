@@ -14,6 +14,8 @@
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/stale-build.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/stale-build.sh"
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 DEPLOY=0; TAG=""; DATA_DIR=""; REMASTER=OFF; REMASTER_BIN=""; BUILD_PKG=ON
@@ -38,6 +40,9 @@ done
 
 SRC="${ORBSDK_SONIC3AIR}/Oxygen/sonic3air/build/_ps4"
 WORK="${ORBSDK_WORK}/sonic3air-ps4-orbsdk"
+# A cache configured against another sysroot answers questions about the C library that are no longer
+# true (scripts/stale-build.sh).
+orbsdk_fresh_build_dir "${WORK}" || exit 4
 [[ -f ${SRC}/CMakeLists.txt ]] || incomplete "no sonic3air at ${ORBSDK_SONIC3AIR}"
 grep -q 'runtime/ps4-app' "${SRC}/CMakeLists.txt" \
   || incomplete "${ORBSDK_SONIC3AIR} is not on its orbsdk branch (git -C ${ORBSDK_SONIC3AIR} switch orbsdk)"

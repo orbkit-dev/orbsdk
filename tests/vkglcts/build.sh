@@ -13,6 +13,8 @@
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/stale-build.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/stale-build.sh"
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 DEPLOY=0; TAG=""; CASES=""
@@ -34,6 +36,9 @@ done
 
 SRC="${ORBSDK_VKGLCTS}"
 WORK="${ORBSDK_WORK}/vkglcts-orbsdk"
+# A cache configured against another sysroot answers questions about the C library that are no longer
+# true (scripts/stale-build.sh).
+orbsdk_fresh_build_dir "${WORK}" || exit 4
 [[ -f ${SRC}/targets/orbis/orbis.cmake ]] || incomplete "no VK-GL-CTS at ${SRC}"
 grep -q 'ps4-vkloader' "${SRC}/targets/orbis/orbis.cmake" \
   || incomplete "${SRC} is not on its orbsdk branch (git -C ${SRC} switch orbsdk)"

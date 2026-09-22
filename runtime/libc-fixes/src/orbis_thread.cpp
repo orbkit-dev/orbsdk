@@ -230,23 +230,13 @@ size_t orbis::threadStackFloor() {
 // ⚠ IT MUST BE PULLED IN BY --whole-archive. Nothing REFERENCES it: every caller already has
 // pthread_create resolved from libkernel unless this object is in the link, and an archive member
 // nobody references is an archive member the linker drops.
-// musl 1.1's struct __libc, from the SDK's libc.a. musl's internal __lock takes its lock only while
-// threads_minus_1 (offset 12) is non-zero, and only musl's own pthread_create raises it; threads here
-// start through libkernel, so it stayed 0 (ORB-50). build-runtimes.sh checks the offset against
-// __lock.lo. threaded (offset 4, stdio's FILE locks) is left alone: __lockfile compares a tid read
-// from %fs:0x38, which is not musl's thread structure here.
-extern "C" int __libc[];
-
-static void markThreaded() {
-  static std::atomic<bool> done{false};
-  if(!done.exchange(true,std::memory_order_acq_rel))
-    __atomic_store_n(&__libc[3],1,__ATOMIC_SEQ_CST);
-  }
-
+// A libc whose locks are real from the first instruction is the C library's business, not this
+// file's: FreeBSD's libc takes its locks while __isthreaded is non-zero, and orbsdk's libc sets that
+// at startup because every thread here starts through libkernel and never through the libc
+// (runtime/libc/patches/0001-isthreaded-from-the-start.patch, ORB-57). musl's __libc.threads_minus_1,
+// which this file used to raise, went with musl (ORB-58).
 extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
                               void* (*start)(void*), void* arg) {
-  markThreaded();
-
   // ⚠ THE TRAMPOLINE IS INSTALLED FIRST AND FOR EVERY PATH BELOW, INCLUDING THE ONE THAT RAISES
   // NOTHING. The stack floor and the alternate signal stack are separate questions: a caller that
   // chose its own 8 MB stack wants no interference with the size and still wants an overflow on

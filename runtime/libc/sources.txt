@@ -21,7 +21,6 @@
 #   lib/libc/net/rcmd.c: rsh and rlogin; needs SunRPC's bindresvport_sa: 1 files
 #   lib/libc/net/rcmdsh.c: rsh: 1 files
 #   lib/libc/net/sctp_sys_calls.c: SCTP; libkernel exports none of its syscalls: 1 files
-#   lib/libc/nls: 1 files
 #   lib/libc/rpc: 55 files
 #   lib/libc/secure/stack_protector.c: __stack_chk_guard and __stack_chk_fail; libkernel sets up the guard: 1 files
 #   lib/libc/sys: 46 files
@@ -429,6 +428,7 @@ lib/libc/net/send.c
 lib/libc/net/sockatmark.c
 lib/libc/net/sourcefilter.c
 lib/libc/net/vars.c
+lib/libc/nls/msgcat.c
 lib/libc/posix1e/acl_branding.c
 lib/libc/posix1e/acl_calc_mask.c
 lib/libc/posix1e/acl_copy.c

@@ -126,11 +126,16 @@ void abort_message(const char *format, ...)
    abort();
 }
 
-/* musl's. ⚠ STILL REACHABLE DESPITE -DNDEBUG: that define is per translation unit, and a core
- * built with it links against libretro-common, orbis-compat and vendored dependencies that were
- * not. An assertion firing in one of those looks identical to a C++ runtime failure from the
- * outside - both arrive as SIGABRT - which is why both are named here. */
-void __assert_fail(const char *expr, const char *file, int line, const char *func)
+/* What a failed assert() calls. ⚠ STILL REACHABLE DESPITE -DNDEBUG: that define is per translation
+ * unit, and a core built with it links against libretro-common, liborbis and vendored dependencies
+ * that were not. An assertion firing in one of those looks identical to a C++ runtime failure from
+ * the outside - both arrive as SIGABRT - which is why both are named here.
+ *
+ * Two spellings, because the C library changed underneath this file (ORB-58): FreeBSD's <assert.h>
+ * calls __assert(func, file, line, expr), and musl's called __assert_fail(expr, file, line, func) -
+ * the same four values in a different order. The second is kept for anything still compiled against
+ * a glibc or musl header of its own. */
+void __assert(const char *func, const char *file, int line, const char *expr)
 {
    char msg[960];
 
@@ -139,6 +144,11 @@ void __assert_fail(const char *expr, const char *file, int line, const char *fun
 
    orbis_report("assert", "%s", msg);
    abort();
+}
+
+void __assert_fail(const char *expr, const char *file, int line, const char *func)
+{
+   __assert(func, file, line, expr);
 }
 
 /* ⚠ AND THE ONE THAT MATTERS WHEN THE OTHER TWO ARE NEVER REACHED.
@@ -159,12 +169,10 @@ void __assert_fail(const char *expr, const char *file, int line, const char *fun
  * function from THIS file alongside it gives the reader both ends - subtract its known offset in
  * the .elf and the module base falls out, and with it the offset to symbolize.
  *
- * ⚠ musl's abort.lo ALSO DEFINES __abort_lock, so overriding abort() means that member is never
- * pulled and anything else referencing that symbol would fail to link. It is defined here for
- * that reason; if it ever collides, the collision is the loud kind and easy to unpick.
+ * FreeBSD's abort.c defines abort and nothing else, so overriding it takes nothing else with it;
+ * scripts/build-runtimes.sh checks that, because a member that defined a second function could
+ * still be pulled in for that function and arrive with a second abort (ORB-58).
  */
-volatile int __abort_lock[1];
-
 void abort(void)
 {
    char  msg[512];

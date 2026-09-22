@@ -1,6 +1,7 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
 // See include/unistd.h for why this exists.
+#include <sys/types.h>   // FreeBSD's sysctl.h needs u_int from here; musl's did not (ORB-58)
 #include <sys/sysctl.h>
 
 // ⚠ THE MACRO FROM OUR OWN unistd.h MUST NOT REACH THE FORWARDING CALL BELOW, or this function

@@ -53,7 +53,9 @@ cp -R "${ORBSDK_ROOT}/cmake" "${S}/cmake"
 cp -R "${ORBSDK_ROOT}/runtime/ps4-app" "${ORBSDK_ROOT}/runtime/vkloader" "${S}/runtime/"
 cp "${ORBSDK_ROOT}"/tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh} "${S}/tools/"
 cp "${ORBSDK_ROOT}/scripts/env.sh" "${S}/scripts/"
-cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"
+# freebsd.lock travels too: env.sh reads the commit out of it to name the source cache, and an
+# installed root that has no copy makes awk complain on every source (ORB-58).
+cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"
 : > "${S}/.orbsdk-installed"
 
 # --- libexec/openorbis: create-fself, create-gp4, PkgTool.Core and the two modules a package ships -

@@ -59,6 +59,24 @@ build_one() {
   local deps; deps="$(rlist "$f" depends)"
   for dep in $deps; do build_one "$dep" || return 1; done
   printf '== build %s\n' "$name"
+  # ⚠ A BUILD DIRECTORY THAT SURVIVES A SYSROOT CHANGE IS A PORTLIB COMPILED AGAINST THE OLD HEADERS.
+  # Neither meson nor CMake can see it: the sysroot path does not change, only what is inside it, so
+  # the generator finds every object up to date and relinks the archive from objects that carry the
+  # previous C library's struct layouts. It is checked against the stamp rather than always wiped,
+  # because a full Mesa build is 20 minutes and an incremental one is seconds. ORB-58, decision-17.
+  local bdir stamped
+  bdir="$(rget "$f" build-dir)"
+  stamped="$(cat "$STAMPS/$name.abi" 2>/dev/null || true)"
+  if [[ -n $bdir ]]; then
+    bdir="$(eval "printf '%s' \"$bdir\"")"
+    if [[ -d $bdir && -n $stamped && $stamped != "$(abi)" ]]; then
+      printf '   the sysroot ABI changed (%s -> %s); removing %s\n' "$stamped" "$(abi)" "$bdir"
+      rm -rf "$bdir"
+    fi
+  elif [[ -n $stamped && $stamped != "$(abi)" ]]; then
+    err "$name: the sysroot ABI changed and the recipe has no build-dir: to remove"
+    return 1
+  fi
   rm -f "$STAMPS/$name.abi"
   while IFS= read -r line; do
     [[ -n $line ]] || continue

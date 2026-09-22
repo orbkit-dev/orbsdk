@@ -257,3 +257,27 @@ extern "C" int remove(const char* path) {
   const int32_t rc       = sceKernelRmdir(orbis::anchorPath(path,buf,sizeof(buf)));
   return rc!=0 ? sceFailure(rc) : 0;
   }
+
+// ---------------------------------------------------------------- stat and lstat
+//
+// Two separate defects, both measured with tests/g1-smoke on 2026-09-22 against FreeBSD's libc:
+//
+//   stat("relative/name")   EINVAL, like every relative path on this kernel — the same anchoring
+//                           question the open interposer above answers
+//   lstat("/data/file")     EPERM, from libkernel's own lstat export, on a path stat() answers for
+//
+// So both go through sceKernelStat, which writes the kernel's struct stat — the same layout the
+// sysroot's headers describe since ORB-18, so nothing is translated here. lstat IS stat: this
+// filesystem has no symbolic links to distinguish them, and the alternative is an lstat that fails.
+// The predecessor's orbis_stat_paths.cpp did exactly this; it died with the musl libc, and these two
+// come back here, where the anchoring already lives. ORB-58, ORB-19, doc-6.
+extern "C" int32_t sceKernelStat(const char* path, struct stat* out);
+
+extern "C" int stat(const char* path, struct stat* out) {
+  if(path==nullptr || out==nullptr) { errno = EFAULT; return -1; }
+  char          buf[512] = {};
+  const int32_t rc = sceKernelStat(orbis::anchorPath(path,buf,sizeof(buf)),out);
+  return rc!=0 ? sceFailure(rc) : 0;
+  }
+
+extern "C" int lstat(const char* path, struct stat* out) { return stat(path,out); }

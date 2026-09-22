@@ -12,6 +12,10 @@ build: cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" 
 build: cmake --build "$ORBSDK_WORK/orbsdk-sdl2"
 build: cmake --install "$ORBSDK_WORK/orbsdk-sdl2"
 
+# Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
+# against (ORB-58).
+build-dir: $ORBSDK_WORK/orbsdk-sdl2
+
 version: 2.32.10
 version-from: lib/pkgconfig/sdl2.pc
 

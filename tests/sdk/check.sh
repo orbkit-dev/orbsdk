@@ -29,10 +29,17 @@ WORK="${ORBSDK_WORK}/orbsdk-sdk-check"; rm -rf "${WORK}"; mkdir -p "${WORK}"
 treehash() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -c1-16); }
 
 # 1. The same inputs give the same sysroot and the same archive.
+# The whole cycle, in the order doc-10 states: the sysroot's headers, the C library on them, the C++
+# runtime on both, then the sysroot again.
+build_all() {
+  for step in build-sysroot.sh build-libc.sh build-runtimes.sh build-sysroot.sh; do
+    "${ORBSDK_ROOT}/scripts/${step}" >/dev/null || return 1
+  done
+}
 if (( REBUILD )); then
-  "${ORBSDK_ROOT}/scripts/build-runtimes.sh" >/dev/null && "${ORBSDK_ROOT}/scripts/build-sysroot.sh" >/dev/null || die "first build failed"
+  build_all || die "first build failed"
   first="$(treehash "${ORBSDK_SYSROOT}")"
-  "${ORBSDK_ROOT}/scripts/build-runtimes.sh" >/dev/null && "${ORBSDK_ROOT}/scripts/build-sysroot.sh" >/dev/null || die "second build failed"
+  build_all || die "second build failed"
   [[ $(treehash "${ORBSDK_SYSROOT}") == "${first}" ]] || die "two builds of the same inputs gave different sysroots"
   printf 'ok       two builds give the same sysroot (%s)\n' "${first}"
 fi

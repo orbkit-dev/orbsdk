@@ -11,6 +11,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/stale-build.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/stale-build.sh"
 
 DEPLOY=0
 while [[ $# -gt 0 ]]; do
@@ -43,6 +45,7 @@ build() {
   local b="${WORK}/${name}"
   # Fresh each time: a CMake cache keeps the link flags of the toolchain it was configured with.
   rm -rf "${b}"
+  orbsdk_fresh_build_dir "${b}" || exit 4
   cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_ROOT}/examples/${name}" -B "${b}" \
     -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
     ${ORBSDK_BUILD_DATE:+"-DPS4_APP_BUILD_DATE_STICKY=${ORBSDK_BUILD_DATE}"} \

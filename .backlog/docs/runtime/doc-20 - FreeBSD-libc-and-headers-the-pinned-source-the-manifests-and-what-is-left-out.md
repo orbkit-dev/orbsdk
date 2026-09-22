@@ -85,12 +85,16 @@ Left out of `lib/libc`:
 |---|---|
 | `sys`, `amd64/sys`, `x86/sys` and the 386 generated syscall stubs | the syscall bottom; libkernel's exports replace it (ORB-56) |
 | `rpc`, `xdr`, `yp`, `net/rcmd.c`, `net/rcmdsh.c` | SunRPC, NIS, rsh |
-| `nls` | message catalogs (built without `-DNLS`) |
 | `gmon` | profiling |
+
+`nls` was on that list until ORB-58 and is now built: libc++'s `messages` facet references `catopen`,
+`catgets` and `catclose`, which are `nls/msgcat.c`.
 
 `libm` is FreeBSD's `lib/msun`, from `msun-sources.txt` (the same tool, the same bmake), with msun's own `-I` list and `-ffp-exception-behavior=maytrap`.
 
-Result on 2026-09-22: 703 libc sources and 236 for libm, no errors, and two clean builds byte-identical. Since ORB-57 `scripts/build-sysroot.sh` takes `libc.a` and `libm.a` from `build/libc`, so the order is build-sysroot (headers), build-libc, build-sysroot again. The SDK's musl `libc.a`, `libm.a` and its other C libraries are gone; `libpthread.a`, `libdl.a` and `librt.a` are empty archives, because those functions are libkernel's or the libc's and `-lpthread` still has to link.
+`libstdthreads` is FreeBSD's `lib/libstdthreads` — five files, C11 `<threads.h>` over pthreads — added in ORB-58 and listed in `runtime/libc/meson.build` rather than through a manifest, because there is nothing to compute. Its `threads.h` ships beside the library rather than in `include/`, so `scripts/build-sysroot.sh` copies that one header by hand. decision-20 says why the platform has to provide it: without it, two libraries in one program each grow a private copy and the link fails on duplicate `mtx_init`.
+
+Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no errors, and two clean builds byte-identical. `scripts/build-sysroot.sh` takes `libc.a`, `libm.a` and `libstdthreads.a` from `build/libc`, and since ORB-58 the order is build-sysroot (headers and the crt), build-libc, build-runtimes, build-sysroot again — see doc-10 for why it is a cycle. The SDK's musl `libc.a`, `libm.a` and its other C libraries are gone; `libpthread.a`, `libdl.a` and `librt.a` are empty archives, because those functions are libkernel's or the libc's and `-lpthread` still has to link.
 
 ## Patches to the pinned source
 

@@ -105,7 +105,7 @@ bool enabled() {
 // Ours exactly when it points into the table. No tag bits: the comparison is against an array this
 // file owns, so a kernel id can never be mistaken for one of ours.
 Slot* slotOf(timer_t t) {
-  Slot* s = static_cast<Slot*>(t);
+  Slot* s = reinterpret_cast<Slot*>(t);
   return (s>=&g_slot[0] && s<&g_slot[kMaxTimers] && s->used) ? s : nullptr;
   }
 
@@ -174,14 +174,29 @@ void* body(void* arg) {
 
 namespace {
 
-// The one place the SDK's sigevent becomes the kernel's. See the table above the declarations.
+// ⚠ THE NUMBER THE KERNEL ACCEPTS IS MUSL'S, WHICH IS NOT THE HEADER'S ANY MORE (ORB-58). The
+// measurement above was made through musl's <signal.h>, where SIGEV_SIGNAL is 0, SIGEV_NONE is 1 and
+// SIGEV_THREAD is 2, and it is the value 1 that gave a working silent timer. FreeBSD's header — the
+// sysroot's since ORB-18 — numbers them the other way round, SIGEV_NONE 0 and SIGEV_SIGNAL 1, so a
+// straight pass-through would now send a different number than the one that was measured. The
+// mapping is therefore spelled out rather than implied by whichever header is in front of this file.
+// ORB-19 re-measures it against the new libc; until then this keeps the behaviour that worked.
+int kernelNotify(int notify) {
+  switch(notify) {
+    case SIGEV_NONE:   return 1;
+    case SIGEV_SIGNAL: return 0;
+    default:           return notify;   // SIGEV_THREAD is 2 in both, and so is anything beyond it
+    }
+  }
+
+// The one place the public sigevent becomes the kernel's. See the table above the declarations.
 void toKernel(const struct sigevent* ev, KSigevent& k) {
   memset(&k,0,sizeof(k));
   if(ev==nullptr)
     return;
   memcpy(&k.value,&ev->sigev_value,sizeof(k.value));
   k.signo  = ev->sigev_signo;
-  k.notify = ev->sigev_notify;
+  k.notify = kernelNotify(ev->sigev_notify);
   }
 
 }
@@ -216,7 +231,7 @@ extern "C" int timer_create(clockid_t clk, struct sigevent* ev, timer_t* out) {
   // gettime and getoverrun keep answering out of the kernel rather than out of our arithmetic.
   KSigevent none;
   memset(&none,0,sizeof(none));
-  none.notify = SIGEV_NONE;      // musl's numbering, which is what the kernel is given
+  none.notify = kernelNotify(SIGEV_NONE);   // the value measured to work: 1
 
   int id = -1;
   if(ktimer_create(clk,&none,&id)!=0) {
@@ -240,7 +255,7 @@ extern "C" int timer_create(clockid_t clk, struct sigevent* ev, timer_t* out) {
     }
 
   if(out!=nullptr)
-    *out = static_cast<timer_t>(s);
+    *out = reinterpret_cast<timer_t>(s);
   return 0;
   }
 

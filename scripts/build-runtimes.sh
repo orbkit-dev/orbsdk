@@ -8,6 +8,10 @@
 # headers. It therefore carries the wrong st_size offset, Linux's ETIMEDOUT 110 where this kernel
 # returns 60, and a 40-byte pthread_mutex_t, and its <concepts> is a synopsis-only stub. Four pieces
 # of machinery in the predecessor overlay exist only because of those four facts.
+#
+# Built against the assembled sysroot, which is FreeBSD 11's headers over orbsdk's own libc since
+# ORB-18 — so this runs after scripts/build-sysroot.sh and scripts/build-libc.sh, and the sysroot is
+# assembled once more afterwards. doc-10 has the order and why it is a cycle.
 set -euo pipefail
 
 # shellcheck source=../scripts/env.sh
@@ -20,8 +24,8 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 usage() { cat >&2 <<EOF
 usage: build-runtimes.sh [--clean] [--jobs N]
 
-Builds into \${ORBIS_BUILD:-<repo>/build}/runtimes and installs into .../prefix. The headers have
-the kernel's struct stat (16-bit mode_t, decision-16).
+Builds into \${ORBIS_BUILD:-<repo>/build}/runtimes and installs into .../prefix, against the
+assembled sysroot (scripts/build-sysroot.sh, then scripts/build-libc.sh, then this).
 
 Environment:
   OO_PS4_TOOLCHAIN   unpacked OpenOrbis SDK   (default ~/.local/opt/openorbis)
@@ -51,7 +55,8 @@ SRC="${ORBSDK_LLVM}/src/runtimes"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]] || incomplete "no pinned clang at ${ORBSDK_LLVM_BIN}/clang; run scripts/fetch-llvm.sh"
 
 [[ -e ${ORBSDK_SDK}/link.x ]] || incomplete "no SDK at ${ORBSDK_SDK} (probed for link.x)"
-
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -s ${ORBSDK_SYSROOT}/usr/lib/libc.a ]]  || incomplete "the sysroot has no libc; run scripts/build-libc.sh, then scripts/build-sysroot.sh"
 
 command -v cmake >/dev/null || incomplete "cmake is not on PATH"
 command -v ninja >/dev/null || incomplete "ninja is not on PATH"
@@ -88,35 +93,38 @@ BUILD="${WORK}/runtimes"
 PREFIX="${ORBSDK_PREFIX}"
 (( CLEAN )) && rm -rf "${BUILD}" "${PREFIX}"
 
+# --- what compiler-rt is here for --------------------------------------------
+#
+# The compiler's own builtins: __divti3 and the rest of the 128-bit arithmetic, the atomics a
+# misaligned or oversized _Atomic needs, and the soft float helpers. A C library does not have them,
+# and libc++'s filesystem clock does 128-bit division, so every C++ program needs them. Only the
+# builtins are built — no sanitizers, no profiling, no ORC. The SDK ships a prebuilt
+# libclang_rt.builtins-x86_64.a; this is ours, from the pinned source, for decision-2's reason.
+
 # --- the target --------------------------------------------------------------
 #
 # decision-15. The predecessor tree used x86_64-pc-freebsd12-elf, which predefines __FreeBSD__ 12 —
 # the ino64 release — beside headers pinned to 11.4 precisely to stay before it.
 TRIPLE="x86_64-unknown-freebsd11"
 
-# Include order is load-bearing and each position has a failure mode:
-#   libc++'s own headers first   — else the SDK's libc++ 11 headers are found instead of the ones
-#                                  being built, and the build silently compiles against itself wrong
-#   the overlay ahead of the SDK — else musl's __DEFINED_* guards in bits/alltypes.h have already
-#                                  fired and the corrections compile to nothing
-#   -D_BSD_SOURCE=1              — -std=c++NN sets __STRICT_ANSI__, which hides musl's POSIX
-#                                  declarations
-#   our headers ahead of both     — the sysroot being built owes nothing to either, and this is
-#                                  where a correction the overlay does not carry goes; today that
-#                                  is math.h alone (see sysroot/headers/math.h)
-
+# One header source: the assembled sysroot. Nothing from the SDK's include directory is named here —
+# its musl is not on the path at all since ORB-18, and the SDK's own headers reach the compiler as a
+# layer of the sysroot (scripts/build-sysroot.sh). What the rest of orbsdk compiles with is in
+# orbis-common.cfg, and this list is the same, so that this build sees the same declarations.
+#
+# The sysroot's own usr/include/c++/v1 is the libc++ of the PREVIOUS build. Every C++ compile below
+# passes -nostdinc++ and names the headers it wants, and the runtimes build does the same for its
+# own sources, so that copy is never read here.
 FLAGS=(
   "--target=${TRIPLE}"
-  "-isysroot" "${ORBSDK_SDK}"
+  "--sysroot=${ORBSDK_SYSROOT}"
   "-fPIC" "-funwind-tables"
-  "-D__PS4__" "-DPS4" "-D__ORBIS__" "-D_BSD_SOURCE=1"
-  "-isystem" "${ORBSDK_ROOT}/sysroot/headers"
-  "-isystem" "${ORBSDK_SDK}/include"
+  "-D__PS4__" "-DPS4" "-D__ORBIS__"
 )
 CFLAGS="${FLAGS[*]}"
 
 printf 'llvm     %s (%s)\n' "${ORBSDK_LLVM_VERSION}" "${ORBSDK_HOSTARCH}"
-printf 'sdk      %s\n' "${ORBSDK_SDK}"
+printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
 printf 'triple   %s\n' "${TRIPLE}"
 printf 'build    %s\n' "${BUILD}"
 
@@ -150,8 +158,19 @@ cmake -G Ninja -S "${SRC}" -B "${BUILD}" \
   -DCMAKE_CXX_COMPILER_TARGET="${TRIPLE}" \
   -DCMAKE_C_FLAGS="${CFLAGS}" \
   -DCMAKE_CXX_FLAGS="${CFLAGS}" \
-  -DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind" \
-  -DLIBCXX_HAS_MUSL_LIBC=ON \
+  -DLLVM_ENABLE_RUNTIMES="compiler-rt;libcxx;libcxxabi;libunwind" \
+  -DCOMPILER_RT_BUILD_BUILTINS=ON \
+  -DCOMPILER_RT_BUILD_SANITIZERS=OFF \
+  -DCOMPILER_RT_BUILD_XRAY=OFF \
+  -DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
+  -DCOMPILER_RT_BUILD_PROFILE=OFF \
+  -DCOMPILER_RT_BUILD_MEMPROF=OFF \
+  -DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
+  -DCOMPILER_RT_BUILD_ORC=OFF \
+  -DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
+  -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
+  -DCOMPILER_RT_BAREMETAL_BUILD=ON \
+  -DLIBCXX_HAS_MUSL_LIBC=OFF \
   -DLIBCXX_ENABLE_SHARED=OFF \
   -DLIBCXX_ENABLE_STATIC=ON \
   -DLIBCXX_CXX_ABI=libcxxabi \
@@ -185,7 +204,8 @@ cmake --install "${BUILD}" >/dev/null || die "install failed"
 # and CMake fell back to the host assembler. The archive was readable, its symbol table looked
 # plausible, and nothing failed until a title link reported an undefined
 # __libunwind_Registers_x86_64_jumpto. A check on one member would have passed.
-for lib in libc++.a libc++abi.a libunwind.a; do
+# compiler-rt installs per-platform, so its archive is named with its directory.
+for lib in libc++.a libc++abi.a libunwind.a freebsd/libclang_rt.builtins-x86_64.a; do
   f="${PREFIX}/lib/${lib}"
   [[ -s ${f} ]] || die "${lib} was not produced"
   "${ORBSDK_LLVM_BIN}/llvm-nm" --just-symbol-name "${f}" >/dev/null 2>&1 || die "${lib} is not a readable archive"
@@ -204,18 +224,20 @@ ver="$(sed -n 's/^#[[:space:]]*define[[:space:]]*_LIBCPP_VERSION[[:space:]]*\([0
 # directory cannot pass for a fresh build.
 (( ver > 110000 )) || die "installed libc++ reports _LIBCPP_VERSION ${ver}; that is the SDK's, not ours"
 
-# --- libc-fixes: the predecessor overlay's corrections, built here (ORB-39) -----------------------
+# --- libc-fixes: what the C library still does not do (ORB-39, ORB-58) ----------------------------
 #
-# runtime/libc-fixes is orbis-compat's src/ and tests at ff3c795 (verdicts in doc-11; its crt was replaced by ORB-36), without orbis_cv_fix (ORB-1)
-# and orbis_stat's layout translation (decision-16). Same flags as the overlay's build.sh, with the
-# pinned LLVM, decision-15's triple and libc++ 22's headers instead of the host clang, freebsd12 and
-# the SDK's libc++ 11. orbis_signal.c and orbis_stat_paths.cpp are built into their own archives below.
+# runtime/libc-fixes is orbis-compat's src/ and tests at ff3c795 (verdicts in doc-11; its crt was
+# replaced by ORB-36). Its musl-era members went with musl (ORB-58): the allocator, __map_file, the
+# signal members, the stat interposer, the 16-bit wchar_t functions and __cxa_thread_atexit_impl are
+# FreeBSD's libc's own work now. What is left is what no C library does on this console — a report
+# before abort() where fd 2 goes nowhere, backtrace(3), the C++ guard variables, a usable
+# clock_gettime, the memory census and pool, path anchoring, SIGEV_THREAD, and pthread_create's stack
+# floor. Each one is a candidate for deletion in ORB-19, which measures them against this libc.
 LF="${ORBSDK_ROOT}/runtime/libc-fixes"
-LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj" "${LFO}/libc16"
+LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj"
 lf_objs=()
 for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
   b="$(basename "${src}")"
-  case "${b}" in orbis_signal.c|orbis_stat_paths.cpp|orbis_map_file.c) continue ;; esac
   o="${LFO}/obj/${b%.*}.o"
   if [[ ${b} == *.cpp ]]; then
     # shellcheck disable=SC2086
@@ -227,38 +249,24 @@ for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
   fi
   lf_objs+=("${o}")
 done
-# orbis_thread.cpp raises musl's __libc.threads_minus_1 at offset 12 (ORB-50): __lock.lo must still
-# test that field (a cmpl $0 against __libc+0x7, PC-relative from the end of a 7-byte instruction).
-( cd "${LFO}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_SDK}/lib/libc.a" __lock.lo )
-"${ORBSDK_LLVM_BIN}/llvm-objdump" -dr --no-show-raw-insn "${LFO}/__lock.lo" | grep -A1 'cmpl[[:space:]]*$0x0, (%rip)' \
-  | grep -q 'R_X86_64_PC32[[:space:]]*__libc+0x7' || die "__lock.lo no longer tests __libc+12; orbis_thread.cpp's offset is wrong"
-rm -f "${LFO}/__lock.lo"
-# orbis_malloc.c replaces libc.a's malloc.lo (ORB-50): it must define every global that member does.
-for s in malloc calloc realloc free __bin_chunk __malloc_donate __malloc_replaced; do
-  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${LFO}/obj/orbis_malloc.o" | grep -qw "${s}" \
-    || die "orbis_malloc.o does not define ${s}; libc.a's malloc.lo would still be extracted"
-done
 rm -f "${PREFIX}/lib/liborbis-compat.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis-compat.a" "${lf_objs[@]}"
-[[ ${#lf_objs[@]} == 12 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 12"
-
-# orbsdk's crt: crt1.o for executables, crtlib.o for modules (ORB-36, runtime/crt).
-rm -rf "${PREFIX}/lib/crt"
-"${ORBSDK_ROOT}/runtime/crt/build.sh" "${PREFIX}/lib/crt" || die "the crt did not build"
-
-# libc16: six members of the SDK's libc.a that keep a 16-bit mbtowc/mbrtowc, renamed so they call
-# the 16-bit copies (the overlay's recipe, with the pinned llvm-ar and llvm-objcopy).
-( cd "${LFO}/libc16" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_SDK}/lib/libc.a" regcomp.lo regexec.lo fnmatch.lo vfscanf.lo mbtowc.lo mbrtowc.lo )
-for m in regcomp regexec fnmatch mbtowc; do
-  "${ORBSDK_LLVM_BIN}/llvm-objcopy" --redefine-sym mbtowc=__orbis_libc16_mbtowc "${LFO}/libc16/${m}.lo" "${LFO}/libc16/libc16_${m}.o"
+[[ ${#lf_objs[@]} == 9 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 9"
+# ⚠ A NAME THIS ARCHIVE AND THE C LIBRARY BOTH DEFINE IS SAFE ONLY IF THE LIBRARY'S MEMBER DEFINES
+# NOTHING ELSE. The link forces each override with -u (orbis-exe.cfg), so our member is pulled first
+# and the libc's is never pulled for that name — but if that member also defined some other function
+# the program calls, it would be pulled for THAT name and arrive with a second definition of ours.
+# The failure is a duplicate symbol at every link, so it is checked here instead.
+libc_syms="${LFO}/libc-syms.txt"
+"${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g --print-file-name "${ORBSDK_SYSROOT}/usr/lib/libc.a" > "${libc_syms}"
+for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis-compat.a" | awk '$2 ~ /^[TDBR]$/ {print $3}' | sort -u); do
+  m="$(awk -v s="${s}" '$NF == s && $(NF-1) ~ /^[TDBR]$/ { print $1; exit }' "${libc_syms}")"
+  [[ -n ${m} ]] || continue
+  others="$(awk -v m="${m}" -v s="${s}" '$1 == m && $NF != s && $(NF-1) ~ /^[TDBR]$/ { print $NF }' "${libc_syms}")"
+  [[ -z ${others} ]] || die "liborbis-compat.a and libc.a both define ${s}, and libc.a's member also defines
+${others}
+so that member can still be pulled in, with a second ${s}. Rename or drop the override."
 done
-for m in vfscanf mbrtowc; do
-  "${ORBSDK_LLVM_BIN}/llvm-objcopy" --redefine-sym mbrtowc=__orbis_libc16_mbrtowc "${LFO}/libc16/${m}.lo" "${LFO}/libc16/libc16_${m}.o"
-done
-rm -f "${LFO}"/libc16/*.lo
-[[ $(ls "${LFO}"/libc16/*.o | wc -l | tr -d ' ') == 6 ]] || die "libc16: expected 6 objects"
-"${ORBSDK_LLVM_BIN}/llvm-nm" "${LFO}/libc16/libc16_regcomp.o" | grep -q '__orbis_libc16_mbtowc' || die "libc16: the rename did nothing"
-rm -rf "${PREFIX}/lib/libc16"; mkdir -p "${PREFIX}/lib/libc16"; cp "${LFO}"/libc16/*.o "${PREFIX}/lib/libc16/"
 
 # --- liborbis: the platform library, linked by name (ORB-40) -------------------------------------
 #
@@ -298,52 +306,11 @@ args="$(grep -B4 -E 'R_X86_64_PLT32[[:space:]]+sigaction' <<<"${dis}" | grep -oE
 grep -qw 0xa <<<"${args}" || die "orbis_boot does not install a handler on signal 10 (SIGBUS); sigaction got: ${args}"
 ! grep -qw 0x7 <<<"${args}" || die "orbis_boot installs a handler on 7, Linux's SIGBUS; sigaction got: ${args}"
 
-# --- transitional: stat routing ----------------------------------------------------------------
-#
-# orbsdk links without the predecessor's stat interposer (decision-16), which also provided the only
-# working lstat and fstatat in the program and anchored relative paths for stat.
-# runtime/libc-fixes/src/orbis_stat_paths.cpp puts those two jobs back without the layout translation. See doc-6.
-{
-  TR="${BUILD}/transitional"; mkdir -p "${TR}"
-  # shellcheck disable=SC2086
-  # libc++'s headers FIRST: its <cerrno> and <cstddef> refuse to work behind the C library's.
-  "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -std=c++17 -O2 \
-    -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_stat_paths.cpp" -o "${TR}/orbis_stat_paths.o" \
-    || die "runtime/libc-fixes/src/orbis_stat_paths.cpp did not compile"
-  # shellcheck disable=SC2086
-  # The SDK's __map_file reads st_size at the wide layout's offset (ORB-45, doc-6).
-  "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -O2 -Wall -Wextra \
-    -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_map_file.c" -o "${TR}/orbis_map_file.o" \
-    || die "runtime/libc-fixes/src/orbis_map_file.c did not compile"
-  rm -f "${PREFIX}/lib/liborbsdk-transitional.a"
-  "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-transitional.a" "${TR}/orbis_stat_paths.o" "${TR}/orbis_map_file.o"
-  for s in stat lstat fstatat lstat64 fstatat64 __map_file; do
-    "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-transitional.a" | grep -qw "${s}" \
-      || die "liborbsdk-transitional.a does not define ${s}"
-  done
-}
-
-# --- transitional: the libc.a members that compiled Linux's signal values in ---------------------
-#
-# See runtime/libc-fixes/src/orbis_signal.c and ORB-34.
-TR="${BUILD}/transitional"; mkdir -p "${TR}"
-# shellcheck disable=SC2086
-"${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -std=c11 -O2 \
-  -c "${ORBSDK_ROOT}/runtime/libc-fixes/src/orbis_signal.c" -o "${TR}/orbis_signal.o" \
-  || die "runtime/libc-fixes/src/orbis_signal.c did not compile"
-rm -f "${PREFIX}/lib/liborbsdk-signal.a"
-"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbsdk-signal.a" "${TR}/orbis_signal.o"
-# Every global symbol of each replaced libc.a member, or that member can still be extracted.
-for s in signal bsd_signal __sysv_signal siginterrupt __block_all_sigs __block_app_sigs __restore_sigs \
-         sigaddset sigdelset sigismember sigfillset __libc_current_sigrtmin __libc_current_sigrtmax; do
-  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${PREFIX}/lib/liborbsdk-signal.a" | grep -qw "${s}" \
-    || die "liborbsdk-signal.a does not define ${s}"
-done
-
-# ⚠ AND PROVE THE HEADERS ARE THE KERNEL'S. mode_t is corrected by one header on the include path,
-# which is exactly the kind of difference that goes wrong silently: a path typo and the build is
-# back on the SDK's layout, and links cleanly against everything.
-printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s 16 bits");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' \
+# ⚠ AND PROVE THIS WAS BUILT AGAINST orbsdk's SYSROOT, not some other FreeBSD headers. A path typo
+# puts the build on the host's headers or on the SDK's musl, and it still links against everything.
+# The three facts are the ones that differ: the kernel's 16-bit mode_t (decision-16), the triple
+# (decision-15) and the console's page size (ORB-31).
+printf '#include <sys/types.h>\n#include <sys/param.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s 16 bits");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n_Static_assert(PAGE_SIZE == 16384, "these are not orbsdk'"'"'s headers");\n' \
   > "${BUILD}/abi-probe.c"
 # shellcheck disable=SC2086
 "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -fsyntax-only "${BUILD}/abi-probe.c" \

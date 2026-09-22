@@ -23,6 +23,7 @@ path: /lib/libc_nonshared/
 path: /lib/libmd/
 path: /lib/libutil/
 path: /lib/msun/
+path: /lib/libstdthreads/
 path: /contrib/gdtoa/
 path: /contrib/tzcode/
 path: /contrib/libc-vis/

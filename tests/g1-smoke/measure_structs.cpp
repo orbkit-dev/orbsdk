@@ -597,7 +597,7 @@ void check_signal_fix() {
   sigset_t rt;
   sigemptyset(&rt);
   int ra = sigaddset(&rt, SIGRTMIN + 5);
-  say("sig.rt      SIGRTMIN %d SIGRTMAX %d NSIG %d; sigaddset(SIGRTMIN+5) rc %d, sigismember %d   <- want 65 126 129, 0, 1",
+  say("sig.rt      SIGRTMIN %d SIGRTMAX %d NSIG %d; sigaddset(SIGRTMIN+5) rc %d, sigismember %d   <- want 65 126 32, 0, 1 (NSIG is FreeBSD's 32 since ORB-18; musl said 129)",
       SIGRTMIN, SIGRTMAX, NSIG, ra, sigismember(&rt, SIGRTMIN + 5));
 }
 

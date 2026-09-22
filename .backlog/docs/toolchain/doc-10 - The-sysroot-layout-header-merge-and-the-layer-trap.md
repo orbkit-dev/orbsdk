@@ -66,8 +66,45 @@ Since ORB-38, the smoke test (`--sysroot`), the examples, Mesa and OpenGothic al
 - Mesa is a portlib since ORB-46: `ports/orbis-mesa.sh` generates its own meson cross file from the sysroot, and the result is installed into `build/portlibs` (doc-13).
 - `tests/opengothic` builds with `cmake/orbsdk.cmake`.
 
-`cmake/orbsdk-runtimes.cmake`, which wrapped the kit's toolchain file and rewrote its flag strings, is deleted. The build order is: `scripts/build-runtimes.sh`, then `scripts/build-sysroot.sh`, then everything else.
+`cmake/orbsdk-runtimes.cmake`, which wrapped the kit's toolchain file and rewrote its flag strings, is deleted.
+
+## The build order is a cycle, broken in three passes
+
+Since the C library became orbsdk's own (ORB-18) the order is not a line. This script needs a C
+library and a C++ runtime; the C library is compiled against this sysroot's headers; the C++ runtime
+is compiled against those headers and that C library. So:
+
+```sh
+scripts/build-sysroot.sh     # headers, the crt, the driver and its config files
+scripts/build-libc.sh        # libc.a, libm.a, libstdthreads.a, on those headers
+scripts/build-runtimes.sh    # libc++, libc++abi, libunwind, compiler-rt's builtins, liborbis
+scripts/build-sysroot.sh     # the whole sysroot
+```
+
+`build-sysroot.sh` therefore **skips what is missing** instead of refusing to run, and names it at the
+end (`note this sysroot has no ...; run it, then this script again`). The crt is built here rather than
+by `build-runtimes.sh`, because it is freestanding — it needs the compiler and nothing from the
+sysroot — so the first pass can already produce it, which is what lets a program link at all.
+
+## ⚠ A build directory that outlives a sysroot change
+
+The sysroot's path never changes; only what is inside it does. Neither meson nor CMake can see that:
+
+- CMake keeps **cached configure answers**. OpenGothic's dmusic asks "does this platform have
+  `<threads.h>`", which musl answered yes and FreeBSD answers no; the cached yes made it compile
+  `#include <threads.h>` against headers that no longer have it.
+- meson and CMake both keep **objects**. Mesa relinked 1209 objects compiled against musl's struct
+  layouts and reported success.
+
+Both are silent, and both produce an image that links. `scripts/stale-build.sh` compares the
+sysroot's ABI stamp (decision-17 — a hash of every header by path and content) with a stamp in the
+build directory and removes the directory when they differ; `tests/*/build.sh` call it, and
+`tools/orbis-portlib.sh` does the same for a recipe's `build-dir:`.
 
 ## The link
 
-`-Wl,--whole-archive -lorbis-compat -lorbsdk-signal -lorbsdk-transitional -Wl,--no-whole-archive`, the libc16 objects, then `-lorbis -lc++ -lc++abi -lunwind -lc -lkernel crt1.o`. The whole-archive members are corrections that nothing names. liborbis is an ordinary archive: a member is linked when something names it. The corrections name `orbis_log`, `orbis_log_enabled`, `orbis_env_get` and `orbis::timerProbe`, so `orbis_log`, `orbis_env` and `orbis_timer` are always linked; `build-runtimes.sh` fails if a correction needs an `orbis_*` name that neither archive defines. The kit runtime's `ime` and `data` members need the `SceIme`, `SceCommonDialog`, `SceUserService` and `SceSysmodule` stubs, which the program that calls them links.
+`-Wl,-u,<name>` once per override, then `-lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel crt1.o`. Nothing references a correction — the program calls `open()`, and `open` resolves from libkernel's import library — so each override is named with `-u`, which puts it in the undefined set before the archives are read; the first archive that defines it wins, and that is `liborbis-compat.a`. `--whole-archive`, which the musl era used, would define every name in the archive whether or not the C library defines it too, which is a duplicate symbol rather than an override. decision-20 has the list and the invariant `build-runtimes.sh` checks.
+
+liborbis is an ordinary archive: a member is linked when something names it. The corrections name `orbis_log`, `orbis_log_enabled`, `orbis_env_get` and `orbis::timerProbe`, so `orbis_log`, `orbis_env` and `orbis_timer` are always linked; `build-runtimes.sh` fails if a correction needs an `orbis_*` name that neither archive defines. The kit runtime's `ime` and `data` members need the `SceIme`, `SceCommonDialog`, `SceUserService` and `SceSysmodule` stubs, which the program that calls them links.
+
+`-lm` and `-lstdthreads` are there although a FreeBSD program has to ask for them, and `libclang_rt.builtins-x86_64.a` because the compiler emits calls no C library has (`__divti3` for libc++'s filesystem clock). decision-20.

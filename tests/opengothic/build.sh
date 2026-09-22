@@ -11,6 +11,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/stale-build.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/stale-build.sh"
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 DEPLOY=0
@@ -32,6 +34,9 @@ done
 # Installs beside the predecessor's TMPS10021. TMPS10023 was the narrow build's id; it keeps its saves.
 TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk}"
 WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
+# A cache configured against another sysroot answers questions about the C library that are no longer
+# true (scripts/stale-build.sh).
+orbsdk_fresh_build_dir "${WORK}" || exit 4
 
 [[ -f ${ORBSDK_OPENGOTHIC}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${ORBSDK_OPENGOTHIC}"
 # The port's orbsdk branch takes vkloader from orbsdk and has no C++20 shim. Its ps4-support
@@ -97,19 +102,12 @@ ELF="${WORK}/opengothic/Gothic2Notr.elf"
 # build.ninja, where the Ninja generator does not put the compiler at all — it lives in
 # CMakeFiles/rules.ninja — and so it failed a correct build.)
 #
-# ⚠ "Exactly one" is the goal and not yet the truth. Measured 2026-09-21, the executable
-# carries three identities, and each one other than the pinned version is a prebuilt input this
-# repository does not build yet. They are listed here with where they come from, so a fourth — a new
-# leak — fails the build instead of being lost among them:
-#
-#   11.0.0   the SDK's libc.a — 154 of its members
-#   18.1.4   the SDK's libc.a (1321 members), and the libc16_*.o extracted from it.
-#            The SDK's own libc is a mixture of two compiler generations. Replaced in Phase 2.
-#
-# 23.1.1, the host clang, is gone: the overlay (ORB-39) and the kit runtime (ORB-38) are built here
-# with the pinned compiler.
+# ⚠ "Exactly one" IS the truth now, and the list below is empty on purpose. It used to hold clang
+# 11.0.0 and 18.1.4, the two compiler generations mixed into the SDK's own libc.a; that libc left with
+# musl (ORB-18, ORB-58), and this executable is built entirely by the pinned compiler. A new entry
+# here means a prebuilt input crept back in, so an empty list is what keeps that visible.
 WANT_LLVM="$(awk -F': *' '/^version:/{print $2; exit}' "${ORBSDK_ROOT}/llvm.lock")"
-ACCOUNTED=("clang version 11.0.0" "clang version 18.1.4")
+ACCOUNTED=()
 mapfile -t IDS < <(strings -a "${ELF}" | grep -oE 'clang version [0-9]+\.[0-9]+\.[0-9]+' | sort -u)
 printf '%s\n' "${IDS[@]}" | grep -qx "clang version ${WANT_LLVM}" \
   || die "the pinned compiler ${WANT_LLVM} built nothing in this executable: ${IDS[*]}"

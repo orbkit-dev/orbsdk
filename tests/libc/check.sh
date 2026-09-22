@@ -67,6 +67,12 @@ und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WO
        | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
 [[ -z ${und} ]] || die "linking libm.a against the libc and libkernel leaves: ${und}"
 printf 'ok      the whole libm links against the libc and libkernel with nothing undefined\n'
+und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libstdthreads.so" \
+       --whole-archive "${ORBSDK_BUILD}/libc/libstdthreads.a" --no-whole-archive "${ORBSDK_BUILD}/libc/libc.a" \
+       -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
+       | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
+[[ -z ${und} ]] || die "linking libstdthreads.a against the libc and libkernel leaves: ${und}"
+printf 'ok      the whole libstdthreads links against the libc and libkernel with nothing undefined\n'
 
 # 7. hello builds through orbis-clang on the sysroot and keeps the crt contract (ORB-57). It runs on
 # the console by hand: tests/libc/hello/build.sh --deploy --tag <text>.

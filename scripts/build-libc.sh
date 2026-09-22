@@ -39,14 +39,25 @@ if (( DEBUG )); then
   OUT="${ORBSDK_BUILD}/libc-debug"; MESON+=(-Djemalloc_debug=true)
 fi
 (( CLEAN )) && rm -rf "${OUT}"
+# ⚠ THE PATCH LIST IS READ AT CONFIGURE TIME, so a new patch in runtime/libc/patches reaches nothing
+# until meson reconfigures — and the build then succeeds, quietly compiling the pinned source. That
+# cost one console run. The stamp is over the patches' names and contents. ORB-58.
+patch_stamp() { find "${ORBSDK_ROOT}/runtime/libc/patches" -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-16; }
+WANT_PATCHES="$(patch_stamp)"
+if [[ -f ${OUT}/build.ninja && $(cat "${OUT}/.orbsdk-patches" 2>/dev/null) != "${WANT_PATCHES}" ]]; then
+  printf 'patches  changed; reconfiguring %s\n' "${OUT}"
+  meson setup --reconfigure "${OUT}" "${ORBSDK_ROOT}/runtime/libc" --cross-file "${ORBSDK_BIN}/orbis.ini" \
+    "${MESON[@]}" >/dev/null || die "meson reconfigure failed; see ${OUT}/meson-logs"
+fi
 if [[ ! -f ${OUT}/build.ninja ]]; then
   meson setup "${OUT}" "${ORBSDK_ROOT}/runtime/libc" --cross-file "${ORBSDK_BIN}/orbis.ini" \
     "${MESON[@]}" >/dev/null || die "meson setup failed; see ${OUT}/meson-logs"
 fi
+printf '%s\n' "${WANT_PATCHES}" > "${OUT}/.orbsdk-patches"
 ninja -C "${OUT}" >"${OUT}/ninja.log" 2>&1 || { tail -40 "${OUT}/ninja.log" >&2; die "the libc does not build; the whole log is ${OUT}/ninja.log"; }
 [[ -s ${OUT}/libc.a ]] || die "no libc.a in ${OUT}"
 
-for a in libc.a libm.a; do
+for a in libc.a libm.a libstdthreads.a; do
   bash "${ORBSDK_ROOT}/runtime/libc/check-archive.sh" "${OUT}/${a}" || die "${a} bypasses libkernel"
 done
 printf 'ok       %s: %s objects\n' "${OUT}/libc.a" "$("${ORBSDK_LLVM_BIN}/llvm-ar" t "${OUT}/libc.a" | wc -l | tr -d ' ')"

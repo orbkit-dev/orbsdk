@@ -24,19 +24,20 @@ function(orbsdk_verify)
   set(_src "
 #include <pthread.h>
 #include <signal.h>
+#include <sys/param.h>
 #include <sys/types.h>
 #ifdef __cplusplus
 #define ORBSDK_ASSERT static_assert
 #else
 #define ORBSDK_ASSERT _Static_assert
 #endif
-ORBSDK_ASSERT(sizeof(pthread_mutexattr_t)   >= sizeof(void *), \"undersized\");
-ORBSDK_ASSERT(sizeof(pthread_condattr_t)    >= sizeof(void *), \"undersized\");
-ORBSDK_ASSERT(sizeof(pthread_barrierattr_t) >= sizeof(void *), \"undersized\");
-ORBSDK_ASSERT(sizeof(pthread_spinlock_t)    >= sizeof(void *), \"undersized\");
-ORBSDK_ASSERT(sizeof(pthread_mutex_t) == 40, \"libc++'s layout moved\");
+/* The facts that differ between this sysroot and any other header tree a project might put first.
+   They are FreeBSD 11's own since ORB-18: the thread types are opaque pointers, not musl's inline
+   structs. abi/orbis_abi.h holds the full table; these four are the cheap discriminators. */
+ORBSDK_ASSERT(sizeof(pthread_mutex_t) == sizeof(void *), \"the thread types are not FreeBSD's\");
 ORBSDK_ASSERT(sizeof(mode_t) == 2, \"not the kernel's struct stat\");
 ORBSDK_ASSERT(SIGUSR1 == 30, \"not the kernel's signal numbers\");
+ORBSDK_ASSERT(PAGE_SIZE == 16384, \"not the console's page size\");
 int main(void) { return 0; }
 ")
   get_property(_langs GLOBAL PROPERTY ENABLED_LANGUAGES)

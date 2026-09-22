@@ -124,7 +124,6 @@ def headers(fb):
 # lib/libc's source directories that ORB-18 builds. Left out, each for a reason:
 #   sys, amd64/sys, x86/sys   the syscall bottom, replaced by libkernel exports (ORB-56)
 #   rpc, xdr, yp              SunRPC and NIS
-#   nls                       message catalogs (built without -DNLS)
 #   gmon                      profiling
 LIBC_DIRS = [
     "lib/libc/amd64", "lib/libc/amd64/gen", "lib/libc/amd64/stdlib", "lib/libc/amd64/string",
@@ -133,7 +132,8 @@ LIBC_DIRS = [
     "lib/libc/db/mpool", "lib/libc/db/recno",
     "lib/libc/gdtoa", "contrib/gdtoa", "lib/libc/gen", "contrib/libc-vis", "lib/libc/iconv",
     "lib/libc/inet", "lib/libc/isc", "lib/libc/locale", "lib/libc/md", "lib/libc/nameser",
-    "lib/libc/net", "lib/libc/posix1e", "lib/libc/regex", "lib/libc/resolv", "lib/libc/secure",
+    "lib/libc/net", "lib/libc/nls", "lib/libc/posix1e", "lib/libc/regex", "lib/libc/resolv",
+    "lib/libc/secure",
     "lib/libc/stdio", "lib/libc/stdlib", "lib/libc/stdtime", "contrib/tzcode/stdtime",
     "lib/libc/string", "lib/libc/uuid", "lib/libc/capability", "contrib/libc-pwcache",
     "lib/libmd", "sys/libkern", "sys/kern",

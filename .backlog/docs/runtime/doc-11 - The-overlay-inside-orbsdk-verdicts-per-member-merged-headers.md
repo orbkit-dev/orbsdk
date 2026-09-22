@@ -75,3 +75,35 @@ After ORB-39 and ORB-38, OpenGothic, the smoke test, hello and triangle carry on
 ## Still read from orbis-compat
 
 `orbis-compat/optional/` (the `ps4-app` helper that hello and OpenGothic use), and `orbis_compat_locate()` in the kit's CMake module, which checks that the checkout exists. Both go in ORB-40 and ORB-41.
+
+## What the FreeBSD libc took over (ORB-58, 2026-09-22)
+
+The table above is the musl-era verdict. With FreeBSD's `lib/libc` in the sysroot, seven of those
+members had nothing left to do and are **deleted**, because the C library does the work:
+
+| member | why it is gone |
+|---|---|
+| orbis_malloc | jemalloc is the allocator, inside the libc (decision-19) |
+| orbis_map_file | `__map_file` was musl's internal; nothing calls it |
+| orbis_signal | it replaced the libc.a members that compiled Linux's signal values in; FreeBSD's are the kernel's |
+| orbis_stat_paths | `stat` and `lstat` are the libc's, over libkernel; path anchoring stays in orbis_paths |
+| orbis_wchar32 (and its width table) | `wchar_t` is 32-bit in both languages and the libc's wide functions agree |
+| orbis_thread_atexit | FreeBSD's libc defines `__cxa_thread_atexit_impl` (`stdlib/cxa_thread_atexit_impl.c`) |
+| the `libc16` objects and `tools/check-wchar-link.sh` | there is no 16-bit `mbtowc` to rename |
+
+`liborbsdk-signal.a` and `liborbsdk-transitional.a` are gone with them, and so is `--whole-archive`:
+each of the nine remaining members is forced into the link by name (decision-20).
+
+The nine that remain, and what each is waiting for (ORB-19 measures them against this libc):
+
+| member | still there because |
+|---|---|
+| orbis_abort_report | fd 2 goes nowhere on this console, so `abort()`, `__assert` and libc++abi's `abort_message` must say why through klog first. `__assert_fail` is kept as a second spelling for anything compiled against a glibc or musl header of its own |
+| orbis_backtrace | FreeBSD 11 keeps `backtrace(3)` in libexecinfo, which orbsdk does not build |
+| orbis_cxa_guard | libc++abi's guard reports a false recursive initialization on this platform's thread ids |
+| orbis_clock | the clock ids are FreeBSD's now, but the counter behind them is still the one measured in doc-8 |
+| orbis_mem | the memory census a failed allocation prints |
+| orbis_mmap | ⚠ the direct-memory pool, **and it is not reached any more**. It interposed musl's `__mmap`/`__munmap`/`__madvise`, which no longer exist; jemalloc takes its pages through its own `pages_map`. The carve-out machinery is kept for that work (ORB-19), and until then a program's heap is flexible memory only — which is the pool that overflowed in OpenGothic (see `sysroot/headers/orbis_mmap.h`) |
+| orbis_paths | the kernel refuses relative paths and `getcwd` answers EPERM (doc-6, ORB-19) |
+| orbis_sigev | `timer_create` with `SIGEV_THREAD` never returns on this kernel. The `sigev_notify` number the kernel accepts is musl's, which is no longer the header's, so the mapping is spelled out in the file |
+| orbis_thread | `pthread_create`'s stack floor and the reportable overflow; the musl `__libc.threads_minus_1` half is gone, because orbsdk's libc sets `__isthreaded` at startup |

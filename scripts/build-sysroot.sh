@@ -12,10 +12,16 @@
 # layers below, so the result is one file per header and no #include_next.
 #
 # Libraries: orbsdk's libc.a and libm.a, FreeBSD's (build/libc, scripts/build-libc.sh; ORB-57);
-# import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's C++ runtime, orbsdk's crt
-# (runtime/crt, ORB-36) and liborbis (ORB-40); from the SDK only its SDL2 archives. The SDK's musl
-# and its libraries, C++ runtime and GPL crt objects are left out (decision-2, decision-4, ORB-5).
-# Without build/libc the sysroot has headers and no libc, which is what scripts/build-libc.sh needs.
+# import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's C++ runtime and liborbis
+# (ORB-40); orbsdk's crt, built here from runtime/crt (ORB-36); from the SDK only its SDL2 archives.
+# The SDK's musl and its libraries, C++ runtime and GPL crt objects are left out (decision-2,
+# decision-4, ORB-5).
+#
+# What is missing is skipped rather than fatal, because the build order is a cycle broken in three
+# passes (doc-10): this script needs a C library and a C++ runtime, the C library is compiled against
+# this sysroot's headers, and the C++ runtime against its headers and its C library. So a first pass
+# gives headers, the crt and the driver; scripts/build-libc.sh then has what it needs;
+# scripts/build-runtimes.sh then has what it needs; and a last pass assembles the whole sysroot.
 set -euo pipefail
 # shellcheck source=env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
@@ -35,9 +41,6 @@ PREFIX="${ORBSDK_PREFIX}"
 OUT="${ORBSDK_SYSROOT}"
 
 [[ -d ${ORBSDK_SDK}/include ]]                       || incomplete "no SDK at ${ORBSDK_SDK}"
-[[ -s ${PREFIX}/lib/crt/crt1.o ]]                     || incomplete "no crt; run scripts/build-runtimes.sh"
-[[ -s ${PREFIX}/lib/libc++.a ]]                       || incomplete "no runtimes; run scripts/build-runtimes.sh"
-[[ -s ${PREFIX}/lib/liborbis.a ]]                     || incomplete "no liborbis.a; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
 bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
 
@@ -62,6 +65,8 @@ done < "${ORBSDK_ROOT}/sysroot/freebsd-headers.txt"
 reldate="$(awk '/^#define[[:space:]]+__FreeBSD_version/{print $3; exit}' "${ORBSDK_FREEBSD}/sys/sys/param.h")"
 [[ -n ${reldate} ]] || die "no __FreeBSD_version in sys/sys/param.h"
 printf '/* orbsdk: generated from sys/sys/param.h, as include/mk-osreldate.sh does. */\n#ifndef _OSRELDATE_H_\n#define _OSRELDATE_H_\n#define __FreeBSD_version %s\n#endif\n' "${reldate}" > "${FBINC}/osreldate.h"
+# <threads.h> ships beside its library rather than in include/, so the manifest does not carry it.
+cp "${ORBSDK_FREEBSD}/lib/libstdthreads/threads.h" "${FBINC}/threads.h"
 for p in "${ORBSDK_ROOT}"/sysroot/patches/freebsd/*.patch; do
   patch -s -p1 -d "${FBINC}" --no-backup-if-mismatch < "${p}" || die "$(basename "${p}") does not apply"
 done
@@ -133,16 +138,22 @@ if grep -rlE '^[[:space:]]*#[[:space:]]*include_next' "${OUT}/usr/include" >/dev
   die "an #include_next survived the merge: $(grep -rlE '^[[:space:]]*#[[:space:]]*include_next' "${OUT}/usr/include" | head -3)"
 fi
 # orbsdk's libc++ headers, where the FreeBSD driver looks for them under a sysroot.
-mkdir -p "${OUT}/usr/include/c++"
-cp -R "${PREFIX}/include/c++/v1" "${OUT}/usr/include/c++/v1"
+MISSING=()
+if [[ -d ${PREFIX}/include/c++/v1 ]]; then
+  mkdir -p "${OUT}/usr/include/c++"
+  cp -R "${PREFIX}/include/c++/v1" "${OUT}/usr/include/c++/v1"
+else
+  MISSING+=("the C++ runtime (scripts/build-runtimes.sh)")
+fi
 
 # --- libraries ----------------------------------------------------------------------------------
 # The C library: FreeBSD's, over libkernel (decision-4, doc-20, doc-21). libpthread, libdl and librt
 # are empty, as their functions are libkernel's or the libc's; -lpthread still links.
 if [[ -s ${ORBSDK_BUILD}/libc/libc.a ]]; then
-  cp "${ORBSDK_BUILD}/libc/libc.a" "${ORBSDK_BUILD}/libc/libm.a" "${OUT}/usr/lib/"
+  cp "${ORBSDK_BUILD}/libc/libc.a" "${ORBSDK_BUILD}/libc/libm.a" \
+     "${ORBSDK_BUILD}/libc/libstdthreads.a" "${OUT}/usr/lib/"
 else
-  printf 'note     no build/libc/libc.a; the sysroot has no libc until scripts/build-libc.sh\n'
+  MISSING+=("the C library (scripts/build-libc.sh)")
 fi
 for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${OUT}/usr/lib/lib${l}.a"; done
 # The SDK's SDL2, which is built against its own headers above.
@@ -154,18 +165,59 @@ python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --
 for a in "${OUT}"/usr/lib/*.a; do
   [[ ! -e ${a%.a}.so ]] || die "$(basename "${a%.a}").so would take -l$(basename "${a%.a}" | sed 's/^lib//') from $(basename "${a}")"
 done
-cp "${PREFIX}"/lib/libc++.a "${PREFIX}"/lib/libc++abi.a "${PREFIX}"/lib/libunwind.a "${OUT}/usr/lib/"
-[[ -f ${PREFIX}/lib/libc++experimental.a ]] && cp "${PREFIX}/lib/libc++experimental.a" "${OUT}/usr/lib/"
-cp "${PREFIX}"/lib/crt/*.o "${OUT}/usr/lib/"
+if [[ -s ${PREFIX}/lib/libc++.a ]]; then
+  cp "${PREFIX}"/lib/libc++.a "${PREFIX}"/lib/libc++abi.a "${PREFIX}"/lib/libunwind.a "${OUT}/usr/lib/"
+  [[ -f ${PREFIX}/lib/libc++experimental.a ]] && cp "${PREFIX}/lib/libc++experimental.a" "${OUT}/usr/lib/"
+  # The compiler's builtins (ORB-58): 128-bit arithmetic, the atomics and the soft float helpers, all
+  # of which the compiler emits calls to and no C library has. compiler-rt installs it under the
+  # platform's name; here it is one more library on the link line.
+  cp "${PREFIX}"/lib/freebsd/libclang_rt.builtins-x86_64.a "${OUT}/usr/lib/"
+fi
+# The crt is freestanding — it needs the compiler and nothing from this sysroot — so it is built
+# here, where the first pass can already produce it (runtime/crt, ORB-36, doc-19).
+bash "${ORBSDK_ROOT}/runtime/crt/build.sh" "${ORBSDK_BUILD}/crt" >/dev/null || die "the crt did not build"
+cp "${ORBSDK_BUILD}"/crt/*.o "${OUT}/usr/lib/"
 cp "${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" "${OUT}/usr/lib/ldscripts/"
-# The overlay's corrections (runtime/libc-fixes, liborbsdk-signal, liborbsdk-transitional, the libc16
-# objects) were written for the SDK's musl and are not linked with FreeBSD's libc (ORB-57, ORB-19).
-cp "${PREFIX}/lib/liborbis.a" "${OUT}/usr/lib/"
+# What the libc does not do and the platform still needs: liborbis (ORB-40) and the surviving
+# corrections (runtime/libc-fixes, ORB-19). The musl-era members of both are gone (ORB-58, doc-11).
+for a in liborbis.a liborbis-compat.a; do
+  [[ -s ${PREFIX}/lib/${a} ]] && cp "${PREFIX}/lib/${a}" "${OUT}/usr/lib/"
+done
+[[ -s ${PREFIX}/lib/liborbis.a ]] || MISSING+=("liborbis (scripts/build-runtimes.sh)")
 
 # --- the link, described once for pkg-config and CMake -------------------------------------------
+# -lm is in the link although a FreeBSD program has to ask for it: musl kept the math functions in
+# libc, so every port that links here was written without it, and cosf is not a question a port
+# should have to answer twice (ORB-58). It sits after libc++, which calls it, and before libc, which
+# it calls; an archive member nothing references is not pulled in, so the cost is nothing.
 # Archives every executable takes whole: none since the musl overlay left (ORB-57); kept as the
 # interface cmake/orbsdk.cmake reads.
 WHOLE=""
+# ⚠ THE NAMES orbsdk OVERRIDES, AND WHY EACH ONE IS FORCED RATHER THAN LEFT TO THE ARCHIVE ORDER.
+# Each is defined by liborbis-compat.a (runtime/libc-fixes) and by something later on the link line —
+# the C library, libc++abi or libkernel. An archive member is pulled only for a name still undefined,
+# and nothing in a program references these: the program calls open(), and open resolves from
+# libkernel's import library without anyone asking for ours. -u puts the name in the undefined set
+# before the archives are read, so the FIRST archive that defines it wins, which is ours.
+#
+# Why not --whole-archive: it defines every name in the archive whether or not the libc also defines
+# it, which is a duplicate symbol rather than an override. scripts/build-runtimes.sh checks that the
+# libc member behind each name below defines nothing else, so it can never be pulled in beside ours.
+#
+# Each line is a candidate for deletion in ORB-19, which measures whether this libc still needs it.
+OVERRIDE=(
+  abort __assert __assert_fail abort_message  # a diagnosis before SIGABRT, where fd 2 goes nowhere
+  __cxa_guard_acquire __cxa_guard_release __cxa_guard_abort  # libc++abi's false recursion report
+  clock_gettime                              # see sysroot/headers/orbis_clock.h
+  open open64 unlink rename stat lstat       # the kernel refuses relative paths (doc-6); lstat is EPERM
+  timer_create timer_settime timer_gettime timer_getoverrun timer_delete  # SIGEV_THREAD
+  pthread_create                             # a stack floor and a reportable overflow
+)
+FORCE_PC=""; FORCE_CFG=""
+for n in "${OVERRIDE[@]}"; do
+  FORCE_PC+="-Wl,-u,${n} "; FORCE_CFG+="\$-Wl,-u,${n} "
+done
+FORCE_PC="${FORCE_PC% }"; FORCE_CFG="${FORCE_CFG% }"
 # The same link as cmake/orbsdk.cmake, for a build that is not CMake: after the program's objects,
 #   clang --target=x86_64-unknown-freebsd11 --sysroot=<sysroot> <objects> $(pkg-config --libs orbsdk)
 cat > "${OUT}/usr/lib/pkgconfig/orbsdk.pc" <<EOF
@@ -176,8 +228,8 @@ includedir=\${prefix}/include
 Name: orbsdk
 Description: PlayStation 4 runtime: liborbis, orbsdk's C++ runtime, libc, libkernel
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
-Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
+Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__
 EOF
 # A loadable module (.prx): crtlib.o instead of crt1.o; a module carries its own copy of libc
 # (ORB-42.3).
@@ -189,8 +241,8 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
-Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
+Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
 # orbsdk sysroot. Generated by scripts/build-sysroot.sh; see cmake/orbsdk.cmake.
@@ -216,7 +268,11 @@ L='<CFGDIR>/../sysroot/usr/lib'
   echo "# orbsdk: target, sysroot and compile flags. Generated by scripts/build-sysroot.sh; ORB-13."
   echo "--target=x86_64-unknown-freebsd11"
   echo "--sysroot=<CFGDIR>/../sysroot"
-  echo "-fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1"
+  # ⚠ NO -D_BSD_SOURCE: it is a glibc and musl feature macro, and the word does not appear once in
+  # FreeBSD's headers, which gate on __BSD_VISIBLE and __POSIX_VISIBLE instead. It was in every
+  # orbsdk compile until ORB-58 and did nothing; a flag that reads as though it were load-bearing is
+  # worse than no flag.
+  echo "-fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__"
   echo "# .init_array is clang's default for this triple already (doc-3); stated, not load-bearing."
   echo "-fuse-init-array"
   echo "# Driver options, which a \$-option cannot carry. -nostdlib: the link below is complete."
@@ -229,7 +285,7 @@ link_cfg() {  # $1: exe|module
   # A weak reference nothing provides (the libc's _Block_copy) reads as 0 rather than becoming an
   # import create-fself cannot place. doc-21.
   echo "\$-Wl,-z,nodynamic-undefined-weak"
-  echo "\$-lorbis \$-lc++ \$-lc++abi \$-lunwind \$-lc \$-lkernel \$-Wl,--push-state,--as-needed \$-lSceRandom \$-lSceSysmodule \$-Wl,--pop-state"
+  echo "${FORCE_CFG} \$-lorbis-compat \$-lorbis \$-lc++ \$-lc++abi \$-lunwind \$-lm \$-lstdthreads \$-lc \$-lclang_rt.builtins-x86_64 \$-lkernel \$-Wl,--push-state,--as-needed \$-lSceRandom \$-lSceSysmodule \$-Wl,--pop-state"
   if [[ $1 == exe ]]; then echo "\$${L}/crt1.o"; else echo "\$${L}/crtlib.o"; fi
 }
 for k in exe module; do
@@ -251,8 +307,8 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, second layer | orbsdk runtime/liborbis/include | MIT |
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
 | usr/include/{orbis,EGL,GLES2,KHR,SDL2,freetype,stb}, ft2build.h | the OpenOrbis PS4 Toolchain ${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
-| usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
-| usr/lib/libc.a, libm.a | FreeBSD stable/11 lib/libc and lib/msun, built by orbsdk (runtime/libc) | BSD (each file's own header) |
+| usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
+| usr/lib/libc.a, libm.a, libstdthreads.a | FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc) | BSD (each file's own header) |
 | usr/lib/libSDL2*.a | the OpenOrbis PS4 Toolchain ${OO_VER} | SDL's zlib licence |
 | usr/lib/lib*.so (import stubs) | generated from orbsdk nids/ (doc-18) | BSD-2-Clause |
 | usr/lib/crt1.o, crtlib.o | orbsdk runtime/crt (doc-19) | BSD-2-Clause |
@@ -276,8 +332,12 @@ printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 
 # --- prove the headers are the kernel's ---------------------------------------------------------------
 printf '#include <sys/types.h>\n#include <signal.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s");\n_Static_assert(SIGUSR1 == 30, "signal.h is not orbsdk'"'"'s");\n' > "${OUT}/.probe.c"
-"${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" -D__ORBIS__ -D__PS4__ -D_BSD_SOURCE=1 \
+"${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" -D__ORBIS__ -D__PS4__ \
   -fsyntax-only "${OUT}/.probe.c" || die "the assembled sysroot does not have the kernel's struct stat and signals"
 rm -f "${OUT}/.probe.c"
 printf 'ok       %s: %s headers, %s libraries, ABI %s\n' "${OUT}" \
   "$(find "${OUT}/usr/include" -type f | wc -l | tr -d ' ')" "$(find "${OUT}/usr/lib" -type f | wc -l | tr -d ' ')" "${ABI}"
+# A pass of the cycle above, named so that the next step is obvious rather than a link error.
+for m in "${MISSING[@]:-}"; do
+  [[ -n ${m} ]] && printf 'note     this sysroot has no %s; run it, then this script again\n' "${m}"
+done
