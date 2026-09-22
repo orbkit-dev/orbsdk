@@ -23,11 +23,12 @@ The test is the overlay README's `nm` rule. A member that defines libc or C++ ru
 | orbis_backtrace | `backtrace`, `backtrace_symbols(_fd)` | kept, correction (execinfo the SDK lacks) |
 | orbis_clock | `clock_gettime` | kept, correction (clock ids, doc-8) |
 | orbis_cxa_guard | `__cxa_guard_*` | kept, correction |
+| orbis_malloc | `malloc`, `calloc`, `realloc`, `free`, `__bin_chunk`, `__malloc_donate`, `__malloc_replaced` | added in ORB-50, correction. Keeps libc.a's `malloc.lo` out of the link; see below |
 | orbis_mem | `operator new`/`new[]` family | kept, correction |
 | orbis_mmap | `__mmap`, `__munmap`, `__madvise` | kept, correction (direct-memory backing) |
 | orbis_paths | path anchoring for open/fopen and friends | kept, correction |
 | orbis_sigev | `timer_create` family | kept, correction (sigevent layout, SIGEV_THREAD guard) |
-| orbis_thread | `pthread_create` | kept, correction (stack policy) |
+| orbis_thread | `pthread_create` | kept, correction (stack policy; since ORB-50 also marks musl multithreaded) |
 | orbis_thread_atexit | `__cxa_thread_atexit_impl` | kept, correction |
 | orbis_wchar32 | the 32-bit wide-character functions | kept, correction (the other half is libc16) |
 | orbis_env | only `orbis_*` | library; moved to runtime/liborbis (ORB-40) |
@@ -39,7 +40,16 @@ The test is the overlay README's `nm` rule. A member that defines libc or C++ ru
 
 `orbis_stat.h` stays in `sysroot/headers`, because OpenGothic's boot probe uses its offset constants. The two functions it declares (`rawKernelFstat`, `sonyStatQword`) were defined in the deleted member, and nothing in orbsdk calls them.
 
-The archive keeps the name `liborbis-compat.a`. Since ORB-40 it has the 11 corrections, and the build asserts that count; the four library members are in liborbis (doc-10, The link). Its global symbols are the old archive's 143 (without the two deleted members) plus four libc++ 22 inline instantiations that replace libc++ 11 references.
+The archive keeps the name `liborbis-compat.a`. Since ORB-40 it has the corrections (12 since ORB-50's `orbis_malloc`), and the build asserts that count; the four library members are in liborbis (doc-10, The link). Its global symbols are the old archive's 143 (without the two deleted members) plus four libc++ 22 inline instantiations that replace libc++ 11 references.
+
+## malloc under threads (ORB-50)
+
+Two defects in the SDK's musl 1.1.2x, both measured with deqp-vk's multithreaded object_management group on 2026-09-22.
+
+- **No locks.** musl's malloc and internal `__lock` lock only while `__libc.threads_minus_1` (offset 12) is non-zero, and only musl's own `pthread_create` raises it. orbsdk's threads start through libkernel, so it stayed 0 and every allocation ran unlocked. `orbis_thread` now sets it on the first `pthread_create`, and the build checks the offset against `__lock.lo`. `__libc.threaded` (offset 4, stdio's FILE locks) is left at 0: `__lockfile` compares a tid read from `%fs:0x38`, which is not musl's thread structure on this console. Two threads printing through one FILE are therefore still unsynchronised. Nothing addresses that yet.
+- **Unbounded heap growth.** With the locks on, oldmalloc's `free` still unbins a free neighbour before it rebins the merged chunk. A concurrent `malloc` sees empty bins and expands the heap. `__expand_heap` has no brk here, and every mmap it makes is larger than the last (16 KiB << step/2). The heap reached the 1.5 GiB carve-out cap while the program held 9 MiB. musl fixed this in 1.2.1 (commit 3e16313f, a split/merge lock). `orbis_malloc.c` is 1.1.24's `malloc.c` with that commit applied. It has local stand-ins for musl's internal headers, and its locks spin with `pause` and then `sched_yield`, because the SDK's `__wait` is an empty function. The chunk layout is unchanged, so libc.a's `memalign.lo` and `malloc_usable_size.lo` still work with it.
+
+Result: deqp-vk `cases-object-mt.txt` 134/134, and the one-device list 90/90. Before the fix, both stopped on `VK_ERROR_OUT_OF_HOST_MEMORY`.
 
 ## Headers
 

@@ -227,9 +227,20 @@ for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
   fi
   lf_objs+=("${o}")
 done
+# orbis_thread.cpp raises musl's __libc.threads_minus_1 at offset 12 (ORB-50): __lock.lo must still
+# test that field (a cmpl $0 against __libc+0x7, PC-relative from the end of a 7-byte instruction).
+( cd "${LFO}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_SDK}/lib/libc.a" __lock.lo )
+"${ORBSDK_LLVM_BIN}/llvm-objdump" -dr --no-show-raw-insn "${LFO}/__lock.lo" | grep -A1 'cmpl[[:space:]]*$0x0, (%rip)' \
+  | grep -q 'R_X86_64_PC32[[:space:]]*__libc+0x7' || die "__lock.lo no longer tests __libc+12; orbis_thread.cpp's offset is wrong"
+rm -f "${LFO}/__lock.lo"
+# orbis_malloc.c replaces libc.a's malloc.lo (ORB-50): it must define every global that member does.
+for s in malloc calloc realloc free __bin_chunk __malloc_donate __malloc_replaced; do
+  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${LFO}/obj/orbis_malloc.o" | grep -qw "${s}" \
+    || die "orbis_malloc.o does not define ${s}; libc.a's malloc.lo would still be extracted"
+done
 rm -f "${PREFIX}/lib/liborbis-compat.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis-compat.a" "${lf_objs[@]}"
-[[ ${#lf_objs[@]} == 11 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 11"
+[[ ${#lf_objs[@]} == 12 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 12"
 
 # The MIT crt (ORB-5; ORB-36 replaces it). The overlay's flags: no -D, no unwind tables in crt1.
 CRTF=(--target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -isystem "${ORBSDK_ROOT}/sysroot/headers"
@@ -277,6 +288,9 @@ done
 rm -f "${PREFIX}/lib/liborbis.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
 [[ ${#lo_objs[@]} == 10 ]] || die "liborbis: ${#lo_objs[@]} members, expected 10"
+# No libatomic here: a generic __atomic_* call from a whole-archive member breaks every link.
+! "${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | grep -q ' __atomic_' \
+  || die "liborbis-compat.a calls a libatomic __atomic_* function; no executable links"
 # Every orbis_* name the whole-archive members leave undefined must be defined here.
 lo_def="$("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis.a" | awk 'NF==3{print $3}' | sort -u)"
 for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | awk '$1=="U"{print $2}' | grep -E '^(orbis_|_ZN5orbis)' | sort -u); do

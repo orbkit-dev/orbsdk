@@ -3,6 +3,7 @@
 #include "orbis_mmap.h"
 
 #include <orbis_log.h>
+#include <orbis_mem.h>
 
 #include <sys/mman.h>
 // Declared here, not reached through libc++: the SDK's libc++ 11 pulled it in from <atomic>, libc++ 22 does not.
@@ -86,6 +87,19 @@ std::atomic<uint64_t> fallbackCalls{0};
 std::atomic<uint64_t> fallbackBytes{0};
 std::atomic<uint64_t> anomalies{0};
 std::atomic<uint32_t> fallbackLogged{0};
+std::atomic<uint32_t> failLogged{0};
+
+// The last pool refused too: musl's malloc returns null after this, and nothing else says so. ORB-50.
+void* mapFlexible(size_t len) {
+  void* const p = mmap(nullptr,len,OwnedProt,OwnedFlags,-1,0);
+  if(p==MAP_FAILED && failLogged.fetch_add(1,std::memory_order_relaxed)<LogCap) {
+    const int e = errno;
+    orbis_log("mem mmap: FLEXIBLE MAPPING OF %llu KiB FAILED, errno %d - malloc returns null",
+              (unsigned long long)(len/1024),e);
+    orbis::memCensus("mmap refused");
+    }
+  return p;
+  }
 std::atomic<uint32_t> anomalyLogged{0};
 std::atomic<uint32_t> bannerDone{0};
 
@@ -339,7 +353,7 @@ void* mapOwned(size_t len) {
     std::memset(out,0,size_t(want));
     return out;
     }
-  return mmap(nullptr,len,OwnedProt,OwnedFlags,-1,0);
+  return mapFlexible(len);
   }
 
 }
@@ -474,9 +488,9 @@ extern "C" void* __mmap(void* addr, size_t len, int prot, int flags, int fd, off
   mmBump(&mmapCarved);
   return mapOwned(len);
 #else
-  // Byte for byte what musl's own __mmap did: mmap.lo is `jmp mmap` and nothing else.
+  // What musl's own __mmap did (mmap.lo is `jmp mmap`), with the failure reported.
   mmBump(&mmapFell);
-  return mmap(addr,len,prot,flags,fd,off);
+  return mapFlexible(len);
 #endif
   }
 
