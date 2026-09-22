@@ -21,6 +21,8 @@ NO_TRANSITIONAL=0
 NO_SIGNAL=0
 DEFINES=()
 LABEL=""
+CRT_DEFINES=()
+BIGHEAP=0
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
@@ -35,8 +37,10 @@ while [[ $# -gt 0 ]]; do
     --no-signal) NO_SIGNAL=1 ;;
     --sysroot) ;;  # accepted for old command lines; the sysroot is the only way now
     --label)   shift; LABEL="${1:?--label needs text}" ;;
+    --crt-define) shift; CRT_DEFINES+=("-D${1:?--crt-define needs a knob, e.g. ORBSDK_CRT_NO_LIBC_PARAM}") ;;
+    --bigheap) BIGHEAP=1 ;;
     --tag)     shift; TAG="${1:?--tag needs text}" ;;
-    -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]...\n' >&2; exit 2 ;;
+    -h|--help) printf 'usage: build.sh [--deploy] [--host <ip>] [--without <overlay-member.o>]... [--crt-define KNOB]... [--bigheap]\n' >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
@@ -107,6 +111,18 @@ else
   OVERLAY="${OVERLAY} ${SIG}"
 fi
 
+# ORB-36 AC4 probes: a crt1 built with a knob from runtime/crt/crt1.c, and the libc heap settings.
+if (( ${#CRT_DEFINES[@]} )); then
+  "${ORBSDK_ROOT}/runtime/crt/build.sh" "${OUT}/crt-variant" "${CRT_DEFINES[@]}" || die "the crt variant did not build"
+  CRT1="${OUT}/crt-variant/crt1.o"
+  VARIANT="${VARIANT}, crt ${CRT_DEFINES[*]}"
+fi
+HEAPARGS=()
+if (( BIGHEAP )); then
+  HEAPARGS=(-Wl,-u,sceLibcHeapSize -Wl,-u,sceLibcHeapExtendedAlloc)
+  VARIANT="${VARIANT}, bigheap"
+fi
+
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"
 
 printf 'llvm     %s\n' "${ORBSDK_LLVM_VERSION}"
@@ -126,7 +142,7 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
   "${LIBDIR}/liborbis.a" \
   "${LIBDIR}/libc++.a" "${LIBDIR}/libc++abi.a" "${LIBDIR}/libunwind.a" \
   -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state "${CRT1}" \
-  -Wl,--why-extract="${OUT}/why-extract.txt" \
+  "${HEAPARGS[@]}" -Wl,--why-extract="${OUT}/why-extract.txt" \
   -o "${OUT}/g1smoke.elf" || die "link failed"
 # No 16-bit wchar_t member of the SDK's libc.a in the program (ORB-42.2).
 "${ORBSDK_ROOT}/tools/check-wchar-link.sh" "${OUT}/why-extract.txt" >/dev/null || die "a 16-bit wchar_t libc.a member was linked; see ${OUT}/why-extract.txt"
@@ -137,6 +153,7 @@ if "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${OUT}/g1smoke.elf" 2>/dev/nul
   die "the C++ ABI is still undefined in the executable; libc++abi did not link"
 fi
 printf 'ok       linked %s\n' "$(du -h "${OUT}/g1smoke.elf" | cut -f1)"
+"${ORBSDK_ROOT}/runtime/crt/check-elf.sh" exe "${OUT}/g1smoke.elf" || die "the executable breaks the crt contract (ORB-36)"
 
 # --- eboot -------------------------------------------------------------------
 # orbis-create-fself points create-fself at the sysroot's import stubs (ORB-12).
@@ -160,6 +177,7 @@ read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs or
 "${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1mod.o" "${OUT}/g1modxx.o" "${MODLIBS[@]}" -o "${OUT}/g1mod.elf" 2>&1 \
   | grep -v 'cannot find entry symbol _start' || true
 [[ -s ${OUT}/g1mod.elf ]] || die "module link failed"
+"${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${OUT}/g1mod.elf" || die "the module breaks the crt contract (ORB-36)"
 ( cd "${OUT}" && "${FSELF}" -in=g1mod.elf -out=g1mod.oelf --lib=g1mod.prx \
     --paid 0x3800000000000011 >/dev/null ) || die "create-fself --lib failed"
 [[ -s ${OUT}/g1mod.prx ]] || die "create-fself produced no g1mod.prx"

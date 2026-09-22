@@ -10,9 +10,9 @@
 # wins, and its #include_next is replaced by the text of the same header from the layers below, so
 # the result is one file per header and no #include_next. The SDK's libc++ 11 is left out.
 #
-# Libraries: the SDK's libc.a; import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's C++ runtime, the
-# replacements, runtime/libc-fixes (the overlay without its stat translation, its libc16 objects
-# and its MIT crt) and liborbis (ORB-40). The SDK's own C++
+# Libraries: the SDK's libc.a; import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's
+# C++ runtime, the replacements, runtime/libc-fixes (the overlay without its stat translation, and its
+# libc16 objects), orbsdk's crt (runtime/crt, ORB-36) and liborbis (ORB-40). The SDK's own C++
 # runtime and GPL crt objects are left out (decision-2, ORB-5).
 set -euo pipefail
 # shellcheck source=env.sh

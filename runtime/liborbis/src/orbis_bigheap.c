@@ -13,3 +13,8 @@
 
 __attribute__((visibility("default"))) size_t       sceLibcHeapSize          = SIZE_MAX;
 __attribute__((visibility("default"))) unsigned int sceLibcHeapExtendedAlloc = 1;
+
+// The same two objects under hidden names, which orbsdk's crt1 points the libc parameter's heap
+// fields at (runtime/crt/crt1.c, ORB-36).
+extern __attribute__((alias("sceLibcHeapSize"), visibility("hidden"))) size_t __orbsdk_libc_heap_size;
+extern __attribute__((alias("sceLibcHeapExtendedAlloc"), visibility("hidden"))) unsigned int __orbsdk_libc_heap_extended;

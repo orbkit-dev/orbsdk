@@ -65,7 +65,7 @@ Three overlay headers collided with orbsdk's and were merged by hand into one fi
 
 - `sizes.c` and `declarations.c` pass on the sysroot and fail on the SDK's headers alone.
 - All 29 headers are self-contained.
-- `crt_abi.sh` passes for the crt built by the pinned clang and fails against a decoy.
+- The crt's check: `runtime/crt/check-elf.sh` accepts a program and a module linked on the sysroot and refuses them without their parameter sections (ORB-36 replaced the transitional crt and `crt_abi.sh`).
 - `check-env-knobs.sh` passes, together with its self-test.
 
 ## Compiler identities

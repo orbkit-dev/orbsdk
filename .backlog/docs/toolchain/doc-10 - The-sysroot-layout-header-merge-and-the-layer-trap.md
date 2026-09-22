@@ -21,7 +21,7 @@ build/sysroot/
   usr/lib/liborbsdk-transitional.a   lstat, fstatat, path anchoring (doc-6)
   usr/lib/liborbis-compat.a      the overlay's corrections, without orbis_stat.o (decision-16)
   usr/lib/libc16/libc16_*.o      the overlay's 16-bit wchar objects
-  usr/lib/crt1.o, crti.o, crtn.o, crtlib.o   the overlay's MIT crt (ORB-5; ORB-36 replaces it)
+  usr/lib/crt1.o, crtlib.o                   orbsdk's crt, runtime/crt (ORB-36, doc-19)
   usr/lib/liborbis.a             the platform library, linked with -lorbis (ORB-40)
   usr/lib/ldscripts/orbis.ld     doc-9
   usr/lib/pkgconfig/orbsdk.pc    the link, for pkg-config consumers

@@ -4,7 +4,7 @@
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  4 incomplete
 #
 # Each check that can pass must also be shown to fail when what it tests is taken away: sizes.c and
-# declarations.c against the SDK's headers alone, crt_abi.sh against a decoy, the knob rule against
+# declarations.c against the SDK's headers alone, check-elf.sh against images without parameters, the knob rule against
 # its own self-test.
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
@@ -48,16 +48,21 @@ for h in $(cd "${ORBSDK_ROOT}/sysroot/headers" && find . -name '*.h' | sed 's|^\
 done
 printf 'ok       %d headers are self-contained\n' "${n}"
 
-# 4. The crt presents the SDK crt's interface, and the comparison fails against a decoy.
-export OBJDUMP="${ORBSDK_LLVM_BIN}/llvm-objdump"
-"${LF}/test/crt_abi.sh" "${ORBSDK_PREFIX}/lib/crt" "${ORBSDK_SDK}/lib" >"${WORK}/crt_abi.log" 2>&1 \
-  || { cat "${WORK}/crt_abi.log" >&2; die "crt_abi.sh: the crt no longer matches the SDK's interface"; }
-mkdir -p "${WORK}/decoy"; printf 'int _start_ps4_c(void) { return 0; }\n' > "${WORK}/decoy.c"
-for o in crt1 crtlib crti crtn; do "${CC}" --target=x86_64-unknown-freebsd11 -fPIC -c "${WORK}/decoy.c" -o "${WORK}/decoy/${o}.o"; done
-if "${LF}/test/crt_abi.sh" "${WORK}/decoy" "${ORBSDK_SDK}/lib" >/dev/null 2>&1; then
-  die "crt_abi.sh passes against a decoy; the check proves nothing"
-fi
-printf 'ok       crt matches the SDK crt'"'"'s interface, and a decoy does not\n'
+# 4. orbsdk's crt (ORB-36): a program and a module linked on the sysroot keep the crt contract, and
+#    the check refuses the same images without their parameter sections.
+[[ -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no orbis-clang; run scripts/build-sysroot.sh"
+CRTCHK="${ORBSDK_ROOT}/runtime/crt/check-elf.sh"
+printf 'int main(void) { return 0; }\n' > "${WORK}/crtexe.c"
+printf 'int f(void) { return 42; }\n' > "${WORK}/crtmod.c"
+"${ORBSDK_BIN}/orbis-clang" "${WORK}/crtexe.c" -o "${WORK}/crtexe.elf" || die "a program does not link on the sysroot"
+"${ORBSDK_BIN}/orbis-clang" -shared "${WORK}/crtmod.c" -o "${WORK}/crtmod.elf" 2>&1 | grep -v 'entry symbol _start' || true
+"${CRTCHK}" exe "${WORK}/crtexe.elf" >/dev/null || die "the crt breaks its contract in a program"
+"${CRTCHK}" module "${WORK}/crtmod.elf" >/dev/null || die "the crt breaks its contract in a module"
+"${ORBSDK_LLVM_BIN}/llvm-objcopy" --remove-section .data.sce_process_param "${WORK}/crtexe.elf" "${WORK}/crtexe-decoy.elf"
+"${ORBSDK_LLVM_BIN}/llvm-objcopy" --remove-section .data.sce_module_param "${WORK}/crtmod.elf" "${WORK}/crtmod-decoy.elf"
+! "${CRTCHK}" exe "${WORK}/crtexe-decoy.elf" >/dev/null 2>&1 || die "check-elf.sh passes a program without its process parameters"
+! "${CRTCHK}" module "${WORK}/crtmod-decoy.elf" >/dev/null 2>&1 || die "check-elf.sh passes a module without its parameters"
+printf 'ok       crt: a program and a module keep the crt contract, and images without it are refused\n'
 
 # 5. Every ORBIS_* knob is read through orbis_env_get, and the rule's own self-test fails as it should.
 "${LF}/test/check-env-knobs.sh" --self-test >/dev/null 2>&1 || die "check-env-knobs.sh --self-test failed"

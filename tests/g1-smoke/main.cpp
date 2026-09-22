@@ -79,6 +79,13 @@ struct PrioritisedCtor { int at; PrioritisedCtor() : at(++g_ctor_seq) {} };
 struct PlainCtor { int at; PlainCtor() : at(++g_ctor_seq) {} };
 PlainCtor g_plain_ctor;
 __attribute__((init_priority(200))) PrioritisedCtor g_prio_ctor;
+/* ORB-36: the crt must walk .init_array exactly once; a second walk makes this 2. */
+static int g_crt_ctor_runs = 0;
+__attribute__((constructor)) static void crt_ctor_probe() { ++g_crt_ctor_runs; }
+extern "C" void* sceKernelGetProcParam(void);
+extern "C" int32_t sceKernelAvailableFlexibleMemorySize(size_t*);
+extern "C" const char* __progname;
+extern "C" const long* __orbsdk_entry_ap;  /* runtime/crt/crt1.c: the block the loader passed in %rdi */
 void sigbus_probe_last();
 void abort_probe_last();
 void check_signal_fix();
@@ -489,12 +496,38 @@ void check_random() {
       (a != b && b != c && c != d && a != c && spread) ? "ok" : "BAD");
 }
 
-int main() {
+// ORB-36: what the loader passed, and the process parameters as the kernel reports them.
+static void check_crt(int argc, char** argv, size_t flex_at_main) {
+  const unsigned char* pp = static_cast<const unsigned char*>(sceKernelGetProcParam());
+  uint64_t size = 0, sdk = 0; uint32_t magic = 0; const unsigned char* libc = nullptr;
+  if (pp) { std::memcpy(&size, pp, 8); std::memcpy(&magic, pp + 8, 4); std::memcpy(&sdk, pp + 0x10, 8); std::memcpy(&libc, pp + 0x38, 8); }
+  const size_t* heap = nullptr; const unsigned* ext = nullptr; const void* mrep = nullptr;
+  if (libc) { std::memcpy(&heap, libc + 0x10, 8); std::memcpy(&ext, libc + 0x20, 8); std::memcpy(&mrep, libc + 0x30, 8); }
+  say("crt         argc %d argv[0] \"%s\" progname \"%s\"; ctor runs %d; procparam %s size 0x%llx magic %.4s sdk 0x%llx   <- want argc >= 1, ctor runs 1, found size 0x50 magic ORBI",
+      argc, argc > 0 && argv[0] ? argv[0] : "(null)", __progname ? __progname : "(null)", g_crt_ctor_runs,
+      pp ? "found" : "NULL", (unsigned long long)size, reinterpret_cast<const char*>(&magic), (unsigned long long)sdk);
+  if (const long* ap = __orbsdk_entry_ap) {
+    const char* a0 = reinterpret_cast<const char*>(ap[1]);
+    char s0[17] = {};
+    if (a0) for (int i = 0; i < 16 && a0[i]; ++i) s0[i] = (a0[i] >= 0x20 && a0[i] < 0x7f) ? a0[i] : '?';
+    say("crt.entry   ap %p: %016lx %016lx %016lx %016lx %016lx; ap[1] -> \"%s\"   <- report (argc, argv[0], argv[1], ...)",
+        static_cast<const void*>(ap), ap[0], ap[1], ap[2], ap[3], ap[4], s0);
+  }
+  char hs[32] = "null";
+  if (heap) std::snprintf(hs, sizeof hs, "0x%zx", *heap);
+  say("crt.libc    libc param %s; heap size %s, extended %s, malloc replace %s; flexible free at main %zu MiB   <- report",
+      libc ? "present" : "null", hs, ext ? (*ext ? "1" : "0") : "null", mrep ? "present" : "null", flex_at_main >> 20);
+}
+
+int main(int argc, char** argv) {
+  size_t flex_at_main = 0;
+  sceKernelAvailableFlexibleMemorySize(&flex_at_main);
 #ifndef G1_VARIANT
 #  define G1_VARIANT "overlay complete"
 #endif
   /* The variant is compiled in so a klog pasted out of context still says which build produced it. */
   say("orbsdk G1 smoke, libc++ %d, variant: %s", _LIBCPP_VERSION, G1_VARIANT);
+  check_crt(argc, argv, flex_at_main);
   say("concepts    compiled; twice(21) = %d   <- want 42", twice(21));
 
   std::vector<std::string> v{"gamma", "alpha", "beta"};

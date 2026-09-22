@@ -233,8 +233,8 @@ go, and each is gated on a stated measurement.
       MIT — a licensing error in our own repo today, independent of what reaches the binary. It is
       ~100 lines of ordinary PIE layout plus three PS4 facts: 0x4000 alignment, forced `.got.plt`,
       `sce_process_param`. An afternoon. Do it before the next kit tag.
-- [ ] **Make the MIT crt the default** (`ORBIS_CRT=own`). `crtlib.o` is bare GPL-3.0 with no runtime
-      exception and links into every PRX.
+- [x] **Make the MIT crt the default** (`ORBIS_CRT=own`). `crtlib.o` is bare GPL-3.0 with no runtime
+      exception and links into every PRX. (Superseded: orbsdk's own clean-room crt, ORB-36, doc-19.)
 
 **Gate G1** — libc++ built from source links OpenGothic, and the three deletions above hold. If G1
 fails, stop and diagnose before Phase 1; the sysroot plan rests on it.

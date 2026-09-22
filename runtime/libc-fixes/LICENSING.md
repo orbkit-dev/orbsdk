@@ -265,6 +265,10 @@ corresponding source ships in the same tarball at `src/crt/crtlib.c`. The bundle
 
 ### 2.9b The `compat-crt` row, and why there are two crt rows and not one
 
+> **Superseded (ORB-36, 2026-09-22).** orbsdk links neither set any more. Its crt is `runtime/crt`
+> (BSD-2-Clause), written under the clean-room rule; the `crt/` files named below were removed.
+> See doc-19. This section records the predecessor's arrangement.
+
 This repository now carries its own MIT startup objects under `crt/` — `orbis_crt1.c`,
 `orbis_crti.S`, `orbis_crtlib.c`, `orbis_crtn.S`, `orbis_sce_params.h` — and
 `cmake/ps4-openorbis.cmake` selects between the two sets:

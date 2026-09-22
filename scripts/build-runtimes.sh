@@ -206,12 +206,12 @@ ver="$(sed -n 's/^#[[:space:]]*define[[:space:]]*_LIBCPP_VERSION[[:space:]]*\([0
 
 # --- libc-fixes: the predecessor overlay's corrections, built here (ORB-39) -----------------------
 #
-# runtime/libc-fixes is orbis-compat's src/, crt/ and tests at ff3c795 (verdicts in doc-11), without orbis_cv_fix (ORB-1)
+# runtime/libc-fixes is orbis-compat's src/ and tests at ff3c795 (verdicts in doc-11; its crt was replaced by ORB-36), without orbis_cv_fix (ORB-1)
 # and orbis_stat's layout translation (decision-16). Same flags as the overlay's build.sh, with the
 # pinned LLVM, decision-15's triple and libc++ 22's headers instead of the host clang, freebsd12 and
 # the SDK's libc++ 11. orbis_signal.c and orbis_stat_paths.cpp are built into their own archives below.
 LF="${ORBSDK_ROOT}/runtime/libc-fixes"
-LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj" "${LFO}/crt" "${LFO}/libc16"
+LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj" "${LFO}/libc16"
 lf_objs=()
 for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
   b="$(basename "${src}")"
@@ -242,15 +242,9 @@ rm -f "${PREFIX}/lib/liborbis-compat.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis-compat.a" "${lf_objs[@]}"
 [[ ${#lf_objs[@]} == 12 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 12"
 
-# The MIT crt (ORB-5; ORB-36 replaces it). The overlay's flags: no -D, no unwind tables in crt1.
-CRTF=(--target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -isystem "${ORBSDK_ROOT}/sysroot/headers"
-      -isystem "${ORBSDK_SDK}/include" -fPIC -O2 -fomit-frame-pointer -fno-stack-protector -Wall -Wextra -std=c11)
-"${ORBSDK_LLVM_BIN}/clang" "${CRTF[@]}" -ffunction-sections -fno-asynchronous-unwind-tables -fno-unwind-tables \
-  -c "${LF}/crt/orbis_crt1.c" -o "${LFO}/crt/crt1.o" || die "crt1 did not compile"
-"${ORBSDK_LLVM_BIN}/clang" "${CRTF[@]}" -funwind-tables -c "${LF}/crt/orbis_crtlib.c" -o "${LFO}/crt/crtlib.o" || die "crtlib did not compile"
-"${ORBSDK_LLVM_BIN}/clang" --target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -c "${LF}/crt/orbis_crti.S" -o "${LFO}/crt/crti.o" || die "crti did not assemble"
-"${ORBSDK_LLVM_BIN}/clang" --target="${TRIPLE}" -isysroot "${ORBSDK_SDK}" -c "${LF}/crt/orbis_crtn.S" -o "${LFO}/crt/crtn.o" || die "crtn did not assemble"
-mkdir -p "${PREFIX}/lib/crt"; cp "${LFO}"/crt/*.o "${PREFIX}/lib/crt/"
+# orbsdk's crt: crt1.o for executables, crtlib.o for modules (ORB-36, runtime/crt).
+rm -rf "${PREFIX}/lib/crt"
+"${ORBSDK_ROOT}/runtime/crt/build.sh" "${PREFIX}/lib/crt" || die "the crt did not build"
 
 # libc16: six members of the SDK's libc.a that keep a 16-bit mbtowc/mbrtowc, renamed so they call
 # the 16-bit copies (the overlay's recipe, with the pinned llvm-ar and llvm-objcopy).

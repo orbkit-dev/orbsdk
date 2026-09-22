@@ -42,7 +42,7 @@
 # likely to grow a hard-coded ORBIS_ name the one place nothing looks at. Everything outside that
 # function's braces is checked like any other file.
 #
-# ⚠ AND IT IS WRITTEN THE WAY test/crt_abi.sh IS WRITTEN: it must FAIL when pointed at something
+# ⚠ AND IT IS WRITTEN WITH A NEGATIVE CONTROL: it must FAIL when pointed at something
 # that is not the thing under test, or it is asserting nothing. --self-test builds six small files
 # whose correct verdicts are known - including an orbis_env.cpp that carries a SECOND getenv outside
 # the exempt function - and requires the check to agree with all six. build.sh and CI run it.
