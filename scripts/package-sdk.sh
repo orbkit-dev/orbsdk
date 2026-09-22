@@ -21,7 +21,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-(( ! ORBSDK_INSTALLED )) || die "this is an installed SDK; package from a checkout"
+(( ! ORBSDK_INSTALLED )) || die "ORBIS_SDK is set or this is an installed SDK; package from a checkout"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 command -v zstd >/dev/null || incomplete "zstd is not on PATH"
 case "${ORBSDK_HOSTARCH}" in
@@ -42,6 +42,9 @@ mkdir -p "${STAGE}/share/orbsdk/runtime" "${STAGE}/share/orbsdk/tools" "${STAGE}
 # --- the build products ------------------------------------------------------------------------
 cp -R "${ORBSDK_SYSROOT}" "${STAGE}/sysroot"
 cp -R "${ORBSDK_BIN}" "${STAGE}/bin"
+# The portlibs built on this sysroot (decision-17): Mesa, SDL2, zlib. ORBSDK_PORTLIBS still overrides.
+[[ -d ${ORBSDK_PORTLIBS}/lib ]] || incomplete "no portlibs; run tools/orbis-portlib.sh build --all"
+cp -R "${ORBSDK_PORTLIBS}" "${STAGE}/portlibs"
 rm "${STAGE}/bin/llvm"; ln -s ../llvm "${STAGE}/bin/llvm"   # install.sh puts the LLVM at <root>/llvm
 
 # --- share/orbsdk: what cmake/orbsdk.cmake and the tools find beside themselves -----------------

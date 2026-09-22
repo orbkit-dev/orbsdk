@@ -57,13 +57,14 @@ if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cma
   printf 'cache    from the old toolchain; removing CMakeCache.txt\n'
   rm -f "${WORK}/CMakeCache.txt"
 fi
-# A cache from before orbis-clang (ORB-13) keeps the old compiler and its flags.
-if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qs 'orbis-clang++' "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
+# A cache from before orbis-clang (ORB-13), or from another SDK root, keeps that compiler.
+if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qsF "\"${ORBSDK_BIN}/orbis-clang++\"" "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
   printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
   rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
-  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
+  ${ORBSDK_BUILD_DATE:+"-DPS4_APP_BUILD_DATE_STICKY=${ORBSDK_BUILD_DATE}"} \
   -DCMAKE_BUILD_TYPE=Release \
   -DORBIS_BUILD_PKG=ON \
   -DZK_BUILD_TESTS=OFF \

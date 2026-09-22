@@ -44,7 +44,8 @@ build() {
   # Fresh each time: a CMake cache keeps the link flags of the toolchain it was configured with.
   rm -rf "${b}"
   cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_ROOT}/examples/${name}" -B "${b}" \
-    -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
+    -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
+    ${ORBSDK_BUILD_DATE:+"-DPS4_APP_BUILD_DATE_STICKY=${ORBSDK_BUILD_DATE}"} \
     -DCMAKE_BUILD_TYPE=Release "$@" >"${b}.configure.log" 2>&1 \
     || { tail -20 "${b}.configure.log" >&2; die "${name}: configure failed"; }
   ninja -C "${b}" >"${b}.build.log" 2>&1 || { tail -20 "${b}.build.log" >&2; die "${name}: build failed"; }

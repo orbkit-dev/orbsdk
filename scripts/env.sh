@@ -4,6 +4,10 @@
 # orbsdk's paths, resolved once. Sourced by every script under tests/, scripts/ and abi/; not run.
 # Each path has one override variable and a default relative to this checkout. ORB-2.
 #
+# ORBIS_SDK names an installed SDK (an unpacked orbsdk-<version>-<host>, doc-17). When it is set,
+# or when this file is itself <root>/share/orbsdk/scripts/env.sh, every build product comes from
+# that root: its sysroot, bin/, portlibs/, libexec/openorbis and llvm/. ORB-37.
+#
 #   ORBSDK_ROOT        this checkout
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
 #   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
@@ -23,18 +27,24 @@
 #   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-sysroot.sh)
 #   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
 #   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
+#   ORBSDK_TOOLCHAIN   the CMake toolchain file: the installed root's, or this checkout's
 
 ORBSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
 
-# An installed SDK (scripts/package-sdk.sh, ORB-16): this file is <root>/share/orbsdk/scripts/env.sh,
-# and the root holds the build products, the OpenOrbis tools and the LLVM.
+# An installed SDK: this file inside one, or ORBIS_SDK naming one. It overrides, not defaults: an
+# installed root reads nothing from OO_PS4_TOOLCHAIN or ORBIS_BUILD.
+[[ -f ${ORBSDK_ROOT}/.orbsdk-installed ]] && ORBIS_SDK="$(cd "${ORBSDK_ROOT}/../.." && pwd)"
 ORBSDK_INSTALLED=0
-if [[ -f ${ORBSDK_ROOT}/.orbsdk-installed ]]; then
+if [[ -n ${ORBIS_SDK:-} ]]; then
+  if [[ ! -f ${ORBIS_SDK}/share/orbsdk/.orbsdk-installed ]]; then
+    printf 'ORBIS_SDK=%s is not an installed orbsdk\n' "${ORBIS_SDK}" >&2
+    return 4 2>/dev/null || exit 4
+  fi
   ORBSDK_INSTALLED=1
-  _orbsdk_prefix="$(cd "${ORBSDK_ROOT}/../.." && pwd)"
-  : "${ORBIS_BUILD:=${_orbsdk_prefix}}"
-  : "${OO_PS4_TOOLCHAIN:=${_orbsdk_prefix}/libexec/openorbis}"
+  ORBIS_SDK="$(cd "${ORBIS_SDK}" && pwd)"
+  ORBIS_BUILD="${ORBIS_SDK}"
+  OO_PS4_TOOLCHAIN="${ORBIS_SDK}/libexec/openorbis"
 fi
 
 ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
@@ -65,6 +75,8 @@ ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"
 ORBSDK_BIN="${ORBSDK_BUILD}/bin"
 ORBSDK_MESA_BUILD="${ORBSDK_WORK}/orbsdk-mesa/build"
 ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS:-${ORBSDK_BUILD}/portlibs}"
+ORBSDK_TOOLCHAIN="${ORBSDK_ROOT}/cmake/orbsdk.cmake"
+(( ORBSDK_INSTALLED )) && ORBSDK_TOOLCHAIN="${ORBIS_SDK}/share/orbsdk/cmake/orbsdk.cmake"
 
 # cmake/orbsdk.cmake and the SDK's tools read the SDK from the environment.
 export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}"

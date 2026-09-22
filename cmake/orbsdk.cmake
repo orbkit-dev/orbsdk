@@ -23,12 +23,12 @@ if(NOT DEFINED ORBSDK_ROOT)
   get_filename_component(ORBSDK_ROOT "${_orbsdk_here}/../.." ABSOLUTE)
 endif()
 list(APPEND CMAKE_MODULE_PATH "${ORBSDK_ROOT}/cmake")
-# An installed SDK (ORB-16): this file is <root>/share/orbsdk/cmake/orbsdk.cmake.
+# An installed SDK (ORB-16, ORB-37): this file is <root>/share/orbsdk/cmake/orbsdk.cmake, and the
+# root is the build directory. Nothing is read from the environment for it.
 set(_orbsdk_build_default "${ORBSDK_ROOT}/build")
-set(_orbsdk_oo_default "$ENV{HOME}/.local/opt/openorbis")
 if(EXISTS "${ORBSDK_ROOT}/.orbsdk-installed")
   get_filename_component(_orbsdk_build_default "${ORBSDK_ROOT}/../.." ABSOLUTE)
-  set(_orbsdk_oo_default "${_orbsdk_build_default}/libexec/openorbis")
+  set(ORBSDK_BUILD "${_orbsdk_build_default}")
 endif()
 macro(_orbsdk_default var envvar default)
   if(NOT ${var})
@@ -42,11 +42,9 @@ endmacro()
 _orbsdk_default(ORBSDK_BUILD      ORBIS_BUILD       "${_orbsdk_build_default}")
 _orbsdk_default(ORBSDK_SYSROOT    ORBSDK_SYSROOT    "${ORBSDK_BUILD}/sysroot")
 _orbsdk_default(ORBSDK_PORTLIBS   ORBSDK_PORTLIBS   "${ORBSDK_BUILD}/portlibs")
-_orbsdk_default(ORBSDK_CACHE      ORBIS_CACHE       "$ENV{HOME}/.orbis")
-_orbsdk_default(OO_PS4_TOOLCHAIN  OO_PS4_TOOLCHAIN  "${_orbsdk_oo_default}")
 # try_compile projects re-read this file without the outer -D values.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_PORTLIBS ORBSDK_CACHE OO_PS4_TOOLCHAIN)
+     ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_PORTLIBS)
 
 if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
   message(FATAL_ERROR "orbsdk: no sysroot at ${ORBSDK_SYSROOT}; run scripts/build-sysroot.sh")
@@ -59,6 +57,9 @@ if(NOT EXISTS "${ORBSDK_BIN}/orbis-clang")
   message(FATAL_ERROR "orbsdk: no orbis-clang in ${ORBSDK_BIN}; run scripts/build-sysroot.sh")
 endif()
 set(ORBSDK_LLVM_BIN "${ORBSDK_BIN}/llvm/bin")
+# OpenOrbis's packaging tools and the two modules a package ships: <root>/libexec/openorbis, a link to
+# the SDK in a checkout's build and a copy in an installed root.
+set(ORBSDK_OPENORBIS "${ORBSDK_BUILD}/libexec/openorbis")
 set(CMAKE_C_COMPILER   "${ORBSDK_BIN}/orbis-clang")
 set(CMAKE_CXX_COMPILER "${ORBSDK_BIN}/orbis-clang++")
 set(CMAKE_ASM_COMPILER "${ORBSDK_BIN}/orbis-clang")
@@ -67,12 +68,12 @@ set(CMAKE_RANLIB       "${ORBSDK_LLVM_BIN}/llvm-ranlib")
 set(CMAKE_LINKER       "${ORBSDK_LLVM_BIN}/ld.lld")
 set(CMAKE_STRIP        "${ORBSDK_LLVM_BIN}/llvm-strip")
 set(PKG_CONFIG_EXECUTABLE "${ORBSDK_BIN}/orbis-pkg-config" CACHE FILEPATH "pkg-config for the sysroot and portlibs")
-# CMake keeps the compiler it detected first, so a build directory configured before orbis-clang
-# would go on compiling with the bare clang and none of the flags.
+# CMake keeps the compiler it detected first, so a build directory configured before orbis-clang,
+# or with another SDK's orbis-clang, would go on compiling with that one.
 file(GLOB _orbsdk_detected "${CMAKE_BINARY_DIR}/CMakeFiles/*/CMakeCCompiler.cmake")
 foreach(_f IN LISTS _orbsdk_detected)
   file(STRINGS "${_f}" _cc REGEX "^set\\(CMAKE_C_COMPILER \"")
-  if(_cc AND NOT _cc MATCHES "orbis-clang")
+  if(_cc AND NOT _cc STREQUAL "set(CMAKE_C_COMPILER \"${CMAKE_C_COMPILER}\")")
     message(FATAL_ERROR "orbsdk: ${CMAKE_BINARY_DIR} was configured with another compiler (${_cc}); delete the build directory")
   endif()
 endforeach()

@@ -11,7 +11,6 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
-PREFIX="${ORBSDK_PREFIX}"
 OUT="${HERE}/build"
 
 TITLE_ID="${TITLE_ID:-ORBS00007}"
@@ -48,8 +47,7 @@ done
 
 
 [[ -x ${ORBSDK_LLVM_BIN}/clang++ ]]        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
-[[ -s ${PREFIX}/lib/libc++.a ]] || incomplete "no runtimes; run scripts/build-runtimes.sh"
-[[ -e ${ORBSDK_SDK}/link.x ]]         || incomplete "no SDK at ${ORBSDK_SDK}"
+[[ -s ${ORBSDK_SYSROOT}/usr/lib/libc++.a ]] || incomplete "no runtimes in the sysroot; run scripts/build-runtimes.sh and build-sysroot.sh"
 
 mkdir -p "${OUT}"
 TRIPLE="x86_64-unknown-freebsd11"
@@ -128,7 +126,7 @@ fi
 printf 'llvm     %s\n' "${ORBSDK_LLVM_VERSION}"
 printf 'variant  %s\n' "${VARIANT}"
 printf 'title    %s\n' "${TITLE_ID}"
-printf 'runtimes %s\n' "${PREFIX}/lib"
+printf 'runtimes %s\n' "${ORBSDK_SYSROOT}/usr/lib"
 printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
 
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" -DG1_VARIANT="\"${VARIANT}\"" \

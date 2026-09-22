@@ -18,11 +18,6 @@ set(ORBSDK_PACKAGE_CMAKE_INCLUDED TRUE)
 
 option(ORBIS_BUILD_PKG "Build a .pkg for every orbis_create_pkg target" ON)
 set(ORBSDK_TOOLS "${ORBSDK_ROOT}/tools")
-if(CMAKE_HOST_APPLE)
-  set(OO_PS4_BINDIR "${OO_PS4_TOOLCHAIN}/bin/macos")
-else()
-  set(OO_PS4_BINDIR "${OO_PS4_TOOLCHAIN}/bin/linux")
-endif()
 
 # Compiled with the project's own flags, so it fails if something put another include tree first.
 function(orbsdk_verify)
@@ -115,7 +110,7 @@ function(orbis_create_pkg target)
     --title    "${ARG_TITLE}"
     --version  "${ARG_VERSION}"
     --content-label "${ARG_CONTENT_LABEL}"
-    --sdk      "${OO_PS4_TOOLCHAIN}"
+    --sdk      "${ORBSDK_OPENORBIS}"
     --icon     "${_icon}")
   foreach(_extra IN LISTS ARG_EXTRA_FILES)
     list(APPEND _args --extra "${_extra}")

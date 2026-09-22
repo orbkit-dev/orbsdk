@@ -43,13 +43,13 @@ grep -q 'ps4-vkloader' "${SRC}/targets/orbis/orbis.cmake" \
 [[ -z ${CASES} ]] && CASES="${SRC}/targets/orbis/cases-smoke.txt"
 printf 'title    %s\nsource   %s (%s)\nwork     %s\n' "${TITLE_ID}" "${SRC}" "$(git -C "${SRC}" describe --always --dirty)" "${WORK}"
 
-# A cache from before orbis-clang (ORB-13) keeps the old compiler and its flags.
-if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qs 'orbis-clang++' "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
+# A cache from before orbis-clang (ORB-13), or from another SDK root, keeps that compiler.
+if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qsF "\"${ORBSDK_BIN}/orbis-clang++\"" "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
   printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
   rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${SRC}" -B "${WORK}" \
-  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
   -DCMAKE_BUILD_TYPE=Release -DDEQP_TARGET=orbis -DDE_OS=DE_OS_UNIX >"${WORK}.configure.log" 2>&1 \
   || { tail -20 "${WORK}.configure.log" >&2; die "configure failed; see ${WORK}.configure.log"; }
 grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not use the sysroot"

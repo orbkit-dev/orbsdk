@@ -54,13 +54,13 @@ if [[ ${REMASTER} == ON && -n ${DATA_DIR} && -z ${REMASTER_BIN} ]]; then
 fi
 printf 'title    %s\nwork     %s\ndata     %s\n' "${TITLE_ID}" "${WORK}" "${DATA_DIR}"
 
-# A cache from before orbis-clang (ORB-13) keeps the old compiler and its flags.
-if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qs 'orbis-clang++' "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
+# A cache from before orbis-clang (ORB-13), or from another SDK root, keeps that compiler.
+if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qsF "\"${ORBSDK_BIN}/orbis-clang++\"" "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
   printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
   rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
 fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${SRC}" -B "${WORK}" \
-  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DORBIS_BUILD_PKG="${BUILD_PKG}" \
   -DPS4_TITLE_ID="${TITLE_ID}" "-DPS4_TITLE=${TITLE}" \

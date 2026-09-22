@@ -17,7 +17,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 REG="${ORBSDK_ROOT}/ports"
 PREFIX="${ORBSDK_PORTLIBS}"
 STAMPS="${PREFIX}/share/orbsdk/portlibs"
-TOOLCHAIN="${ORBSDK_ROOT}/cmake/orbsdk.cmake"
+TOOLCHAIN="${ORBSDK_TOOLCHAIN}"
 # The build lines read these.
 export ORBSDK_ROOT ORBSDK_WORK ORBSDK_PORTLIBS ORBSDK_MESA_SRC ORBSDK_MESA_BUILD ORBSDK_SDL2_SRC ORBSDK_SYSROOT
 

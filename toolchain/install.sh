@@ -51,7 +51,7 @@ else
   mv "${ROOT}/llvm.part" "${ROOT}/llvm"
 fi
 
-mkdir -p "${ROOT}/portlibs"
+mkdir -p "${ROOT}/portlibs"   # present already when the archive carries the portlibs
 "${ROOT}/bin/orbis-clang" --version >/dev/null || die "orbis-clang does not run"
 printf 'ok       orbsdk %s at %s\n' "$(cat "${ROOT}/share/orbsdk/VERSION")" "${ROOT}"
 printf '         %s/bin/orbis-cmake -S <project> -B build  ·  CC=%s/bin/orbis-clang\n' "${ROOT}" "${ROOT}"

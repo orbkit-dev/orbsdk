@@ -19,13 +19,27 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
                               tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh}, scripts/env.sh,
                               llvm.lock, VERSION, LICENSE, .orbsdk-installed
       libexec/openorbis/      the OpenOrbis tools packaging still needs, with LICENSE (GPL-3.0) and NOTICE
+      portlibs/               Mesa, SDL2 and zlib built on this sysroot (decision-17)
       llvm/                   after install.sh: the pinned release
-      portlibs/               after install.sh: empty; the default portlibs prefix
 
 `share/orbsdk/.orbsdk-installed` is how `scripts/env.sh` and `cmake/orbsdk.cmake` know they are in an
 installed root rather than a checkout: the build directory is the root itself, the OpenOrbis tools
-are `libexec/openorbis`, and the LLVM is `llvm/`. `libexec/openorbis/lib` is a link to
-`sysroot/usr/lib`, because create-fself reads the import stubs from there.
+are `libexec/openorbis`, and the LLVM is `llvm/`. `sysroot/NOTICE.md` says where each part of the
+sysroot comes from.
+
+## ORBIS_SDK (ORB-37)
+
+A consumer needs nothing but the root: `<root>/bin/orbis-cmake`, or
+`-DCMAKE_TOOLCHAIN_FILE=<root>/share/orbsdk/cmake/orbsdk.cmake`, or `CC=<root>/bin/orbis-clang`. Every
+tool finds the rest beside itself. No `OO_PS4_TOOLCHAIN`, `ORBIS_COMPAT_DIR`, `ORBIS_KIT_DIR` or
+`ORBIS_MESA_*` is read. CMake projects get the OpenOrbis tools as `ORBSDK_OPENORBIS`.
+
+In a checkout, `ORBIS_SDK=<root>` makes `scripts/env.sh` take every build product from that root:
+sysroot, `bin/`, portlibs, OpenOrbis tools and LLVM, and `ORBSDK_TOOLCHAIN` becomes the root's toolchain
+file. The test scripts use it, which is how `tests/sdk/check.sh --products` builds the smoke test,
+hello, triangle and OpenGothic from an installed root with nothing else set and compares them with
+the same programs built from the checkout. Without `ORBIS_SDK`, everything comes from the checkout's
+`build/` as before; the sibling product checkouts (OpenGothic, RetroArch, ...) stay test inputs.
 
 ## LLVM is not in the archive
 
