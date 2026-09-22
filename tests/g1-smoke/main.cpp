@@ -437,6 +437,21 @@ static void check_module() {
       by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
 }
 
+// A thread with the smallest stack the header allows must start (ORB-44: the SDK said 2048, the
+// kernel's minimum is 16384).
+void check_stack_min() {
+  pthread_attr_t a;
+  pthread_attr_init(&a);
+  const int set = pthread_attr_setstacksize(&a, PTHREAD_STACK_MIN);
+  pthread_t t;
+  static std::atomic<int> ran{0};
+  const int create = pthread_create(&t, &a, [](void*) -> void* { ran = 1; return nullptr; }, nullptr);
+  if (create == 0) pthread_join(t, nullptr);
+  pthread_attr_destroy(&a);
+  say("stack_min   PTHREAD_STACK_MIN %d: setstacksize rc %d, create rc %d, ran %d   <- want 16384, 0, 0, 1",
+      int(PTHREAD_STACK_MIN), set, create, ran.load());
+}
+
 // std::random_device reaches arc4random, which liborbis defines over sceRandomGetRandomNumber (ORB-32).
 void check_random() {
   std::random_device rd;
@@ -466,6 +481,7 @@ int main() {
   std::cout << "cout        std::cout works   <- want this line" << std::endl;
   check_wide_stdio();
   check_random();
+  check_stack_min();
   check_module();
   check_condition_variable();
   check_filesystem();

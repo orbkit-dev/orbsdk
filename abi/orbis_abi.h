@@ -158,7 +158,7 @@ enum {
  *     the MAIN thread, created by the loader       2097152 B
  *     a thread created with attr = NULL              65536 B
  *     a thread created with a default-init attr      65536 B
- *     PTHREAD_STACK_MIN                                2048 B   <- the header's; the kernel refuses it
+ *     PTHREAD_STACK_MIN                                2048 B   <- the SDK header's; the kernel refuses it
  *
  * The main thread gets exactly FreeBSD's THR_STACK_DEFAULT for 64-bit. So the platform knows a sane
  * number and applies it to the first thread, then hands every other thread a thirty-second of it.
@@ -372,9 +372,8 @@ _Static_assert(SIG_SETMASK == ORBIS_ABI_SIG_SETMASK, "SIG_SETMASK is not the ker
 _Static_assert(SA_ONSTACK == ORBIS_ABI_SA_ONSTACK && SA_SIGINFO == ORBIS_ABI_SA_SIGINFO, "SA_* are not the kernel's");
 _Static_assert(SIGRTMIN == 65 && SIGRTMAX == 126 && NSIG > SIGRTMAX, "the realtime range is not FreeBSD's");
 
-/* THE DISAGREEMENT. The header's PTHREAD_STACK_MIN is a size the kernel refuses with EINVAL
- * (doc-8). Delete this when the sysroot's header says ORBIS_ABI_STACK_MIN. */
-_Static_assert(PTHREAD_STACK_MIN < ORBIS_ABI_STACK_MIN, "PTHREAD_STACK_MIN is now valid; delete this block");
+/* sysroot/headers/limits.h (ORB-44); the SDK's 2048 is refused with EINVAL (doc-8). */
+_Static_assert(PTHREAD_STACK_MIN == ORBIS_ABI_STACK_MIN, "PTHREAD_STACK_MIN is not the kernel's minimum stack");
 
 /* decision-15: the triple predefines __FreeBSD__ 11, matching the 11.4 header pin (decision-3). */
 _Static_assert(__FreeBSD__ == 11, "the triple is not decision-15's x86_64-unknown-freebsd11");

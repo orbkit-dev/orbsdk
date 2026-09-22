@@ -99,6 +99,7 @@ ${out}"
 if [[ ${HDRS[*]} == *"${ORBSDK_ROOT}/sysroot/headers"* ]]; then
   without bits/alltypes.h "mode_t is not the kernel's 16 bits" "mode_t"
   without signal.h        "SIGBUS is not the kernel's"         "the signal numbers"
+  without limits.h        "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
 fi
 
 # --- pass 3: the assembled sysroot (ORB-11) --------------------------------------------------------
