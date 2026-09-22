@@ -5,7 +5,7 @@
 #
 #   tests/retroarch/cores.sh [--gl es] [--deploy] [--all | <core>...] [-- <build-cores.sh options>]
 #
-# Each core links with orbsdk-module.pc. The set lands in ~/.cache/ps4-cores/out-orbsdk (out-orbsdk-es),
+# Each core links with orbis-clang -shared. The set lands in ~/.cache/ps4-cores/out-orbsdk (out-orbsdk-es),
 # beside the ps4-support build's out/. --deploy puts the named cores' .prx in /data/retroarch/cores,
 # which both frontends read: the ps4-support frontend walks a core's .init_array itself and would run
 # an orbsdk core's constructors twice, so load them from the orbsdk frontend.
@@ -31,7 +31,7 @@ done
 
 SRC="${ORBSDK_RETROARCH}"
 RECIPE="${SRC}/.libretro-super/recipes/linux/cores-linux-x64-generic"
-grep -q 'orbsdk-module' "${SRC}/ps4/build-cores.sh" 2>/dev/null \
+grep -q 'orbis-clang' "${SRC}/ps4/build-cores.sh" 2>/dev/null \
   || incomplete "${SRC} is not on its orbsdk branch (git -C ${SRC} switch orbsdk)"
 [[ -f ${RECIPE} ]] || incomplete "no libretro-super recipe at ${RECIPE} (git clone https://github.com/libretro/libretro-super ${SRC}/.libretro-super)"
 "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \

@@ -247,13 +247,11 @@ fails, stop and diagnose before Phase 1; the sysroot plan rests on it.
 - [ ] Bootstrap `nids/` from ps4libdoc's names ∩ the exports of the modules on the console. MIT. Credit
       ps4libdoc. Generate import libraries with `SONAME` set to the Sony module name, so `DT_NEEDED` is
       right without `create-fself`'s dictionary; stubs are `.S` files of 11-byte returns.
-- [ ] Clang config file; `orbis-clang`, `orbis-clang++`, `orbis-pkg-config`, `orbis-cmake` wrappers;
+- [x] Clang config file; `orbis-clang`, `orbis-clang++`, `orbis-pkg-config`, `orbis-cmake` wrappers;
       `CMAKE_SYSTEM_NAME Orbis` plus a Platform module; a **shipped** meson cross file. `CMAKE_SYSROOT`
-      for real.
-- [ ] `vcpkg/triplets/x64-orbis.cmake` plus overlay ports for zlib, SDL2 and `mesa-orbis`.
-      `vcpkg install sdl2 --triplet x64-orbis` works.
-- [ ] RetroArch: `Makefile.orbis` → `platform=orbis` stanza driven by `orbis-clang`. Measure the diff;
-      it is the clearest single number for whether decision-5 delivers.
+      for real. (ORB-13, doc-16)
+- [x] RetroArch: `Makefile.orbis` driven by `orbis-clang`, with no flag transcription left. RetroArch
+      has no `platform=` stanza to use; vita and switch keep their own Makefiles too. (ORB-15)
 - [ ] A local build script produces `orbsdk-0.x-<host>.tar.zst`; move one product onto it. CI wraps
       that script later rather than replacing it — decision-14 expires at this point.
 
@@ -292,6 +290,9 @@ bring-up reaches hello-world, not before.
 
 ### Phase 3 — the catalogue and the strangers (ongoing)
 
+- [ ] `vcpkg/triplets/x64-orbis.cmake` plus overlay ports for zlib, SDL2 and `mesa-orbis`.
+      `vcpkg install sdl2 --triplet x64-orbis` works. After G2, so the ports are built against the API
+      that stays (ORB-14; moved here from Phase 1 on 2026-09-22).
 - [ ] Curated ports list built nightly from an empty cache; binary cache on R2 (`cache.prx0.com`,
       objects at `{name}/{version}/{sha}`, CI writes, users read).
 - [ ] `install.sh`, Homebrew tap, Docker image and the GitHub action all consuming the **same** artifact.

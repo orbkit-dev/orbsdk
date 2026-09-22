@@ -43,12 +43,14 @@ grep -q 'ORBSDK_ROOT' "${SRC}/Makefile.orbis" \
 LOG="${ORBSDK_WORK}/retroarch-orbsdk"; mkdir -p "${LOG}"
 WHY="${LOG}/why-extract.txt"; rm -f "${WHY}"
 MAKE=(make -C "${SRC}" -f Makefile.orbis ORBSDK_ROOT="${ORBSDK_ROOT}" ORBSDK_SYSROOT="${ORBSDK_SYSROOT}"
-      ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS}" ORBSDK_LLVM_BIN="${ORBSDK_LLVM_BIN}" ORBSDK_SDK="${ORBSDK_SDK}"
+      ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS}" ORBSDK_BIN="${ORBSDK_BIN}" ORBSDK_SDK="${ORBSDK_SDK}"
       HAVE_VULKAN=1 "${GL[@]}" HAVE_STATIC_DUMMY=0 HAVE_DYNAMIC=1 PS4_TITLE_ID="${TITLE_ID}")
 printf 'title    %s (%s)\nsource   %s (%s)\n' "${TITLE_ID}" "${FLAVOUR}" "${SRC}" "$(git -C "${SRC}" describe --always --dirty)"
 
 "${MAKE[@]}" info > "${LOG}/info.txt" 2>&1 || { tail -20 "${LOG}/info.txt" >&2; die "Makefile.orbis does not parse"; }
-grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${LOG}/info.txt" || die "the build does not use the sysroot"
+# ORB-15: the target and the link are orbis-clang's config file, not the Makefile's.
+grep -q "^CC: *${ORBSDK_BIN}/orbis-clang$" "${LOG}/info.txt" || die "the build does not compile with orbis-clang"
+! grep -qE -- '--target=|--sysroot=' "${LOG}/info.txt" || die "Makefile.orbis still spells out the target"
 ! grep -qE '/orbis-porting-kit|/orbis-compat' "${LOG}/info.txt" || die "the build names orbis-porting-kit or orbis-compat"
 (( CLEAN )) && "${MAKE[@]}" clean >/dev/null
 # The link is redone every time, so the why-extract list is always this link's.
