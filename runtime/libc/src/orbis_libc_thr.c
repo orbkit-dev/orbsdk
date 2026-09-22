@@ -6,8 +6,20 @@
  * _SPINLOCK, and the cancellation brackets around libc-implemented cancellation points. ORB-56,
  * doc-21.
  */
+#include <pthread.h>
 #include <sched.h>
 #include "spinlock.h"
+
+/* jemalloc initialises its mutexes through this (its mutex.c), so that a libc which allocates
+   inside pthread_mutex_init does not recurse. libkernel's pthread_mutex_init does not allocate
+   through this libc, so the callback is unused and the mutex is a real one. Without this the
+   allocator ran on mutexes that were never initialised. ORB-57. */
+int
+__orbsdk_mutex_init_calloc_cb(pthread_mutex_t *mutex, void *(*calloc_cb)(size_t, size_t))
+{
+	(void)calloc_cb;
+	return (pthread_mutex_init(mutex, NULL));
+}
 
 /* spare1 is the lock word; libthr uses the same struct as a key into a lock pool. */
 void

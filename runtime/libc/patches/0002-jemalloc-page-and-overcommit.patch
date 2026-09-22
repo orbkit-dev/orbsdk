@@ -1,0 +1,32 @@
+Two facts about this kernel, in the header jemalloc's configure script writes.
+
+LG_PAGE: 4 KiB on FreeBSD/amd64, 16 KiB here (ORB-31, sysroot/patches/freebsd/0001).
+
+JEMALLOC_SYSCTL_VM_OVERCOMMIT: libkernel answers no vm.overcommit sysctl, and jemalloc reads that
+failure as "no overcommit". It then maps chunks PROT_NONE and commits pieces of them with mmap
+MAP_FIXED, which this kernel does not do. Without the sysctl macro jemalloc assumes overcommit, maps
+chunks readable and writable at once, and its commit and decommit become no-ops. Measured on the
+console 2026-09-22: every malloc returned NULL with ENOMEM while the allocator reported itself
+initialised. ORB-57.
+
+--- a/contrib/jemalloc/include/jemalloc/internal/jemalloc_internal_defs.h
++++ b/contrib/jemalloc/include/jemalloc/internal/jemalloc_internal_defs.h
+@@ -168,7 +168,7 @@
+ /* #undef LG_QUANTUM */
+ 
+ /* One page is 2^LG_PAGE bytes. */
+-#define LG_PAGE 12
++#define LG_PAGE 14	/* the kernel's 16 KiB page, ORB-31 */
+ 
+ /*
+  * If defined, adjacent virtual memory mappings with identical attributes
+@@ -221,7 +221,8 @@
+  *                                         /proc/sys/vm.overcommit_memory file.
+  * JEMALLOC_SYSCTL_VM_OVERCOMMIT: FreeBSD's vm.overcommit sysctl.
+  */
+-#define JEMALLOC_SYSCTL_VM_OVERCOMMIT 
++/* orbsdk: libkernel has no vm.overcommit sysctl; see ORB-57 */
++/* #undef JEMALLOC_SYSCTL_VM_OVERCOMMIT */
+ /* #undef JEMALLOC_PROC_SYS_VM_OVERCOMMIT_MEMORY */
+ 
+ /*

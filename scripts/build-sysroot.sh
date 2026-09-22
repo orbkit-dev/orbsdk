@@ -11,10 +11,11 @@
 # highest layer wins, and its #include_next is replaced by the text of the same header from the
 # layers below, so the result is one file per header and no #include_next.
 #
-# Libraries: the SDK's libc.a; import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's
-# C++ runtime, the replacements, runtime/libc-fixes (the overlay without its stat translation, and its
-# libc16 objects), orbsdk's crt (runtime/crt, ORB-36) and liborbis (ORB-40). The SDK's own C++
-# runtime and GPL crt objects are left out (decision-2, ORB-5).
+# Libraries: orbsdk's libc.a and libm.a, FreeBSD's (build/libc, scripts/build-libc.sh; ORB-57);
+# import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's C++ runtime, orbsdk's crt
+# (runtime/crt, ORB-36) and liborbis (ORB-40); from the SDK only its SDL2 archives. The SDK's musl
+# and its libraries, C++ runtime and GPL crt objects are left out (decision-2, decision-4, ORB-5).
+# Without build/libc the sysroot has headers and no libc, which is what scripts/build-libc.sh needs.
 set -euo pipefail
 # shellcheck source=env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
@@ -34,16 +35,14 @@ PREFIX="${ORBSDK_PREFIX}"
 OUT="${ORBSDK_SYSROOT}"
 
 [[ -d ${ORBSDK_SDK}/include ]]                       || incomplete "no SDK at ${ORBSDK_SDK}"
-[[ -s ${PREFIX}/lib/liborbis-compat.a ]]              || incomplete "no libc-fixes; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/crt/crt1.o ]]                     || incomplete "no crt; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/libc++.a ]]                       || incomplete "no runtimes; run scripts/build-runtimes.sh"
-[[ -s ${PREFIX}/lib/liborbsdk-signal.a ]]             || incomplete "no liborbsdk-signal.a; run scripts/build-runtimes.sh"
 [[ -s ${PREFIX}/lib/liborbis.a ]]                     || incomplete "no liborbis.a; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
 bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
 
 rm -rf "${OUT}"
-mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/orbsdk" "${OUT}/usr/lib/ldscripts" "${OUT}/usr/lib/libc16"
+mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/orbsdk" "${OUT}/usr/lib/ldscripts"
 
 # --- headers ----------------------------------------------------------------------------------
 # FreeBSD's headers, installed the way include/Makefile installs them: a file per manifest line, a
@@ -138,19 +137,18 @@ mkdir -p "${OUT}/usr/include/c++"
 cp -R "${PREFIX}/include/c++/v1" "${OUT}/usr/include/c++/v1"
 
 # --- libraries ----------------------------------------------------------------------------------
-# The SDK's libc, without its C++ runtime, crt objects and import stubs.
-for f in "${ORBSDK_SDK}"/lib/*; do
-  b="$(basename "${f}")"
-  case "${b}" in
-    libc++.a|libc++abi.a|libc++experimental.a|libunwind.a) continue ;;   # decision-2
-    crt1.o|crti.o|crtn.o|crtlib.o|crt_dyn.o|Scrt1.o|rcrt1.o) continue ;; # ORB-5
-    *.so) continue ;;                                                     # ORB-12, below
-    README.md) continue ;;
-  esac
-  cp -R "${f}" "${OUT}/usr/lib/"
-done
+# The C library: FreeBSD's, over libkernel (decision-4, doc-20, doc-21). libpthread, libdl and librt
+# are empty, as their functions are libkernel's or the libc's; -lpthread still links.
+if [[ -s ${ORBSDK_BUILD}/libc/libc.a ]]; then
+  cp "${ORBSDK_BUILD}/libc/libc.a" "${ORBSDK_BUILD}/libc/libm.a" "${OUT}/usr/lib/"
+else
+  printf 'note     no build/libc/libc.a; the sysroot has no libc until scripts/build-libc.sh\n'
+fi
+for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${OUT}/usr/lib/lib${l}.a"; done
+# The SDK's SDL2, which is built against its own headers above.
+cp "${ORBSDK_SDK}"/lib/libSDL2*.a "${OUT}/usr/lib/"
 # The import stubs, generated from orbsdk's NID database (nids/). ORB-12. Not the module libc's
-# library libc: -lc is the SDK's libc.a, and a libc.so beside it would be found first.
+# library libc: -lc is orbsdk's libc.a, and a libc.so beside it would be found first.
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --out "${OUT}/usr/lib" \
   --llvm-bin "${ORBSDK_LLVM_BIN}" --exclude libc || die "import stub generation failed"
 for a in "${OUT}"/usr/lib/*.a; do
@@ -158,35 +156,31 @@ for a in "${OUT}"/usr/lib/*.a; do
 done
 cp "${PREFIX}"/lib/libc++.a "${PREFIX}"/lib/libc++abi.a "${PREFIX}"/lib/libunwind.a "${OUT}/usr/lib/"
 [[ -f ${PREFIX}/lib/libc++experimental.a ]] && cp "${PREFIX}/lib/libc++experimental.a" "${OUT}/usr/lib/"
-cp "${PREFIX}/lib/liborbsdk-signal.a" "${OUT}/usr/lib/"
 cp "${PREFIX}"/lib/crt/*.o "${OUT}/usr/lib/"
 cp "${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" "${OUT}/usr/lib/ldscripts/"
-cp "${PREFIX}"/lib/libc16/libc16_*.o "${OUT}/usr/lib/libc16/"
-
-# The overlay's corrections, built by scripts/build-runtimes.sh from runtime/libc-fixes (ORB-39), and
-# the stat routing that replaced its layout translation (doc-6, decision-16).
-[[ -s ${PREFIX}/lib/liborbsdk-transitional.a ]] || incomplete "no liborbsdk-transitional.a; run scripts/build-runtimes.sh"
-cp "${PREFIX}/lib/liborbsdk-transitional.a" "${PREFIX}/lib/liborbis-compat.a" "${OUT}/usr/lib/"
+# The overlay's corrections (runtime/libc-fixes, liborbsdk-signal, liborbsdk-transitional, the libc16
+# objects) were written for the SDK's musl and are not linked with FreeBSD's libc (ORB-57, ORB-19).
 cp "${PREFIX}/lib/liborbis.a" "${OUT}/usr/lib/"
 
 # --- the link, described once for pkg-config and CMake -------------------------------------------
-WHOLE="-lorbis-compat -lorbsdk-signal -lorbsdk-transitional"
+# Archives every executable takes whole: none since the musl overlay left (ORB-57); kept as the
+# interface cmake/orbsdk.cmake reads.
+WHOLE=""
 # The same link as cmake/orbsdk.cmake, for a build that is not CMake: after the program's objects,
 #   clang --target=x86_64-unknown-freebsd11 --sysroot=<sysroot> <objects> $(pkg-config --libs orbsdk)
-LIBC16="$(cd "${OUT}/usr/lib/libc16" && ls libc16_*.o | LC_ALL=C sort | sed 's|^|${libdir}/libc16/|' | tr '\n' ' ')"
 cat > "${OUT}/usr/lib/pkgconfig/orbsdk.pc" <<EOF
 prefix=\${pcfiledir}/../..
 libdir=\${prefix}/lib
 includedir=\${prefix}/include
 
 Name: orbsdk
-Description: PlayStation 4 runtime: liborbis, the overlay, orbsdk's replacements and C++ runtime, libc, libkernel
+Description: PlayStation 4 runtime: liborbis, orbsdk's C++ runtime, libc, libkernel
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -Wl,--whole-archive ${WHOLE} -Wl,--no-whole-archive ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
 EOF
-# A loadable module (.prx): crtlib.o instead of crt1.o. The corrections are linked by name rather
-# than whole, as the predecessor's modules did; a module carries its own copy of libc (ORB-42.3).
+# A loadable module (.prx): crtlib.o instead of crt1.o; a module carries its own copy of libc
+# (ORB-42.3).
 cat > "${OUT}/usr/lib/pkgconfig/orbsdk-module.pc" <<EOF
 prefix=\${pcfiledir}/../..
 libdir=\${prefix}/lib
@@ -195,7 +189,7 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -L\${libdir} -lorbis-compat -lorbsdk-signal -lorbsdk-transitional ${LIBC16} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} -lorbis -lc++ -lc++abi -lunwind -lc -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D_BSD_SOURCE=1
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
@@ -228,22 +222,13 @@ L='<CFGDIR>/../sysroot/usr/lib'
   echo "# Driver options, which a \$-option cannot carry. -nostdlib: the link below is complete."
   echo "-nostdlib -fuse-ld=lld -pie"
 } > "${BIN}/orbis-common.cfg"
-libc16_objs="$(cd "${OUT}/usr/lib/libc16" && ls libc16_*.o | LC_ALL=C sort | sed "s|^|${L}/libc16/|" | tr '\n' ' ')"
 link_cfg() {  # $1: exe|module
   echo "@orbis-common.cfg"
-  if [[ $1 == exe ]]; then
-    # The corrections and the libc16 objects BEFORE the program's objects, as -Wl so that a compile
-    # does not see them as inputs: their initialisers run first (orbis_paths has one). doc-16.
-    printf -- '-Wl,--whole-archive'; for w in ${WHOLE}; do printf ' %s' "${w}"; done; printf ' -Wl,--no-whole-archive\n'
-    for o in ${libc16_objs}; do printf -- '-Wl,%s ' "${o}"; done; echo
-  fi
   echo "# The rest of the link, after the inputs."
   echo "\$-Wl,-m,elf_x86_64 \$-Wl,--script=${L}/ldscripts/orbis.ld \$-Wl,-z,max-page-size=0x4000 \$-Wl,--eh-frame-hdr \$-Wl,--no-rosegment \$-L${L}"
-  if [[ $1 == module ]]; then
-    # A module takes the corrections by name, after its objects (orbsdk-module.pc).
-    for w in ${WHOLE}; do printf '$%s ' "${w}"; done; echo
-    for o in ${libc16_objs}; do printf '$%s ' "${o}"; done; echo
-  fi
+  # A weak reference nothing provides (the libc's _Block_copy) reads as 0 rather than becoming an
+  # import create-fself cannot place. doc-21.
+  echo "\$-Wl,-z,nodynamic-undefined-weak"
   echo "\$-lorbis \$-lc++ \$-lc++abi \$-lunwind \$-lc \$-lkernel \$-Wl,--push-state,--as-needed \$-lSceRandom \$-lSceSysmodule \$-Wl,--pop-state"
   if [[ $1 == exe ]]; then echo "\$${L}/crt1.o"; else echo "\$${L}/crtlib.o"; fi
 }
@@ -267,11 +252,11 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
 | usr/include/{orbis,EGL,GLES2,KHR,SDL2,freetype,stb}, ft2build.h | the OpenOrbis PS4 Toolchain ${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
 | usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
-| usr/lib/libc.a | the OpenOrbis PS4 Toolchain ${OO_VER} (musl) | MIT |
-| usr/lib/libc16/*.o | members of that libc.a with symbols renamed | MIT |
+| usr/lib/libc.a, libm.a | FreeBSD stable/11 lib/libc and lib/msun, built by orbsdk (runtime/libc) | BSD (each file's own header) |
+| usr/lib/libSDL2*.a | the OpenOrbis PS4 Toolchain ${OO_VER} | SDL's zlib licence |
 | usr/lib/lib*.so (import stubs) | generated from orbsdk nids/ (doc-18) | BSD-2-Clause |
 | usr/lib/crt1.o, crtlib.o | orbsdk runtime/crt (doc-19) | BSD-2-Clause |
-| usr/lib/liborbis*.a, liborbsdk-*.a | orbsdk runtime/ | MIT |
+| usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
 NOTICE
 
 # The ABI stamp: a hash of every header, by path and content. Portlibs record it (decision-17).

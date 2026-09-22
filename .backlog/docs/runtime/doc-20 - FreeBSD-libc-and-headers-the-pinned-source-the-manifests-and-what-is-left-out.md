@@ -84,12 +84,26 @@ Left out of `lib/libc`:
 | part | why |
 |---|---|
 | `sys`, `amd64/sys`, `x86/sys` and the 386 generated syscall stubs | the syscall bottom; libkernel's exports replace it (ORB-56) |
-| `stdlib/jemalloc` | the allocator is chosen in ORB-57 |
 | `rpc`, `xdr`, `yp`, `net/rcmd.c`, `net/rcmdsh.c` | SunRPC, NIS, rsh |
 | `nls` | message catalogs (built without `-DNLS`) |
 | `gmon` | profiling |
 
-Result on 2026-09-22: 693 sources, 693 objects, 2.5 MB, no errors, and two clean builds are byte-identical. `libc.a` is not yet in the sysroot. The sysroot still ships the SDK's musl `libc.a` until the libc links a program (ORB-57), so this branch does not link programs in between.
+`libm` is FreeBSD's `lib/msun`, from `msun-sources.txt` (the same tool, the same bmake), with msun's own `-I` list and `-ffp-exception-behavior=maytrap`.
+
+Result on 2026-09-22: 703 libc sources and 236 for libm, no errors, and two clean builds byte-identical. Since ORB-57 `scripts/build-sysroot.sh` takes `libc.a` and `libm.a` from `build/libc`, so the order is build-sysroot (headers), build-libc, build-sysroot again. The SDK's musl `libc.a`, `libm.a` and its other C libraries are gone; `libpthread.a`, `libdl.a` and `librt.a` are empty archives, because those functions are libkernel's or the libc's and `-lpthread` still has to link.
+
+## Patches to the pinned source
+
+`runtime/libc/patches/*.patch`, one file each:
+
+| patch | why |
+|---|---|
+| 0001 `stdlib/exit.c` | `__isthreaded` starts at 1 (doc-21) |
+| 0002 jemalloc's generated `jemalloc_internal_defs.h` | `LG_PAGE` 14 and no `vm.overcommit` sysctl (decision-19) |
+
+A patched **source** is compiled from a copy in the build tree. A patched **header** needs more: jemalloc's headers include each other by bare name (`#include "jemalloc_internal_defs.h"`), which the compiler resolves next to the including file, so a patched file alone on the include path is never reached — and the build looks correct while nothing changed. `patches/stage-headers.sh` therefore copies the whole `contrib/jemalloc/include` tree at configure time and patches the copy. The mistake cost four console runs on 2026-09-22; the tell was `arena_maxrun` printing `0x1f3000`, which is `chunksize - map_bias * 4 KiB`.
+
+`-Djemalloc_debug=true` (`scripts/build-libc.sh --jemalloc-debug`) builds a second archive in `build/libc-debug` without `MALLOC_PRODUCTION`, so jemalloc's assertions are on, and applies `patches/debug/*.patch`, which report every point where the allocator gives up. `tests/libc/hello/build.sh --jemalloc-debug` links against it. That pair is what found the page size.
 
 ## What the libc still needs from outside
 

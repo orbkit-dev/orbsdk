@@ -1,1 +1,2 @@
 option('freebsd', type: 'string', value: '', description: 'the pinned FreeBSD checkout (scripts/fetch-freebsd.sh --print-root)')
+option('jemalloc_debug', type: 'boolean', value: false, description: 'build jemalloc with its assertions (no MALLOC_PRODUCTION); ORB-57')

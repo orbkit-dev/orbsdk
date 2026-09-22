@@ -77,6 +77,8 @@ The libc calls `_pthread_*`, which thunk to libkernel's bare `pthread_*` (decisi
 
 libthr sets `__isthreaded` at the first `pthread_create`. libkernel's `pthread_create` never tells this libc, so `__isthreaded` starts at 1. Otherwise stdio, `readdir` and the resolver would skip their locks once a second thread exists, which is the musl defect ORB-50 found. The cost is one uncontended atomic per lock.
 
+`_pthread_mutex_init_calloc_cb` is orbsdk's too (`orbis_libc_thr.c`), forwarding to libkernel's `pthread_mutex_init`. jemalloc initialises every one of its mutexes through it; FreeBSD's libc stand-in returns success without initialising anything, so the allocator would run on mutexes that were never made (decision-19).
+
 `_spinlock` is a test-and-set loop on `spare1` with `pause`, then `sched_yield`. `_pthread_cancel_enter` and `_pthread_cancel_leave` are no-ops, so cancellation happens only at libkernel's own cancellation points.
 
 `environ`, `__progname`, `errno` and `__error` are libkernel's, and the libc defines none of them.

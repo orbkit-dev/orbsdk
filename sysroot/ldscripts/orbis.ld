@@ -81,7 +81,9 @@ SECTIONS
     PROVIDE_HIDDEN(__fini_array_end = .);
   }
   /* After PROGBITS sections, so the TLS segment's file offset stays congruent to its address. */
-  .tdata : { *(.tdata .tdata.*) }
+  /* The loader places the executable's static TLS block 32-byte aligned below the thread pointer;
+   * lld's local-exec offsets agree only if PT_TLS is aligned the same (ORB-57, doc-19). */
+  .tdata : ALIGN(32) { *(.tdata .tdata.*) }
   .tbss  : { *(.tbss .tbss.*) *(.tcommon) }
   .dynamic : { *(.dynamic) }
   .got : ALIGN(0x4000) { *(.got) *(.igot) }

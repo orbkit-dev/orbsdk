@@ -1,0 +1,24 @@
+Debug-only instrumentation: report every point where jemalloc gives up on an allocation.
+Applied only with -Djemalloc_debug=true, for bring-up on the console (ORB-57).
+
+--- a/contrib/jemalloc/src/chunk.c
++++ b/contrib/jemalloc/src/chunk.c
+@@ -143,6 +143,7 @@
+ bool
+ chunk_register(tsdn_t *tsdn, const void *chunk, const extent_node_t *node)
+ {
++	malloc_printf("<jemalloc>: orbsdk: chunk_register(%p)\n", chunk);
+ 
+ 	assert(extent_node_addr_get(node) == chunk);
+ 
+@@ -476,6 +477,9 @@
+     void *new_addr, size_t size, size_t alignment, bool *zero, bool *commit)
+ {
+ 	void *ret;
++
++	malloc_printf("<jemalloc>: orbsdk: chunk_alloc_wrapper(size %zu align %zu commit %d)\n",
++	    size, alignment, (int)*commit);
+ 
+ 	chunk_hooks_assure_initialized(tsdn, arena, chunk_hooks);
+ 
+diff -ur a/contrib/jemalloc/src/huge.c b/contrib/jemalloc/src/huge.c

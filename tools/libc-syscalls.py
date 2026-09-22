@@ -17,8 +17,8 @@ each name is one of:
 
 Writes runtime/libc/sys/syscalls.tab (committed). The exports are nids/libkernel.yaml's, and what
 the libc defines is read off build/libc's objects, so run scripts/build-libc.sh first. --check
-regenerates the table and fails if it differs. Every other name the libc leaves undefined must be
-one ORB-57 provides (EXTERNAL below), or this fails.
+regenerates the table and fails if it differs. It also fails if the libc leaves any other name
+undefined that libkernel does not export.
 
 Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 """
@@ -31,11 +31,6 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAB = os.path.join(ROOT, "runtime/libc/sys/syscalls.tab")
-
-# Undefined in libc.a and not the syscall bottom's business: the allocator (ORB-57), the blocks
-# runtime behind the *_b sort variants, and a linker-defined symbol.
-EXTERNAL = re.compile(r"^(malloc|calloc|realloc|free|posix_memalign|__je_bootstrap_\w+|_Block_copy|_DYNAMIC)$")
-
 
 def env():
     out = subprocess.run(["bash", "-c", f'source "{ROOT}/scripts/env.sh" && '
@@ -64,7 +59,7 @@ def libc_symbols(build, llvm):
     defined, undefined = set(), set()
     for ln in out.split("\n"):
         f = ln.split()
-        if len(f) == 2 and f[0] in ("U", "w"):
+        if len(f) == 2 and f[0] == "U":   # a weak reference (w) may stay undefined: it reads as 0
             undefined.add(f[1])
         elif len(f) == 3 and f[1] not in ("U", "w") and f[1].isupper():
             defined.add(f[2])
@@ -107,7 +102,7 @@ def table():
         for n in (s, "_" + s, "__sys_" + s):
             decide(n, s, spellings(s, n))
     for n in sorted(undefined):
-        if n in rows or EXTERNAL.match(n):
+        if n in rows:
             continue
         if n.startswith("_pthread_"):
             decide(n, n[1:], [n[1:]])
@@ -116,8 +111,7 @@ def table():
             decide(n, b, [b, "_" + b])
         elif n.startswith("_") and n[1:] in ex:
             decide(n, n[1:], [n[1:]])
-    left = sorted(n for n in undefined if n not in rows and not EXTERNAL.match(n)
-                  and n not in ex and not n.startswith("__orbsdk_"))
+    left = sorted(n for n in undefined if n not in rows and n not in ex and not n.startswith("__orbsdk_"))
     return rows, left
 
 

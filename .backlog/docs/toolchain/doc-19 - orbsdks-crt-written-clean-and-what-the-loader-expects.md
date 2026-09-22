@@ -14,7 +14,7 @@ ORB-36. Written under the clean-room rule (CLAUDE.md) by a fresh agent; what it 
 | file | what |
 |---|---|
 | `runtime/crt/start.S` | `_start`, the executable's `e_entry`: clears `%rbp`, aligns the stack to 16, calls `__orbsdk_start(ap, cleanup)` |
-| `runtime/crt/crt1.c` | the process parameters (`.data.sce_process_param`, the libc, memory and filesystem parameters), `__dso_handle = 0`, and `__orbsdk_start`, which hands over to musl's `__libc_start_main` |
+| `runtime/crt/crt1.c` | the process parameters (`.data.sce_process_param`, the libc, memory and filesystem parameters), `__dso_handle = 0`, and `__orbsdk_start`, which since ORB-57 does what FreeBSD's static `crt1` does: `environ` and `__progname` if the loader left them null, `atexit` for `.fini_array`, then `.preinit_array` and `.init_array`, then `exit(main(...))` |
 | `runtime/crt/crtlib.c` | the module parameters (`.data.sce_module_param`), `__dso_handle = &__dso_handle`, `_init` (DT_INIT), `_fini` (DT_FINI) and the exported `__orbsdk_module_init` |
 | `runtime/crt/build.sh` | compiles `crt1.o` (start.S + crt1.c, `ld.lld -r`) and `crtlib.o` with the pinned clang, freestanding; extra `-D` knobs build probe variants |
 | `runtime/crt/check-elf.sh` | host check of a linked image against the contract below |
@@ -211,3 +211,14 @@ heap copies are local.
 
 - Registering the loader's `cleanup` (`%rsi` at `_start`) with `atexit`, and the SIGSYS at exit, are
   ORB-18's. `ORBSDK_CRT_ATEXIT_CLEANUP` builds the variant; it has not run.
+
+
+## The executable's static TLS block (ORB-57)
+
+The loader places it at the thread pointer minus the TLS segment's size **rounded up to 32 bytes**. lld's local-exec code rounds to PT_TLS's own `p_align`, so `sysroot/ldscripts/orbis.ld` aligns `.tdata` to 32 and the two agree. `abi/orbis_abi.h` records the measurement (`ORBIS_ABI_TLS_OFFSET_ALIGN`).
+
+Measured 2026-09-22 at PT_TLS size 0x98: the loader's block, read from the first module's entry in the DTV at `%fs:8`, sat at `tp-0xa0` = round(0x98, 32). That size was chosen because round(0x98, 16) + 16 gives a different answer, 0xb0, and this rules it out.
+
+With `p_align` 8 the first program on the FreeBSD libc read jemalloc's thread state 24 bytes off its true position and crashed in `pthread_mutex_lock` with an arena pointer of 2. Every earlier orbsdk executable had TLS too (OpenGothic 0x2168, RetroArch 0x22f0, both `p_align` 16), so each read its thread-locals at the wrong offset without anything visibly failing — worth re-checking as those ports are rebuilt (ORB-58).
+
+`tests/libc/hello` compares the loader's block with lld's assumption before anything allocates, and stops with a message if they differ.

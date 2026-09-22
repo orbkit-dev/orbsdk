@@ -38,7 +38,7 @@ have="$("${ORBSDK_LLVM_BIN}/llvm-ar" t "${ORBSDK_BUILD}/libc/libc.a" | wc -l | t
 [[ $((srcs + own + stubs)) == "${have}" ]] || die "expected ${srcs} + ${own} + ${stubs} objects, libc.a has ${have}"
 printf 'ok      %s FreeBSD sources, %s orbsdk sources, %s syscall entries: %s objects\n' "${srcs}" "${own}" "${stubs}" "${have}"
 
-# 4. The syscall table, and every name the libc leaves undefined is libkernel's or ORB-57's.
+# 4. The syscall table, and every name the libc leaves undefined is libkernel's.
 python3 "${ORBSDK_ROOT}/tools/libc-syscalls.py" --check || die "the syscall table is out of date or incomplete"
 
 # 5. The archive check, and that it fails on an archive with a syscall instruction or an environ.
@@ -55,9 +55,20 @@ for bad in sc env; do
 done
 printf 'ok      no syscall instruction and no environ of its own; the check refuses both\n'
 
-# 6. The whole archive links against the import stubs, and only the allocator (ORB-57) is missing.
+# 6. The whole archive links against the import stubs with nothing undefined.
 und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libc.so" \
        --whole-archive "${ORBSDK_BUILD}/libc/libc.a" --no-whole-archive -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
        | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
-[[ ${und} == "calloc free malloc posix_memalign realloc " ]] || die "linking libc.a against libkernel leaves: ${und}"
-printf 'ok      the whole libc links against libkernel; only the allocator is left (ORB-57)\n'
+[[ -z ${und} ]] || die "linking libc.a against libkernel leaves: ${und}"
+printf 'ok      the whole libc links against libkernel with nothing undefined\n'
+und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libm.so" \
+       --whole-archive "${ORBSDK_BUILD}/libc/libm.a" --no-whole-archive "${ORBSDK_BUILD}/libc/libc.a" \
+       -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
+       | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
+[[ -z ${und} ]] || die "linking libm.a against the libc and libkernel leaves: ${und}"
+printf 'ok      the whole libm links against the libc and libkernel with nothing undefined\n'
+
+# 7. hello builds through orbis-clang on the sysroot and keeps the crt contract (ORB-57). It runs on
+# the console by hand: tests/libc/hello/build.sh --deploy --tag <text>.
+bash "${ORBSDK_ROOT}/tests/libc/hello/build.sh" >/dev/null || die "tests/libc/hello does not build"
+printf 'ok      tests/libc/hello builds and packages\n'

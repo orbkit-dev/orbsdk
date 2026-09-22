@@ -16,6 +16,10 @@ project('orbsdk-libc', 'c',
                     'default_library=static', 'b_staticpic=true'])
 
 fs = import('fs')
+# jemalloc's assertions are on without MALLOC_PRODUCTION; they report through malloc_message.
+if not get_option('jemalloc_debug')
+  add_project_arguments('-DMALLOC_PRODUCTION', language: 'c')
+endif
 fb = get_option('freebsd')
 if not fs.is_dir(fb / 'lib/libc')
   error('no FreeBSD source at ' + fb + '; run scripts/fetch-freebsd.sh')
@@ -23,11 +27,12 @@ endif
 libc_dir = fb / 'lib/libc'
 
 # lib/libc/Makefile's CFLAGS for amd64, less what belongs to left-out parts: -DNLS (catalogs),
-# -DSYMBOL_VERSIONING (a static libc), the jemalloc and SunRPC flags. -fexceptions is its
+# -DSYMBOL_VERSIONING (a static libc) and the SunRPC flags. -fexceptions is its
 # CANCELPOINTS_CFLAGS, so a thread cancelled inside a libc call can unwind through it.
 c_args = [
   '-DINET6', '-D__DBINTERFACE_PRIVATE', '-D_ACL_PRIVATE', '-DPOSIX_MISTAKE',
   '-fexceptions',
+  '-include', meson.current_source_dir() / 'include/orbsdk_libc.h',
   '-Wno-empty-body', '-Wno-string-plus-int', '-Wno-unused-const-variable',
   '-Wno-tautological-compare', '-Wno-unused-value', '-Wno-parentheses-equality',
   '-Wno-unused-function', '-Wno-enum-conversion', '-Wno-unused-local-typedef',
@@ -37,25 +42,23 @@ c_args = [
   '-Wno-deprecated-non-prototype', '-Wno-strict-prototypes',
 ]
 
-# lib/libc/Makefile's -I list, with orbsdk's stand-ins first. Its -I${SRCTOP}/include is left out:
-# the public headers are the sysroot's, which are FreeBSD's with orbsdk's patches.
-incs = include_directories(
-  'include',
-  libc_dir / 'include', libc_dir / 'amd64', libc_dir,
-  fb / 'contrib/gdtoa', fb / 'contrib/libc-vis', libc_dir / 'resolv', fb / 'lib/libmd',
-  fb / 'contrib/tzcode/stdtime', libc_dir / 'stdtime', libc_dir / 'locale',
-  is_system: false)
-# lib/libc/Makefile adds these after bsd.lib.mk, for libutil.h and msun's private headers. msun/src
-# also holds the public math.h, which must not shadow the sysroot's patched copy: -idirafter.
-foreach d : ['lib/libutil', 'lib/msun/amd64', 'lib/msun/x86', 'lib/msun/src']
-  c_args += ['-idirafter', fb / d]
-endforeach
-
-# orbsdk's patches to FreeBSD files, one file each: the patched copy is compiled instead.
+# orbsdk's patches to FreeBSD files, one file each: a source is compiled from the patched copy, a
+# header is staged where it shadows the pinned one.
 patch_prog = find_program('patch')
+patched_inc = meson.current_build_dir() / 'patched-include'
+jemalloc_inc = 'contrib/jemalloc/include'
 patched = {}
-foreach p : run_command('sh', '-c', 'ls "$1"/*.patch 2>/dev/null || true', '--',
-                        meson.current_source_dir() / 'patches', check: true).stdout().strip().split('\n')
+header_patches = []
+patch_dirs = [meson.current_source_dir() / 'patches']
+if get_option('jemalloc_debug')
+  patch_dirs += meson.current_source_dir() / 'patches/debug'
+endif
+patch_list = []
+foreach d : patch_dirs
+  patch_list += run_command('sh', '-c', 'ls "$1"/*.patch 2>/dev/null || true', '--', d,
+                            check: true).stdout().strip().split('\n')
+endforeach
+foreach p : patch_list
   if p == ''
     continue
   endif
@@ -65,9 +68,33 @@ foreach p : run_command('sh', '-c', 'ls "$1"/*.patch 2>/dev/null || true', '--',
       target = l.substring(6)
     endif
   endforeach
-  patched += {target: custom_target(fs.name(p),
-    input: [fb / target, p], output: fs.name(target),
-    command: [patch_prog, '-s', '-o', '@OUTPUT@', '@INPUT0@', '@INPUT1@'])}
+  if target.endswith('.h')
+    header_patches += p   # staged below, after the tree it patches is copied
+  else
+    patched += {target: custom_target(fs.name(p),
+      input: [fb / target, p], output: fs.name(target),
+      command: [patch_prog, '-s', '-o', '@OUTPUT@', '@INPUT0@', '@INPUT1@'])}
+  endif
+endforeach
+
+# jemalloc's headers include each other by bare name, so the patched one is only reached through a
+# copy of the whole tree (patches/stage-headers.sh).
+run_command(meson.current_source_dir() / 'patches/stage-headers.sh', fb, patched_inc, jemalloc_inc,
+            header_patches, check: true)
+
+# lib/libc/Makefile's -I list, with orbsdk's stand-ins first. Its -I${SRCTOP}/include is left out:
+# the public headers are the sysroot's, which are FreeBSD's with orbsdk's patches.
+incs = include_directories(
+  'include',
+  libc_dir / 'include', libc_dir / 'amd64', libc_dir,
+  fb / 'contrib/gdtoa', fb / 'contrib/libc-vis', libc_dir / 'resolv', fb / 'lib/libmd',
+  fb / 'contrib/tzcode/stdtime', libc_dir / 'stdtime', libc_dir / 'locale',
+  patched_inc, fb / 'contrib/jemalloc/include',
+  is_system: false)
+# lib/libc/Makefile adds these after bsd.lib.mk, for libutil.h and msun's private headers. msun/src
+# also holds the public math.h, which must not shadow the sysroot's patched copy: -idirafter.
+foreach d : ['lib/libutil', 'lib/msun/amd64', 'lib/msun/x86', 'lib/msun/src']
+  c_args += ['-idirafter', fb / d]
 endforeach
 
 plain = []
@@ -138,3 +165,22 @@ parts += static_library('libc-sys', [stubs, 'src/interposing_table.c', 'src/orbi
 
 libc = static_library('c', plain, include_directories: incs, c_args: c_args,
                       link_whole: parts + patched_parts, install: true)
+
+# libm: FreeBSD's lib/msun, with its own -I list and flags (lib/msun/Makefile). ORB-57, doc-20.
+m_args = ['-ffp-exception-behavior=maytrap', '-Wno-pointer-sign', '-Wno-unknown-pragmas',
+          '-Wno-parentheses', '-Wno-deprecated-non-prototype', '-Wno-strict-prototypes',
+          '-Wno-empty-body', '-Wno-unused-const-variable', '-Wno-tautological-compare',
+          '-Wno-unused-value', '-Wno-parentheses-equality', '-Wno-unused-function',
+          '-Qunused-arguments', '-include', meson.current_source_dir() / 'include/orbsdk_libc.h']
+# msun/src also holds the public math.h: -idirafter, as for the libc.
+foreach d : ['lib/msun/src', 'lib/libc/include', 'lib/libc/amd64']
+  m_args += ['-idirafter', fb / d]
+endforeach
+m_incs = include_directories(fb / 'lib/msun/x86', fb / 'lib/msun/ld80', fb / 'lib/msun/amd64')
+m_srcs = []
+foreach l : fs.read('msun-sources.txt').split('\n')
+  if l != '' and not l.startswith('#')
+    m_srcs += fb / l
+  endif
+endforeach
+libm = static_library('m', m_srcs, include_directories: m_incs, c_args: m_args, install: true)

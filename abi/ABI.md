@@ -42,6 +42,12 @@ method for each one; this table carries the values.
 | `ORBIS_ABI_PAGE_SIZE` | `0x4000` (16384) |  |
 | `ORBIS_ABI_DIRECT_GRANULE` | `0x4000` (16384) |  |
 
+## [LOADER] static TLS
+
+| constant | value | |
+|---|---|---|
+| `ORBIS_ABI_TLS_OFFSET_ALIGN` | `32` |  |
+
 ## [KERNEL] clock ids
 
 | constant | value | |

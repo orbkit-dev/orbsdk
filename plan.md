@@ -275,7 +275,9 @@ After this, every published binary in the cache carries the choice.
       (~100 lines; the kernel returns ENOSYS for `getcwd` and refuses relative paths), resolver init via
       `sceNetGetDnsInfo`, klog/`/data` stdio via `funopen` rather than redefining `abort`, timers over
       `ktimer_*`, `clock_gettime` over the process counter, the measured default thread stack.
-- [ ] Bring up under the Phase 1 sysroot with the *same* headers, then swap `libc.a`.
+- [x] Bring up and swap `libc.a`. The headers could not stay musl's, so the sysroot's are FreeBSD's
+      (ORB-18); the allocator is jemalloc with the kernel's page size compiled in (decision-19), and
+      `tests/libc/hello` passes 15 checks on the console (ORB-57). Products follow in ORB-58.
 - [ ] `ci/console.yml`: self-hosted runner (a Pi in the same room is enough), install the `.pkg` over
       FTP, launch, pull the klog. Run a libc test subset (FreeBSD `lib/libc/tests`, or the posixtestsuite
       subset Emscripten uses — pthread, strftime, time), the sysroot smoke programs, and a CTS subset

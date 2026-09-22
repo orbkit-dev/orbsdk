@@ -30,7 +30,7 @@ int __libc_system(const char *);
 int __libc_tcdrain(int);
 void __orbsdk_spinlock(spinlock_t *);
 void __orbsdk_spinunlock(spinlock_t *);
-int _pthread_mutex_init_calloc_cb_stub(pthread_mutex_t *, void *(*)(size_t, size_t));
+int __orbsdk_mutex_init_calloc_cb(pthread_mutex_t *, void *(*)(size_t, size_t));
 static void map_stacks_exec(void) {}
 static void distribute_static_tls(void) {}
 
@@ -69,7 +69,7 @@ interpos_func_t __libc_interposing[INTERPOS_MAX] = {
 	SLOT(wait4, wait4),
 	SLOT(write, write),
 	SLOT(writev, writev),
-	SLOT(_pthread_mutex_init_calloc_cb, _pthread_mutex_init_calloc_cb_stub),
+	SLOT(_pthread_mutex_init_calloc_cb, __orbsdk_mutex_init_calloc_cb),
 	SLOT(spinlock, __orbsdk_spinlock),
 	SLOT(spinunlock, __orbsdk_spinunlock),
 	SLOT(kevent, kevent),

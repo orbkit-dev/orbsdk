@@ -7,7 +7,7 @@
 #   usage: runtime/crt/check-elf.sh exe|module <image.elf>
 #
 # exe:    e_entry is _start; .data.sce_process_param is 0x50 bytes, "ORBI", page-aligned; exactly
-#         one function in the image loads the address of .init_array (musl's __libc_start_init).
+#         one function in the image loads the address of .init_array (the crt's __orbsdk_start).
 # module: .data.sce_module_param is 0x18 bytes with its magic, page-aligned; DT_INIT is _init and
 #         DT_FINI is _fini; __orbsdk_module_init is a global; exactly one function walks .init_array.
 # Exit codes: 0 ok · 1 failed · 2 usage

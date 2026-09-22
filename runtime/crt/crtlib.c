@@ -4,8 +4,8 @@
  * crtlib for a loadable module (.prx): the module parameters, and DT_INIT / DT_FINI. The loader
  * calls _init at load and _fini at unload, never module_start, and does not walk .init_array
  * (measured). _init and __orbsdk_module_init run the constructors at most once. The destructor side
- * follows FreeBSD lib/csu/common/crtbegin.c (SHARED) with musl's exit order (src/exit/exit.c):
- * atexit handlers, then .fini_array in reverse. ORB-36; see doc-19.
+ * follows FreeBSD lib/csu/common/crtbegin.c (SHARED): the module's atexit handlers through its own
+ * copy of the libc's __cxa_finalize, then .fini_array in reverse. ORB-36, ORB-57; see doc-19.
  */
 #include <stdint.h>
 
@@ -32,8 +32,9 @@ extern const orbsdk_fn __init_array_start[] __attribute__((weak, visibility("hid
 extern const orbsdk_fn __init_array_end[] __attribute__((weak, visibility("hidden")));
 extern const orbsdk_fn __fini_array_start[] __attribute__((weak, visibility("hidden")));
 extern const orbsdk_fn __fini_array_end[] __attribute__((weak, visibility("hidden")));
-/* musl's atexit list, this module's own copy; linked only if something registered a handler. */
-extern void __funcs_on_exit(void) __attribute__((weak, visibility("hidden")));
+/* The libc's atexit list, this module's own copy; linked only if something registered a handler.
+   With no dso every handler runs: the list belongs to this module alone. */
+extern void __cxa_finalize(void *) __attribute__((weak, visibility("hidden")));
 
 static int constructed, destructed;
 
@@ -57,8 +58,8 @@ void _fini(void)
 	if (!__atomic_load_n(&constructed, __ATOMIC_ACQUIRE) ||
 	    __atomic_exchange_n(&destructed, 1, __ATOMIC_ACQ_REL))
 		return;
-	if (__funcs_on_exit)
-		__funcs_on_exit();
+	if (__cxa_finalize)
+		__cxa_finalize(0);
 	for (const orbsdk_fn *f = __fini_array_end; f > __fini_array_start;)
 		(*--f)();
 }

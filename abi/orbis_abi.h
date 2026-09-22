@@ -111,6 +111,23 @@ _Static_assert(ORBIS_ABI_DIRECT_GRANULE == ORBIS_ABI_PAGE_SIZE, "direct memory n
 _Static_assert(ORBIS_ABI_DIRECT_ALIGN % ORBIS_ABI_PAGE_SIZE == 0,
                "direct-memory alignment no longer covers the page");
 
+/* ------------------------------------------------------------------ [LOADER] static TLS
+ *
+ * Where the loader puts an executable's static TLS block: at the thread pointer minus the TLS
+ * segment's size rounded up to 32 bytes. lld's local-exec code rounds to PT_TLS's own p_align, so
+ * orbis.ld aligns .tdata to 32 and the two agree (ORB-57, doc-19).
+ *
+ * Measured 2026-09-22 on firmware 11.00, at PT_TLS size 0x98: the loader's block (the first module's
+ * entry in the DTV at %fs:8) sat at tp-0xa0, which is round(0x98, 32) and not round(0x98, 16) + 16.
+ * With p_align 8 the same program read jemalloc's thread state 0x18 bytes off and crashed in
+ * pthread_mutex_lock. tests/libc/hello checks the two against each other before it allocates. */
+enum {
+  ORBIS_ABI_TLS_OFFSET_ALIGN = 32
+};
+_Static_assert(ORBIS_ABI_TLS_OFFSET_ALIGN >= 16 &&
+               (ORBIS_ABI_TLS_OFFSET_ALIGN & (ORBIS_ABI_TLS_OFFSET_ALIGN - 1)) == 0,
+               "a TLS offset alignment that is not a power of two at least 16 cannot be an ELF p_align");
+
 /* ------------------------------------------------------------------ [KERNEL] errno
  *
  * The console returns FreeBSD's ETIMEDOUT, 60. The prebuilt libc++ 11 in the SDK was compiled
