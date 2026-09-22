@@ -32,8 +32,10 @@ The width of `wchar_t` is fixed by the C library, not chosen independently of it
 
 Target `x86_64-unknown-freebsd11`, with a 32-bit `wchar_t`.
 
-**Conditional on gate G2.** The one reason to reopen this is G2 falling back to C.2, at which point
-`wchar_t` must be 16-bit and `x86_64-scei-ps4` becomes the coherent target.
+**Was conditional on gate G2; unconditional since 2026-09-22.** The one reason to reopen this was G2
+falling back to C.2, at which point `wchar_t` would have to be 16-bit and `x86_64-scei-ps4` would
+become the coherent target. decision-22 closed G2 on C.1, so that reason is gone: the FreeBSD libc is
+the C library and its `wchar_t` is 32-bit.
 
 **Cheaply reversible until the first published binary cache.** The irreversibility lands when other
 people's ports link against a width, not when the flag changes. No binary cache and no ports built

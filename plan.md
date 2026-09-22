@@ -83,7 +83,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-1 | Own the sysroot. Stop correcting somebody else's by interposition. | accepted |
 | decision-2 | C++ runtime: libc++/libc++abi/libunwind built from source at a pinned LLVM version — **first**, before any libc work. | accepted |
 | decision-3 | Headers: FreeBSD 11.4, pinned, with the twelve kernel-boundary structs asserted against measurement. | accepted |
-| decision-4 | C library: FreeBSD 11-stable `lib/libc` top half over libkernel exports (**C.1**). Fallback: libSceLibcInternal shim (**C.2**) if C.1's build extraction stalls three months. | accepted, revisit at gate G2 |
+| decision-4 | C library: FreeBSD 11-stable `lib/libc` top half over libkernel exports (**C.1**). Fallback: libSceLibcInternal shim (**C.2**) if C.1's build extraction stalls three months. | accepted; the fallback is spent, see decision-22 |
 | decision-5 | Flags live in a **clang config file**, not a CMake file. One file replaces `ps4-openorbis.cmake`'s code, `Makefile.orbis`'s transcription, `orbis.ini.in`'s sed and `orbis-env.sh`. | accepted |
 | decision-6 | Ports: **vcpkg**, four-line `x64-orbis` triplet, overlay ports only where a patch is needed. Not pacman, not Conan, not Nix-as-the-contract. | accepted, see §7 for what would flip it |
 | decision-7 | Keep OpenOrbis's Go tools (`create-fself`, `create-gp4`, `readoelf`) and PkgTool. GPL does not reach a tool's output; vendor their source into the release to close §6. | accepted |
@@ -94,7 +94,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-12 | Backlog.md for tasks; `.backlog/` task state untracked until the project matures, decisions tracked from the start. | accepted |
 | decision-13 | Mesa stays a permanent fork. Plan the rebase cost in rather than planning to escape it. | accepted |
 | decision-14 | Local first. No GitHub Actions until the first release needs them; repository private until then. | accepted |
-| decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Conditional on gate G2; cheaply reversible until the first published binary cache, which waits for G2. See doc-7. | accepted |
+| decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Was conditional on gate G2; unconditional since decision-22 closed it. See doc-7. | accepted |
 | decision-16 | One ABI: the kernel's `struct stat` (16-bit `mode_t`). No narrow/wide split, no stat layout translation. | accepted |
 | decision-17 | Portlibs live in their own prefix (`build/portlibs`), each stamped with the sysroot's header hash; a stale stamp stops a consumer's configure. | accepted |
 
@@ -288,12 +288,15 @@ After this, every published binary in the cache carries the choice.
 - [ ] Merge `orbis-compat` and `orbis-porting-kit` into this repo (decision-10). Archive `orbis-compat` with a
       README pointing at `abi/` and `liborbis`.
 
-**Gate G2** — if C.1 stalls for three months on build-system tedium, switch to C.2 (the
-libSceLibcInternal shim). The sysroot layout does not change; only the `libc/` package does.
+**Gate G2 — CLOSED on C.1, 2026-09-22 (decision-22).** The clock started the morning ORB-18 began and
+never got near its three-month bound: one day to hello on hardware, two to a playable game. C.2, the
+libSceLibcInternal shim, is not taken and is not kept warm; decision-22 lists the Dinkumware gaps it
+would have had to fill, for the record of what was declined.
 
-**[IRREVERSIBLE] once ports are published against it: the libc choice.** The C ABI of `FILE`,
-`locale_t` and `jmp_buf` sizes leaks into every static library in the binary cache. Decide after C.1's
-bring-up reaches hello-world, not before.
+**[IRREVERSIBLE] the libc choice is now made.** `FILE`, `locale_t`, `jmp_buf`, `pthread_*` and
+`struct stat` are FreeBSD 11's, and every portlib built from here carries them. That is what unblocks
+ORB-14 and ORB-23 — and what makes them the point past which a different libc means rebuilding the
+catalogue rather than one sysroot.
 
 ### Phase 3 — the catalogue and the strangers (ongoing)
 
@@ -325,10 +328,17 @@ bring-up reaches hello-world, not before.
 ### Phase 4 — optional, long horizon
 
 - [ ] Clean-room `orbis-elf` replacing `create-fself`/`create-gp4`. Drops the Go toolchain and the
-      GPL source-shipping obligation. A winter project, not a prerequisite.
+      GPL source-shipping obligation — **and it stopped being optional** (ORB-26). Measured
+      2026-09-22: `create-fself` publishes an export library for a `.prx` and none for an eboot, so
+      nothing a module imports can bind to the executable, although the eboot's own `.dynsym` already
+      carries the 30 overrides that preempt libkernel's. An eboot that exports is what a module needs
+      in order to use the host's libc instead of linking a private copy — which is the only clean
+      answer to a module's thread-locals landing in the host's TLS block (ORB-62) and to a heap per
+      `.prx` (decision-19).
 - [ ] Reassess llvm-libc (~2030).
-- [ ] A `.prx`/shared-library story, if libretro's dynamic cores justify it — only once the libc has
-      one `environ`.
+- [ ] A `.prx`/shared-library story (ORB-28), behind `orbis-elf`: a module imports `malloc`, the
+      locale and stdio from the eboot rather than carrying its own. libretro's cores are what
+      justifies it, and ORB-62 is what makes it necessary rather than tidy.
 
 ---
 
