@@ -64,7 +64,8 @@ CREATE_GP4="$BINDIR/create-gp4"
 if [[ -z "$CONTENT_LABEL" ]]; then
   CONTENT_LABEL="$TITLE_ID"
 fi
-CONTENT_LABEL="${CONTENT_LABEL^^}"
+# tr, not ${x^^}: macOS ships bash 3.2, and an installed SDK runs this with whatever bash is first.
+CONTENT_LABEL="$(printf '%s' "$CONTENT_LABEL" | tr '[:lower:]' '[:upper:]')"
 CONTENT_LABEL="${CONTENT_LABEL//[^A-Z0-9]/}"
 (( ${#CONTENT_LABEL} <= 16 )) || die "--content-label '${CONTENT_LABEL}' is longer than 16 characters"
 CONTENT_LABEL="${CONTENT_LABEL}0000000000000000"

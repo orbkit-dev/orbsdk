@@ -27,6 +27,16 @@
 ORBSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
 
+# An installed SDK (scripts/package-sdk.sh, ORB-16): this file is <root>/share/orbsdk/scripts/env.sh,
+# and the root holds the build products, the OpenOrbis tools and the LLVM.
+ORBSDK_INSTALLED=0
+if [[ -f ${ORBSDK_ROOT}/.orbsdk-installed ]]; then
+  ORBSDK_INSTALLED=1
+  _orbsdk_prefix="$(cd "${ORBSDK_ROOT}/../.." && pwd)"
+  : "${ORBIS_BUILD:=${_orbsdk_prefix}}"
+  : "${OO_PS4_TOOLCHAIN:=${_orbsdk_prefix}/libexec/openorbis}"
+fi
+
 ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps4}"
 ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
@@ -48,6 +58,7 @@ case "$(uname -s)/$(uname -m)" in
 esac
 ORBSDK_LLVM="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}"
 ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
+(( ORBSDK_INSTALLED )) && ORBSDK_LLVM_BIN="${ORBSDK_BUILD}/llvm/bin"
 
 ORBSDK_PREFIX="${ORBSDK_BUILD}/prefix"
 ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"

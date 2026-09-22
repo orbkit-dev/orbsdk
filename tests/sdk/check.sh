@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# The SDK artifact (ORB-16): packaging is reproducible, it installs, and a program built from the
+# installed root with an empty environment is byte-identical to the same program built from this
+# checkout.
+#
+# Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
+#
+#   tests/sdk/check.sh [--rebuild]      --rebuild also builds the runtimes and the sysroot twice
+set -euo pipefail
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+REBUILD=0
+case "${1:-}" in --rebuild) REBUILD=1 ;; "") ;; *) sed -n '11p' "$0" >&2; exit 2 ;; esac
+die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
+
+VERSION="$(tr -d '[:space:]' < "${ORBSDK_ROOT}/VERSION")"
+TARBALL="${ORBSDK_BUILD}/dist/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}.tar.zst"
+WORK="${ORBSDK_WORK}/orbsdk-sdk-check"; rm -rf "${WORK}"; mkdir -p "${WORK}"
+treehash() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -c1-16); }
+
+# 1. The same inputs give the same sysroot and the same archive.
+if (( REBUILD )); then
+  "${ORBSDK_ROOT}/scripts/build-runtimes.sh" >/dev/null && "${ORBSDK_ROOT}/scripts/build-sysroot.sh" >/dev/null || die "first build failed"
+  first="$(treehash "${ORBSDK_SYSROOT}")"
+  "${ORBSDK_ROOT}/scripts/build-runtimes.sh" >/dev/null && "${ORBSDK_ROOT}/scripts/build-sysroot.sh" >/dev/null || die "second build failed"
+  [[ $(treehash "${ORBSDK_SYSROOT}") == "${first}" ]] || die "two builds of the same inputs gave different sysroots"
+  printf 'ok       two builds give the same sysroot (%s)\n' "${first}"
+fi
+"${ORBSDK_ROOT}/scripts/package-sdk.sh" >/dev/null || die "package-sdk.sh failed"
+a="$(shasum -a 256 "${TARBALL}" | cut -c1-16)"
+"${ORBSDK_ROOT}/scripts/package-sdk.sh" >/dev/null || die "package-sdk.sh failed"
+[[ $(shasum -a 256 "${TARBALL}" | cut -c1-16) == "${a}" ]] || die "two packagings gave different archives"
+printf 'ok       %s is reproducible (%s)\n' "$(basename "${TARBALL}")" "${a}"
+
+# 2. It installs.
+tar -xf "${TARBALL}" -C "${WORK}" || die "the archive does not unpack"
+ROOT="${WORK}/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}"
+"${ROOT}/install.sh" >/dev/null || die "install.sh failed"
+! grep -rqs -- "${ORBSDK_ROOT}" "${ROOT}/bin" "${ROOT}/share" || die "the installed SDK names this checkout"
+printf 'ok       installs to %s\n' "${ROOT}"
+
+# 3. examples/hello from the installed root, with nothing set and the system's own shell tools first,
+#    then from this checkout in the same directory (create-fself records the path it was given).
+cp -R "${ORBSDK_ROOT}/examples/hello" "${WORK}/src"
+STICKY=(-DCMAKE_BUILD_TYPE=Release "-DPS4_APP_BUILD_DATE_STICKY=2000-01-01 00:00")
+B="${WORK}/b"
+env -i HOME="${HOME}" PATH="/usr/bin:/bin:$(dirname "$(command -v cmake)"):$(dirname "$(command -v ninja)")" \
+  bash -c '"$0"/bin/orbis-cmake -G Ninja -S "$1" -B "$2" "${@:3}" && cmake --build "$2"' \
+  "${ROOT}" "${WORK}/src" "${B}" "${STICKY[@]}" > "${WORK}/installed.log" 2>&1 || { tail -5 "${WORK}/installed.log" >&2; die "hello does not build from the installed SDK"; }
+mkdir -p "${WORK}/from-installed"; cp "${B}/hello" "${B}/eboot.bin" "${B}"/IV0000-*.pkg "${WORK}/from-installed/"
+rm -rf "${B}"
+cmake -G Ninja -S "${WORK}/src" -B "${B}" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" "${STICKY[@]}" > "${WORK}/checkout.log" 2>&1 \
+  && cmake --build "${B}" >> "${WORK}/checkout.log" 2>&1 || die "hello does not build from the checkout"
+# Not the .pkg: PkgTool.Core writes a different one on every run from the same eboot.bin.
+for f in hello eboot.bin; do
+  cmp -s "${WORK}/from-installed/${f}" "${B}/${f}" || die "${f} differs between the installed SDK and the checkout"
+done
+ls "${WORK}"/from-installed/IV0000-ORBS00008_00-*.pkg >/dev/null 2>&1 || die "the installed SDK made no .pkg"
+printf 'ok       hello: ELF and eboot.bin from the installed SDK equal the checkout build, and it packages\n'

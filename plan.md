@@ -252,8 +252,7 @@ fails, stop and diagnose before Phase 1; the sysroot plan rests on it.
       for real. (ORB-13, doc-16)
 - [x] RetroArch: `Makefile.orbis` driven by `orbis-clang`, with no flag transcription left. RetroArch
       has no `platform=` stanza to use; vita and switch keep their own Makefiles too. (ORB-15)
-- [ ] A local build script produces `orbsdk-0.x-<host>.tar.zst`; move one product onto it. CI wraps
-      that script later rather than replacing it — decision-14 expires at this point.
+- [x] A local build script produces `orbsdk-0.x-<host>.tar.zst`; move one product onto it. (ORB-16, doc-17)
 
 **End state.** Installable by someone else for the first time. The overlay still exists as interposers
 over OpenOrbis's `libc.a`, but it is *inside* the sysroot package and no consumer knows about it.
@@ -311,6 +310,9 @@ bring-up reaches hello-world, not before.
       `radv_cmd_buffer.c` (+706) are the two files to watch.
 - [ ] Headless mode for shadPS4 (their issue #1499). Turns "runs on the emulator" into a PR gate that
       needs no hardware, and it is the same kind of platform-predicate work as `MESA_SYSTEM_HAS_KMS_DRM`.
+- [ ] CI wraps `scripts/package-sdk.sh` and `tests/sdk/check.sh` on every push, for every host
+      `llvm.lock` pins, with a setup action that takes one input, the version. decision-14 expires
+      here. (ORB-52; split from ORB-16 on 2026-09-22.)
 
 ### Phase 4 — optional, long horizon
 
