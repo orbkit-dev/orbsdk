@@ -130,7 +130,7 @@
 // was 4601856 KiB (4.39 GiB), so the cap leaves 2.89 GiB - six and a half times the GNM
 // allocator's entire ceiling - and it is a cap on a pool that is grown ON DEMAND, one
 // 128 MiB carve-out at a time, so a title that needs 300 MiB holds 384 MiB and not
-// 1.5 GiB. Every carve-out prints its size and physical address when it is taken.
+// 1.5 GiB.
 //
 // Direct memory is physical, so a carve-out costs its full size the moment it is taken -
 // there is no lazy population to hide behind (design point 6). That is the reason the
@@ -141,8 +141,6 @@
 // first carve-out can never become empty anyway, and releasing a later one would buy
 // direct memory that nothing measured is short of while adding an unmap/release path
 // that, if it were ever wrong, would hand out an address whose pages are no longer ours.
-// The high-water figures in the report are what a future decision to reclaim would be
-// sized against.
 //
 // ------------------------------------------------------------------ thread safety
 //
@@ -164,9 +162,7 @@
 // ORBIS_MMAP_DIRECT=0 at build time (build.sh --define ORBIS_MMAP_DIRECT=0) restores the
 // pre-2026-08-04 behaviour EXACTLY, and exactly is meant
 // literally: the disabled path is `return mmap(...)`, which is the one instruction
-// musl's `__mmap` was executing before this file existed. Which path is active is named
-// in the log at the first anonymous mapping and again in every census line, so a capture
-// can never be ambiguous about which build produced it.
+// musl's `__mmap` was executing before this file existed.
 #pragma once
 
 #include <cstddef>
@@ -176,15 +172,6 @@
 // this project has already lost two console runs (conventions.md, "Defaults that every
 // deliberate target overrides"): the fix has to be what a build gets without asking.
 #define ORBIS_MMAP_DIRECT 1
-
-/* ⚠ HOW MUCH OF musl's ALLOCATION TRAFFIC REACHES libkernel. A request the carve-outs can serve costs
-   no syscall; one they cannot falls through to the platform's mmap/munmap, and those are the only
-   libkernel calls the frontend's and zink's allocations make. The frame ledger put 9073 of 9280 bytes
-   a frame in segments above the graphics driver where no counted call is made, and this path is the
-   one that was never counted. Any pointer may be null. */
-extern "C" void orbis_mmap_counts(unsigned long long* maps, unsigned long long* maps_carved,
-                                  unsigned long long* maps_fell, unsigned long long* unmaps,
-                                  unsigned long long* unmaps_carved, unsigned long long* unmaps_fell);
 
 #endif
 
@@ -197,13 +184,12 @@ void mmapDirectReport(const char* where);
 
 // What a single address is, in this file's terms. Filled by mmapDirectDescribe below.
 //
-// `index` numbers the carve-out the way the "carve-out N taken" banner does, so a fault
-// line and a startup line can be read against each other. The block fields describe the
+// `index` numbers the carve-out from 1. The block fields describe the
 // suballocated block the address falls in - and `blockUsed` is the field worth crossing a
 // room for: an address inside a FREE block is a use-after-free, stated rather than
 // inferred, which is otherwise one of the hardest things on this platform to prove.
 struct MmapDirectSpan {
-  unsigned           index;      // 1-based, as the banner prints it
+  unsigned           index;      // 1-based
   const void*        base;       // carve-out base
   unsigned long long size;       // carve-out size in bytes
   unsigned long long offset;     // addr - base

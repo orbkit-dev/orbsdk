@@ -1,15 +1,14 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-/* Two things every consumer of this SDK needs, moved out of a game that happened to write them first.
+/* One thing every consumer of this SDK needs, moved out of a game that happened to write it first.
  *
- * ⚠ THE FILE LIVED IN orbis-compat/include/ UNTIL 2026-09-20. It is here now because these are two
- * names a program CALLS; the overlay is what a linker reaches without being told. See
+ * ⚠ THE FILE LIVED IN orbis-compat/include/ UNTIL 2026-09-20. It is here now because this is a
+ * name a program CALLS; the overlay is what a linker reaches without being told. See
  * orbis-compat/README.md §1.1 for the three roofs and the nm test that assigns a file to one.
  *
  * They arrived here from OpenGothic's ps4/og_ps4_boot.cpp, which is 960 lines of which most is about
- * Gothic - VDF archives, save paths, a data inventory. These two are not:
+ * Gothic - VDF archives, save paths, a data inventory. This one is not:
  *
- *   probeCtype()           asks whether this musl folds case. Nothing to do with any one title.
  *   installCrashHandlers() a title that dies quietly is a bug report with no content, and the
  *                          overlay is what supplies backtrace(3) and the mmap map this walks - so
  *                          this handler is the first thing above that correction layer.
@@ -24,11 +23,8 @@
 
 namespace orbis {
 
-/// Reports through orbis_log whether std::tolower/toupper fold ASCII, and says what breaks if not.
-void probeCtype();
-
 /// Installs a std::terminate handler and SA_SIGINFO handlers for SIGSEGV/BUS/FPE/ILL/ABRT, on an
-/// alternate stack so that a stack overflow can still report itself. Reports what it managed.
+/// alternate stack so that a stack overflow can still report itself. Logs only if an install fails.
 void installCrashHandlers();
 
 }

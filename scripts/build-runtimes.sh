@@ -268,7 +268,7 @@ rm -rf "${PREFIX}/lib/libc16"; mkdir -p "${PREFIX}/lib/libc16"; cp "${LFO}"/libc
 
 # --- liborbis: the platform library, linked by name (ORB-40) -------------------------------------
 #
-# The kit's runtime and the overlay's orbis_env, orbis_log, orbis_sysconf and orbis_timer. The
+# The kit's runtime and the overlay's orbis_env, orbis_log and orbis_sysconf. The
 # libc-fixes members above call into it by name, so -lorbis resolves them without --whole-archive.
 LO="${ORBSDK_ROOT}/runtime/liborbis"
 LOO="${BUILD}/liborbis"; rm -rf "${LOO}"; mkdir -p "${LOO}"
@@ -287,7 +287,7 @@ for src in "${LO}"/src/*.c "${LO}"/src/*.cpp; do
 done
 rm -f "${PREFIX}/lib/liborbis.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
-[[ ${#lo_objs[@]} == 10 ]] || die "liborbis: ${#lo_objs[@]} members, expected 10"
+[[ ${#lo_objs[@]} == 9 ]] || die "liborbis: ${#lo_objs[@]} members, expected 9"
 # No libatomic here: a generic __atomic_* call from a whole-archive member breaks every link.
 ! "${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | grep -q ' __atomic_' \
   || die "liborbis-compat.a calls a libatomic __atomic_* function; no executable links"

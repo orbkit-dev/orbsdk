@@ -4,8 +4,6 @@
 #include <orbis_thread.h>
 
 #include <orbis_log.h>
-#include <orbis_mem.h>
-#include <orbis_env.h>
 
 #include <execinfo.h>
 #include <pthread.h>
@@ -27,37 +25,12 @@ extern "C" int scePthreadCreate(pthread_t *, const pthread_attr_t *, void *(*)(v
 
 namespace {
 
-size_t g_defaultStack = 0;
-
-std::atomic<unsigned long> g_created{0};
-std::atomic<unsigned long> g_raised{0};
-
-// ⚠ THE INTERPOSER USED TO LOG ONLY ON SUCCESS, AND THAT IS WHY THE ONE FAILURE THIS PORT KEEPS
-// MEETING HAS NEVER BEEN NAMED FROM OUR SIDE.
-//
-// Three times now a run has ended with the console's own log carrying thousands of
-//
-//     [ScePthread/System] Internal Memory is running out.     technote 235
-//
-// and nothing from this file at all: the census below prints at powers of two AND only when
-// scePthreadCreate returned 0, so a run whose every create fails prints exactly nothing and reads
-// as "no thread was ever created again". These two counters and the report under them exist so a
-// failing create is as loud as a succeeding one, and so the addresses of whoever asked for it are
-// in the log rather than in a guess.
-//
-// ⚠ AND THE ATTR COUNTER IS THE LEADING INDICATOR, not an afterthought. scePthreadAttrInit takes an
-// object out of the SAME pool a thread does, and it is asked for FIRST - twice per create through
-// this file, plus once per stackOfSelf. So the pool's floor is reached on an attr before it is
-// reached on a thread, and an attr failure is the earliest moment this file can say the pool is
-// going. Both are reported; which one moves first is itself the measurement.
+// Failures of the ScePthread internal pool (technote 235), which backs attrs as well as threads. An
+// attr is taken first, so its failures lead. Reported at powers of two: the failing case repeats
+// thousands of times a second.
 std::atomic<unsigned long> g_createFailed{0};
 std::atomic<unsigned long> g_attrFailed{0};
 
-// ⚠ POWERS OF TWO, BECAUSE THE FAILING CASE IS UNBOUNDED. Measured 2026-08-31: the console's klog
-// carried 8592 of these in 133 seconds, at a flat 117 per drain - the transport's quantum, not the
-// event rate, so the real rate is unknown and only bounded from below. A line per failure would put
-// this port's own channel in the same state. 1, 2, 4 ... 4096 is twelve lines for four thousand
-// failures and still shows the shape.
 bool powerOfTwo(unsigned long n) {
   return n!=0 && (n & (n-1))==0;
   }
@@ -85,12 +58,9 @@ void reportPoolFailure(const char* what, int rc, unsigned long n) {
     }
 
   orbis_log("thread pool FAILURE: %s returned %d - %lu %s failure(s) so far "
-            "(%lu create(s) attempted, %lu raised, %lu attr failure(s), %lu create failure(s)). "
-            "⚠ THIS IS THE ScePthread INTERNAL POOL, technote 235, and it backs mutexes, condvars, "
-            "keys and attrs as well as threads. Callers, innermost first: %s",
+            "(%lu attr failure(s), %lu create failure(s)), the ScePthread internal pool, "
+            "technote 235. Callers, innermost first: %s",
             what,rc,n,what,
-            g_created.load(std::memory_order_relaxed),
-            g_raised.load(std::memory_order_relaxed),
             g_attrFailed.load(std::memory_order_relaxed),
             g_createFailed.load(std::memory_order_relaxed),
             callers);
@@ -114,7 +84,7 @@ size_t resolveFloor() {
   v = mainThreadStack();
 
   // A floor below the platform's own default would be a downgrade, and one below PTHREAD_STACK_MIN
-  // is not a stack at all. Either means the probe failed, and doing nothing is the safe answer.
+  // is not a stack at all. Either means the read failed, and doing nothing is the safe answer.
   if(v!=0 && v<size_t(PTHREAD_STACK_MIN))
     v = 0;
 
@@ -146,51 +116,15 @@ size_t stackOfSelf(int* rcOut) {
   return sz;
   }
 
-struct Result {
-  size_t stack;
-  int    rc;
-  };
-
-void* probeBody(void* p) {
-  Result* r = static_cast<Result*>(p);
-  r->stack  = stackOfSelf(&r->rc);
-  return nullptr;
-  }
-
-// One thread, created the way the caller under test creates it. Returns 0 and leaves rc non-zero if
-// the thread could not be started - a probe that cannot run must say so rather than report a zero.
-size_t stackOfNewThread(const pthread_attr_t* attr, int* rcOut) {
-  Result    r{0,0};
-  pthread_t t;
-
-  const int rcCreate = pthread_create(&t,attr,probeBody,&r);
-  if(rcCreate!=0) { *rcOut = rcCreate; return 0; }
-
-  pthread_join(t,nullptr);
-  *rcOut = r.rc;
-  return r.stack;
-  }
-
 // ------------------------------------------------------------------ the alternate signal stack
 //
 // See the block in the header for why this is carved out of the thread's own stack rather than
-// allocated. What is here is the mechanism and the one thing the header cannot state: whether this
-// kernel hands a new thread its creator's td_sigstk. INFERRED, NOT MEASURED - POSIX says the
-// alternate stack is not inherited across pthread_create, and FreeBSD 9's kern_thr.c bzeroes the
-// td_startzero..td_endzero range of a new thread, but sys/proc.h is not among the oracles this port
-// has a copy of and the field could equally sit in the td_startcopy range. So the first thread to
-// come through here READS BACK what it already had and prints it, and one boot settles it: an
-// ss_sp equal to the main thread's leaked heap buffer means inherited, a zero or SS_DISABLE means
-// not. Either way the install below is correct - it just says whether it was also necessary.
+// allocated. A new thread does not inherit its creator's alternate stack (measured: ss_flags 4,
+// SS_DISABLE, on the first worker thread), so every thread installs its own.
 constexpr size_t kAltStackSize = 64*1024;
 
 // Four times the alternate stack. A thread that cannot spare a quarter of itself is left alone.
 constexpr size_t kAltStackMinThreadStack = 4*kAltStackSize;
-
-std::atomic<unsigned long> g_altOk{0};
-std::atomic<unsigned long> g_altFailed{0};
-std::atomic<unsigned long> g_altSkipped{0};
-std::atomic<int>           g_altReported{0};
 
 struct StartArg {
   void* (*fn)(void*);
@@ -218,36 +152,11 @@ void* runOnItsOwnAltStack(void* (*fn)(void*), void* arg) {
     static_cast<volatile char*>(alt)[i] = 0;
   static_cast<volatile char*>(alt)[sizeof(alt)-1] = 0;
 
-  stack_t prev;
-  prev.ss_sp = nullptr; prev.ss_size = 0; prev.ss_flags = 0;
-  errno = 0;
-  const int prevRc  = sigaltstack(nullptr,&prev);
-  const int prevErr = errno;
-
   stack_t ss;
   ss.ss_sp    = alt;
   ss.ss_size  = sizeof(alt);
   ss.ss_flags = 0;
-  errno = 0;
-  const int rc  = sigaltstack(&ss,nullptr);
-  const int err = errno;
-
-  if(rc==0)
-    g_altOk.fetch_add(1,std::memory_order_relaxed);
-  else
-    g_altFailed.fetch_add(1,std::memory_order_relaxed);
-
-  // Once per process. Every thread after the first would print the same three numbers, and this
-  // channel is UDP.
-  if(g_altReported.exchange(1,std::memory_order_relaxed)==0 && orbis_log_enabled()!=0)
-    orbis_log("thread alt stack: first worker thread - it INHERITED rc=%d errno=%d "
-              "ss_sp=%p ss_size=%llu ss_flags=%d (0=nothing set, 4=SS_DISABLE, a non-null sp is "
-              "the MAIN thread's buffer and means td_sigstk is copied on create); installed "
-              "%llu KiB of this thread's own stack at %p rc=%d errno=%d - %s",
-              prevRc,prevErr,prev.ss_sp,(unsigned long long)prev.ss_size,prev.ss_flags,
-              (unsigned long long)(sizeof(alt)/1024),(void*)alt,rc,err,
-              rc==0 ? "a stack overflow on a WORKER thread can now report itself"
-                    : "REFUSED - worker threads still die silently on an overflow");
+  sigaltstack(&ss,nullptr);
 
   void* r = fn(arg);
 
@@ -269,15 +178,14 @@ void* threadTrampoline(void* p) {
   free(sa);
 
   // The ground truth rather than what the creator asked for: the interposer may have raised the
-  // request, refused to, or stood down entirely. pthread_attr_get_np on self is the same call the
-  // probe uses, and it is measured working on this console.
+  // request, refused to, or stood down entirely. pthread_attr_get_np on self is measured working on
+  // this console.
   int          rc = 0;
   const size_t sz = stackOfSelf(&rc);
 
   if(rc==0 && sz>=kAltStackMinThreadStack)
     return runOnItsOwnAltStack(fn,arg);
 
-  g_altSkipped.fetch_add(1,std::memory_order_relaxed);
   return fn(arg);
   }
 
@@ -287,8 +195,7 @@ int createThread(pthread_t* thread, const pthread_attr_t* attr,
                  void* (*entry)(void*), void* entryArg, StartArg* sa) {
   const int rc = scePthreadCreate(thread,attr,entry,entryArg,"orbis");
   if(rc!=0) {
-    // The payload the thread that never started was going to free. Freed here whether or not
-    // anything is logged - the report is diagnostics, this is correctness.
+    // The payload the thread that never started was going to free.
     if(sa!=nullptr)
       free(sa);
     reportPoolFailure("scePthreadCreate",rc,
@@ -309,33 +216,8 @@ size_t mainThreadStack() {
 
 }
 
-size_t orbis::threadDefaultStack() {
-  return g_defaultStack;
-  }
-
 size_t orbis::threadStackFloor() {
   return resolveFloor();
-  }
-
-void orbis::threadFailures(unsigned long* createFailed, unsigned long* attrFailed) {
-  if(createFailed!=nullptr) *createFailed = g_createFailed.load(std::memory_order_relaxed);
-  if(attrFailed  !=nullptr) *attrFailed   = g_attrFailed.load(std::memory_order_relaxed);
-  }
-
-void orbis::threadCounts(unsigned long* created, unsigned long* raised) {
-  if(created!=nullptr) *created = g_created.load(std::memory_order_relaxed);
-  if(raised !=nullptr) *raised  = g_raised.load(std::memory_order_relaxed);
-  }
-
-void orbis::threadAltStacks(unsigned long* installed, unsigned long* failed,
-                            unsigned long* skipped) {
-  if(installed!=nullptr) *installed = g_altOk.load(std::memory_order_relaxed);
-  if(failed   !=nullptr) *failed    = g_altFailed.load(std::memory_order_relaxed);
-  if(skipped  !=nullptr) *skipped   = g_altSkipped.load(std::memory_order_relaxed);
-  }
-
-size_t orbis::threadAltStackSize() {
-  return kAltStackSize;
   }
 
 // ------------------------------------------------------------------ the interposer
@@ -363,7 +245,6 @@ static void markThreaded() {
 
 extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
                               void* (*start)(void*), void* arg) {
-  g_created.fetch_add(1,std::memory_order_relaxed);
   markThreaded();
 
   // ⚠ THE TRAMPOLINE IS INSTALLED FIRST AND FOR EVERY PATH BELOW, INCLUDING THE ONE THAT RAISES
@@ -422,78 +303,6 @@ extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
   const int rcSet = pthread_attr_setstacksize(&raised,floor);
   const int rc    = (rcSet==0) ? createThread(thread,&raised,entry,entryArg,sa)
                                : createThread(thread,attr,entry,entryArg,sa);
-  if(rcSet==0 && rc==0)
-    g_raised.fetch_add(1,std::memory_order_relaxed);
-
   pthread_attr_destroy(&raised);
-
-  // Nothing in a consumer calls the census after boot, so the interposer reports itself - at powers
-  // of two, which is enough to see the shape of a run (1, 2, 4 ... 64) without becoming the log.
-  const unsigned long n = g_created.load(std::memory_order_relaxed);
-  if(rc==0 && (n & (n-1))==0)
-    orbis::memCensusThreads("live");
-
   return rc;
-  }
-
-void orbis::threadStackProbe() {
-  if(!orbis_log_enabled())
-    return;
-
-  // 1. What a fresh attr CLAIMS, before anyone sets anything on it. If this equals the size threads
-  //    really get, then "the caller chose the default" and "the caller chose nothing" look identical
-  //    to an interposer, and the policy has to be built around that.
-  pthread_attr_t fresh;
-  size_t         claimed = 0;
-  int            rcFresh = pthread_attr_init(&fresh);
-  int            rcClaim = (rcFresh==0) ? pthread_attr_getstacksize(&fresh,&claimed) : rcFresh;
-
-  // 2. What the calling thread - main, created by the loader rather than by us - actually has.
-  int          rcSelf = 0;
-  const size_t self   = stackOfSelf(&rcSelf);
-
-  // 3. What a thread created with NO attributes gets. This is the number the plan calls the default.
-  int          rcNull = 0;
-  const size_t viaNull = stackOfNewThread(nullptr,&rcNull);
-
-  // 4. What a thread created with a default-INITIALISED attr gets - dEQP's shape, and the one that
-  //    died. If 3 and 4 differ, the interposer has two cases to handle rather than one.
-  int          rcAttr = 0;
-  const size_t viaAttr = (rcFresh==0) ? stackOfNewThread(&fresh,&rcAttr) : 0;
-
-  if(rcFresh==0)
-    pthread_attr_destroy(&fresh);
-
-  g_defaultStack = viaNull;
-
-  orbis_log("thread probe: fresh attr claims %llu B (rc %d/%d), main thread has %llu B (rc %d)",
-            (unsigned long long)claimed,rcFresh,rcClaim,
-            (unsigned long long)self,rcSelf);
-  orbis_log("thread probe: attr=NULL gives %llu B (rc %d), default-init attr gives %llu B (rc %d), "
-            "PTHREAD_STACK_MIN %d",
-            (unsigned long long)viaNull,rcNull,
-            (unsigned long long)viaAttr,rcAttr,
-            (int)PTHREAD_STACK_MIN);
-
-  // ⚠ With the interposer active, 3 and 4 above measure the POLICY rather than the platform: the
-  // probe's own threads go through pthread_create like everyone else's. That makes them a self-check
-  // - they should now report the floor - and the platform's raw 65536 is recorded in the header,
-  // measured before the interposer existed.
-  const size_t floor = resolveFloor();
-  orbis_log("thread probe: floor is %llu KiB (%s)",
-            (unsigned long long)(floor/1024),
-            (floor==0) ? "probe failed" : "the main thread's own size");
-
-  // The verdict, stated so the log answers the question instead of only carrying the numbers.
-  if(viaNull!=0 && viaNull<256*1024)
-    orbis_log("thread probe: VERDICT threads get %llu KiB - a pipeline compile wants ~72 KB of "
-              "frame, so every thread created without an explicit size is one deep call from the "
-              "guard page. THE INTERPOSER IS NOT DOING ITS JOB.",
-              (unsigned long long)(viaNull/1024));
-  else if(viaNull!=0)
-    orbis_log("thread probe: VERDICT threads get %llu KiB - the platform's own 64 KiB has been "
-              "raised, and a shader compile fits",(unsigned long long)(viaNull/1024));
-  else
-    orbis_log("thread probe: VERDICT INCONCLUSIVE - the probe could not read a thread's stack "
-              "(rc %d); pthread_attr_get_np may not do what its export suggests",rcNull);
   }

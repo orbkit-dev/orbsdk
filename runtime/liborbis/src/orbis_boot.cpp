@@ -7,8 +7,8 @@
 // ps4_idle_forever -> orbis_fatal_action. The comments are the originals and say what they measured.
 //
 // ⚠ AND IT MOVED A SECOND TIME, out of orbis-compat/src/ into this roof on 2026-09-20, byte for
-// byte. It defines exactly two names - orbis::probeCtype and orbis::installCrashHandlers - and no
-// libc or libc++ name, so the only way into it is a program that calls one of them: OpenGothic's
+// byte. It defines one name, orbis::installCrashHandlers, and no
+// libc or libc++ name, so the only way into it is a program that calls it: OpenGothic's
 // main.cpp, RetroArch's ps4/orbis_crash_handlers.cpp and sonic3air's copy of the same four lines
 // all do. It was force-loaded into every other image as well, where nothing called it.
 #include <orbis_boot.h>
@@ -19,8 +19,6 @@
 
 #include <orbis/libkernel.h>
 
-#include <clocale>
-#include <cctype>
 #include <cerrno>
 #include <csignal>
 #include <cstddef>
@@ -378,67 +376,6 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
 
 }
 
-// ------------------------------------------------------------------ ctype probe
-
-// Does case folding work on this platform?
-//
-// This is not a general health check, it is aimed at one specific failure. ZenKit's whole
-// VFS lookup is case-insensitive by way of std::tolower: `icompare` ORDERS the child set
-// with `tolower(a) < tolower(b)` and `iequals` VERIFIES the hit with `tolower(a) ==
-// tolower(b)` (lib/ZenKit/src/Misc.cc:11-21). OpenGothic asks for `font_old_20_white.fnt`
-// in lower case; every entry in Textures.vdf is upper case (`FONT_OLD_20_WHITE.FNT`,
-// verified by parsing the catalog directly). If std::tolower were the identity here, both
-// functions silently become case-SENSITIVE, the set is ordered by raw bytes, the binary
-// search for a lowercase key misses an uppercase entry, and Vfs::find returns nullptr -
-// which is exactly, and only, what `implLoadFont` reports as
-// `failed to open resource: font_old_20_white.fnt` (game/resources.cpp:769-771: the
-// message is emitted when `entry == nullptr`, so it is a LOOKUP failure and open_read()
-// is never reached - no mmap, no paging, no read is involved).
-//
-// std::tolower answers out of the C locale's ctype tables, and nothing in this title ever
-// calls setlocale(). That is fine on glibc, whose default tables are populated; it is a
-// question worth asking of the SDK's musl. The probe is three calls and it runs at boot,
-// so unlike the font path itself - which needs seven presented frames to reach - it is
-// observable on BOTH legs.
-void orbis::probeCtype() {
-  const int la = std::tolower('A'), lz = std::tolower('Z');
-  const int ua = std::toupper('a'), uz = std::toupper('z');
-  const char* loc = setlocale(LC_ALL,nullptr);
-  orbis_log("boot: ctype probe: tolower('A')=%d('%c') tolower('Z')=%d('%c') "
-          "toupper('a')=%d('%c') toupper('z')=%d('%c') isspace(' ')=%d locale=%s",
-          la,(la>=32&&la<127)?char(la):'?', lz,(lz>=32&&lz<127)?char(lz):'?',
-          ua,(ua>=32&&ua<127)?char(ua):'?', uz,(uz>=32&&uz<127)?char(uz):'?',
-          std::isspace(' ') ? 1 : 0, loc!=nullptr ? loc : "(null)");
-
-  const bool folds = (la=='a' && lz=='z' && ua=='A' && uz=='Z');
-  if(folds) {
-    orbis_log("boot: ctype probe - VERDICT: case folding works. ZenKit's case-insensitive "
-            "VFS lookup is sound; a failed resource lookup is NOT a folding problem.");
-    } else {
-    orbis_log("boot: ctype probe - VERDICT: CASE FOLDING IS BROKEN. std::tolower is not "
-            "folding ASCII, so ZenKit's icompare/iequals are case-SENSITIVE. Every "
-            "lower-case lookup into an upper-case VDFS catalog - which is every font, "
-            "every texture, every resource OpenGothic names in lower case - misses.");
-    }
-  }
-
-// FreeBSD's errno numbers, not Linux's - oracles/freebsd9/sys_sys_errno.h. The two tables agree
-// up to 34 and diverge from 35 (EAGAIN there, EDEADLK on Linux), so a number under 35 read through
-// the wrong table happens to be right; anything above it is not. Only the ones sigaltstack can
-// return are named, plus ENOSYS, because "this symbol exists and refuses" and "this kernel does
-// not implement the call" lead to opposite conclusions.
-static const char* bsdErrnoName(int e) {
-  switch(e) {
-    case 0:  return "no error";
-    case 1:  return "EPERM - already running on the alternate stack";
-    case 12: return "ENOMEM - ss_size below MINSIGSTKSZ";
-    case 14: return "EFAULT - the kernel could not read the stack_t we passed";
-    case 22: return "EINVAL - a bit set in ss_flags that is not SS_DISABLE";
-    case 78: return "ENOSYS - the kernel does not implement this call at all";
-    }
-  return "not in this file's table - decode against FreeBSD's errno.h, NOT Linux's";
-  }
-
 void orbis::installCrashHandlers() {
   std::set_terminate(&ps4TerminateHandler);
 
@@ -448,18 +385,9 @@ void orbis::installCrashHandlers() {
   // this crash until klog named it otherwise, and it costs 64 KiB to remove from the list of
   // things a silence can mean. Leaked on purpose - it has to outlive everything.
   //
-  // ⚠ WHY THIS CALL RETURNED -1 FOR MONTHS, AND WHY SA_ONSTACK WAS NOT THE ANSWER. SA_ONSTACK
-  // WAS wrong - Linux's 0x08000000 where this kernel wants 0x0001 - and correcting it changed
-  // nothing here, because the SDK also declares stack_t in Linux's field order while the kernel
-  // reads FreeBSD's. include/signal.h now carries the swap and the whole derivation; what is left
-  // in this function is the instrumentation that proves it on the console rather than on paper.
   //
-  // ⚠ THE BUFFER IS HEAP, NOT A STATIC ARRAY, AND THAT IS NOT INCIDENTAL. A large static array
-  // on this console is a page-permission question of its own (ps4/orbis_exec_mem.c in the
-  // RetroArch tree is thirty lines on the subject) and there is no reason to put the one
-  // allocation that has to work during a crash into the one region that needs promoting. `alt`
-  // itself is 24 bytes of .bss and has demonstrably always been writable: the boot line printed
-  // its return code rather than faulting on the store.
+  // The SDK declares stack_t in Linux's field order and SA_ONSTACK with Linux's value; the
+  // kernel wants FreeBSD's. include/signal.h corrects both (ORB-34).
   static stack_t alt = {};
   alt.ss_size  = 64*1024;
   alt.ss_sp    = new char[alt.ss_size];
@@ -467,52 +395,6 @@ void orbis::installCrashHandlers() {
   errno = 0;
   const int altRc  = sigaltstack(&alt,nullptr);
   const int altErr = errno;
-
-  // ⚠ THE LEGACY PROBE, so that ONE reboot decides between two explanations instead of one.
-  // If the corrected layout is accepted, this never runs. If it is refused, the same 64 KiB is
-  // offered again in the SDK's byte order - exactly what the old code sent - and the two errnos
-  // side by side say whether the layout was the problem or whether this kernel refuses an
-  // alternate stack however it is asked. Only reached when the first attempt already failed, so
-  // it cannot un-install a working stack.
-  int legacyRc = 0, legacyErr = 0;
-  if(altRc != 0) {
-    static stack_t legacy = {};
-    legacy.ss_size  = 64*1024;
-    legacy.ss_sp    = alt.ss_sp;
-    legacy.ss_flags = 0;
-    errno = 0;
-    legacyRc  = __orbis_sigaltstack_kernel(
-                  reinterpret_cast<const struct __orbis_stack_bsd*>(&legacy),nullptr);
-    legacyErr = errno;
-    }
-
-  // ⚠ THE READBACK IS THE EVIDENCE, AND IT ANSWERS THE LAYOUT QUESTION WHETHER OR NOT THE INSTALL
-  // WORKED. sigaltstack(NULL,&oss) makes the kernel WRITE twenty-four bytes, and they are printed
-  // raw - decoded by nobody - alongside the FreeBSD reading of them. Both outcomes are diagnostic:
-  //
-  //   installed, FreeBSD order   w0 = the buffer   w1 = 0000000000010000   w2 = 0 or 1 (SS_ONSTACK)
-  //   refused,   FreeBSD order   w0 = 0            w1 = 0                 w2 = 4 (SS_DISABLE)
-  //   refused,   Linux order     w0 = 0            w1 = 2 (Linux's        w2 = 0
-  //                                                     SS_DISABLE)
-  //
-  // so the position of the one non-zero word names the layout even when nothing is installed.
-  // Called through the raw symbol rather than the shim precisely so that the shim's own
-  // assumption is not what formats the answer.
-  union { struct __orbis_stack_bsd s; unsigned long long w[3]; } back;
-  back.w[0] = back.w[1] = back.w[2] = 0;
-  errno = 0;
-  const int backRc  = __orbis_sigaltstack_kernel(nullptr,&back.s);
-  const int backErr = errno;
-
-  const bool bsdOrder = (back.w[2] <= 7ull) && (back.w[1] == 0ull || back.w[1] == 64ull*1024ull);
-  const bool linOrder = (back.w[1] <= 7ull) && (back.w[2] == 0ull || back.w[2] == 64ull*1024ull);
-  const char* order   = (back.w[0]==0ull && back.w[1]==0ull && back.w[2]==0ull)
-                          ? "all three words zero - inconclusive, and also not what FreeBSD does "
-                            "for a thread with no alternate stack (it sets SS_DISABLE)"
-                      : (bsdOrder && !linOrder) ? "FreeBSD field order confirmed (sp, size, flags)"
-                      : (linOrder && !bsdOrder) ? "⚠ LINUX field order - the shim in "
-                            "orbis-compat/include/signal.h is backwards and must be reverted"
-                      : "neither order fits - read the raw words by hand";
 
   struct sigaction sa = {};
   // `sa.sa_sigaction` DOES NOT COMPILE AS THE SDK DEFINES IT - signal.h:136 names the union member
@@ -529,21 +411,9 @@ void orbis::installCrashHandlers() {
   sigaction(SIGILL, &sa,nullptr);
   sigaction(SIGABRT,&sa,nullptr);
 
-  orbis_log("boot: crash handlers installed (terminate + SIGSEGV/SIGBUS/SIGFPE/SIGILL/SIGABRT, "
-          "sigaction rc=%d, sigaltstack rc=%d errno=%d %s %s)",segvRc,altRc,altErr,
-          bsdErrnoName(altErr),
-          altRc==0 ? "- a stack overflow on THIS thread can now report itself"
-                   : "- NO alt stack, so a stack overflow will still die silently");
-  orbis_log("boot: sigaltstack readback rc=%d errno=%d - raw %016llx %016llx %016llx - "
-          "as FreeBSD stack_t: ss_sp=%016llx ss_size=%llu ss_flags=%d - %s",
-          backRc,backErr,back.w[0],back.w[1],back.w[2],
-          (unsigned long long)(uintptr_t)back.s.ss_sp,
-          (unsigned long long)back.s.ss_size,back.s.ss_flags,order);
-  if(altRc != 0)
-    orbis_log("boot: sigaltstack legacy-layout probe (the SDK's own field order, i.e. what this "
-            "port sent before today) rc=%d errno=%d %s - if BOTH orders fail with the same errno "
-            "the layout was never the problem and this kernel is refusing the call itself",
-            legacyRc,legacyErr,bsdErrnoName(legacyErr));
+  if(segvRc!=0 || altRc!=0)
+    orbis_log("boot: crash handlers: sigaction rc=%d, sigaltstack rc=%d errno=%d",
+              segvRc,altRc,altErr);
 
   // ⚠ AND THIS CALL COVERS THIS THREAD ONLY. FreeBSD keeps the alternate stack in td_sigstk, per
   // THREAD, while sigaction's disposition above is per PROCESS - so what is installed here is the
@@ -555,8 +425,7 @@ void orbis::installCrashHandlers() {
   // interposer there now runs every thread it creates through a trampoline that gives itself
   // 64 KiB out of its OWN stack and calls sigaltstack once - so no allocation, nothing to free,
   // and a worker that overflows lands in the handler above rather than in silence. The header
-  // orbis_thread.h carries the memory argument; the "thread alt stack:" line at boot and the
-  // alternate-stack counts in the thread census are the evidence that it took.
+  // orbis_thread.h carries the memory argument.
   //
   // ⚠ THE MAIN THREAD KEEPS THE HEAP BUFFER ABOVE AND IS NOT MOVED ONTO ITS OWN STACK. This
   // function is not the main thread's outermost frame - it returns, and an array declared here

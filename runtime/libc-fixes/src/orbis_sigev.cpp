@@ -28,8 +28,6 @@
 #include <orbis_env.h>
 #include <orbis_timer.h>
 
-#include <orbis_log.h>
-
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
@@ -37,7 +35,6 @@
 #include <string.h>
 #include <time.h>
 
-#include <atomic>
 #include <cstdint>
 
 // ⚠ THE KERNEL'S sigevent IS NOT THE SDK'S, AND THIS COST ONE CONSOLE RUN. Passing the public
@@ -95,7 +92,6 @@ struct Slot {
 
 Slot            g_slot[kMaxTimers];
 pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
-std::atomic<unsigned long> g_fired{0};
 
 bool enabled() {
   // ⚠ orbis_env_get, NOT getenv - see the same change in orbis_thread.cpp. setenv() in one image
@@ -165,7 +161,6 @@ void* body(void* arg) {
     pthread_mutex_unlock(&s->lock);
     if(fn!=nullptr) {
       fn(val);
-      g_fired.fetch_add(1,std::memory_order_relaxed);
       }
     pthread_mutex_lock(&s->lock);
     }
@@ -174,19 +169,6 @@ void* body(void* arg) {
   }
 
 }
-
-void orbis::timerCounts(unsigned* live, unsigned long* fired) {
-  if(live!=nullptr) {
-    unsigned n = 0;
-    pthread_mutex_lock(&g_lock);
-    for(unsigned i=0; i<kMaxTimers; ++i)
-      if(g_slot[i].used) ++n;
-    pthread_mutex_unlock(&g_lock);
-    *live = n;
-    }
-  if(fired!=nullptr)
-    *fired = g_fired.load(std::memory_order_relaxed);
-  }
 
 // ------------------------------------------------------------------ the five
 
@@ -259,8 +241,6 @@ extern "C" int timer_create(clockid_t clk, struct sigevent* ev, timer_t* out) {
 
   if(out!=nullptr)
     *out = static_cast<timer_t>(s);
-  orbis_log("timer: SIGEV_THREAD timer created - kernel timer %d underneath, notification on a "
-            "thread of ours (PLAN.md 9)",id);
   return 0;
   }
 

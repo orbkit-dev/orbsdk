@@ -135,39 +135,4 @@ std::vector<std::pair<std::string,std::string>> read_cfg(const std::string& path
   return out;
   }
 
-void probe_dirent(const std::string& dir) {
-  DIR* d = opendir(dir.c_str());
-  if(d==nullptr) {
-    orbis_log("data: readdir probe - opendir('%s') failed, errno %d",dir.c_str(),errno);
-    return;
-    }
-  unsigned total = 0, dirs = 0, regs = 0, unknown = 0, other = 0;
-  char firstDir[256] = {};
-  while(dirent* e = readdir(d)) {
-    ++total;
-    switch(e->d_type) {
-      case DT_DIR:
-        ++dirs;
-        if(firstDir[0]==0 && std::strcmp(e->d_name,".")!=0 && std::strcmp(e->d_name,"..")!=0)
-          std::snprintf(firstDir,sizeof(firstDir),"%s",e->d_name);
-        break;
-      case DT_REG:     ++regs;    break;
-      case DT_UNKNOWN: ++unknown; break;
-      default:         ++other;   break;
-      }
-    }
-  closedir(d);
-  orbis_log("data: readdir probe '%s': %u entries - DT_DIR %u, DT_REG %u, DT_UNKNOWN %u, other %u",
-            dir.c_str(),total,dirs,regs,unknown,other);
-  if(firstDir[0]!=0)
-    orbis_log("data: readdir probe - first subdirectory reported as DT_DIR: '%s'",firstDir);
-  if(unknown>0)
-    orbis_log("data: readdir probe - ⚠ WARNING %u entries are DT_UNKNOWN. An engine that classifies "
-              "directory entries on d_type alone, with no stat() fallback, will resolve NO path "
-              "under this root case-insensitively - and it will look like the content is missing.",
-              unknown);
-  if(dirs==0 && total>0)
-    orbis_log("data: readdir probe - ⚠ WARNING this filesystem reported NO directory entries at all.");
-  }
-
 }

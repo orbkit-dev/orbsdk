@@ -35,24 +35,4 @@
 #ifndef _ORBIS_CLOCK_H
 #define _ORBIS_CLOCK_H
 
-namespace orbis {
-
-/// Reports the clock's basis and then FALSIFIES it on hardware: two ~20 ms windows,
-/// one busy and one asleep, with the counter as reference. A CPU-time clock scores
-/// ~1.0 busy and ~0.0 asleep whatever its name says, so the pair separates "runs
-/// slow" from "measures the wrong quantity" - which need different fixes.
-///
-/// Runs once; later calls return immediately. Costs ~40 ms and five log lines, and
-/// is a no-op when no logger is registered. Safe to call from a frame loop.
-void clockProbe();
-
-} // namespace orbis
-
-/* How many times clock_gettime has answered each family. See the block in src/orbis_clock.cpp: this
-   is the last uncleared call on the graphics driver's leaking path, and these two numbers are how the
-   driver's report can divide bytes lost by clock reads instead of by a guess. Not in a namespace -
-   the consumer is C. */
-extern "C" void orbis_clock_counts(unsigned long long* monotonic, unsigned long long* realtime);
-
-
 #endif

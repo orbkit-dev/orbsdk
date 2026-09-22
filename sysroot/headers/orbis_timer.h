@@ -46,8 +46,7 @@
  *      for a non-thread timer - the `jns` arm above.
  *
  * ⚠ SO THIS FILE IS ON THE PATH OF EVERY TIMER IN EVERY CONSUMER: Mesa, the title, the CTS. The
- * pass-through is four lines, and timerProbe()'s countdown exercises it on every boot - which is the
- * only reason that is acceptable. If timers ever stop working port-wide, look here first.
+ * pass-through is four lines. If timers ever stop working port-wide, look here first.
  *
  * ⚠ NOT PROMISED: the notification runs on an ordinary thread of ours, one per timer - which is what
  * SIGEV_THREAD means, not a signal context. Overrun counting comes from the kernel timer underneath.
@@ -56,7 +55,7 @@
  *
  * ---------------------------------------------------------------- and it works, measured
  *
- *     countdown, SIGEV_NONE     rc 0, expired               the pass-through, on every boot
+ *     countdown, SIGEV_NONE     rc 0, expired               the pass-through
  *     SIGEV_THREAD one-shot     fired 1 after 100 ms        kernel timer 3 underneath
  *     SIGEV_THREAD interval     fired 5 in 300 ms @ 50 ms   overrun 0
  *     carried after the probe   0 timers, 6 notifications   both torn down cleanly
@@ -69,18 +68,5 @@
  */
 #ifndef _ORBIS_TIMER_H
 #define _ORBIS_TIMER_H
-
-namespace orbis {
-
-/// Runs both questions and reports through orbis_log. Bounded: it waits at most a second, installs
-/// no signal handler, and deletes every timer it creates. A no-op when no logger is registered.
-void timerProbe();
-
-/// How many SIGEV_THREAD timers this overlay is carrying, and how many notifications it has
-/// delivered. For a consumer that wants to know its watchdog is alive rather than merely created.
-void timerCounts(unsigned *live, unsigned long *fired);
-
-
-}
 
 #endif /* _ORBIS_TIMER_H */

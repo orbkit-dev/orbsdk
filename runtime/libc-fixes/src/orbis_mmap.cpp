@@ -79,13 +79,6 @@ uint32_t carves = 0;
 
 std::atomic<uint64_t> heldBytes{0};
 std::atomic<uint64_t> liveBytes{0};
-std::atomic<uint64_t> peakLive{0};
-std::atomic<uint64_t> cumMapped{0};
-std::atomic<uint64_t> mapCalls{0};
-std::atomic<uint64_t> unmapCalls{0};
-std::atomic<uint64_t> fallbackCalls{0};
-std::atomic<uint64_t> fallbackBytes{0};
-std::atomic<uint64_t> anomalies{0};
 std::atomic<uint32_t> fallbackLogged{0};
 std::atomic<uint32_t> failLogged{0};
 
@@ -101,7 +94,6 @@ void* mapFlexible(size_t len) {
   return p;
   }
 std::atomic<uint32_t> anomalyLogged{0};
-std::atomic<uint32_t> bannerDone{0};
 
 // A pthread mutex cannot be used here - see og_ps4_mmap.h, "thread safety". Nothing in
 // this lock or behind it reaches an allocator.
@@ -135,27 +127,6 @@ struct Guard {
 
 uint64_t alignUp(uint64_t v, uint64_t a) {
   return (v+a-1) & ~(a-1);
-  }
-
-void banner(bool active) {
-  if(bannerDone.exchange(1,std::memory_order_relaxed)!=0)
-    return;
-  if(active)
-    orbis_log("mem mmap-direct: ACTIVE - musl's anonymous mappings are served from DIRECT "
-            "memory, carve-out %llu KiB, cap %llu KiB (ORBIS_MMAP_DIRECT=1)",
-            (unsigned long long)(CarveBytes/1024),(unsigned long long)(DirectCap/1024));
-  else
-    orbis_log("mem mmap-direct: DISABLED - musl's anonymous mappings go to FLEXIBLE memory, "
-            "the pool that overflowed on 2026-08-04 (ORBIS_MMAP_DIRECT=0)");
-  }
-
-void noteLive(uint64_t n) {
-  const uint64_t now = liveBytes.fetch_add(n,std::memory_order_relaxed)+n;
-  uint64_t hi = peakLive.load(std::memory_order_relaxed);
-  while(now>hi && !peakLive.compare_exchange_weak(hi,now,std::memory_order_relaxed))
-    ;
-  cumMapped.fetch_add(n,std::memory_order_relaxed);
-  mapCalls.fetch_add(1,std::memory_order_relaxed);
   }
 
 uint8_t* allocInLocked(Carve& c, uint64_t len) {
@@ -250,12 +221,6 @@ bool addCarveLocked(uint64_t need) {
   ++carves;
   heldBytes.store(held+len,std::memory_order_relaxed);
 
-  // Ungated and loud, like gnmallocator.cpp's arena growth: direct memory is physical, so
-  // this line is the moment the console actually loses the pages.
-  orbis_log("mem mmap-direct: carve-out %u taken - %llu KiB at %p (phys 0x%llx), direct held "
-          "%llu KiB of a %llu KiB cap",
-          unsigned(carves-1),(unsigned long long)(len/1024),va,(unsigned long long)phys,
-          (unsigned long long)((held+len)/1024),(unsigned long long)(DirectCap/1024));
   return true;
   }
 
@@ -271,7 +236,6 @@ bool freeInLocked(Carve& c, uint8_t* p, uint64_t len) {
     }
 
   if(lo>=c.n || c.blk[lo].off!=off || c.blk[lo].used==0 || c.blk[lo].size!=len) {
-    anomalies.fetch_add(1,std::memory_order_relaxed);
     if(anomalyLogged.fetch_add(1,std::memory_order_relaxed)<LogCap)
       orbis_log("mem mmap-direct: unmap(%p,%llu) does not name a live mapping this "
               "allocator handed out (carve-out offset %llu). musl always unmaps the exact "
@@ -283,7 +247,6 @@ bool freeInLocked(Carve& c, uint8_t* p, uint64_t len) {
 
   c.blk[lo].used = 0;
   liveBytes.fetch_sub(len,std::memory_order_relaxed);
-  unmapCalls.fetch_add(1,std::memory_order_relaxed);
 
   // Coalesce forward first, so the index of the block being freed does not move.
   if(lo+1<c.n && c.blk[lo+1].used==0) {
@@ -321,10 +284,8 @@ void* mapOwned(size_t len) {
     if(out==nullptr && addCarveLocked(want))
       out = allocInLocked(carve[carves-1],want);
     if(out!=nullptr) {
-      noteLive(want);
+      liveBytes.fetch_add(want,std::memory_order_relaxed);
       } else {
-      fallbackCalls.fetch_add(1,std::memory_order_relaxed);
-      fallbackBytes.fetch_add(want,std::memory_order_relaxed);
       if(fallbackLogged.fetch_add(1,std::memory_order_relaxed)<LogCap)
         orbis_log("mem mmap-direct: FALLING BACK to flexible memory for %llu KiB - direct "
                 "held %llu KiB in %u carve-out(s), %llu KiB live. This request is served "
@@ -360,25 +321,11 @@ void* mapOwned(size_t len) {
 
 void orbis::mmapDirectReport(const char* where) {
 #if ORBIS_MMAP_DIRECT
-  orbis_log("mem mmap-direct [%s]: ACTIVE - direct held %llu KiB in %u carve-out(s), live "
-          "%llu KiB, peak live %llu KiB",
+  orbis_log("mem mmap-direct [%s]: direct held %llu KiB in %u carve-out(s), live %llu KiB",
           where,(unsigned long long)(heldBytes.load(std::memory_order_relaxed)/1024),
-          unsigned(carves),
-          (unsigned long long)(liveBytes.load(std::memory_order_relaxed)/1024),
-          (unsigned long long)(peakLive.load(std::memory_order_relaxed)/1024));
-  // cumulative vs held is the proof that munmap comes back: a cumulative figure far above
-  // the held figure can only mean blocks were reused.
-  orbis_log("mem mmap-direct [%s]: %llu map / %llu unmap calls, %llu KiB mapped cumulatively, "
-          "%llu fallback(s) to flexible for %llu KiB, %llu anomaly(s)",
-          where,(unsigned long long)mapCalls.load(std::memory_order_relaxed),
-          (unsigned long long)unmapCalls.load(std::memory_order_relaxed),
-          (unsigned long long)(cumMapped.load(std::memory_order_relaxed)/1024),
-          (unsigned long long)fallbackCalls.load(std::memory_order_relaxed),
-          (unsigned long long)(fallbackBytes.load(std::memory_order_relaxed)/1024),
-          (unsigned long long)anomalies.load(std::memory_order_relaxed));
+          unsigned(carves),(unsigned long long)(liveBytes.load(std::memory_order_relaxed)/1024));
 #else
-  orbis_log("mem mmap-direct [%s]: DISABLED at build time - every anonymous mapping goes to "
-          "flexible memory (ORBIS_MMAP_DIRECT=0)",where);
+  (void)where;
 #endif
   }
 
@@ -433,81 +380,28 @@ bool orbis::mmapDirectDescribe(const void* addr, MmapDirectSpan& out) {
 
 // ------------------------------------------------------------------ the interposition
 
-/* ⚠ THE PATH THE CENSUS NEVER COUNTED, AND THE ONLY ONE LEFT THAT CAN SPEND WHAT IS BEING SPENT.
- *
- * Measured on hardware 2026-08-31, with a ledger that reads libkernel's internal-memory meter at named
- * points around the frame: 9073 of 9280 bytes a frame are spent in the two segments ABOVE the graphics
- * driver - the frontend between frames, and the draw/translate/record path - while every segment inside
- * the winsys costs 0-8 bytes per millisecond and every sce* call it makes has been weighed at zero in
- * isolation. The bytes are real and they are not in any call that driver makes.
- *
- * ⚠ BUT BYTES CANNOT LEAVE libkernel's INTERNAL POOL WITHOUT A libkernel CALL, and Mesa's own malloc is
- * not one: it reaches musl, and musl reaches THIS FILE. An allocation the carve-outs can serve costs no
- * syscall at all; one they cannot falls through to the platform's mmap and munmap a few lines down, and
- * those are libkernel entry points that nothing in this port has ever counted or weighed. That is
- * exactly the shape of an allocation that lands in the frontend's window while belonging to us.
- *
- * ⚠ AND IT FITS THE ONE CONTROL THIS INVESTIGATION HAS. RetroArch's own Vulkan driver does not leak on
- * this hardware while its glcore path does, and the difference established in its source is that the
- * Vulkan driver draws through a buffer chain and descriptor pools that are grown once and reset per
- * frame - no per-frame allocation - while zink recycles through general caches whose misses become
- * malloc traffic. Same frame, same submits, same flips; different allocator behaviour.
- *
- * So the fall-throughs are counted, and orbis::internalMemoryProbe weighs a mmap/munmap pair and a
- * malloc/free pair directly. Relaxed atomics: read once every few seconds by a report. */
-static unsigned long long mmapCalls, mmapCarved, mmapFell;
-static unsigned long long munmapCalls, munmapCarved, munmapFell;
-
-static inline void mmBump(unsigned long long* c) {
-  __atomic_fetch_add(c,1ull,__ATOMIC_RELAXED);
-  }
-
-extern "C" void orbis_mmap_counts(unsigned long long* maps, unsigned long long* maps_carved,
-                                  unsigned long long* maps_fell, unsigned long long* unmaps,
-                                  unsigned long long* unmaps_carved, unsigned long long* unmaps_fell) {
-  if(maps         !=nullptr) *maps         = __atomic_load_n(&mmapCalls,  __ATOMIC_RELAXED);
-  if(maps_carved  !=nullptr) *maps_carved  = __atomic_load_n(&mmapCarved, __ATOMIC_RELAXED);
-  if(maps_fell    !=nullptr) *maps_fell    = __atomic_load_n(&mmapFell,   __ATOMIC_RELAXED);
-  if(unmaps       !=nullptr) *unmaps       = __atomic_load_n(&munmapCalls,__ATOMIC_RELAXED);
-  if(unmaps_carved!=nullptr) *unmaps_carved= __atomic_load_n(&munmapCarved,__ATOMIC_RELAXED);
-  if(unmaps_fell  !=nullptr) *unmaps_fell  = __atomic_load_n(&munmapFell, __ATOMIC_RELAXED);
-  }
-
-
 extern "C" void* __mmap(void* addr, size_t len, int prot, int flags, int fd, off_t off) {
-  mmBump(&mmapCalls);
-  /* ⚠ THE EARLY RETURN IS A FALL-THROUGH TOO, and counting only the one at the bottom would have
-     under-reported this path by however many mappings are not anonymous-owned requests - which is
-     every file mapping and every fixed one. */
-  if(!isOwnedRequest(addr,prot,flags,fd,off)) {
-    mmBump(&mmapFell);
+  if(!isOwnedRequest(addr,prot,flags,fd,off))
     return mmap(addr,len,prot,flags,fd,off);
-    }
-  banner(ORBIS_MMAP_DIRECT!=0);
 #if ORBIS_MMAP_DIRECT
-  mmBump(&mmapCarved);
   return mapOwned(len);
 #else
   // What musl's own __mmap did (mmap.lo is `jmp mmap`), with the failure reported.
-  mmBump(&mmapFell);
   return mapFlexible(len);
 #endif
   }
 
 extern "C" int __munmap(void* addr, size_t len) {
-  mmBump(&munmapCalls);
     {
     Guard g;
     if(Carve* c = carveOfLocked(addr)) {
       if(freeInLocked(*c,reinterpret_cast<uint8_t*>(addr),alignUp(uint64_t(len),Page))) {
-        mmBump(&munmapCarved);
         return 0;
         }
       errno = EINVAL;
       return -1;
       }
     }
-  mmBump(&munmapFell);
   return munmap(addr,len);
   }
 
