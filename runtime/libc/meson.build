@@ -51,7 +51,27 @@ foreach d : ['lib/libutil', 'lib/msun/amd64', 'lib/msun/x86', 'lib/msun/src']
   c_args += ['-idirafter', fb / d]
 endforeach
 
+# orbsdk's patches to FreeBSD files, one file each: the patched copy is compiled instead.
+patch_prog = find_program('patch')
+patched = {}
+foreach p : run_command('sh', '-c', 'ls "$1"/*.patch 2>/dev/null || true', '--',
+                        meson.current_source_dir() / 'patches', check: true).stdout().strip().split('\n')
+  if p == ''
+    continue
+  endif
+  target = ''
+  foreach l : fs.read(p).split('\n')
+    if l.startswith('+++ b/')
+      target = l.substring(6)
+    endif
+  endforeach
+  patched += {target: custom_target(fs.name(p),
+    input: [fb / target, p], output: fs.name(target),
+    command: [patch_prog, '-s', '-o', '@OUTPUT@', '@INPUT0@', '@INPUT1@'])}
+endforeach
+
 plain = []
+patched_parts = []
 gdtoa = []
 special = {}
 yacc_src = ''
@@ -60,7 +80,11 @@ foreach l : fs.read('sources.txt').split('\n')
   if l == '' or l.startswith('#')
     continue
   endif
-  if l.endswith('.y')
+  if patched.has_key(l)
+    # A patched copy lives in the build tree; its quoted includes still name its own directory.
+    patched_parts += static_library('libc-patched-' + fs.stem(l), patched[l],
+      include_directories: [include_directories(fs.parent(fb / l)), incs], c_args: c_args)
+  elif l.endswith('.y')
     yacc_src = fb / l
   elif l.endswith('.l')
     lex_src = fb / l
@@ -93,5 +117,24 @@ foreach name, s : special
   parts += static_library('libc-' + name, s[0], include_directories: incs, c_args: c_args + s[1])
 endforeach
 
+# The syscall bottom: libkernel's exports, reached through sys/syscalls.tab (ORB-56, doc-21).
+python = find_program('python3')
+stub_names = []
+foreach l : fs.read('sys/syscalls.tab').split('\n')
+  f = l.split(' ')
+  if l != '' and not l.startswith('#') and f.length() >= 2 and (f[1] == 'thunk' or f[1] == 'enosys')
+    stub_names += 'sysstub_' + f[0] + '.S'
+  endif
+endforeach
+stubs = []
+if stub_names.length() > 0
+  stubs = custom_target('libc-sys-stubs',
+    input: ['sys/gen-stubs.py', 'sys/syscalls.tab'], output: stub_names,
+    command: [python, '@INPUT0@', '@INPUT1@', '@OUTDIR@'])
+endif
+parts += static_library('libc-sys', [stubs, 'src/interposing_table.c', 'src/orbis_libc_thr.c',
+                                     'src/orbis_enosys.c', 'src/orbis_rtld.c'],
+                        include_directories: incs, c_args: c_args)
+
 libc = static_library('c', plain, include_directories: incs, c_args: c_args,
-                      link_whole: parts, install: true)
+                      link_whole: parts + patched_parts, install: true)

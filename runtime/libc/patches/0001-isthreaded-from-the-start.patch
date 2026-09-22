@@ -1,0 +1,16 @@
+__isthreaded starts at 1. libthr sets it at the first pthread_create, but here pthread_create is
+libkernel's and never tells this libc, so with 0 every lock in stdio, the directory functions and
+the resolver would be skipped once a second thread exists: the defect ORB-50 found in musl. The
+locks cost an uncontended atomic when there is one thread. ORB-56.
+
+--- a/lib/libc/stdlib/exit.c
++++ b/lib/libc/stdlib/exit.c
+@@ -50,7 +50,7 @@
+  * thread-safe, but without a (significant) penalty to non-threaded
+  * processes.
+  */
+-int	__isthreaded	= 0;
++int	__isthreaded	= 1;	/* libkernel owns the threads; see doc-21 */
+ 
+ /*
+  * Exit, flushing stdio buffers if necessary.

@@ -39,4 +39,6 @@ if [[ ! -f ${OUT}/build.ninja ]]; then
 fi
 ninja -C "${OUT}" >"${OUT}/ninja.log" 2>&1 || { tail -40 "${OUT}/ninja.log" >&2; die "the libc does not build; the whole log is ${OUT}/ninja.log"; }
 [[ -s ${OUT}/libc.a ]] || die "no libc.a in ${OUT}"
+
+bash "${ORBSDK_ROOT}/runtime/libc/check-archive.sh" "${OUT}/libc.a" || die "libc.a bypasses libkernel"
 printf 'ok       %s: %s objects\n' "${OUT}/libc.a" "$("${ORBSDK_LLVM_BIN}/llvm-ar" t "${OUT}/libc.a" | wc -l | tr -d ' ')"

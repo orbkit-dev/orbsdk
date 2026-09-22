@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: BSD-2-Clause
+"""Decide, for every name the libc's syscall bottom would define, where it goes on this console.
+ORB-56, doc-21.
+
+usage: libc-syscalls.py [--check]
+
+FreeBSD's libc defines three names per syscall from syscalls.master (s, _s, __sys_s), and its
+libthr seam calls _pthread_* and __libc_* names. libkernel is that bottom half and that libthr, so
+each name is one of:
+
+  libc        the libc defines it itself; nothing to do
+  libkernel   libkernel exports it under this very name; the import stub resolves it
+  thunk T     libkernel exports it under another spelling T; a jump to T is generated
+  enosys      libkernel exports no spelling of it; it sets errno to ENOSYS and returns -1
+
+Writes runtime/libc/sys/syscalls.tab (committed). The exports are nids/libkernel.yaml's, and what
+the libc defines is read off build/libc's objects, so run scripts/build-libc.sh first. --check
+regenerates the table and fails if it differs. Every other name the libc leaves undefined must be
+one ORB-57 provides (EXTERNAL below), or this fails.
+
+Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
+"""
+import argparse
+import glob
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TAB = os.path.join(ROOT, "runtime/libc/sys/syscalls.tab")
+
+# Undefined in libc.a and not the syscall bottom's business: the allocator (ORB-57), the blocks
+# runtime behind the *_b sort variants, and a linker-defined symbol.
+EXTERNAL = re.compile(r"^(malloc|calloc|realloc|free|posix_memalign|__je_bootstrap_\w+|_Block_copy|_DYNAMIC)$")
+
+
+def env():
+    out = subprocess.run(["bash", "-c", f'source "{ROOT}/scripts/env.sh" && '
+                          'printf "%s\\n%s\\n%s\\n" "$ORBSDK_FREEBSD" "$ORBSDK_BUILD" "$ORBSDK_LLVM_BIN"'],
+                         capture_output=True, text=True, check=True).stdout.split("\n")
+    return out[0], out[1], out[2]
+
+
+def exports():
+    names = set()
+    for ln in open(os.path.join(ROOT, "nids/libkernel.yaml"), encoding="utf-8"):
+        m = re.search(r'"name": "([^"]+)"', ln)
+        if m:
+            names.add(m.group(1))
+    return names
+
+
+def libc_symbols(build, llvm):
+    """(defined, undefined) over the libc's objects, without the generated sysstub_*.S stubs."""
+    objs = [o for o in glob.glob(os.path.join(build, "libc", "**", "*.o"), recursive=True)
+            if "sysstub_" not in os.path.basename(o)]
+    if not objs:
+        sys.exit("INCOMPLETE no libc objects; run scripts/build-libc.sh")
+    out = subprocess.run([os.path.join(llvm, "llvm-nm"), "--no-sort"] + objs,
+                         capture_output=True, text=True, check=True).stdout
+    defined, undefined = set(), set()
+    for ln in out.split("\n"):
+        f = ln.split()
+        if len(f) == 2 and f[0] in ("U", "w"):
+            undefined.add(f[1])
+        elif len(f) == 3 and f[1] not in ("U", "w") and f[1].isupper():
+            defined.add(f[2])
+    return defined, undefined - defined
+
+
+def syscalls(fb):
+    mk = open(os.path.join(fb, "sys/sys/syscall.mk")).read()
+    return sorted({m.group(1) for m in re.finditer(r"(\w+)\.o", mk)})
+
+
+def spellings(base, name):
+    """The spellings to try for name, a spelling of base, in order of preference: the name itself,
+    then the libc-internal ones, then the public one."""
+    order = [name, "_" + base, "__sys_" + base, base]
+    return [n for i, n in enumerate(order) if n not in order[:i]]
+
+
+def table():
+    fb, build, llvm = env()
+    ex = exports()
+    defined, undefined = libc_symbols(build, llvm)
+    rows = {}
+
+    def decide(name, base, alts):
+        if name in rows:
+            return
+        if name in defined:
+            rows[name] = ("libc", "")
+        elif name in ex:
+            rows[name] = ("libkernel", "")
+        else:
+            t = next((a for a in alts if a != name and a in ex), None)
+            if t in defined:
+                # The jump would land in the libc's own definition, not libkernel's.
+                sys.exit(f"FAILED  {name} would jump to {t}, which the libc defines itself")
+            rows[name] = ("thunk", t) if t else ("enosys", "")
+
+    for s in syscalls(fb):
+        for n in (s, "_" + s, "__sys_" + s):
+            decide(n, s, spellings(s, n))
+    for n in sorted(undefined):
+        if n in rows or EXTERNAL.match(n):
+            continue
+        if n.startswith("_pthread_"):
+            decide(n, n[1:], [n[1:]])
+        elif n.startswith("__libc_"):
+            b = n[len("__libc_"):]
+            decide(n, b, [b, "_" + b])
+        elif n.startswith("_") and n[1:] in ex:
+            decide(n, n[1:], [n[1:]])
+    left = sorted(n for n in undefined if n not in rows and not EXTERNAL.match(n)
+                  and n not in ex and not n.startswith("__orbsdk_"))
+    return rows, left
+
+
+def render(rows):
+    out = ["# orbsdk: the libc's syscall bottom. Generated by tools/libc-syscalls.py; do not edit. ORB-56, doc-21.",
+           "# <name> <libc|libkernel|thunk|enosys> [target]"]
+    for n in sorted(rows):
+        how, t = rows[n]
+        out.append(f"{n} {how} {t}".rstrip())
+    return "\n".join(out) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    rows, left = table()
+    if left:
+        print("FAILED  the libc needs names nothing provides: " + " ".join(left), file=sys.stderr)
+        return 1
+    text = render(rows)
+    if a.check:
+        if not os.path.exists(TAB) or open(TAB).read() != text:
+            print("FAILED  runtime/libc/sys/syscalls.tab is out of date; run tools/libc-syscalls.py", file=sys.stderr)
+            return 1
+        print("ok      runtime/libc/sys/syscalls.tab")
+        return 0
+    os.makedirs(os.path.dirname(TAB), exist_ok=True)
+    open(TAB, "w").write(text)
+    count = {}
+    for how, _ in rows.values():
+        count[how] = count.get(how, 0) + 1
+    print("wrote   runtime/libc/sys/syscalls.tab: " + ", ".join(f"{k} {v}" for k, v in sorted(count.items())))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

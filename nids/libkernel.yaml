@@ -49,52 +49,52 @@ libraries:
   symbols:
   - {"name": "accept", "nid": "3e+4Iv7IJ8U", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "bind", "nid": "KuOmgKoqCdY", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, const struct sockaddr *, socklen_t)"}
-  - {"name": "chflags", "nid": "ixrw0h2tWuI", "type": "function", "args": "unknown"}
+  - {"name": "chflags", "nid": "ixrw0h2tWuI", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *, unsigned long)"}
   - {"name": "chmod", "nid": "z0dtnPxYgtg", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *, mode_t)"}
   - {"name": "clock_getres", "nid": "smIj7eqzZE8", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (clockid_t, struct timespec *)"}
   - {"name": "clock_gettime", "nid": "lLMT9vJAck0", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (clockid_t, struct timespec *)"}
   - {"name": "close", "nid": "bY-PO6JhzhQ", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
   - {"name": "connect", "nid": "XVL8So3QJUk", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, const struct sockaddr *, socklen_t)"}
   - {"name": "creat", "nid": "5AMS0IntU8I", "type": "function", "args": 2, "args_from": "sysroot:fcntl.h", "sig": "int (const char *, mode_t)"}
-  - {"name": "fchflags", "nid": "UJrQCyYpyic", "type": "function", "args": "unknown"}
+  - {"name": "fchflags", "nid": "UJrQCyYpyic", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (int, unsigned long)"}
   - {"name": "fchmod", "nid": "n01yNbQO5W4", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (int, mode_t)"}
   - {"name": "fcntl", "nid": "8nY19bKoiZk", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:fcntl.h", "sig": "int (int, int, ...)"}
-  - {"name": "flock", "nid": "9eMlfusH4sU", "type": "function", "args": 2, "args_from": "sysroot:sys/file.h", "sig": "int (int, int)"}
+  - {"name": "flock", "nid": "9eMlfusH4sU", "type": "function", "args": 2, "args_from": "sysroot:fcntl.h", "sig": "int (int, int)"}
   - {"name": "fstat", "nid": "mqQMh1zPPT8", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (int, struct stat *)"}
   - {"name": "fsync", "nid": "juWbTNM+8hw", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
-  - {"name": "ftruncate", "nid": "ih4CD9-gghM", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, off_t)"}
+  - {"name": "ftruncate", "nid": "ih4CD9-gghM", "type": "function", "args": 2, "args_from": "sysroot:sys/types.h", "sig": "int (int, off_t)"}
   - {"name": "futimes", "nid": "+0EDo7YzcoU", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (int, const struct timeval *)"}
-  - {"name": "getcontext", "nid": "dar03AOn+nM", "type": "function", "args": 1, "args_from": "sysroot:ucontext.h", "sig": "int (ucontext_t *)"}
-  - {"name": "getdents", "nid": "2G6i6hMIUUY", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (int, struct dirent *, size_t)"}
-  - {"name": "getdirentries", "nid": "f09KvIPy-QY", "type": "function", "args": "unknown"}
+  - {"name": "getcontext", "nid": "dar03AOn+nM", "type": "function", "args": 1, "args_from": "sysroot:sys/ucontext.h", "sig": "int (ucontext_t *)"}
+  - {"name": "getdents", "nid": "2G6i6hMIUUY", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (int, char *, int)"}
+  - {"name": "getdirentries", "nid": "f09KvIPy-QY", "type": "function", "args": 4, "args_from": "sysroot:dirent.h", "sig": "int (int, char *, int, long *)"}
   - {"name": "getdtablesize", "nid": "sZuwaDPATKs", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "int (void)"}
   - {"name": "getpagesize", "nid": "k+AXqu2-eBc", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "int (void)"}
   - {"name": "getpeername", "nid": "TXFFFiNldU8", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "getpid", "nid": "HoLVWNanBBc", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "pid_t (void)"}
   - {"name": "getsockname", "nid": "RenI1lL1WFk", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "getsockopt", "nid": "6O8EwYOgH9Y", "type": "function", "args": 5, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, void *restrict, socklen_t *restrict)"}
-  - {"name": "gettimeofday", "nid": "n88vx3C5nW8", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (struct timeval *restrict, void *restrict)"}
-  - {"name": "htonl", "nid": "K1S8oc61xiM", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint32_t (uint32_t)"}
-  - {"name": "htons", "nid": "jogUIsOV3-U", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint16_t (uint16_t)"}
-  - {"name": "inet_ntop", "nid": "5jRCs2axtr4", "type": "function", "args": 4, "args_from": "sysroot:arpa/inet.h", "sig": "const char *(int, const void *restrict, char *restrict, socklen_t)"}
-  - {"name": "inet_pton", "nid": "4n51s0zEf0c", "type": "function", "args": 3, "args_from": "sysroot:arpa/inet.h", "sig": "int (int, const char *restrict, void *restrict)"}
-  - {"name": "kevent", "nid": "RW-GEfpnsqg", "type": "function", "args": "unknown"}
-  - {"name": "kqueue", "nid": "nh2IFMgKTv8", "type": "function", "args": "unknown"}
+  - {"name": "gettimeofday", "nid": "n88vx3C5nW8", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (struct timeval *, struct timezone *)"}
+  - {"name": "htonl", "nid": "K1S8oc61xiM", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint32_t (uint32_t)"}
+  - {"name": "htons", "nid": "jogUIsOV3-U", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint16_t (uint16_t)"}
+  - {"name": "inet_ntop", "nid": "5jRCs2axtr4", "type": "function", "args": "unknown"}
+  - {"name": "inet_pton", "nid": "4n51s0zEf0c", "type": "function", "args": "unknown"}
+  - {"name": "kevent", "nid": "RW-GEfpnsqg", "type": "function", "args": 6, "args_from": "sysroot:sys/event.h", "sig": "int (int, const struct kevent *, int, struct kevent *, int, const struct timespec *)"}
+  - {"name": "kqueue", "nid": "nh2IFMgKTv8", "type": "function", "args": 0, "args_from": "sysroot:sys/event.h", "sig": "int (void)"}
   - {"name": "listen", "nid": "pxnCmagrtao", "type": "function", "args": 2, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int)"}
-  - {"name": "lseek", "nid": "Oy6IpwgtYOk", "type": "function", "args": 3, "args_from": "sysroot:unistd.h", "sig": "off_t (int, off_t, int)"}
+  - {"name": "lseek", "nid": "Oy6IpwgtYOk", "type": "function", "args": 3, "args_from": "sysroot:sys/types.h", "sig": "off_t (int, off_t, int)"}
   - {"name": "madvise", "nid": "Jahsnh4KKkg", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, int)"}
   - {"name": "mkdir", "nid": "JGMio+21L4c", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *, mode_t)"}
   - {"name": "mlock", "nid": "mTBZfEal2Bw", "type": "function", "args": 2, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t)"}
   - {"name": "mlockall", "nid": "x7g7Ebeo8-U", "type": "function", "args": 1, "args_from": "sysroot:sys/mman.h", "sig": "int (int)"}
-  - {"name": "mmap", "nid": "BPE9s9vQQXo", "type": "function", "args": 6, "args_from": "sysroot:sys/mman.h", "sig": "void *(void *, size_t, int, int, int, off_t)"}
-  - {"name": "mprotect", "nid": "YQOfxL4QfeU", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, int)"}
+  - {"name": "mmap", "nid": "BPE9s9vQQXo", "type": "function", "args": 6, "args_from": "sysroot:sys/types.h", "sig": "void *(void *, size_t, int, int, int, off_t)"}
+  - {"name": "mprotect", "nid": "YQOfxL4QfeU", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t, int)"}
   - {"name": "msync", "nid": "tZY4+SZNFhA", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, int)"}
   - {"name": "munlock", "nid": "OG4RsDwLguo", "type": "function", "args": 2, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t)"}
   - {"name": "munlockall", "nid": "NpLBpgVV7PU", "type": "function", "args": 0, "args_from": "sysroot:sys/mman.h", "sig": "int (void)"}
   - {"name": "munmap", "nid": "UqDGjXA5yUM", "type": "function", "args": 2, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t)"}
   - {"name": "nanosleep", "nid": "yS8U2TGCe1A", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (const struct timespec *, struct timespec *)"}
-  - {"name": "ntohl", "nid": "jct5WjixLgk", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint32_t (uint32_t)"}
-  - {"name": "ntohs", "nid": "oLFi+HuZ7hY", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint16_t (uint16_t)"}
+  - {"name": "ntohl", "nid": "jct5WjixLgk", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint32_t (uint32_t)"}
+  - {"name": "ntohs", "nid": "oLFi+HuZ7hY", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint16_t (uint16_t)"}
   - {"name": "open", "nid": "wuCroIGjt2g", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:fcntl.h", "sig": "int (const char *, int, ...)"}
   - {"name": "pread", "nid": "ezv-RSBNKqI", "type": "function", "args": 4, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, void *, size_t, off_t)"}
   - {"name": "preadv", "nid": "ZaRzaapAZwM", "type": "function", "args": 4, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int, off_t)"}
@@ -103,21 +103,21 @@ libraries:
   - {"name": "pthread_attr_getdetachstate", "nid": "VUT1ZSrHT0I", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *, int *)"}
   - {"name": "pthread_attr_getguardsize", "nid": "JNkVVsVDmOk", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, size_t *restrict)"}
   - {"name": "pthread_attr_getinheritsched", "nid": "oLjPqUKhzes", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, int *restrict)"}
-  - {"name": "pthread_attr_getschedparam", "nid": "qlk9pSLsUmM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, struct sched_param *restrict)"}
+  - {"name": "pthread_attr_getschedparam", "nid": "qlk9pSLsUmM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *, struct sched_param *)"}
   - {"name": "pthread_attr_getschedpolicy", "nid": "RtLRV-pBTTY", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, int *restrict)"}
   - {"name": "pthread_attr_getscope", "nid": "e2G+cdEkOmU", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, int *restrict)"}
   - {"name": "pthread_attr_getstack", "nid": "vQm4fDEsWi8", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, void **restrict, size_t *restrict)"}
-  - {"name": "pthread_attr_getstackaddr", "nid": "DxmIMUQ-wXY", "type": "function", "args": "unknown"}
+  - {"name": "pthread_attr_getstackaddr", "nid": "DxmIMUQ-wXY", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *, void **)"}
   - {"name": "pthread_attr_getstacksize", "nid": "0qOtCR-ZHck", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, size_t *restrict)"}
   - {"name": "pthread_attr_init", "nid": "wtkt-teR1so", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *)"}
   - {"name": "pthread_attr_setdetachstate", "nid": "E+tyo3lp5Lw", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
   - {"name": "pthread_attr_setguardsize", "nid": "JKyG3SWyA10", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, size_t)"}
   - {"name": "pthread_attr_setinheritsched", "nid": "7ZlAakEf0Qg", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
-  - {"name": "pthread_attr_setschedparam", "nid": "euKRgm0Vn2M", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *restrict, const struct sched_param *restrict)"}
+  - {"name": "pthread_attr_setschedparam", "nid": "euKRgm0Vn2M", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, const struct sched_param *)"}
   - {"name": "pthread_attr_setschedpolicy", "nid": "JarMIy8kKEY", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
   - {"name": "pthread_attr_setscope", "nid": "xesmlSI-KCI", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
   - {"name": "pthread_attr_setstack", "nid": "-SrbXpGR1f0", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, void *, size_t)"}
-  - {"name": "pthread_attr_setstackaddr", "nid": "suCrEbr0xIQ", "type": "function", "args": "unknown"}
+  - {"name": "pthread_attr_setstackaddr", "nid": "suCrEbr0xIQ", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, void *)"}
   - {"name": "pthread_attr_setstacksize", "nid": "2Q0z6rnBrTE", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, size_t)"}
   - {"name": "pthread_barrier_destroy", "nid": "+Pqub9HZCPo", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_barrier_t *)"}
   - {"name": "pthread_barrier_init", "nid": "ZsXLFtd2jqQ", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_barrier_t *restrict, const pthread_barrierattr_t *restrict, unsigned int)"}
@@ -134,11 +134,11 @@ libraries:
   - {"name": "pthread_cond_init", "nid": "0TyVk4MSLt0", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *restrict, const pthread_condattr_t *restrict)"}
   - {"name": "pthread_cond_signal", "nid": "2MOy+rUfuhQ", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *)"}
   - {"name": "pthread_cond_signalto_np", "nid": "CI6Qy73ae10", "type": "function", "args": "unknown"}
-  - {"name": "pthread_cond_timedwait", "nid": "27bAgiJmOh0", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *restrict, pthread_mutex_t *restrict, const struct timespec *restrict)"}
+  - {"name": "pthread_cond_timedwait", "nid": "27bAgiJmOh0", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *, pthread_mutex_t *, const struct timespec *)"}
   - {"name": "pthread_cond_wait", "nid": "Op8TBGY5KHg", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *restrict, pthread_mutex_t *restrict)"}
   - {"name": "pthread_condattr_destroy", "nid": "dJcuQVn6-Iw", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *)"}
   - {"name": "pthread_condattr_getclock", "nid": "cTDYxTUNPhM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_condattr_t *restrict, clockid_t *restrict)"}
-  - {"name": "pthread_condattr_getpshared", "nid": "h0qUqSuOmC8", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_condattr_t *restrict, int *restrict)"}
+  - {"name": "pthread_condattr_getpshared", "nid": "h0qUqSuOmC8", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_condattr_t *, int *)"}
   - {"name": "pthread_condattr_init", "nid": "mKoTx03HRWA", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *)"}
   - {"name": "pthread_condattr_setclock", "nid": "EjllaAqAPZo", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *, clockid_t)"}
   - {"name": "pthread_condattr_setpshared", "nid": "3BpP850hBT4", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *, int)"}
@@ -146,11 +146,11 @@ libraries:
   - {"name": "pthread_create_name_np", "nid": "Jmi+9w9u0E4", "type": "function", "args": "unknown"}
   - {"name": "pthread_detach", "nid": "+U1R4WtXvoc", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t)"}
   - {"name": "pthread_equal", "nid": "7Xl257M4VNI", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, pthread_t)"}
-  - {"name": "pthread_exit", "nid": "FJrT5LuUBAU", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void (void *)"}
+  - {"name": "pthread_exit", "nid": "FJrT5LuUBAU", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void (void *) __attribute__((noreturn))"}
   - {"name": "pthread_getconcurrency", "nid": "s+QHU9RLHS4", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "int (void)"}
   - {"name": "pthread_getcpuclockid", "nid": "nnoxZUHK+SA", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, clockid_t *)"}
   - {"name": "pthread_getname_np", "nid": "9HzfhdtESio", "type": "function", "args": "unknown"}
-  - {"name": "pthread_getprio", "nid": "aO+WS2xWuo4", "type": "function", "args": "unknown"}
+  - {"name": "pthread_getprio", "nid": "aO+WS2xWuo4", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t)"}
   - {"name": "pthread_getschedparam", "nid": "FIs3-UQT9sg", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, int *restrict, struct sched_param *restrict)"}
   - {"name": "pthread_getspecific", "nid": "0-KXaS70xy4", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void *(pthread_key_t)"}
   - {"name": "pthread_join", "nid": "h9CcP3J0oVM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, void **)"}
@@ -195,18 +195,18 @@ libraries:
   - {"name": "pthread_setcancelstate", "nid": "lZzFeSxPl08", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (int, int *)"}
   - {"name": "pthread_setcanceltype", "nid": "2dEhvvjlq30", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (int, int *)"}
   - {"name": "pthread_setconcurrency", "nid": "fBG1gHx1RlI", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (int)"}
-  - {"name": "pthread_setprio", "nid": "a2P9wYGeZvc", "type": "function", "args": "unknown"}
+  - {"name": "pthread_setprio", "nid": "a2P9wYGeZvc", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, int)"}
   - {"name": "pthread_setschedparam", "nid": "Xs9hdiD7sAA", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, int, const struct sched_param *)"}
   - {"name": "pthread_setspecific", "nid": "WrOLvHU0yQM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_key_t, const void *)"}
-  - {"name": "pthread_sigmask", "nid": "JZKw5+Wrnaw", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const sigset_t *restrict, sigset_t *restrict)"}
+  - {"name": "pthread_sigmask", "nid": "JZKw5+Wrnaw", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const __sigset_t *restrict, __sigset_t *restrict)"}
   - {"name": "pthread_testcancel", "nid": "nYBrkGDqxh8", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "void (void)"}
-  - {"name": "pthread_yield", "nid": "B5GmVDKwpn0", "type": "function", "args": "unknown"}
+  - {"name": "pthread_yield", "nid": "B5GmVDKwpn0", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "void (void)"}
   - {"name": "pwrite", "nid": "C2kJ-byS5rM", "type": "function", "args": 4, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, const void *, size_t, off_t)"}
   - {"name": "pwritev", "nid": "FCcmRZhWtOk", "type": "function", "args": 4, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int, off_t)"}
   - {"name": "read", "nid": "AqBioC2vF3I", "type": "function", "args": 3, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, void *, size_t)"}
   - {"name": "readv", "nid": "I7ImcLds-uU", "type": "function", "args": 3, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int)"}
   - {"name": "recv", "nid": "Ez8xjo9UF4E", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, void *, size_t, int)"}
-  - {"name": "recvfrom", "nid": "lUk6wrGXyMw", "type": "function", "args": 6, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, void *restrict, size_t, int, struct sockaddr *restrict, socklen_t *restrict)"}
+  - {"name": "recvfrom", "nid": "lUk6wrGXyMw", "type": "function", "args": 6, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, void *, size_t, int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "recvmsg", "nid": "hI7oVeOluPM", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, struct msghdr *, int)"}
   - {"name": "rename", "nid": "NN01qLRhiqU", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "int (const char *, const char *)"}
   - {"name": "rmdir", "nid": "c7ZnT7V1B98", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
@@ -215,7 +215,7 @@ libraries:
   - {"name": "sched_getparam", "nid": "O6gKl8uvGyE", "type": "function", "args": 2, "args_from": "sysroot:sched.h", "sig": "int (pid_t, struct sched_param *)"}
   - {"name": "sched_setparam", "nid": "yawdym+zDvw", "type": "function", "args": 2, "args_from": "sysroot:sched.h", "sig": "int (pid_t, const struct sched_param *)"}
   - {"name": "sched_yield", "nid": "6XG4B33N09g", "type": "function", "args": 0, "args_from": "sysroot:sched.h", "sig": "int (void)"}
-  - {"name": "select", "nid": "T8fER+tIGgk", "type": "function", "args": 5, "args_from": "sysroot:sys/select.h", "sig": "int (int, fd_set *restrict, fd_set *restrict, fd_set *restrict, struct timeval *restrict)"}
+  - {"name": "select", "nid": "T8fER+tIGgk", "type": "function", "args": 5, "args_from": "sysroot:sys/select.h", "sig": "int (int, fd_set *, fd_set *, fd_set *, struct timeval *)"}
   - {"name": "sem_destroy", "nid": "cDW233RAwWo", "type": "function", "args": 1, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *)"}
   - {"name": "sem_getvalue", "nid": "Bq+LRV-N6Hk", "type": "function", "args": 2, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *restrict, int *restrict)"}
   - {"name": "sem_init", "nid": "pDuPEf3m4fI", "type": "function", "args": 3, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *, int, unsigned int)"}
@@ -228,17 +228,17 @@ libraries:
   - {"name": "send", "nid": "fZOeZIOEmLw", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, const void *, size_t, int)"}
   - {"name": "sendmsg", "nid": "aNeavPDNKzA", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, const struct msghdr *, int)"}
   - {"name": "sendto", "nid": "oBr313PppNE", "type": "function", "args": 6, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, const void *, size_t, int, const struct sockaddr *, socklen_t)"}
-  - {"name": "setcontext", "nid": "2VRU7xiqLO8", "type": "function", "args": 1, "args_from": "sysroot:ucontext.h", "sig": "int (const struct __ucontext *)"}
+  - {"name": "setcontext", "nid": "2VRU7xiqLO8", "type": "function", "args": 1, "args_from": "sysroot:sys/ucontext.h", "sig": "int (const ucontext_t *)"}
   - {"name": "setsockopt", "nid": "fFxGkxF2bVo", "type": "function", "args": 5, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, const void *, socklen_t)"}
   - {"name": "shutdown", "nid": "TUuiYS2kE8s", "type": "function", "args": 2, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int)"}
   - {"name": "sleep", "nid": "0wu33hunNdE", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "unsigned int (unsigned int)"}
   - {"name": "socket", "nid": "TU-d9PfIHPM", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int)"}
   - {"name": "stat", "nid": "E6ao34wPw+U", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *restrict, struct stat *restrict)"}
-  - {"name": "swapcontext", "nid": "EXH1U-UBywI", "type": "function", "args": 2, "args_from": "sysroot:ucontext.h", "sig": "int (struct __ucontext *, const struct __ucontext *)"}
+  - {"name": "swapcontext", "nid": "EXH1U-UBywI", "type": "function", "args": 2, "args_from": "sysroot:sys/ucontext.h", "sig": "int (ucontext_t *, const ucontext_t *)"}
   - {"name": "sync", "nid": "Y2OqwJQ3lr8", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "void (void)"}
-  - {"name": "truncate", "nid": "ayrtszI7GBg", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (const char *, off_t)"}
+  - {"name": "truncate", "nid": "ayrtszI7GBg", "type": "function", "args": 2, "args_from": "sysroot:sys/types.h", "sig": "int (const char *, off_t)"}
   - {"name": "unlink", "nid": "VAzswvTOCzI", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
-  - {"name": "usleep", "nid": "QcteRwbsnV0", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (unsigned int)"}
+  - {"name": "usleep", "nid": "QcteRwbsnV0", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (useconds_t)"}
   - {"name": "utimes", "nid": "GDuV00CHrUg", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (const char *, const struct timeval *)"}
   - {"name": "write", "nid": "FN4gaPmuFV8", "type": "function", "args": 3, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, const void *, size_t)"}
   - {"name": "writev", "nid": "Z2aKdxzS4KE", "type": "function", "args": 3, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int)"}
@@ -249,10 +249,10 @@ libraries:
   symbols:
   - {"name": "__Ux86_64_setcontext", "nid": "OjWstbIRPUo", "type": "function", "args": "unknown"}
   - {"name": "__elf_phdr_match_addr", "nid": "Fjc4-n1+y2g", "type": "function", "args": "unknown"}
-  - {"name": "__error", "nid": "9BcDykPmo1I", "type": "function", "args": "unknown"}
+  - {"name": "__error", "nid": "9BcDykPmo1I", "type": "function", "args": 0, "args_from": "sysroot:errno.h", "sig": "int *(void)"}
   - {"name": "__freeze", "nid": "nSSPVGJLMjE", "type": "function", "args": "unknown"}
-  - {"name": "__inet_ntop", "nid": "4pYihoPggn8", "type": "function", "args": "unknown"}
-  - {"name": "__inet_pton", "nid": "fyPeCKJ94Hg", "type": "function", "args": "unknown"}
+  - {"name": "__inet_ntop", "nid": "4pYihoPggn8", "type": "function", "args": 4, "args_from": "sysroot:arpa/inet.h", "sig": "const char *(int, const void *restrict, char *restrict, socklen_t)"}
+  - {"name": "__inet_pton", "nid": "fyPeCKJ94Hg", "type": "function", "args": 3, "args_from": "sysroot:arpa/inet.h", "sig": "int (int, const char *restrict, void *restrict)"}
   - {"name": "__progname", "nid": "djxxOmW6-aw", "type": "object", "size": 8}
   - {"name": "__pthread_cleanup_pop_imp", "nid": "iWsFlYMf3Kw", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void (int)"}
   - {"name": "__pthread_cleanup_push_imp", "nid": "1xvtUVx1-Sg", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "void (void (*)(void *), void *, struct _pthread_cleanup_info *)"}
@@ -335,29 +335,29 @@ libraries:
   - {"name": "_sigintr", "nid": "nQVWJEGHObc", "type": "object", "size": 16}
   - {"name": "_sigprocmask", "nid": "6xVpy0Fdq+I", "type": "function", "args": "unknown"}
   - {"name": "_sigsuspend", "nid": "9zpLsLESzTs", "type": "function", "args": "unknown"}
-  - {"name": "_umtx_op", "nid": "04AjkP0jO9U", "type": "function", "args": 5, "args_from": "sysroot:sys/umtx.h", "sig": "int (void *, int, unsigned long, void *, void *)"}
+  - {"name": "_umtx_op", "nid": "04AjkP0jO9U", "type": "function", "args": 5, "args_from": "sysroot:orbis_umtx.h", "sig": "int (void *, int, unsigned long, void *, void *)"}
   - {"name": "_wait4", "nid": "RFlsu7nfopM", "type": "function", "args": "unknown"}
   - {"name": "_write", "nid": "FxVZqBAA7ks", "type": "function", "args": "unknown"}
   - {"name": "_writev", "nid": "YSHRBRLn2pI", "type": "function", "args": "unknown"}
   - {"name": "accept", "nid": "3e+4Iv7IJ8U", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "access", "nid": "8vE6Z6VEYyk", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (const char *, int)"}
-  - {"name": "amd64_set_fsbase", "nid": "3SVaehJvYFk", "type": "function", "args": "unknown"}
+  - {"name": "amd64_set_fsbase", "nid": "3SVaehJvYFk", "type": "function", "args": 1, "args_from": "sysroot:x86/sysarch.h", "sig": "int (void *)"}
   - {"name": "bind", "nid": "KuOmgKoqCdY", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, const struct sockaddr *, socklen_t)"}
   - {"name": "blockpool_batch", "nid": "-pOg5A6Yr6g", "type": "function", "args": "unknown"}
   - {"name": "blockpool_map", "nid": "99XpfyBTg9c", "type": "function", "args": "unknown"}
   - {"name": "blockpool_open", "nid": "JVgZfJt3ZqQ", "type": "function", "args": "unknown"}
   - {"name": "blockpool_unmap", "nid": "KZchfealTT4", "type": "function", "args": "unknown"}
   - {"name": "chdir", "nid": "6mMQ1MSPW-Q", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
-  - {"name": "chflags", "nid": "ixrw0h2tWuI", "type": "function", "args": "unknown"}
+  - {"name": "chflags", "nid": "ixrw0h2tWuI", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *, unsigned long)"}
   - {"name": "chmod", "nid": "z0dtnPxYgtg", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *, mode_t)"}
   - {"name": "clock_getres", "nid": "smIj7eqzZE8", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (clockid_t, struct timespec *)"}
   - {"name": "clock_gettime", "nid": "lLMT9vJAck0", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (clockid_t, struct timespec *)"}
   - {"name": "clock_settime", "nid": "d7nUj1LOdDU", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (clockid_t, const struct timespec *)"}
   - {"name": "close", "nid": "bY-PO6JhzhQ", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
   - {"name": "connect", "nid": "XVL8So3QJUk", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, const struct sockaddr *, socklen_t)"}
-  - {"name": "cpuset_getaffinity", "nid": "Pdgml4rbxYk", "type": "function", "args": "unknown"}
-  - {"name": "cpuset_getid", "nid": "DGY7qWLcHGA", "type": "function", "args": "unknown"}
-  - {"name": "cpuset_setaffinity", "nid": "0Ma-LQjv6So", "type": "function", "args": "unknown"}
+  - {"name": "cpuset_getaffinity", "nid": "Pdgml4rbxYk", "type": "function", "args": 5, "args_from": "sysroot:sys/cpuset.h", "sig": "int (cpulevel_t, cpuwhich_t, id_t, size_t, cpuset_t *)"}
+  - {"name": "cpuset_getid", "nid": "DGY7qWLcHGA", "type": "function", "args": 4, "args_from": "sysroot:sys/cpuset.h", "sig": "int (cpulevel_t, cpuwhich_t, id_t, cpusetid_t *)"}
+  - {"name": "cpuset_setaffinity", "nid": "0Ma-LQjv6So", "type": "function", "args": 5, "args_from": "sysroot:sys/cpuset.h", "sig": "int (cpulevel_t, cpuwhich_t, id_t, size_t, const cpuset_t *)"}
   - {"name": "creat", "nid": "5AMS0IntU8I", "type": "function", "args": 2, "args_from": "sysroot:fcntl.h", "sig": "int (const char *, mode_t)"}
   - {"name": "dlclose", "nid": "oiT0vgzmW0M", "type": "function", "args": 1, "args_from": "sysroot:dlfcn.h", "sig": "int (void *)"}
   - {"name": "dlerror", "nid": "ucFJiTO1EUw", "type": "function", "args": 0, "args_from": "sysroot:dlfcn.h", "sig": "char *(void)"}
@@ -371,14 +371,14 @@ libraries:
   - {"name": "execv", "nid": "KaK52lYTBIs", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (const char *, char *const *)"}
   - {"name": "execve", "nid": "kdguLiAheLI", "type": "function", "args": 3, "args_from": "sysroot:unistd.h", "sig": "int (const char *, char *const *, char *const *)"}
   - {"name": "execvp", "nid": "0NJDcQ2B8vE", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (const char *, char *const *)"}
-  - {"name": "fchflags", "nid": "UJrQCyYpyic", "type": "function", "args": "unknown"}
+  - {"name": "fchflags", "nid": "UJrQCyYpyic", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (int, unsigned long)"}
   - {"name": "fchmod", "nid": "n01yNbQO5W4", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (int, mode_t)"}
   - {"name": "fcntl", "nid": "8nY19bKoiZk", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:fcntl.h", "sig": "int (int, int, ...)"}
   - {"name": "fdatasync", "nid": "KIbJFQ0I1Cg", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
-  - {"name": "flock", "nid": "9eMlfusH4sU", "type": "function", "args": 2, "args_from": "sysroot:sys/file.h", "sig": "int (int, int)"}
+  - {"name": "flock", "nid": "9eMlfusH4sU", "type": "function", "args": 2, "args_from": "sysroot:fcntl.h", "sig": "int (int, int)"}
   - {"name": "fstat", "nid": "mqQMh1zPPT8", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (int, struct stat *)"}
   - {"name": "fsync", "nid": "juWbTNM+8hw", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
-  - {"name": "ftruncate", "nid": "ih4CD9-gghM", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, off_t)"}
+  - {"name": "ftruncate", "nid": "ih4CD9-gghM", "type": "function", "args": 2, "args_from": "sysroot:sys/types.h", "sig": "int (int, off_t)"}
   - {"name": "futimes", "nid": "+0EDo7YzcoU", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (int, const struct timeval *)"}
   - {"name": "get_authinfo", "nid": "igMefp4SAv0", "type": "function", "args": "unknown"}
   - {"name": "get_module_info_list", "nid": "wwyXc68wvnA", "type": "function", "args": "unknown"}
@@ -388,9 +388,9 @@ libraries:
   - {"name": "get_vm_map_timestamp", "nid": "Hx-KCms9n4s", "type": "function", "args": "unknown"}
   - {"name": "getargc", "nid": "iKJMWrAumPE", "type": "function", "args": "unknown"}
   - {"name": "getargv", "nid": "FJmglmTMdr4", "type": "function", "args": "unknown"}
-  - {"name": "getcontext", "nid": "dar03AOn+nM", "type": "function", "args": 1, "args_from": "sysroot:ucontext.h", "sig": "int (ucontext_t *)"}
-  - {"name": "getdents", "nid": "2G6i6hMIUUY", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (int, struct dirent *, size_t)"}
-  - {"name": "getdirentries", "nid": "f09KvIPy-QY", "type": "function", "args": "unknown"}
+  - {"name": "getcontext", "nid": "dar03AOn+nM", "type": "function", "args": 1, "args_from": "sysroot:sys/ucontext.h", "sig": "int (ucontext_t *)"}
+  - {"name": "getdents", "nid": "2G6i6hMIUUY", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (int, char *, int)"}
+  - {"name": "getdirentries", "nid": "f09KvIPy-QY", "type": "function", "args": 4, "args_from": "sysroot:dirent.h", "sig": "int (int, char *, int, long *)"}
   - {"name": "getdtablesize", "nid": "sZuwaDPATKs", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "int (void)"}
   - {"name": "getegid", "nid": "72rYuYoDTWk", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "gid_t (void)"}
   - {"name": "geteuid", "nid": "tvpHe5kBO4E", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "uid_t (void)"}
@@ -398,63 +398,63 @@ libraries:
   - {"name": "getgroups", "nid": "3yjZbSvan2g", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, gid_t *)"}
   - {"name": "getitimer", "nid": "J1H1QRCJf2Q", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (int, struct itimerval *)"}
   - {"name": "getlogin", "nid": "AfMxh2e9V3Q", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "char *(void)"}
-  - {"name": "getlogin_r", "nid": "78FiHequa9U", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (char *, size_t)"}
+  - {"name": "getlogin_r", "nid": "78FiHequa9U", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (char *, int)"}
   - {"name": "getpagesize", "nid": "k+AXqu2-eBc", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "int (void)"}
   - {"name": "getpeername", "nid": "TXFFFiNldU8", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "getpid", "nid": "HoLVWNanBBc", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "pid_t (void)"}
   - {"name": "getppid", "nid": "e6ovBo9ZvJc", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "pid_t (void)"}
-  - {"name": "getpriority", "nid": "miQ1wVwSexE", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, id_t)"}
+  - {"name": "getpriority", "nid": "miQ1wVwSexE", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, int)"}
   - {"name": "getrlimit", "nid": "Wh7HbV7JFqc", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, struct rlimit *)"}
   - {"name": "getrusage", "nid": "hHlZQUnlxSM", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, struct rusage *)"}
-  - {"name": "getsid", "nid": "gokWod7GAH4", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "pid_t (pid_t)"}
+  - {"name": "getsid", "nid": "gokWod7GAH4", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (pid_t)"}
   - {"name": "getsockname", "nid": "RenI1lL1WFk", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "getsockopt", "nid": "6O8EwYOgH9Y", "type": "function", "args": 5, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, void *restrict, socklen_t *restrict)"}
-  - {"name": "gettimeofday", "nid": "n88vx3C5nW8", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (struct timeval *restrict, void *restrict)"}
+  - {"name": "gettimeofday", "nid": "n88vx3C5nW8", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (struct timeval *, struct timezone *)"}
   - {"name": "getuid", "nid": "kg4x8Prhfxw", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "uid_t (void)"}
-  - {"name": "htonl", "nid": "K1S8oc61xiM", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint32_t (uint32_t)"}
-  - {"name": "htons", "nid": "jogUIsOV3-U", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint16_t (uint16_t)"}
-  - {"name": "inet_ntop", "nid": "5jRCs2axtr4", "type": "function", "args": 4, "args_from": "sysroot:arpa/inet.h", "sig": "const char *(int, const void *restrict, char *restrict, socklen_t)"}
-  - {"name": "inet_pton", "nid": "4n51s0zEf0c", "type": "function", "args": 3, "args_from": "sysroot:arpa/inet.h", "sig": "int (int, const char *restrict, void *restrict)"}
-  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:orbis/libkernel.h", "sig": "int (int, unsigned long, ...)"}
+  - {"name": "htonl", "nid": "K1S8oc61xiM", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint32_t (uint32_t)"}
+  - {"name": "htons", "nid": "jogUIsOV3-U", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint16_t (uint16_t)"}
+  - {"name": "inet_ntop", "nid": "5jRCs2axtr4", "type": "function", "args": "unknown"}
+  - {"name": "inet_pton", "nid": "4n51s0zEf0c", "type": "function", "args": "unknown"}
+  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:sys/ioccom.h", "sig": "int (int, unsigned long, ...)"}
   - {"name": "ipmimgr_call", "nid": "Hk7iHmGxB18", "type": "function", "args": "unknown"}
   - {"name": "is_in_sandbox", "nid": "WaThXSvAQNc", "type": "function", "args": "unknown"}
   - {"name": "issetugid", "nid": "AxUhC3zNrhk", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "int (void)"}
-  - {"name": "kevent", "nid": "RW-GEfpnsqg", "type": "function", "args": "unknown"}
-  - {"name": "kill", "nid": "W0xkN0+ZkCE", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (pid_t, int)"}
-  - {"name": "kqueue", "nid": "nh2IFMgKTv8", "type": "function", "args": "unknown"}
-  - {"name": "ksem_close", "nid": "pv9M2jHJ6iw", "type": "function", "args": "unknown"}
-  - {"name": "ksem_destroy", "nid": "asSKL30+heA", "type": "function", "args": "unknown"}
-  - {"name": "ksem_getvalue", "nid": "rOT0UMvtCCA", "type": "function", "args": "unknown"}
-  - {"name": "ksem_init", "nid": "TEwqtzAmezo", "type": "function", "args": "unknown"}
-  - {"name": "ksem_open", "nid": "k5QQrJEpRYY", "type": "function", "args": "unknown"}
-  - {"name": "ksem_post", "nid": "s8gWJrY1W-k", "type": "function", "args": "unknown"}
-  - {"name": "ksem_timedwait", "nid": "vE+WlomLSh4", "type": "function", "args": "unknown"}
-  - {"name": "ksem_trywait", "nid": "gVaofuRvLdU", "type": "function", "args": "unknown"}
-  - {"name": "ksem_unlink", "nid": "tvkQRDe6hNo", "type": "function", "args": "unknown"}
-  - {"name": "ksem_wait", "nid": "rQvMIxmFD6A", "type": "function", "args": "unknown"}
+  - {"name": "kevent", "nid": "RW-GEfpnsqg", "type": "function", "args": 6, "args_from": "sysroot:sys/event.h", "sig": "int (int, const struct kevent *, int, struct kevent *, int, const struct timespec *)"}
+  - {"name": "kill", "nid": "W0xkN0+ZkCE", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pid_t, int)"}
+  - {"name": "kqueue", "nid": "nh2IFMgKTv8", "type": "function", "args": 0, "args_from": "sysroot:sys/event.h", "sig": "int (void)"}
+  - {"name": "ksem_close", "nid": "pv9M2jHJ6iw", "type": "function", "args": 1, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t)"}
+  - {"name": "ksem_destroy", "nid": "asSKL30+heA", "type": "function", "args": 1, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t)"}
+  - {"name": "ksem_getvalue", "nid": "rOT0UMvtCCA", "type": "function", "args": 2, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t, int *)"}
+  - {"name": "ksem_init", "nid": "TEwqtzAmezo", "type": "function", "args": 2, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t *, unsigned int)"}
+  - {"name": "ksem_open", "nid": "k5QQrJEpRYY", "type": "function", "args": 5, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t *, const char *, int, mode_t, unsigned int)"}
+  - {"name": "ksem_post", "nid": "s8gWJrY1W-k", "type": "function", "args": 1, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t)"}
+  - {"name": "ksem_timedwait", "nid": "vE+WlomLSh4", "type": "function", "args": 2, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t, const struct timespec *)"}
+  - {"name": "ksem_trywait", "nid": "gVaofuRvLdU", "type": "function", "args": 1, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t)"}
+  - {"name": "ksem_unlink", "nid": "tvkQRDe6hNo", "type": "function", "args": 1, "args_from": "sysroot:_semaphore.h", "sig": "int (const char *)"}
+  - {"name": "ksem_wait", "nid": "rQvMIxmFD6A", "type": "function", "args": 1, "args_from": "sysroot:_semaphore.h", "sig": "int (semid_t)"}
   - {"name": "ktimer_create", "nid": "SFjw4+HOVOQ", "type": "function", "args": "unknown"}
   - {"name": "ktimer_delete", "nid": "Uyss1eAFtWo", "type": "function", "args": "unknown"}
   - {"name": "ktimer_getoverrun", "nid": "tj-nUlJCp-8", "type": "function", "args": "unknown"}
   - {"name": "ktimer_gettime", "nid": "mZlElqorITk", "type": "function", "args": "unknown"}
   - {"name": "ktimer_settime", "nid": "ZWNwgNgglzA", "type": "function", "args": "unknown"}
   - {"name": "listen", "nid": "pxnCmagrtao", "type": "function", "args": 2, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int)"}
-  - {"name": "lseek", "nid": "Oy6IpwgtYOk", "type": "function", "args": 3, "args_from": "sysroot:unistd.h", "sig": "off_t (int, off_t, int)"}
+  - {"name": "lseek", "nid": "Oy6IpwgtYOk", "type": "function", "args": 3, "args_from": "sysroot:sys/types.h", "sig": "off_t (int, off_t, int)"}
   - {"name": "lstat", "nid": "DRGXpDDh8Ng", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *restrict, struct stat *restrict)"}
   - {"name": "madvise", "nid": "Jahsnh4KKkg", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, int)"}
   - {"name": "mdbg_service", "nid": "LYbbZxXNAns", "type": "function", "args": "unknown"}
-  - {"name": "mincore", "nid": "+hFjyohmOU0", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, unsigned char *)"}
+  - {"name": "mincore", "nid": "+hFjyohmOU0", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t, char *)"}
   - {"name": "mkdir", "nid": "JGMio+21L4c", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *, mode_t)"}
   - {"name": "mlock", "nid": "mTBZfEal2Bw", "type": "function", "args": 2, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t)"}
   - {"name": "mlockall", "nid": "x7g7Ebeo8-U", "type": "function", "args": 1, "args_from": "sysroot:sys/mman.h", "sig": "int (int)"}
-  - {"name": "mmap", "nid": "BPE9s9vQQXo", "type": "function", "args": 6, "args_from": "sysroot:sys/mman.h", "sig": "void *(void *, size_t, int, int, int, off_t)"}
-  - {"name": "mprotect", "nid": "YQOfxL4QfeU", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, int)"}
+  - {"name": "mmap", "nid": "BPE9s9vQQXo", "type": "function", "args": 6, "args_from": "sysroot:sys/types.h", "sig": "void *(void *, size_t, int, int, int, off_t)"}
+  - {"name": "mprotect", "nid": "YQOfxL4QfeU", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t, int)"}
   - {"name": "msync", "nid": "tZY4+SZNFhA", "type": "function", "args": 3, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t, int)"}
   - {"name": "munlock", "nid": "OG4RsDwLguo", "type": "function", "args": 2, "args_from": "sysroot:sys/mman.h", "sig": "int (const void *, size_t)"}
   - {"name": "munlockall", "nid": "NpLBpgVV7PU", "type": "function", "args": 0, "args_from": "sysroot:sys/mman.h", "sig": "int (void)"}
   - {"name": "munmap", "nid": "UqDGjXA5yUM", "type": "function", "args": 2, "args_from": "sysroot:sys/mman.h", "sig": "int (void *, size_t)"}
   - {"name": "nanosleep", "nid": "yS8U2TGCe1A", "type": "function", "args": 2, "args_from": "sysroot:time.h", "sig": "int (const struct timespec *, struct timespec *)"}
-  - {"name": "ntohl", "nid": "jct5WjixLgk", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint32_t (uint32_t)"}
-  - {"name": "ntohs", "nid": "oLFi+HuZ7hY", "type": "function", "args": 1, "args_from": "sysroot:netinet/in.h", "sig": "uint16_t (uint16_t)"}
+  - {"name": "ntohl", "nid": "jct5WjixLgk", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint32_t (uint32_t)"}
+  - {"name": "ntohs", "nid": "oLFi+HuZ7hY", "type": "function", "args": 1, "args_from": "sysroot:arpa/inet.h", "sig": "uint16_t (uint16_t)"}
   - {"name": "open", "nid": "wuCroIGjt2g", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:fcntl.h", "sig": "int (const char *, int, ...)"}
   - {"name": "pause", "nid": "EDyhWelj7UY", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "int (void)"}
   - {"name": "physhm_open", "nid": "n371J5cP+uo", "type": "function", "args": "unknown"}
@@ -463,32 +463,32 @@ libraries:
   - {"name": "poll", "nid": "ku7D4q1Y9PI", "type": "function", "args": 3, "args_from": "sysroot:poll.h", "sig": "int (struct pollfd *, nfds_t, int)"}
   - {"name": "pread", "nid": "ezv-RSBNKqI", "type": "function", "args": 4, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, void *, size_t, off_t)"}
   - {"name": "preadv", "nid": "ZaRzaapAZwM", "type": "function", "args": 4, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int, off_t)"}
-  - {"name": "profil", "nid": "CpF21FIEKVQ", "type": "function", "args": "unknown"}
+  - {"name": "profil", "nid": "CpF21FIEKVQ", "type": "function", "args": 4, "args_from": "sysroot:unistd.h", "sig": "int (char *, size_t, vm_offset_t, int)"}
   - {"name": "pselect", "nid": "ZO2nWoTAv60", "type": "function", "args": 6, "args_from": "sysroot:sys/select.h", "sig": "int (int, fd_set *restrict, fd_set *restrict, fd_set *restrict, const struct timespec *restrict, const sigset_t *restrict)"}
   - {"name": "pthread_atfork", "nid": "U9t5kJAWPnA", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (void (*)(void), void (*)(void), void (*)(void))"}
   - {"name": "pthread_attr_destroy", "nid": "zHchY8ft5pk", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *)"}
   - {"name": "pthread_attr_get_np", "nid": "Ucsu-OK+els", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_t, pthread_attr_t *)"}
-  - {"name": "pthread_attr_getaffinity_np", "nid": "-wzZ7dvA7UU", "type": "function", "args": "unknown"}
+  - {"name": "pthread_attr_getaffinity_np", "nid": "-wzZ7dvA7UU", "type": "function", "args": 3, "args_from": "sysroot:pthread_np.h", "sig": "int (const pthread_attr_t *, size_t, cpuset_t *)"}
   - {"name": "pthread_attr_getdetachstate", "nid": "VUT1ZSrHT0I", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *, int *)"}
   - {"name": "pthread_attr_getguardsize", "nid": "JNkVVsVDmOk", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, size_t *restrict)"}
   - {"name": "pthread_attr_getinheritsched", "nid": "oLjPqUKhzes", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, int *restrict)"}
-  - {"name": "pthread_attr_getschedparam", "nid": "qlk9pSLsUmM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, struct sched_param *restrict)"}
+  - {"name": "pthread_attr_getschedparam", "nid": "qlk9pSLsUmM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *, struct sched_param *)"}
   - {"name": "pthread_attr_getschedpolicy", "nid": "RtLRV-pBTTY", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, int *restrict)"}
   - {"name": "pthread_attr_getscope", "nid": "e2G+cdEkOmU", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, int *restrict)"}
   - {"name": "pthread_attr_getstack", "nid": "vQm4fDEsWi8", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, void **restrict, size_t *restrict)"}
-  - {"name": "pthread_attr_getstackaddr", "nid": "DxmIMUQ-wXY", "type": "function", "args": "unknown"}
+  - {"name": "pthread_attr_getstackaddr", "nid": "DxmIMUQ-wXY", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *, void **)"}
   - {"name": "pthread_attr_getstacksize", "nid": "0qOtCR-ZHck", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_attr_t *restrict, size_t *restrict)"}
   - {"name": "pthread_attr_init", "nid": "wtkt-teR1so", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *)"}
-  - {"name": "pthread_attr_setaffinity_np", "nid": "o8pd4juNbgc", "type": "function", "args": "unknown"}
-  - {"name": "pthread_attr_setcreatesuspend_np", "nid": "Q2y5IqSDZGs", "type": "function", "args": "unknown"}
+  - {"name": "pthread_attr_setaffinity_np", "nid": "o8pd4juNbgc", "type": "function", "args": 3, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_attr_t *, size_t, const cpuset_t *)"}
+  - {"name": "pthread_attr_setcreatesuspend_np", "nid": "Q2y5IqSDZGs", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_attr_t *)"}
   - {"name": "pthread_attr_setdetachstate", "nid": "E+tyo3lp5Lw", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
   - {"name": "pthread_attr_setguardsize", "nid": "JKyG3SWyA10", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, size_t)"}
   - {"name": "pthread_attr_setinheritsched", "nid": "7ZlAakEf0Qg", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
-  - {"name": "pthread_attr_setschedparam", "nid": "euKRgm0Vn2M", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *restrict, const struct sched_param *restrict)"}
+  - {"name": "pthread_attr_setschedparam", "nid": "euKRgm0Vn2M", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, const struct sched_param *)"}
   - {"name": "pthread_attr_setschedpolicy", "nid": "JarMIy8kKEY", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
   - {"name": "pthread_attr_setscope", "nid": "xesmlSI-KCI", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, int)"}
   - {"name": "pthread_attr_setstack", "nid": "-SrbXpGR1f0", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, void *, size_t)"}
-  - {"name": "pthread_attr_setstackaddr", "nid": "suCrEbr0xIQ", "type": "function", "args": "unknown"}
+  - {"name": "pthread_attr_setstackaddr", "nid": "suCrEbr0xIQ", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, void *)"}
   - {"name": "pthread_attr_setstacksize", "nid": "2Q0z6rnBrTE", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_attr_t *, size_t)"}
   - {"name": "pthread_barrier_destroy", "nid": "+Pqub9HZCPo", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_barrier_t *)"}
   - {"name": "pthread_barrier_init", "nid": "ZsXLFtd2jqQ", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_barrier_t *restrict, const pthread_barrierattr_t *restrict, unsigned int)"}
@@ -508,11 +508,11 @@ libraries:
   - {"name": "pthread_cond_setname_np", "nid": "EZ8h70dtFLg", "type": "function", "args": "unknown"}
   - {"name": "pthread_cond_signal", "nid": "2MOy+rUfuhQ", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *)"}
   - {"name": "pthread_cond_signalto_np", "nid": "CI6Qy73ae10", "type": "function", "args": "unknown"}
-  - {"name": "pthread_cond_timedwait", "nid": "27bAgiJmOh0", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *restrict, pthread_mutex_t *restrict, const struct timespec *restrict)"}
+  - {"name": "pthread_cond_timedwait", "nid": "27bAgiJmOh0", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *, pthread_mutex_t *, const struct timespec *)"}
   - {"name": "pthread_cond_wait", "nid": "Op8TBGY5KHg", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_cond_t *restrict, pthread_mutex_t *restrict)"}
   - {"name": "pthread_condattr_destroy", "nid": "dJcuQVn6-Iw", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *)"}
   - {"name": "pthread_condattr_getclock", "nid": "cTDYxTUNPhM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_condattr_t *restrict, clockid_t *restrict)"}
-  - {"name": "pthread_condattr_getpshared", "nid": "h0qUqSuOmC8", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_condattr_t *restrict, int *restrict)"}
+  - {"name": "pthread_condattr_getpshared", "nid": "h0qUqSuOmC8", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_condattr_t *, int *)"}
   - {"name": "pthread_condattr_init", "nid": "mKoTx03HRWA", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *)"}
   - {"name": "pthread_condattr_setclock", "nid": "EjllaAqAPZo", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *, clockid_t)"}
   - {"name": "pthread_condattr_setpshared", "nid": "3BpP850hBT4", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_condattr_t *, int)"}
@@ -520,56 +520,56 @@ libraries:
   - {"name": "pthread_create_name_np", "nid": "Jmi+9w9u0E4", "type": "function", "args": "unknown"}
   - {"name": "pthread_detach", "nid": "+U1R4WtXvoc", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t)"}
   - {"name": "pthread_equal", "nid": "7Xl257M4VNI", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, pthread_t)"}
-  - {"name": "pthread_exit", "nid": "FJrT5LuUBAU", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void (void *)"}
+  - {"name": "pthread_exit", "nid": "FJrT5LuUBAU", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void (void *) __attribute__((noreturn))"}
   - {"name": "pthread_get_specificarray_np", "nid": "td+DYvbbDfk", "type": "function", "args": "unknown"}
   - {"name": "pthread_get_user_context_np", "nid": "YkGOXpJEtO8", "type": "function", "args": "unknown"}
-  - {"name": "pthread_getaffinity_np", "nid": "Jb2uGFMr688", "type": "function", "args": "unknown"}
+  - {"name": "pthread_getaffinity_np", "nid": "Jb2uGFMr688", "type": "function", "args": 3, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_t, size_t, cpuset_t *)"}
   - {"name": "pthread_getconcurrency", "nid": "s+QHU9RLHS4", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "int (void)"}
   - {"name": "pthread_getcpuclockid", "nid": "nnoxZUHK+SA", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, clockid_t *)"}
   - {"name": "pthread_getname_np", "nid": "9HzfhdtESio", "type": "function", "args": "unknown"}
-  - {"name": "pthread_getprio", "nid": "aO+WS2xWuo4", "type": "function", "args": "unknown"}
+  - {"name": "pthread_getprio", "nid": "aO+WS2xWuo4", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t)"}
   - {"name": "pthread_getschedparam", "nid": "FIs3-UQT9sg", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, int *restrict, struct sched_param *restrict)"}
   - {"name": "pthread_getspecific", "nid": "0-KXaS70xy4", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "void *(pthread_key_t)"}
   - {"name": "pthread_getstack_np", "nid": "ruZ9hhQ8oUk", "type": "function", "args": "unknown"}
-  - {"name": "pthread_getthreadid_np", "nid": "3eqs37G74-s", "type": "function", "args": "unknown"}
+  - {"name": "pthread_getthreadid_np", "nid": "3eqs37G74-s", "type": "function", "args": 0, "args_from": "sysroot:pthread_np.h", "sig": "int (void)"}
   - {"name": "pthread_join", "nid": "h9CcP3J0oVM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, void **)"}
   - {"name": "pthread_key_create", "nid": "mqULNdimTn0", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_key_t *, void (*)(void *))"}
   - {"name": "pthread_key_delete", "nid": "6BpEZuDT7YI", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_key_t)"}
-  - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (pthread_t, int)"}
-  - {"name": "pthread_main_np", "nid": "D1D6GFIYYGs", "type": "function", "args": "unknown"}
-  - {"name": "pthread_multi_np", "nid": "vhcrecqZy-k", "type": "function", "args": "unknown"}
+  - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pthread_t, int)"}
+  - {"name": "pthread_main_np", "nid": "D1D6GFIYYGs", "type": "function", "args": 0, "args_from": "sysroot:pthread_np.h", "sig": "int (void)"}
+  - {"name": "pthread_multi_np", "nid": "vhcrecqZy-k", "type": "function", "args": 0, "args_from": "sysroot:pthread_np.h", "sig": "int (void)"}
   - {"name": "pthread_mutex_destroy", "nid": "ltCfaGr2JGE", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *)"}
   - {"name": "pthread_mutex_getprioceiling", "nid": "itv-U5mFPso", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_mutex_t *restrict, int *restrict)"}
-  - {"name": "pthread_mutex_getspinloops_np", "nid": "x4vQj3JKKmc", "type": "function", "args": "unknown"}
-  - {"name": "pthread_mutex_getyieldloops_np", "nid": "OxEIUqkByy4", "type": "function", "args": "unknown"}
+  - {"name": "pthread_mutex_getspinloops_np", "nid": "x4vQj3JKKmc", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutex_t *, int *)"}
+  - {"name": "pthread_mutex_getyieldloops_np", "nid": "OxEIUqkByy4", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutex_t *, int *)"}
   - {"name": "pthread_mutex_init", "nid": "ttHNfU+qDBU", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *restrict, const pthread_mutexattr_t *restrict)"}
   - {"name": "pthread_mutex_init_for_mono", "nid": "hLoEhSBhi84", "type": "function", "args": "unknown"}
-  - {"name": "pthread_mutex_isowned_np", "nid": "gKqzW-zWhvY", "type": "function", "args": "unknown"}
+  - {"name": "pthread_mutex_isowned_np", "nid": "gKqzW-zWhvY", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutex_t *)"}
   - {"name": "pthread_mutex_lock", "nid": "7H0iTOciTLo", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *)"}
   - {"name": "pthread_mutex_reltimedlock_np", "nid": "nbQ0bXMRlhk", "type": "function", "args": "unknown"}
   - {"name": "pthread_mutex_setname_np", "nid": "nTxZBp8YNGc", "type": "function", "args": "unknown"}
   - {"name": "pthread_mutex_setprioceiling", "nid": "XS3kGVt4q+4", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *restrict, int, int *restrict)"}
-  - {"name": "pthread_mutex_setspinloops_np", "nid": "5-ncLMtL5+g", "type": "function", "args": "unknown"}
-  - {"name": "pthread_mutex_setyieldloops_np", "nid": "frFuGprJmPc", "type": "function", "args": "unknown"}
+  - {"name": "pthread_mutex_setspinloops_np", "nid": "5-ncLMtL5+g", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutex_t *, int)"}
+  - {"name": "pthread_mutex_setyieldloops_np", "nid": "frFuGprJmPc", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutex_t *, int)"}
   - {"name": "pthread_mutex_timedlock", "nid": "Io9+nTKXZtA", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *restrict, const struct timespec *restrict)"}
   - {"name": "pthread_mutex_trylock", "nid": "K-jXhbt2gn4", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *)"}
   - {"name": "pthread_mutex_unlock", "nid": "2Z+PpY6CaJg", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutex_t *)"}
   - {"name": "pthread_mutexattr_destroy", "nid": "HF7lK46xzjY", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutexattr_t *)"}
-  - {"name": "pthread_mutexattr_getkind_np", "nid": "U6SNV+RnyLQ", "type": "function", "args": "unknown"}
+  - {"name": "pthread_mutexattr_getkind_np", "nid": "U6SNV+RnyLQ", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutexattr_t)"}
   - {"name": "pthread_mutexattr_getprioceiling", "nid": "+m8+quqOwhM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_mutexattr_t *restrict, int *restrict)"}
   - {"name": "pthread_mutexattr_getprotocol", "nid": "yDaWxUE50s0", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_mutexattr_t *restrict, int *restrict)"}
   - {"name": "pthread_mutexattr_getpshared", "nid": "PmL-TwKUzXI", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_mutexattr_t *restrict, int *restrict)"}
   - {"name": "pthread_mutexattr_gettype", "nid": "GZFlI7RhuQo", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (const pthread_mutexattr_t *restrict, int *restrict)"}
   - {"name": "pthread_mutexattr_init", "nid": "dQHWEsJtoE4", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutexattr_t *)"}
-  - {"name": "pthread_mutexattr_setkind_np", "nid": "J9rlRuQ8H5s", "type": "function", "args": "unknown"}
+  - {"name": "pthread_mutexattr_setkind_np", "nid": "J9rlRuQ8H5s", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_mutexattr_t *, int)"}
   - {"name": "pthread_mutexattr_setprioceiling", "nid": "ZLvf6lVAc4M", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutexattr_t *, int)"}
   - {"name": "pthread_mutexattr_setprotocol", "nid": "5txKfcMUAok", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutexattr_t *, int)"}
   - {"name": "pthread_mutexattr_setpshared", "nid": "EXv3ztGqtDM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutexattr_t *, int)"}
   - {"name": "pthread_mutexattr_settype", "nid": "mDmgMOGVUqg", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_mutexattr_t *, int)"}
   - {"name": "pthread_once", "nid": "Z4QosVuAsA0", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_once_t *, void (*)(void))"}
   - {"name": "pthread_rename_np", "nid": "9vyP6Z7bqzc", "type": "function", "args": "unknown"}
-  - {"name": "pthread_resume_all_np", "nid": "3gY5B0FCkNY", "type": "function", "args": "unknown"}
-  - {"name": "pthread_resume_np", "nid": "BYM3L--ojzI", "type": "function", "args": "unknown"}
+  - {"name": "pthread_resume_all_np", "nid": "3gY5B0FCkNY", "type": "function", "args": 0, "args_from": "sysroot:pthread_np.h", "sig": "void (void)"}
+  - {"name": "pthread_resume_np", "nid": "BYM3L--ojzI", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_t)"}
   - {"name": "pthread_resume_user_context_np", "nid": "QRdE7dBfNks", "type": "function", "args": "unknown"}
   - {"name": "pthread_rwlock_destroy", "nid": "1471ajPzxh0", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_rwlock_t *)"}
   - {"name": "pthread_rwlock_init", "nid": "ytQULN-nhL4", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_rwlock_t *restrict, const pthread_rwlockattr_t *restrict)"}
@@ -591,43 +591,43 @@ libraries:
   - {"name": "pthread_rwlockattr_settype_np", "nid": "8NuOHiTr1Vw", "type": "function", "args": "unknown"}
   - {"name": "pthread_self", "nid": "EotR8a3ASf4", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "pthread_t (void)"}
   - {"name": "pthread_set_defaultstacksize_np", "nid": "tG+805b1Njk", "type": "function", "args": "unknown"}
-  - {"name": "pthread_set_name_np", "nid": "oxMp8uPqa+U", "type": "function", "args": "unknown"}
+  - {"name": "pthread_set_name_np", "nid": "oxMp8uPqa+U", "type": "function", "args": 2, "args_from": "sysroot:pthread_np.h", "sig": "void (pthread_t, const char *)"}
   - {"name": "pthread_set_user_context_np", "nid": "el9stmu6290", "type": "function", "args": "unknown"}
-  - {"name": "pthread_setaffinity_np", "nid": "5KWrg7-ZqvE", "type": "function", "args": "unknown"}
+  - {"name": "pthread_setaffinity_np", "nid": "5KWrg7-ZqvE", "type": "function", "args": 3, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_t, size_t, const cpuset_t *)"}
   - {"name": "pthread_setcancelstate", "nid": "lZzFeSxPl08", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (int, int *)"}
   - {"name": "pthread_setcanceltype", "nid": "2dEhvvjlq30", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (int, int *)"}
   - {"name": "pthread_setconcurrency", "nid": "fBG1gHx1RlI", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (int)"}
-  - {"name": "pthread_setprio", "nid": "a2P9wYGeZvc", "type": "function", "args": "unknown"}
+  - {"name": "pthread_setprio", "nid": "a2P9wYGeZvc", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, int)"}
   - {"name": "pthread_setschedparam", "nid": "Xs9hdiD7sAA", "type": "function", "args": 3, "args_from": "sysroot:pthread.h", "sig": "int (pthread_t, int, const struct sched_param *)"}
   - {"name": "pthread_setspecific", "nid": "WrOLvHU0yQM", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_key_t, const void *)"}
-  - {"name": "pthread_sigmask", "nid": "JZKw5+Wrnaw", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const sigset_t *restrict, sigset_t *restrict)"}
-  - {"name": "pthread_single_np", "nid": "4Q8db4pIRV0", "type": "function", "args": "unknown"}
+  - {"name": "pthread_sigmask", "nid": "JZKw5+Wrnaw", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const __sigset_t *restrict, __sigset_t *restrict)"}
+  - {"name": "pthread_single_np", "nid": "4Q8db4pIRV0", "type": "function", "args": 0, "args_from": "sysroot:pthread_np.h", "sig": "int (void)"}
   - {"name": "pthread_spin_destroy", "nid": "IJIggoPZExk", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_spinlock_t *)"}
   - {"name": "pthread_spin_init", "nid": "ZMn3clnAGBA", "type": "function", "args": 2, "args_from": "sysroot:pthread.h", "sig": "int (pthread_spinlock_t *, int)"}
   - {"name": "pthread_spin_lock", "nid": "pw+70ClLYlY", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_spinlock_t *)"}
   - {"name": "pthread_spin_trylock", "nid": "rCTGkBIHfPY", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_spinlock_t *)"}
   - {"name": "pthread_spin_unlock", "nid": "LEfMMCT+SlM", "type": "function", "args": 1, "args_from": "sysroot:pthread.h", "sig": "int (pthread_spinlock_t *)"}
-  - {"name": "pthread_suspend_all_np", "nid": "iWAnZ3ger+8", "type": "function", "args": "unknown"}
-  - {"name": "pthread_suspend_np", "nid": "4e9dMKt+UYA", "type": "function", "args": "unknown"}
+  - {"name": "pthread_suspend_all_np", "nid": "iWAnZ3ger+8", "type": "function", "args": 0, "args_from": "sysroot:pthread_np.h", "sig": "void (void)"}
+  - {"name": "pthread_suspend_np", "nid": "4e9dMKt+UYA", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_t)"}
   - {"name": "pthread_suspend_user_context_np", "nid": "cfjAjVTFG6A", "type": "function", "args": "unknown"}
-  - {"name": "pthread_switch_add_np", "nid": "Q9DhUQxNCwI", "type": "function", "args": "unknown"}
-  - {"name": "pthread_switch_delete_np", "nid": "neZ60m-+Baw", "type": "function", "args": "unknown"}
+  - {"name": "pthread_switch_add_np", "nid": "Q9DhUQxNCwI", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_switch_routine_t)"}
+  - {"name": "pthread_switch_delete_np", "nid": "neZ60m-+Baw", "type": "function", "args": 1, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_switch_routine_t)"}
   - {"name": "pthread_testcancel", "nid": "nYBrkGDqxh8", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "void (void)"}
-  - {"name": "pthread_timedjoin_np", "nid": "PkS44IGrDkM", "type": "function", "args": "unknown"}
-  - {"name": "pthread_yield", "nid": "B5GmVDKwpn0", "type": "function", "args": "unknown"}
+  - {"name": "pthread_timedjoin_np", "nid": "PkS44IGrDkM", "type": "function", "args": 3, "args_from": "sysroot:pthread_np.h", "sig": "int (pthread_t, void **, const struct timespec *)"}
+  - {"name": "pthread_yield", "nid": "B5GmVDKwpn0", "type": "function", "args": 0, "args_from": "sysroot:pthread.h", "sig": "void (void)"}
   - {"name": "pwrite", "nid": "C2kJ-byS5rM", "type": "function", "args": 4, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, const void *, size_t, off_t)"}
   - {"name": "pwritev", "nid": "FCcmRZhWtOk", "type": "function", "args": 4, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int, off_t)"}
   - {"name": "raise", "nid": "0t0-MxQNwK4", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (int)"}
   - {"name": "read", "nid": "AqBioC2vF3I", "type": "function", "args": 3, "args_from": "sysroot:unistd.h", "sig": "ssize_t (int, void *, size_t)"}
   - {"name": "readv", "nid": "I7ImcLds-uU", "type": "function", "args": 3, "args_from": "sysroot:sys/uio.h", "sig": "ssize_t (int, const struct iovec *, int)"}
   - {"name": "recv", "nid": "Ez8xjo9UF4E", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, void *, size_t, int)"}
-  - {"name": "recvfrom", "nid": "lUk6wrGXyMw", "type": "function", "args": 6, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, void *restrict, size_t, int, struct sockaddr *restrict, socklen_t *restrict)"}
+  - {"name": "recvfrom", "nid": "lUk6wrGXyMw", "type": "function", "args": 6, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, void *, size_t, int, struct sockaddr *restrict, socklen_t *restrict)"}
   - {"name": "recvmsg", "nid": "hI7oVeOluPM", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, struct msghdr *, int)"}
   - {"name": "rename", "nid": "NN01qLRhiqU", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "int (const char *, const char *)"}
-  - {"name": "rfork_thread", "nid": "bSDxEpGzmUE", "type": "function", "args": "unknown"}
+  - {"name": "rfork_thread", "nid": "bSDxEpGzmUE", "type": "function", "args": 4, "args_from": "sysroot:unistd.h", "sig": "pid_t (int, void *, int (*)(void *), void *)"}
   - {"name": "rmdir", "nid": "c7ZnT7V1B98", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
   - {"name": "rtld_printf", "nid": "u8M56qpqTtw", "type": "function", "args": "unknown"}
-  - {"name": "rtprio_thread", "nid": "2I2RV6LyNng", "type": "function", "args": "unknown"}
+  - {"name": "rtprio_thread", "nid": "2I2RV6LyNng", "type": "function", "args": 3, "args_from": "sysroot:sys/rtprio.h", "sig": "int (int, lwpid_t, struct rtprio *)"}
   - {"name": "sceKernelAddCpumodeEvent", "nid": "NhL5qID2iho", "type": "function", "args": "unknown"}
   - {"name": "sceKernelAddFileEvent", "nid": "cG3t15OK4Ow", "type": "function", "args": 4, "args_from": "sysroot:orbis/libkernel.h", "sig": "int32_t (OrbisKernelEqueue, int32_t, int32_t, void *)"}
   - {"name": "sceKernelAddGpuExceptionEvent", "nid": "YJ7JscWubcU", "type": "function", "args": "unknown"}
@@ -1168,7 +1168,7 @@ libraries:
   - {"name": "sched_setparam", "nid": "yawdym+zDvw", "type": "function", "args": 2, "args_from": "sysroot:sched.h", "sig": "int (pid_t, const struct sched_param *)"}
   - {"name": "sched_setscheduler", "nid": "puT82CSQzDE", "type": "function", "args": 3, "args_from": "sysroot:sched.h", "sig": "int (pid_t, int, const struct sched_param *)"}
   - {"name": "sched_yield", "nid": "6XG4B33N09g", "type": "function", "args": 0, "args_from": "sysroot:sched.h", "sig": "int (void)"}
-  - {"name": "select", "nid": "T8fER+tIGgk", "type": "function", "args": 5, "args_from": "sysroot:sys/select.h", "sig": "int (int, fd_set *restrict, fd_set *restrict, fd_set *restrict, struct timeval *restrict)"}
+  - {"name": "select", "nid": "T8fER+tIGgk", "type": "function", "args": 5, "args_from": "sysroot:sys/select.h", "sig": "int (int, fd_set *, fd_set *, fd_set *, struct timeval *)"}
   - {"name": "sem_close", "nid": "5gXnxR+pdUo", "type": "function", "args": 1, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *)"}
   - {"name": "sem_destroy", "nid": "cDW233RAwWo", "type": "function", "args": 1, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *)"}
   - {"name": "sem_getvalue", "nid": "Bq+LRV-N6Hk", "type": "function", "args": 2, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *restrict, int *restrict)"}
@@ -1182,16 +1182,16 @@ libraries:
   - {"name": "sem_unlink", "nid": "OiunYlyJUvc", "type": "function", "args": 1, "args_from": "sysroot:semaphore.h", "sig": "int (const char *)"}
   - {"name": "sem_wait", "nid": "YCV5dGGBcCo", "type": "function", "args": 1, "args_from": "sysroot:semaphore.h", "sig": "int (sem_t *)"}
   - {"name": "send", "nid": "fZOeZIOEmLw", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, const void *, size_t, int)"}
-  - {"name": "sendfile", "nid": "YA0r4LCkfeY", "type": "function", "args": 7, "args_from": "sysroot:sys/sendfile.h", "sig": "int (int, int, off_t, size_t, struct sf_hdtr *, off_t *, int)"}
+  - {"name": "sendfile", "nid": "YA0r4LCkfeY", "type": "function", "args": 7, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, off_t, size_t, struct sf_hdtr *, off_t *, int)"}
   - {"name": "sendmsg", "nid": "aNeavPDNKzA", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, const struct msghdr *, int)"}
   - {"name": "sendto", "nid": "oBr313PppNE", "type": "function", "args": 6, "args_from": "sysroot:sys/socket.h", "sig": "ssize_t (int, const void *, size_t, int, const struct sockaddr *, socklen_t)"}
   - {"name": "set_phys_fmem_limit", "nid": "mm0znr-xjqI", "type": "function", "args": "unknown"}
-  - {"name": "setcontext", "nid": "2VRU7xiqLO8", "type": "function", "args": 1, "args_from": "sysroot:ucontext.h", "sig": "int (const struct __ucontext *)"}
+  - {"name": "setcontext", "nid": "2VRU7xiqLO8", "type": "function", "args": 1, "args_from": "sysroot:sys/ucontext.h", "sig": "int (const ucontext_t *)"}
   - {"name": "setegid", "nid": "4oKwKmeOKjM", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (gid_t)"}
   - {"name": "seteuid", "nid": "HTxb6gmexa0", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (uid_t)"}
-  - {"name": "setgroups", "nid": "M8VZ3iIlmyg", "type": "function", "args": 2, "args_from": "sysroot:grp.h", "sig": "int (size_t, const gid_t *)"}
-  - {"name": "setitimer", "nid": "hPWDGx8ioXQ", "type": "function", "args": 3, "args_from": "sysroot:sys/time.h", "sig": "int (int, const struct itimerval *restrict, struct itimerval *restrict)"}
-  - {"name": "setpriority", "nid": "TUC9xC1YQjs", "type": "function", "args": 3, "args_from": "sysroot:sys/resource.h", "sig": "int (int, id_t, int)"}
+  - {"name": "setgroups", "nid": "M8VZ3iIlmyg", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, const gid_t *)"}
+  - {"name": "setitimer", "nid": "hPWDGx8ioXQ", "type": "function", "args": 3, "args_from": "sysroot:sys/time.h", "sig": "int (int, const struct itimerval *, struct itimerval *)"}
+  - {"name": "setpriority", "nid": "TUC9xC1YQjs", "type": "function", "args": 3, "args_from": "sysroot:sys/resource.h", "sig": "int (int, int, int)"}
   - {"name": "setregid", "nid": "ROILLZdYZPc", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (gid_t, gid_t)"}
   - {"name": "setreuid", "nid": "6w8tPp+Yk6E", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (uid_t, uid_t)"}
   - {"name": "setrlimit", "nid": "4X0QwvuCfjc", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, const struct rlimit *)"}
@@ -1208,33 +1208,33 @@ libraries:
   - {"name": "sigemptyset", "nid": "+F7C-hdk7+E", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *)"}
   - {"name": "sigfillset", "nid": "VkTAsrZDcJ0", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *)"}
   - {"name": "sigismember", "nid": "JnNl8Xr-z4Y", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *, int)"}
-  - {"name": "siglongjmp", "nid": "pebqbE5ws8s", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "void (struct __jmp_buf_tag *, int) __attribute__((noreturn))"}
-  - {"name": "signal", "nid": "VADc3MNQ3cM", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "void (*(int, void (*)(int)))(int)"}
-  - {"name": "sigpending", "nid": "hpoDTzy9Yy0", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *)"}
+  - {"name": "siglongjmp", "nid": "pebqbE5ws8s", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "void (struct _sigjmp_buf *, int) __attribute__((noreturn))"}
+  - {"name": "signal", "nid": "VADc3MNQ3cM", "type": "function", "args": 2, "args_from": "sysroot:sys/signal.h", "sig": "__sighandler_t *(int, __sighandler_t *)"}
+  - {"name": "sigpending", "nid": "hpoDTzy9Yy0", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t * _Nonnull)"}
   - {"name": "sigprocmask", "nid": "aPcyptbOiZs", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const sigset_t *restrict, sigset_t *restrict)"}
-  - {"name": "sigqueue", "nid": "TJG6tf+yJlY", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (pid_t, int, union sigval)"}
-  - {"name": "sigreturn", "nid": "mo0bFmWppIw", "type": "function", "args": "unknown"}
-  - {"name": "sigsetjmp", "nid": "aRo9AhFUXcM", "type": "function", "args": 2, "args_from": "sysroot:setjmp.h", "sig": "int (struct __jmp_buf_tag *, int)"}
-  - {"name": "sigsuspend", "nid": "KZ-4qlqlpmo", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *)"}
+  - {"name": "sigqueue", "nid": "TJG6tf+yJlY", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (__pid_t, int, const union sigval)"}
+  - {"name": "sigreturn", "nid": "mo0bFmWppIw", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const struct __ucontext *)"}
+  - {"name": "sigsetjmp", "nid": "aRo9AhFUXcM", "type": "function", "args": 2, "args_from": "sysroot:setjmp.h", "sig": "int (struct _sigjmp_buf *, int)"}
+  - {"name": "sigsuspend", "nid": "KZ-4qlqlpmo", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t * _Nonnull)"}
   - {"name": "sigtimedwait", "nid": "D2-dIoJ0ZtE", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *restrict, siginfo_t *restrict, const struct timespec *restrict)"}
-  - {"name": "sigwait", "nid": "mrbHXqK8wkg", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *restrict, int *restrict)"}
+  - {"name": "sigwait", "nid": "mrbHXqK8wkg", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *restrict _Nonnull, int *restrict _Nonnull)"}
   - {"name": "sigwaitinfo", "nid": "Uq5BGthgbl4", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *restrict, siginfo_t *restrict)"}
   - {"name": "sleep", "nid": "0wu33hunNdE", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "unsigned int (unsigned int)"}
   - {"name": "socket", "nid": "TU-d9PfIHPM", "type": "function", "args": 3, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int)"}
   - {"name": "socketpair", "nid": "MZb0GKT3mo8", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, int *)"}
   - {"name": "stat", "nid": "E6ao34wPw+U", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *restrict, struct stat *restrict)"}
-  - {"name": "swapcontext", "nid": "EXH1U-UBywI", "type": "function", "args": 2, "args_from": "sysroot:ucontext.h", "sig": "int (struct __ucontext *, const struct __ucontext *)"}
+  - {"name": "swapcontext", "nid": "EXH1U-UBywI", "type": "function", "args": 2, "args_from": "sysroot:sys/ucontext.h", "sig": "int (ucontext_t *, const ucontext_t *)"}
   - {"name": "sync", "nid": "Y2OqwJQ3lr8", "type": "function", "args": 0, "args_from": "sysroot:unistd.h", "sig": "void (void)"}
   - {"name": "sysKernelGetIntdevModeForRcmgr", "nid": "EIZbVQs381s", "type": "function", "args": "unknown"}
   - {"name": "sysKernelGetLowerLimitSysexVersion", "nid": "7dulKcLcwHI", "type": "function", "args": "unknown"}
   - {"name": "sysKernelGetLowerLimitUpdVersion", "nid": "MMSo+k+Wp0Y", "type": "function", "args": "unknown"}
   - {"name": "sysKernelGetManufacturingMode", "nid": "6jj29MbyzuI", "type": "function", "args": "unknown"}
   - {"name": "sysKernelGetUpdVersion", "nid": "1U-s6o8XOcE", "type": "function", "args": "unknown"}
-  - {"name": "sysarch", "nid": "b7uXQmnfB2s", "type": "function", "args": "unknown"}
+  - {"name": "sysarch", "nid": "b7uXQmnfB2s", "type": "function", "args": 2, "args_from": "sysroot:x86/sysarch.h", "sig": "int (int, void *)"}
   - {"name": "sysconf", "nid": "mkawd0NA9ts", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "long (int)"}
-  - {"name": "sysctl", "nid": "DFmMT80xcNI", "type": "function", "args": 6, "args_from": "sysroot:sys/sysctl.h", "sig": "int (const int *, unsigned int, void *, size_t *, const void *, size_t)"}
+  - {"name": "sysctl", "nid": "DFmMT80xcNI", "type": "function", "args": 6, "args_from": "sysroot:sys/sysctl.h", "sig": "int (const int *, u_int, void *, size_t *, const void *, size_t)"}
   - {"name": "sysctlbyname", "nid": "MhC53TKmjVA", "type": "function", "args": 5, "args_from": "sysroot:sys/sysctl.h", "sig": "int (const char *, void *, size_t *, const void *, size_t)"}
-  - {"name": "sysctlnametomib", "nid": "UkEV4hvMo1E", "type": "function", "args": "unknown"}
+  - {"name": "sysctlnametomib", "nid": "UkEV4hvMo1E", "type": "function", "args": 3, "args_from": "sysroot:sys/sysctl.h", "sig": "int (const char *, int *, size_t *)"}
   - {"name": "system", "nid": "Jc6E7N+dHz0", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (const char *)"}
   - {"name": "tcdrain", "nid": "brGGJWsZauw", "type": "function", "args": 1, "args_from": "sysroot:termios.h", "sig": "int (int)"}
   - {"name": "tcflow", "nid": "OG8xRaGIpqk", "type": "function", "args": 2, "args_from": "sysroot:termios.h", "sig": "int (int, int)"}
@@ -1245,12 +1245,12 @@ libraries:
   - {"name": "tcsendbreak", "nid": "vXE-dIUIZlE", "type": "function", "args": 2, "args_from": "sysroot:termios.h", "sig": "int (int, int)"}
   - {"name": "tcsetattr", "nid": "La7xW-jcZwQ", "type": "function", "args": 3, "args_from": "sysroot:termios.h", "sig": "int (int, int, const struct termios *)"}
   - {"name": "tcsetpgrp", "nid": "YMuesZTyTl4", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, pid_t)"}
-  - {"name": "tcsetsid", "nid": "S76vfDNu6eI", "type": "function", "args": "unknown"}
-  - {"name": "truncate", "nid": "ayrtszI7GBg", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (const char *, off_t)"}
+  - {"name": "tcsetsid", "nid": "S76vfDNu6eI", "type": "function", "args": 2, "args_from": "sysroot:termios.h", "sig": "int (int, pid_t)"}
+  - {"name": "truncate", "nid": "ayrtszI7GBg", "type": "function", "args": 2, "args_from": "sysroot:sys/types.h", "sig": "int (const char *, off_t)"}
   - {"name": "unlink", "nid": "VAzswvTOCzI", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
-  - {"name": "usleep", "nid": "QcteRwbsnV0", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (unsigned int)"}
+  - {"name": "usleep", "nid": "QcteRwbsnV0", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (useconds_t)"}
   - {"name": "utimes", "nid": "GDuV00CHrUg", "type": "function", "args": 2, "args_from": "sysroot:sys/time.h", "sig": "int (const char *, const struct timeval *)"}
-  - {"name": "uuidgen", "nid": "PlmVIwQdarI", "type": "function", "args": "unknown"}
+  - {"name": "uuidgen", "nid": "PlmVIwQdarI", "type": "function", "args": 2, "args_from": "sysroot:sys/uuid.h", "sig": "int (struct uuid *, int)"}
   - {"name": "wait", "nid": "ldVb3lc75PE", "type": "function", "args": 1, "args_from": "sysroot:sys/wait.h", "sig": "pid_t (int *)"}
   - {"name": "wait3", "nid": "NKF4F8SQyx4", "type": "function", "args": 3, "args_from": "sysroot:sys/wait.h", "sig": "pid_t (int *, int, struct rusage *)"}
   - {"name": "waitpid", "nid": "dTnYqqLIQ6c", "type": "function", "args": 3, "args_from": "sysroot:sys/wait.h", "sig": "pid_t (pid_t, int *, int)"}
@@ -1319,10 +1319,10 @@ libraries:
   symbols:
   - {"name": "dup2", "nid": "wdUufa9g-D8", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, int)"}
   - {"name": "getrlimit", "nid": "Wh7HbV7JFqc", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, struct rlimit *)"}
-  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:orbis/libkernel.h", "sig": "int (int, unsigned long, ...)"}
-  - {"name": "kill", "nid": "W0xkN0+ZkCE", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (pid_t, int)"}
+  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:sys/ioccom.h", "sig": "int (int, unsigned long, ...)"}
+  - {"name": "kill", "nid": "W0xkN0+ZkCE", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pid_t, int)"}
   - {"name": "poll", "nid": "ku7D4q1Y9PI", "type": "function", "args": 3, "args_from": "sysroot:poll.h", "sig": "int (struct pollfd *, nfds_t, int)"}
-  - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (pthread_t, int)"}
+  - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pthread_t, int)"}
   - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
@@ -1336,10 +1336,10 @@ libraries:
   - {"name": "sigfillset", "nid": "VkTAsrZDcJ0", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *)"}
   - {"name": "sigismember", "nid": "JnNl8Xr-z4Y", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *, int)"}
   - {"name": "sigprocmask", "nid": "aPcyptbOiZs", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const sigset_t *restrict, sigset_t *restrict)"}
-  - {"name": "sigsuspend", "nid": "KZ-4qlqlpmo", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *)"}
+  - {"name": "sigsuspend", "nid": "KZ-4qlqlpmo", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t * _Nonnull)"}
   - {"name": "socketpair", "nid": "MZb0GKT3mo8", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, int *)"}
   - {"name": "sysconf", "nid": "mkawd0NA9ts", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "long (int)"}
-  - {"name": "sysctl", "nid": "DFmMT80xcNI", "type": "function", "args": 6, "args_from": "sysroot:sys/sysctl.h", "sig": "int (const int *, unsigned int, void *, size_t *, const void *, size_t)"}
+  - {"name": "sysctl", "nid": "DFmMT80xcNI", "type": "function", "args": 6, "args_from": "sysroot:sys/sysctl.h", "sig": "int (const int *, u_int, void *, size_t *, const void *, size_t)"}
 - library: "libkernel_module_info"
   version: 1
   exported: 2
@@ -1380,13 +1380,13 @@ libraries:
   - {"name": "chdir", "nid": "6mMQ1MSPW-Q", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
   - {"name": "dup", "nid": "iiQjzvfWDq0", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
   - {"name": "dup2", "nid": "wdUufa9g-D8", "type": "function", "args": 2, "args_from": "sysroot:unistd.h", "sig": "int (int, int)"}
-  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:orbis/libkernel.h", "sig": "int (int, unsigned long, ...)"}
+  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:sys/ioccom.h", "sig": "int (int, unsigned long, ...)"}
   - {"name": "lstat", "nid": "DRGXpDDh8Ng", "type": "function", "args": 2, "args_from": "sysroot:sys/stat.h", "sig": "int (const char *restrict, struct stat *restrict)"}
   - {"name": "pipe", "nid": "-Jp7F+pXxNg", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int *)"}
   - {"name": "poll", "nid": "ku7D4q1Y9PI", "type": "function", "args": 3, "args_from": "sysroot:poll.h", "sig": "int (struct pollfd *, nfds_t, int)"}
   - {"name": "pthread_cond_setname_np", "nid": "EZ8h70dtFLg", "type": "function", "args": "unknown"}
   - {"name": "pthread_get_user_context_np", "nid": "YkGOXpJEtO8", "type": "function", "args": "unknown"}
-  - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (pthread_t, int)"}
+  - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pthread_t, int)"}
   - {"name": "pthread_mutex_reltimedlock_np", "nid": "nbQ0bXMRlhk", "type": "function", "args": "unknown"}
   - {"name": "pthread_mutex_setname_np", "nid": "nTxZBp8YNGc", "type": "function", "args": "unknown"}
   - {"name": "pthread_resume_user_context_np", "nid": "QRdE7dBfNks", "type": "function", "args": "unknown"}
@@ -1408,9 +1408,9 @@ libraries:
   - {"name": "sigemptyset", "nid": "+F7C-hdk7+E", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *)"}
   - {"name": "sigfillset", "nid": "VkTAsrZDcJ0", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *)"}
   - {"name": "sigismember", "nid": "JnNl8Xr-z4Y", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *, int)"}
-  - {"name": "signal", "nid": "VADc3MNQ3cM", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "void (*(int, void (*)(int)))(int)"}
+  - {"name": "signal", "nid": "VADc3MNQ3cM", "type": "function", "args": 2, "args_from": "sysroot:sys/signal.h", "sig": "__sighandler_t *(int, __sighandler_t *)"}
   - {"name": "sigprocmask", "nid": "aPcyptbOiZs", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const sigset_t *restrict, sigset_t *restrict)"}
-  - {"name": "sigsuspend", "nid": "KZ-4qlqlpmo", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t *)"}
+  - {"name": "sigsuspend", "nid": "KZ-4qlqlpmo", "type": "function", "args": 1, "args_from": "sysroot:signal.h", "sig": "int (const sigset_t * _Nonnull)"}
   - {"name": "socketpair", "nid": "MZb0GKT3mo8", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, int *)"}
   - {"name": "sysconf", "nid": "mkawd0NA9ts", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "long (int)"}
 - library: "libkernel_qadisc"
@@ -1418,7 +1418,7 @@ libraries:
   exported: 8
   named: 6
   symbols:
-  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:orbis/libkernel.h", "sig": "int (int, unsigned long, ...)"}
+  - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:sys/ioccom.h", "sig": "int (int, unsigned long, ...)"}
   - {"name": "sceKernelGetSocPowerConsumption", "nid": "CA5jcDb2vYI", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccGetCountTime", "nid": "U0NKl-rjhYA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccGetErrLog", "nid": "8TqMzIggthc", "type": "function", "args": "unknown"}

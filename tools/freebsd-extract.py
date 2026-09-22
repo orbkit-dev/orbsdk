@@ -148,6 +148,29 @@ RENAMED = {"gdtoa_": "contrib/gdtoa/", "cancelpoints_": "lib/libc/gen/"}
 EXCLUDED = {
     "lib/libc/net/rcmd.c": "rsh and rlogin; needs SunRPC's bindresvport_sa",
     "lib/libc/net/rcmdsh.c": "rsh",
+    "lib/libc/net/sctp_sys_calls.c": "SCTP; libkernel exports none of its syscalls",
+    "lib/libc/amd64/gen/rfork_thread.S": "issues rfork itself; libkernel exports no rfork",
+    # Weak stand-ins for what libkernel (libthr and the runtime linker) provides. A weak definition
+    # in a static archive wins over libkernel's, so each would replace the real one (ORB-56).
+    "lib/libc/gen/_pthread_stubs.c": "libthr's pthread_* stubs; libkernel has the real ones",
+    "lib/libc/gen/dlfcn.c": "rtld's dl* stubs; libkernel exports dlopen and dlsym",
+    "lib/libc/gen/tls.c": "static TLS setup and __tls_get_addr; libkernel owns TLS",
+    "lib/libc/gen/sem.c": "sem_*; libkernel exports them",
+    "lib/libc/gen/sem_new.c": "sem_*; libkernel exports them",
+    # libkernel exports these too, and the libc's copy would shadow a working one with one that
+    # reaches a syscall libkernel does not export (doc-21).
+    "lib/libc/gen/raise.c": "raise; the libc's goes through thr_kill",
+    "lib/libc/gen/sysctl.c": "sysctl; the libc's goes through __sysctl",
+    "lib/libc/gen/sysctlbyname.c": "sysctlbyname; the libc's goes through __sysctl",
+    "lib/libc/gen/sysctlnametomib.c": "sysctlnametomib; the libc's goes through __sysctl",
+    "lib/libc/gen/getpagesize.c": "getpagesize; libkernel's knows the 16 KiB page",
+    "lib/libc/gen/errno.c": "the legacy errno variable; errno is libkernel's __error()",
+    "lib/libc/gen/getlogin.c": "getlogin; the libc's calls the getlogin(2) syscall",
+    "lib/libc/secure/stack_protector.c": "__stack_chk_guard and __stack_chk_fail; libkernel sets up the guard",
+    "lib/libc/secure/stack_protector_compat.c": "__stack_chk_fail_local; with the guard",
+    # Their __sym_compat emits foo@FBSD_1.0, a version a static libc has no map for.
+    "lib/libc/gen/semctl.c": "SysV semaphores; libkernel exports no __semctl",
+    "lib/libc/gen/ttyslot.c": "ttyslot; no terminals",
 }
 
 
@@ -158,12 +181,14 @@ def libc(fb):
     for s in srcs:
         if s.endswith(".h"):
             continue
-        if s in GENERATED:
-            rows.append(GENERATED[s])
-            continue
         pre = next((p for p in RENAMED if s.startswith(p)), None)
-        if pre and os.path.isfile(os.path.join(fb, RENAMED[pre], s[len(pre):])):
-            rows.append(RENAMED[pre] + s[len(pre):])
+        orig = GENERATED.get(s) or (RENAMED[pre] + s[len(pre):] if pre and os.path.isfile(
+            os.path.join(fb, RENAMED[pre], s[len(pre):])) else None)
+        if orig in EXCLUDED:
+            dropped.setdefault(f"{orig}: {EXCLUDED[orig]}", []).append(s)
+            continue
+        if orig:
+            rows.append(orig)
             continue
         # The first directory on .PATH that has the file is the one bmake would compile.
         where = next((d for d in dirs if os.path.isfile(os.path.join(fb, d, s))), None)

@@ -50,3 +50,6 @@ out/
 compile_commands.json
 .vscode/
 .idea/
+
+# Python bytecode from running the tools
+__pycache__/

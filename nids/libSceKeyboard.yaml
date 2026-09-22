@@ -33,7 +33,7 @@ libraries:
   - {"name": "sceKeyboardDisconnectPort", "nid": "Hdm6rO0xlnw", "type": "function", "args": 0, "args_from": "sysroot:orbis/Keyboard.h", "sig": "void (void)"}
   - {"name": "sceKeyboardGetConnection", "nid": "XNArvUsT18s", "type": "function", "args": 0, "args_from": "sysroot:orbis/Keyboard.h", "sig": "void (void)"}
   - {"name": "sceKeyboardGetDeviceInfo", "nid": "84mvEJFMYK4", "type": "function", "args": 0, "args_from": "sysroot:orbis/Keyboard.h", "sig": "void (void)"}
-  - {"name": "sceKeyboardGetKey2Char", "nid": "yO9JwdRhtSA", "type": "function", "args": 6, "args_from": "sysroot:orbis/Keyboard.h", "sig": "int32_t (int32_t, bool, int32_t, int32_t, int32_t, OrbisKeyboardKey2Char *)"}
+  - {"name": "sceKeyboardGetKey2Char", "nid": "yO9JwdRhtSA", "type": "function", "args": 6, "args_from": "sysroot:orbis/Keyboard.h", "sig": "int32_t (int32_t, _Bool, int32_t, int32_t, int32_t, OrbisKeyboardKey2Char *)"}
   - {"name": "sceKeyboardInit", "nid": "wadT3QBCGY0", "type": "function", "args": 0, "args_from": "sysroot:orbis/Keyboard.h", "sig": "int32_t (void)"}
   - {"name": "sceKeyboardMbusInit", "nid": "6zKouhabgjM", "type": "function", "args": 0, "args_from": "sysroot:orbis/Keyboard.h", "sig": "void (void)"}
   - {"name": "sceKeyboardOpen", "nid": "HJ+KnEHcaxI", "type": "function", "args": 4, "args_from": "sysroot:orbis/Keyboard.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *)"}

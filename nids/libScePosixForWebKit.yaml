@@ -25,18 +25,18 @@ libraries:
   - {"name": "__wrap_readlink", "nid": "wPwQ0-epfJw", "type": "function", "args": "unknown"}
   - {"name": "__wrap_statvfs", "nid": "dGzde7V8MjE", "type": "function", "args": "unknown"}
   - {"name": "__wrap_symlink", "nid": "uUhHdmHrmSU", "type": "function", "args": "unknown"}
-  - {"name": "arc4random", "nid": "UISQ-dQzw28", "type": "function", "args": 0, "args_from": "sysroot:stdlib.h", "sig": "uint32_t (void)"}
+  - {"name": "arc4random", "nid": "UISQ-dQzw28", "type": "function", "args": 0, "args_from": "sysroot:stdlib.h", "sig": "__uint32_t (void)"}
   - {"name": "arc4random_buf", "nid": "n1KOc0lTUEs", "type": "function", "args": 2, "args_from": "sysroot:stdlib.h", "sig": "void (void *, size_t)"}
   - {"name": "clock_gettime_np", "nid": "s81mWDo1fVk", "type": "function", "args": "unknown"}
   - {"name": "closedir", "nid": "XepdqehVYe4", "type": "function", "args": 1, "args_from": "sysroot:dirent.h", "sig": "int (DIR *)"}
   - {"name": "fnmatch", "nid": "60q1rziOzzQ", "type": "function", "args": 3, "args_from": "sysroot:fnmatch.h", "sig": "int (const char *, const char *, int)"}
   - {"name": "freeaddrinfo", "nid": "KMlPItNRcZ4", "type": "function", "args": 1, "args_from": "sysroot:netdb.h", "sig": "void (struct addrinfo *)"}
   - {"name": "gai_strerror", "nid": "5gTI2SV8lTM", "type": "function", "args": 1, "args_from": "sysroot:netdb.h", "sig": "const char *(int)"}
-  - {"name": "getaddrinfo", "nid": "+GYqID5YVVg", "type": "function", "args": 4, "args_from": "sysroot:netdb.h", "sig": "int (const char *restrict, const char *restrict, const struct addrinfo *restrict, struct addrinfo **restrict)"}
+  - {"name": "getaddrinfo", "nid": "+GYqID5YVVg", "type": "function", "args": 4, "args_from": "sysroot:netdb.h", "sig": "int (const char *, const char *, const struct addrinfo *, struct addrinfo **)"}
   - {"name": "getenv_np", "nid": "1HwAXy03SyY", "type": "function", "args": "unknown"}
   - {"name": "gethostbyname", "nid": "5T4SHQqzoGo", "type": "function", "args": 1, "args_from": "sysroot:netdb.h", "sig": "struct hostent *(const char *)"}
   - {"name": "gethostbyname_r", "nid": "dt8ermYp-Wc", "type": "function", "args": 6, "args_from": "sysroot:netdb.h", "sig": "int (const char *, struct hostent *, char *, size_t, struct hostent **, int *)"}
-  - {"name": "getnameinfo", "nid": "YGm7Vn3fkbk", "type": "function", "args": 7, "args_from": "sysroot:netdb.h", "sig": "int (const struct sockaddr *restrict, socklen_t, char *restrict, socklen_t, char *restrict, socklen_t, int)"}
+  - {"name": "getnameinfo", "nid": "YGm7Vn3fkbk", "type": "function", "args": 7, "args_from": "sysroot:netdb.h", "sig": "int (const struct sockaddr *, socklen_t, char *, size_t, char *, size_t, int)"}
   - {"name": "getservbyname", "nid": "H1bArJPagV0", "type": "function", "args": 2, "args_from": "sysroot:netdb.h", "sig": "struct servent *(const char *, const char *)"}
   - {"name": "isatty", "nid": "InoC17C0v7k", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (int)"}
   - {"name": "mkstemp", "nid": "uEtgPWgPxOk", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (char *)"}
@@ -45,7 +45,7 @@ libraries:
   - {"name": "opendir", "nid": "ay3uROQAc5A", "type": "function", "args": 1, "args_from": "sysroot:dirent.h", "sig": "DIR *(const char *)"}
   - {"name": "pthread_setname_np", "nid": "cB4rMoKU4UI", "type": "function", "args": "unknown"}
   - {"name": "readdir", "nid": "lybyyKtP54c", "type": "function", "args": 1, "args_from": "sysroot:dirent.h", "sig": "struct dirent *(DIR *)"}
-  - {"name": "readdir_r", "nid": "J0kng1yac3M", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (DIR *restrict, struct dirent *restrict, struct dirent **restrict)"}
+  - {"name": "readdir_r", "nid": "J0kng1yac3M", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (DIR *, struct dirent *, struct dirent **)"}
   - {"name": "setenv_np", "nid": "koKFfS8dL4k", "type": "function", "args": "unknown"}
-  - {"name": "strcasestr", "nid": "eDmbt0P120g", "type": "function", "args": "unknown"}
-  - {"name": "sysinfo", "nid": "9Vqxt-qBPB4", "type": "function", "args": 1, "args_from": "sysroot:sys/sysinfo.h", "sig": "int (struct sysinfo *)"}
+  - {"name": "strcasestr", "nid": "eDmbt0P120g", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(const char *, const char *)"}
+  - {"name": "sysinfo", "nid": "9Vqxt-qBPB4", "type": "function", "args": "unknown"}

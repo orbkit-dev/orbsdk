@@ -1909,7 +1909,7 @@ libraries:
   - {"name": "__floatuntidf", "nid": "ibs6jIR0Bw0", "type": "function", "args": "unknown"}
   - {"name": "__floatuntisf", "nid": "KLfd8g4xp+c", "type": "function", "args": "unknown"}
   - {"name": "__floatuntixf", "nid": "OdzLUcBLhb4", "type": "function", "args": "unknown"}
-  - {"name": "__fpclassifyd", "nid": "qlWiRfOJx1A", "type": "function", "args": "unknown"}
+  - {"name": "__fpclassifyd", "nid": "qlWiRfOJx1A", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (double)"}
   - {"name": "__fpclassifyf", "nid": "z7aCCd9hMsI", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (float)"}
   - {"name": "__fpclassifyl", "nid": "zwV79ZJ9qAU", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (long double)"}
   - {"name": "__gedf2", "nid": "hXA24GbAPBk", "type": "function", "args": "unknown"}
@@ -1917,18 +1917,18 @@ libraries:
   - {"name": "__gtdf2", "nid": "1PvImz6yb4M", "type": "function", "args": "unknown"}
   - {"name": "__gtsf2", "nid": "ICY0Px6zjjo", "type": "function", "args": "unknown"}
   - {"name": "__gxx_personality_v0", "nid": "XwLA5cTHjt4", "type": "function", "args": "unknown"}
-  - {"name": "__isfinite", "nid": "dhK16CKwhQg", "type": "function", "args": "unknown"}
-  - {"name": "__isfinitef", "nid": "Q8pvJimUWis", "type": "function", "args": "unknown"}
-  - {"name": "__isfinitel", "nid": "3-zCDXatSU4", "type": "function", "args": "unknown"}
-  - {"name": "__isinf", "nid": "V02oFv+-JzA", "type": "function", "args": "unknown"}
-  - {"name": "__isinff", "nid": "rDMyAf1Jhug", "type": "function", "args": "unknown"}
-  - {"name": "__isinfl", "nid": "gLGmR9aan4c", "type": "function", "args": "unknown"}
+  - {"name": "__isfinite", "nid": "dhK16CKwhQg", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (double)"}
+  - {"name": "__isfinitef", "nid": "Q8pvJimUWis", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (float)"}
+  - {"name": "__isfinitel", "nid": "3-zCDXatSU4", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (long double)"}
+  - {"name": "__isinf", "nid": "V02oFv+-JzA", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (double)"}
+  - {"name": "__isinff", "nid": "rDMyAf1Jhug", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (float)"}
+  - {"name": "__isinfl", "nid": "gLGmR9aan4c", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (long double)"}
   - {"name": "__isnan", "nid": "GfxAp9Xyiqs", "type": "function", "args": "unknown"}
   - {"name": "__isnanf", "nid": "lA94ZgT+vMM", "type": "function", "args": "unknown"}
   - {"name": "__isnanl", "nid": "YBRHNH4+dDo", "type": "function", "args": "unknown"}
-  - {"name": "__isnormal", "nid": "fGPRa6T+Cu8", "type": "function", "args": "unknown"}
-  - {"name": "__isnormalf", "nid": "WkYnBHFsmW4", "type": "function", "args": "unknown"}
-  - {"name": "__isnormall", "nid": "S3nFV6TR1Dw", "type": "function", "args": "unknown"}
+  - {"name": "__isnormal", "nid": "fGPRa6T+Cu8", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (double)"}
+  - {"name": "__isnormalf", "nid": "WkYnBHFsmW4", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (float)"}
+  - {"name": "__isnormall", "nid": "S3nFV6TR1Dw", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (long double)"}
   - {"name": "__isthreaded", "nid": "q1OvUam0BJU", "type": "object", "size": 4}
   - {"name": "__ledf2", "nid": "F78ECICRxho", "type": "function", "args": "unknown"}
   - {"name": "__lesf2", "nid": "hbiV9vHqTgo", "type": "function", "args": "unknown"}
@@ -2009,7 +2009,7 @@ libraries:
   - {"name": "_thread_autoinit_dummy_decl", "nid": "kQelMBYgkK0", "type": "object", "size": 4}
   - {"name": "_thread_autoinit_dummy_decl_stub", "nid": "dmUgzUX3nXU", "type": "object", "size": 4}
   - {"name": "abort", "nid": "L1SBTkC+Cvw", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "void (void) __attribute__((noreturn))"}
-  - {"name": "abort_handler_s", "nid": "SmYrO79NzeI", "type": "function", "args": "unknown"}
+  - {"name": "abort_handler_s", "nid": "SmYrO79NzeI", "type": "function", "args": 3, "args_from": "sysroot:stdlib.h", "sig": "void (const char *restrict, void *restrict, errno_t)"}
   - {"name": "abs", "nid": "Ye20uNnlglA", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (int)"}
   - {"name": "acos", "nid": "JBcgYuW8lPU", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "acosf", "nid": "QI-x0SL8jhw", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
@@ -2026,7 +2026,7 @@ libraries:
   - {"name": "asinhf", "nid": "yPPtp1RMihw", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "asinhl", "nid": "iCl-Z-g-uuA", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
   - {"name": "asinl", "nid": "Nx-F5v0-qU8", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
-  - {"name": "asprintf", "nid": "cOYia2dE0Ik", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:stdio.h", "sig": "int (char **, const char *, ...)"}
+  - {"name": "asprintf", "nid": "cOYia2dE0Ik", "type": "function", "args": [2, 3], "args_from": ["sysroot:stdio.h", "sysroot:sys/systm.h"], "args_conflict": true}
   - {"name": "at_quick_exit", "nid": "HC8vbJStYVY", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (void (*)(void))"}
   - {"name": "atan", "nid": "OXmauLdQ8kY", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "atan2", "nid": "HUbZmOnT-Dg", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "double (double, double)"}
@@ -2037,14 +2037,14 @@ libraries:
   - {"name": "atanhf", "nid": "cPGyc5FGjy0", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "atanhl", "nid": "a3BNqojL4LM", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
   - {"name": "atanl", "nid": "KvOHPTz595Y", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
-  - {"name": "atexit", "nid": "8G2LB+A3rzg", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (void (*)(void))"}
+  - {"name": "atexit", "nid": "8G2LB+A3rzg", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (void (* _Nonnull)(void))"}
   - {"name": "atof", "nid": "SRI6S9B+-a4", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "double (const char *)"}
   - {"name": "atoi", "nid": "fPxypibz2MY", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "int (const char *)"}
   - {"name": "atol", "nid": "+my9jdHCMIQ", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "long (const char *)"}
   - {"name": "atoll", "nid": "fLcU5G6Qrjs", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "long long (const char *)"}
   - {"name": "bcmp", "nid": "5TjaJwkLWxE", "type": "function", "args": 3, "args_from": "sysroot:strings.h", "sig": "int (const void *, const void *, __size_t)"}
   - {"name": "bcopy", "nid": "RMo7j0iTPfA", "type": "function", "args": 3, "args_from": "sysroot:strings.h", "sig": "void (const void *, void *, __size_t)"}
-  - {"name": "bsearch", "nid": "NesIgTmfF0Q", "type": "function", "args": 5, "args_from": "sysroot:stdlib.h", "sig": "void *(const void *, const void *, size_t, size_t, int (*)(const void *, const void *))"}
+  - {"name": "bsearch", "nid": "NesIgTmfF0Q", "type": "function", "args": 5, "args_from": "sysroot:stdlib.h", "sig": "void *(const void *, const void *, size_t, size_t, int (*)(const void * _Nonnull, const void *))"}
   - {"name": "bsearch_s", "nid": "hzX87C+zDAY", "type": "function", "args": "unknown"}
   - {"name": "btowc", "nid": "LEvm25Sxi7I", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "wint_t (int)"}
   - {"name": "bzero", "nid": "9oiX1kyeedA", "type": "function", "args": 2, "args_from": "sysroot:strings.h", "sig": "void (void *, __size_t)"}
@@ -2098,7 +2098,7 @@ libraries:
   - {"name": "fabsf", "nid": "fmT2cjPoWBs", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "fabsl", "nid": "w-AryX51ObA", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
   - {"name": "fclose", "nid": "uodLYyUip20", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "int (FILE *)"}
-  - {"name": "fcloseall", "nid": "cBSM-YB7JVY", "type": "function", "args": "unknown"}
+  - {"name": "fcloseall", "nid": "cBSM-YB7JVY", "type": "function", "args": 0, "args_from": "sysroot:stdio.h", "sig": "void (void)"}
   - {"name": "fdim", "nid": "Zs4p6RemDxM", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "double (double, double)"}
   - {"name": "fdimf", "nid": "yb9iUBPkSS0", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "float (float, float)"}
   - {"name": "fdiml", "nid": "IMt+UO5YoQI", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "long double (long double, long double)"}
@@ -2122,7 +2122,7 @@ libraries:
   - {"name": "floor", "nid": "mpcTgMzhUY8", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "floorf", "nid": "mKhVDmYciWA", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "floorl", "nid": "06QaR1Cpn-k", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
-  - {"name": "flsl", "nid": "G3qjOUu7KnM", "type": "function", "args": "unknown"}
+  - {"name": "flsl", "nid": "G3qjOUu7KnM", "type": "function", "args": 1, "args_from": "sysroot:strings.h", "sig": "int (long)"}
   - {"name": "fma", "nid": "YKbL5KR6RDI", "type": "function", "args": 3, "args_from": "sysroot:math.h", "sig": "double (double, double, double)"}
   - {"name": "fmaf", "nid": "RpTR+VY15ss", "type": "function", "args": 3, "args_from": "sysroot:math.h", "sig": "float (float, float, float)"}
   - {"name": "fmal", "nid": "uMeLdbwheag", "type": "function", "args": 3, "args_from": "sysroot:math.h", "sig": "long double (long double, long double, long double)"}
@@ -2153,10 +2153,10 @@ libraries:
   - {"name": "fscanf", "nid": "npLpPTaSuHg", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:stdio.h", "sig": "int (FILE *restrict, const char *restrict, ...)"}
   - {"name": "fscanf_s", "nid": "vj2WUi2LrfE", "type": "function", "args": "unknown"}
   - {"name": "fseek", "nid": "rQFVBXp-Cxg", "type": "function", "args": 3, "args_from": "sysroot:stdio.h", "sig": "int (FILE *, long, int)"}
-  - {"name": "fseeko", "nid": "pkYiKw09PRA", "type": "function", "args": 3, "args_from": "sysroot:stdio.h", "sig": "int (FILE *, off_t, int)"}
+  - {"name": "fseeko", "nid": "pkYiKw09PRA", "type": "function", "args": 3, "args_from": "sysroot:stdio.h", "sig": "int (FILE *, __off_t, int)"}
   - {"name": "fsetpos", "nid": "7PkSz+qnTto", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "int (FILE *, const fpos_t *)"}
   - {"name": "ftell", "nid": "Qazy8LmXTvw", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "long (FILE *)"}
-  - {"name": "ftello", "nid": "5qP1iVQkdck", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "off_t (FILE *)"}
+  - {"name": "ftello", "nid": "5qP1iVQkdck", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "__off_t (FILE *)"}
   - {"name": "ftrylockfile", "nid": "h05OHOMZNMw", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "int (FILE *)"}
   - {"name": "funlockfile", "nid": "vAc9y8UQ31o", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "void (FILE *)"}
   - {"name": "fwide", "nid": "w6Aq68dFoP4", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "int (FILE *, int)"}
@@ -2165,18 +2165,18 @@ libraries:
   - {"name": "fwrite", "nid": "MpxhMh8QFro", "type": "function", "args": 4, "args_from": "sysroot:stdio.h", "sig": "__size_t (const void *, __size_t, __size_t, FILE *)"}
   - {"name": "fwscanf", "nid": "a6CYO8YOzfw", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:wchar.h", "sig": "int (FILE *restrict, const wchar_t *restrict, ...)"}
   - {"name": "fwscanf_s", "nid": "Bo5wtXSj4kc", "type": "function", "args": "unknown"}
-  - {"name": "gamma", "nid": "BD-xV2fLe2M", "type": "function", "args": "unknown"}
-  - {"name": "gamma_r", "nid": "q+AdV-EHiKc", "type": "function", "args": "unknown"}
-  - {"name": "gammaf", "nid": "sZ93QMbGRJY", "type": "function", "args": "unknown"}
-  - {"name": "gammaf_r", "nid": "E3RYvWbYLgk", "type": "function", "args": "unknown"}
+  - {"name": "gamma", "nid": "BD-xV2fLe2M", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
+  - {"name": "gamma_r", "nid": "q+AdV-EHiKc", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "double (double, int *)"}
+  - {"name": "gammaf", "nid": "sZ93QMbGRJY", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
+  - {"name": "gammaf_r", "nid": "E3RYvWbYLgk", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "float (float, int *)"}
   - {"name": "getc", "nid": "8Q60JLJ6Rv4", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "int (FILE *)"}
   - {"name": "getc_unlocked", "nid": "5tM252Rs2fc", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "int (FILE *)"}
   - {"name": "getchar", "nid": "L3XZiuKqZUM", "type": "function", "args": 0, "args_from": "sysroot:stdio.h", "sig": "int (void)"}
   - {"name": "getchar_unlocked", "nid": "H0pVDvSuAVQ", "type": "function", "args": 0, "args_from": "sysroot:stdio.h", "sig": "int (void)"}
   - {"name": "getopt", "nid": "VUtibKJCt1o", "type": "function", "args": 3, "args_from": "sysroot:getopt.h", "sig": "int (int, char *const *, const char *)"}
-  - {"name": "getprogname", "nid": "7Psx1DlAyE4", "type": "function", "args": "unknown"}
-  - {"name": "gets", "nid": "Ok+SYcoL19Y", "type": "function", "args": "unknown"}
-  - {"name": "gets_s", "nid": "lb+HLLZkbbw", "type": "function", "args": "unknown"}
+  - {"name": "getprogname", "nid": "7Psx1DlAyE4", "type": "function", "args": 0, "args_from": "sysroot:stdlib.h", "sig": "const char *(void)"}
+  - {"name": "gets", "nid": "Ok+SYcoL19Y", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "char *(char *)"}
+  - {"name": "gets_s", "nid": "lb+HLLZkbbw", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "char *(char *, rsize_t)"}
   - {"name": "getw", "nid": "AoLA2MRWJvc", "type": "function", "args": 1, "args_from": "sysroot:stdio.h", "sig": "int (FILE *)"}
   - {"name": "getwc", "nid": "CosTELN5ETk", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "wint_t (FILE *)"}
   - {"name": "getwchar", "nid": "n2mWDsholo8", "type": "function", "args": 0, "args_from": "sysroot:wchar.h", "sig": "wint_t (void)"}
@@ -2188,7 +2188,7 @@ libraries:
   - {"name": "hypot3l", "nid": "aDmly36AAgI", "type": "function", "args": "unknown"}
   - {"name": "hypotf", "nid": "iz2shAGFIxc", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "float (float, float)"}
   - {"name": "hypotl", "nid": "jJC7x18ge8k", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "long double (long double, long double)"}
-  - {"name": "ignore_handler_s", "nid": "ODGONXcSmz4", "type": "function", "args": "unknown"}
+  - {"name": "ignore_handler_s", "nid": "ODGONXcSmz4", "type": "function", "args": 3, "args_from": "sysroot:stdlib.h", "sig": "void (const char *restrict, void *restrict, errno_t)"}
   - {"name": "ilogb", "nid": "h6pVBKjcLiU", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (double)"}
   - {"name": "ilogbf", "nid": "0dQrYWd7g94", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (float)"}
   - {"name": "ilogbl", "nid": "wXs12eD3uvA", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (long double)"}
@@ -2204,24 +2204,24 @@ libraries:
   - {"name": "isinf", "nid": "2q5PPh7HsKE", "type": "function", "args": "unknown"}
   - {"name": "islower", "nid": "KqYTqtSfGos", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "isnan", "nid": "20qj+7O69XY", "type": "function", "args": "unknown"}
-  - {"name": "isnanf", "nid": "3pF7bUSIH8o", "type": "function", "args": "unknown"}
+  - {"name": "isnanf", "nid": "3pF7bUSIH8o", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "int (float)"}
   - {"name": "isprint", "nid": "eGkOpTojJl4", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "ispunct", "nid": "I6Z-684E2C4", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "isspace", "nid": "wazw2x2m3DQ", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "isupper", "nid": "GcFKlTJEMkI", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
-  - {"name": "iswalnum", "nid": "wDmL2EH0CBs", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswalpha", "nid": "D-qDARDb1aM", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswblank", "nid": "p6DbM0OAHNo", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswcntrl", "nid": "6A+1YZ79qFk", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswctype", "nid": "45E7omS0vvc", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "int (wint_t, wctype_t)"}
-  - {"name": "iswdigit", "nid": "n0kT+8Eeizs", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswgraph", "nid": "wjG0GyCyaP0", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswlower", "nid": "Ok8KPy3nFls", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswprint", "nid": "U7IhU4VEB-0", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswpunct", "nid": "AEPvEZkaLsU", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswspace", "nid": "vqtytrxgLMs", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswupper", "nid": "1QcrrL9UDRQ", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
-  - {"name": "iswxdigit", "nid": "cjmSjRlnMAs", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "int (wint_t)"}
+  - {"name": "iswalnum", "nid": "wDmL2EH0CBs", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswalpha", "nid": "D-qDARDb1aM", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswblank", "nid": "p6DbM0OAHNo", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswcntrl", "nid": "6A+1YZ79qFk", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswctype", "nid": "45E7omS0vvc", "type": "function", "args": 2, "args_from": "sysroot:wctype.h", "sig": "int (wint_t, wctype_t)"}
+  - {"name": "iswdigit", "nid": "n0kT+8Eeizs", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswgraph", "nid": "wjG0GyCyaP0", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswlower", "nid": "Ok8KPy3nFls", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswprint", "nid": "U7IhU4VEB-0", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswpunct", "nid": "AEPvEZkaLsU", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswspace", "nid": "vqtytrxgLMs", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswupper", "nid": "1QcrrL9UDRQ", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
+  - {"name": "iswxdigit", "nid": "cjmSjRlnMAs", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "int (wint_t)"}
   - {"name": "isxdigit", "nid": "srzSVSbKn7M", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "j0", "nid": "tcN0ngcXegg", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "j0f", "nid": "RmE3aE8WHuY", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
@@ -2252,7 +2252,7 @@ libraries:
   - {"name": "localeconv", "nid": "0hlfW1O4Aa4", "type": "function", "args": 0, "args_from": "sysroot:locale.h", "sig": "struct lconv *(void)"}
   - {"name": "localtime", "nid": "efhK-YSUYYQ", "type": "function", "args": 1, "args_from": "sysroot:time.h", "sig": "struct tm *(const time_t *)"}
   - {"name": "localtime_s", "nid": "fiiNDnNBKVY", "type": "function", "args": "unknown"}
-  - {"name": "log", "nid": "rtV7-jWC6Yg", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
+  - {"name": "log", "nid": "rtV7-jWC6Yg", "type": "function", "args": [1, 2], "args_from": ["sysroot:math.h", "sysroot:sys/systm.h"], "args_conflict": true}
   - {"name": "log10", "nid": "WuMbPBKN1TU", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "log10f", "nid": "lhpd6Wk6ccs", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "log10l", "nid": "CT4aR0tBgkQ", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
@@ -2267,7 +2267,7 @@ libraries:
   - {"name": "logbl", "nid": "txJTOe0Db6M", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
   - {"name": "logf", "nid": "RQXLbdT2lc4", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "logl", "nid": "EiHf-aLDImI", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
-  - {"name": "longjmp", "nid": "lKEN2IebgJ0", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "void (struct __jmp_buf_tag *, int) __attribute__((noreturn))"}
+  - {"name": "longjmp", "nid": "lKEN2IebgJ0", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "void (struct _jmp_buf *, int) __attribute__((noreturn))"}
   - {"name": "lrand48", "nid": "5IpoNfxu84U", "type": "function", "args": 0, "args_from": "sysroot:stdlib.h", "sig": "long (void)"}
   - {"name": "lrint", "nid": "VOKOgR7L-2Y", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long (double)"}
   - {"name": "lrintf", "nid": "rcVv5ivMhY0", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long (float)"}
@@ -2280,7 +2280,7 @@ libraries:
   - {"name": "malloc_initialize", "nid": "owT6zLJxrTs", "type": "function", "args": "unknown"}
   - {"name": "malloc_stats", "nid": "CC-BLMBu9-I", "type": "function", "args": "unknown"}
   - {"name": "malloc_stats_fast", "nid": "KuOuD58hqn4", "type": "function", "args": "unknown"}
-  - {"name": "malloc_usable_size", "nid": "NDcSfcYZRC8", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "size_t (void *)"}
+  - {"name": "malloc_usable_size", "nid": "NDcSfcYZRC8", "type": "function", "args": 1, "args_from": "sysroot:malloc_np.h", "sig": "size_t (const void *)"}
   - {"name": "mblen", "nid": "hew0fReI2H0", "type": "function", "args": 2, "args_from": "sysroot:stdlib.h", "sig": "int (const char *, size_t)"}
   - {"name": "mbrlen", "nid": "j6OnScWpu7k", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "size_t (const char *restrict, size_t, mbstate_t *restrict)"}
   - {"name": "mbrtoc16", "nid": "ogPDBoLmCcA", "type": "function", "args": 4, "args_from": "sysroot:uchar.h", "sig": "size_t (char16_t *restrict, const char *restrict, size_t, mbstate_t *restrict)"}
@@ -2292,7 +2292,7 @@ libraries:
   - {"name": "mbstowcs", "nid": "VUzjXknPPBs", "type": "function", "args": 3, "args_from": "sysroot:stdlib.h", "sig": "size_t (wchar_t *restrict, const char *restrict, size_t)"}
   - {"name": "mbstowcs_s", "nid": "tdcAqgCS+uI", "type": "function", "args": "unknown"}
   - {"name": "mbtowc", "nid": "6eU9xX9oEdQ", "type": "function", "args": 3, "args_from": "sysroot:stdlib.h", "sig": "int (wchar_t *restrict, const char *restrict, size_t)"}
-  - {"name": "memalign", "nid": "Ujf3KzMvRmI", "type": "function", "args": 2, "args_from": "sysroot:stdlib.h", "sig": "void *(__size_t, __size_t)"}
+  - {"name": "memalign", "nid": "Ujf3KzMvRmI", "type": "function", "args": 2, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "void *(__size_t, __size_t)"}
   - {"name": "memchr", "nid": "8u8lPzUEq+U", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "void *(const void *, int, __size_t)"}
   - {"name": "memcmp", "nid": "DfivPArhucg", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "int (const void *, const void *, __size_t)"}
   - {"name": "memcpy", "nid": "Q3VBxCXhUHs", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "void *(void *, const void *, __size_t)"}
@@ -2300,7 +2300,7 @@ libraries:
   - {"name": "memmove", "nid": "+P6FRGH4LfA", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "void *(void *, const void *, __size_t)"}
   - {"name": "memmove_s", "nid": "B59+zQQCcbU", "type": "function", "args": "unknown"}
   - {"name": "memset", "nid": "8zTFvBIAIN8", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "void *(void *, int, __size_t)"}
-  - {"name": "memset_s", "nid": "h8GwqPFbu6I", "type": "function", "args": "unknown"}
+  - {"name": "memset_s", "nid": "h8GwqPFbu6I", "type": "function", "args": 4, "args_from": "sysroot:string.h", "sig": "errno_t (void *, rsize_t, int, rsize_t)"}
   - {"name": "mktime", "nid": "n7AepwR0s34", "type": "function", "args": 1, "args_from": "sysroot:time.h", "sig": "time_t (struct tm *)"}
   - {"name": "modf", "nid": "0WMHDb5Dt94", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "double (double, double *)"}
   - {"name": "modff", "nid": "3+UPM-9E6xY", "type": "function", "args": 2, "args_from": "sysroot:math.h", "sig": "float (float, float *)"}
@@ -2339,7 +2339,7 @@ libraries:
   - {"name": "putw", "nid": "DwcWtj3tSPA", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "int (int, FILE *)"}
   - {"name": "putwc", "nid": "UZJnC81pUCw", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "wint_t (wchar_t, FILE *)"}
   - {"name": "putwchar", "nid": "aW9KhGC4cOo", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "wint_t (wchar_t)"}
-  - {"name": "qsort", "nid": "AEJdIVZTEmo", "type": "function", "args": 4, "args_from": "sysroot:stdlib.h", "sig": "void (void *, size_t, size_t, int (*)(const void *, const void *))"}
+  - {"name": "qsort", "nid": "AEJdIVZTEmo", "type": "function", "args": 4, "args_from": "sysroot:stdlib.h", "sig": "void (void *, size_t, size_t, int (* _Nonnull)(const void *, const void *))"}
   - {"name": "qsort_s", "nid": "G7yOZJObV+4", "type": "function", "args": "unknown"}
   - {"name": "quick_exit", "nid": "qdGFBoLVNKI", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "void (int)"}
   - {"name": "rand", "nid": "cpCOXWMgha0", "type": "function", "args": 0, "args_from": "sysroot:stdlib.h", "sig": "int (void)"}
@@ -2391,15 +2391,15 @@ libraries:
   - {"name": "sceLibcMspaceRealloc", "nid": "gigoVHZvVPE", "type": "function", "args": "unknown"}
   - {"name": "sceLibcMspaceReallocalign", "nid": "p6lrRW8-MLY", "type": "function", "args": "unknown"}
   - {"name": "seed48", "nid": "2g5wco7AAHg", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "unsigned short *(unsigned short *)"}
-  - {"name": "set_constraint_handler_s", "nid": "ENLfKJEZTjE", "type": "function", "args": "unknown"}
+  - {"name": "set_constraint_handler_s", "nid": "ENLfKJEZTjE", "type": "function", "args": 1, "args_from": "sysroot:stdlib.h", "sig": "constraint_handler_t (constraint_handler_t)"}
   - {"name": "setbuf", "nid": "vZMcAfsA31I", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "void (FILE *restrict, char *restrict)"}
-  - {"name": "setjmp", "nid": "gNQ1V2vfXDE", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "int (struct __jmp_buf_tag *)"}
+  - {"name": "setjmp", "nid": "gNQ1V2vfXDE", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "int (struct _jmp_buf *)"}
   - {"name": "setlocale", "nid": "PtsB1Q9wsFA", "type": "function", "args": 2, "args_from": "sysroot:locale.h", "sig": "char *(int, const char *)"}
   - {"name": "setvbuf", "nid": "QMFyLoqNxIg", "type": "function", "args": 4, "args_from": "sysroot:stdio.h", "sig": "int (FILE *restrict, char *restrict, int, size_t)"}
   - {"name": "signgam", "nid": "5gOOC0kzW0c", "type": "object", "size": 4}
   - {"name": "sin", "nid": "H8ya2H00jbI", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
-  - {"name": "sincos", "nid": "jMB7EFyu30Y", "type": "function", "args": "unknown"}
-  - {"name": "sincosf", "nid": "pztV4AF18iI", "type": "function", "args": "unknown"}
+  - {"name": "sincos", "nid": "jMB7EFyu30Y", "type": "function", "args": 3, "args_from": "sysroot:math.h", "sig": "void (double, double *, double *)"}
+  - {"name": "sincosf", "nid": "pztV4AF18iI", "type": "function", "args": 3, "args_from": "sysroot:math.h", "sig": "void (float, float *, float *)"}
   - {"name": "sinf", "nid": "Q4rRL34CEeE", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "sinh", "nid": "ZjtRqSMJwdw", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "sinhf", "nid": "1t1-JoZ0sZQ", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
@@ -2426,7 +2426,7 @@ libraries:
   - {"name": "strcpy", "nid": "kiZSXIWd9vg", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(char *, const char *)"}
   - {"name": "strcpy_s", "nid": "5Xa2ACNECdo", "type": "function", "args": "unknown"}
   - {"name": "strcspn", "nid": "q0F6yS-rCms", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "__size_t (const char *, const char *)"}
-  - {"name": "strdup", "nid": "g7zzzLDYGw0", "type": "function", "args": 1, "args_from": "sysroot:string.h", "sig": "char *(const char *)"}
+  - {"name": "strdup", "nid": "g7zzzLDYGw0", "type": "function", "args": [1, 2], "args_from": ["sysroot:string.h", "sysroot:sys/libkern.h"], "args_conflict": true}
   - {"name": "strerror", "nid": "RIa6GnWp+iU", "type": "function", "args": 1, "args_from": "sysroot:string.h", "sig": "char *(int)"}
   - {"name": "strerror_r", "nid": "RBcs3uut1TA", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "int (int, char *, size_t)"}
   - {"name": "strerror_s", "nid": "o+ok6Y+DtgY", "type": "function", "args": "unknown"}
@@ -2441,10 +2441,10 @@ libraries:
   - {"name": "strncmp", "nid": "aesyjrHVWy4", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "int (const char *, const char *, __size_t)"}
   - {"name": "strncpy", "nid": "6sJWiWSRuqk", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "char *(char *, const char *, __size_t)"}
   - {"name": "strncpy_s", "nid": "YNzNkJzYqEg", "type": "function", "args": "unknown"}
-  - {"name": "strndup", "nid": "XGnuIBmEmyk", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(const char *, __size_t)"}
+  - {"name": "strndup", "nid": "XGnuIBmEmyk", "type": "function", "args": [2, 3], "args_from": ["sysroot:string.h", "sysroot:sys/libkern.h"], "args_conflict": true}
   - {"name": "strnlen", "nid": "5jNubw4vlAA", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "size_t (const char *, size_t)"}
   - {"name": "strnlen_s", "nid": "DQbtGaBKlaw", "type": "function", "args": "unknown"}
-  - {"name": "strnstr", "nid": "Xnrfb2-WhVw", "type": "function", "args": "unknown"}
+  - {"name": "strnstr", "nid": "Xnrfb2-WhVw", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "char *(const char *, const char *, size_t)"}
   - {"name": "strpbrk", "nid": "kDZvoVssCgQ", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(const char *, const char *)"}
   - {"name": "strrchr", "nid": "9yDWMxEFdJU", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(const char *, int)"}
   - {"name": "strsep", "nid": "cJWGxiQPmDQ", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(char **, const char *)"}
@@ -2454,7 +2454,7 @@ libraries:
   - {"name": "strtof", "nid": "xENtRue8dpI", "type": "function", "args": 2, "args_from": "sysroot:stdlib.h", "sig": "float (const char *, char **)"}
   - {"name": "strtoimax", "nid": "q5MWYCDfu3c", "type": "function", "args": 3, "args_from": "sysroot:inttypes.h", "sig": "intmax_t (const char *restrict, char **restrict, int)"}
   - {"name": "strtok", "nid": "oVkZ8W8-Q8A", "type": "function", "args": 2, "args_from": "sysroot:string.h", "sig": "char *(char *, const char *)"}
-  - {"name": "strtok_r", "nid": "enqPGLfmVNU", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "char *(char *restrict, const char *restrict, char **restrict)"}
+  - {"name": "strtok_r", "nid": "enqPGLfmVNU", "type": "function", "args": 3, "args_from": "sysroot:string.h", "sig": "char *(char *, const char *, char **)"}
   - {"name": "strtok_s", "nid": "-vXEQdRADLI", "type": "function", "args": "unknown"}
   - {"name": "strtol", "nid": "mXlxhmLNMPg", "type": "function", "args": 3, "args_from": "sysroot:stdlib.h", "sig": "long (const char *, char **, int)"}
   - {"name": "strtold", "nid": "nW9JRkciRk4", "type": "function", "args": 2, "args_from": "sysroot:stdlib.h", "sig": "long double (const char *, char **)"}
@@ -2480,15 +2480,15 @@ libraries:
   - {"name": "tolower", "nid": "PqF+kHW-2WQ", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "toupper", "nid": "TYE4irxSmko", "type": "function", "args": 1, "args_from": "sysroot:ctype.h", "sig": "int (int)"}
   - {"name": "towctrans", "nid": "BEKIcbCV-MU", "type": "function", "args": 2, "args_from": "sysroot:wctype.h", "sig": "wint_t (wint_t, wctrans_t)"}
-  - {"name": "towlower", "nid": "J3J1T9fjUik", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "wint_t (wint_t)"}
-  - {"name": "towupper", "nid": "1uf1SQsj5go", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "wint_t (wint_t)"}
+  - {"name": "towlower", "nid": "J3J1T9fjUik", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "wint_t (wint_t)"}
+  - {"name": "towupper", "nid": "1uf1SQsj5go", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "wint_t (wint_t)"}
   - {"name": "trunc", "nid": "a4gLGspPEDM", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "double (double)"}
   - {"name": "truncf", "nid": "Vo8rvWtZw3g", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "float (float)"}
   - {"name": "truncl", "nid": "apdxz6cLMh8", "type": "function", "args": 1, "args_from": "sysroot:math.h", "sig": "long double (long double)"}
   - {"name": "tzset", "nid": "gYFKAMoNEfo", "type": "function", "args": 0, "args_from": "sysroot:time.h", "sig": "void (void)"}
   - {"name": "ungetc", "nid": "-LFO7jhD5CE", "type": "function", "args": 2, "args_from": "sysroot:stdio.h", "sig": "int (int, FILE *)"}
   - {"name": "ungetwc", "nid": "Nz7J62MvgQs", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "wint_t (wint_t, FILE *)"}
-  - {"name": "vasprintf", "nid": "qjBlw2cVMAM", "type": "function", "args": 3, "args_from": "sysroot:stdio.h", "sig": "int (char **, const char *, struct __va_list_tag *)"}
+  - {"name": "vasprintf", "nid": "qjBlw2cVMAM", "type": "function", "args": [3, 4], "args_from": ["sysroot:stdio.h", "sysroot:sys/systm.h"], "args_conflict": true}
   - {"name": "vfprintf", "nid": "pDBDcY6uLSA", "type": "function", "args": 3, "args_from": "sysroot:stdio.h", "sig": "int (FILE *restrict, const char *restrict, struct __va_list_tag *)"}
   - {"name": "vfprintf_s", "nid": "GhTZtaodo7o", "type": "function", "args": "unknown"}
   - {"name": "vfscanf", "nid": "lckWSkHDBrY", "type": "function", "args": 3, "args_from": "sysroot:stdio.h", "sig": "int (FILE *restrict, const char *restrict, struct __va_list_tag *)"}
@@ -2520,17 +2520,17 @@ libraries:
   - {"name": "wcrtomb_s", "nid": "oAlR5z2iiCA", "type": "function", "args": "unknown"}
   - {"name": "wcscat", "nid": "KZm8HUIX2Rw", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "wchar_t *(wchar_t *restrict, const wchar_t *restrict)"}
   - {"name": "wcscat_s", "nid": "MqeMaVUiyU8", "type": "function", "args": "unknown"}
-  - {"name": "wcschr", "nid": "Ezzq78ZgHPs", "type": "function", "args": 2, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int *(const int *, int)"}
-  - {"name": "wcscmp", "nid": "pNtJdE3x49E", "type": "function", "args": 2, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int (const int *, const int *)"}
+  - {"name": "wcschr", "nid": "Ezzq78ZgHPs", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "int *(const int *, int)"}
+  - {"name": "wcscmp", "nid": "pNtJdE3x49E", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "int (const int *, const int *)"}
   - {"name": "wcscoll", "nid": "fV2xHER+bKE", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "int (const wchar_t *, const wchar_t *)"}
   - {"name": "wcscpy", "nid": "FM5NPnLqBc8", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "wchar_t *(wchar_t *restrict, const wchar_t *restrict)"}
   - {"name": "wcscpy_s", "nid": "6f5f-qx4ucA", "type": "function", "args": "unknown"}
   - {"name": "wcscspn", "nid": "7eNus40aGuk", "type": "function", "args": 2, "args_from": "sysroot:wchar.h", "sig": "size_t (const wchar_t *, const wchar_t *)"}
   - {"name": "wcsftime", "nid": "XbVXpf5WF28", "type": "function", "args": 4, "args_from": "sysroot:wchar.h", "sig": "size_t (wchar_t *restrict, size_t, const wchar_t *restrict, const struct tm *restrict)"}
-  - {"name": "wcslen", "nid": "WkkeywLJcgU", "type": "function", "args": 1, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "__size_t (const int *)"}
+  - {"name": "wcslen", "nid": "WkkeywLJcgU", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "__size_t (const int *)"}
   - {"name": "wcsncat", "nid": "pA9N3VIgEZ4", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "wchar_t *(wchar_t *restrict, const wchar_t *restrict, size_t)"}
   - {"name": "wcsncat_s", "nid": "VxG0990tP3E", "type": "function", "args": "unknown"}
-  - {"name": "wcsncmp", "nid": "E8wCoUEbfzk", "type": "function", "args": 3, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int (const int *, const int *, __size_t)"}
+  - {"name": "wcsncmp", "nid": "E8wCoUEbfzk", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "int (const int *, const int *, __size_t)"}
   - {"name": "wcsncpy", "nid": "0nV21JjYCH8", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "wchar_t *(wchar_t *restrict, const wchar_t *restrict, size_t)"}
   - {"name": "wcsncpy_s", "nid": "Slmz4HMpNGs", "type": "function", "args": "unknown"}
   - {"name": "wcsnlen_s", "nid": "K+v+cnmGoH4", "type": "function", "args": "unknown"}
@@ -2558,12 +2558,12 @@ libraries:
   - {"name": "wctomb", "nid": "7PxmvOEX3oc", "type": "function", "args": 2, "args_from": "sysroot:stdlib.h", "sig": "int (char *, wchar_t)"}
   - {"name": "wctomb_s", "nid": "y3V0bIq38NE", "type": "function", "args": "unknown"}
   - {"name": "wctrans", "nid": "seyrqIc4ovc", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "wctrans_t (const char *)"}
-  - {"name": "wctype", "nid": "+3PtYiUxl-U", "type": "function", "args": 1, "args_from": "sysroot:wchar.h", "sig": "wctype_t (const char *)"}
-  - {"name": "wmemchr", "nid": "fnUEjBCNRVU", "type": "function", "args": 3, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int *(const int *, int, __size_t)"}
-  - {"name": "wmemcmp", "nid": "QJ5xVfKkni0", "type": "function", "args": 3, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int (const int *, const int *, __size_t)"}
-  - {"name": "wmemcpy", "nid": "fL3O02ypZFE", "type": "function", "args": 3, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int *(int *, const int *, __size_t)"}
+  - {"name": "wctype", "nid": "+3PtYiUxl-U", "type": "function", "args": 1, "args_from": "sysroot:wctype.h", "sig": "wctype_t (const char *)"}
+  - {"name": "wmemchr", "nid": "fnUEjBCNRVU", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "int *(const int *, int, __size_t)"}
+  - {"name": "wmemcmp", "nid": "QJ5xVfKkni0", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "int (const int *, const int *, __size_t)"}
+  - {"name": "wmemcpy", "nid": "fL3O02ypZFE", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "int *(int *, const int *, __size_t)"}
   - {"name": "wmemcpy_s", "nid": "BTsuaJ6FxKM", "type": "function", "args": "unknown"}
-  - {"name": "wmemmove", "nid": "Noj9PsJrsa8", "type": "function", "args": 3, "args_from": "sysroot:orbis/LibcInternal.h", "sig": "int *(int *, const int *, __size_t)"}
+  - {"name": "wmemmove", "nid": "Noj9PsJrsa8", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "int *(int *, const int *, __size_t)"}
   - {"name": "wmemmove_s", "nid": "F8b+Wb-YQVs", "type": "function", "args": "unknown"}
   - {"name": "wmemset", "nid": "Al8MZJh-4hM", "type": "function", "args": 3, "args_from": "sysroot:wchar.h", "sig": "wchar_t *(wchar_t *, wchar_t, size_t)"}
   - {"name": "wprintf", "nid": "OGVdXU3E-xg", "type": "function", "args": 1, "variadic": true, "args_from": "sysroot:wchar.h", "sig": "int (const wchar_t *restrict, ...)"}
@@ -2582,5 +2582,5 @@ libraries:
   exported: 2
   named: 2
   symbols:
-  - {"name": "_longjmp", "nid": "+F+9hhi6k9Q", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "void (struct __jmp_buf_tag *, int) __attribute__((noreturn))"}
-  - {"name": "_setjmp", "nid": "sjpkrhugvVI", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "int (struct __jmp_buf_tag *)"}
+  - {"name": "_longjmp", "nid": "+F+9hhi6k9Q", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "void (struct _jmp_buf *, int) __attribute__((noreturn))"}
+  - {"name": "_setjmp", "nid": "sjpkrhugvVI", "type": "function", "args": 1, "args_from": "sysroot:setjmp.h", "sig": "int (struct _jmp_buf *)"}

@@ -230,7 +230,7 @@ libraries:
   - {"name": "pa_set_functions", "nid": "QRO9p-E0uPg", "type": "function", "args": "unknown"}
   - {"name": "pa_sync", "nid": "8VBA6xuvSBA", "type": "function", "args": "unknown"}
   - {"name": "readdir", "nid": "lybyyKtP54c", "type": "function", "args": 1, "args_from": "sysroot:dirent.h", "sig": "struct dirent *(DIR *)"}
-  - {"name": "readdir_r", "nid": "J0kng1yac3M", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (DIR *restrict, struct dirent *restrict, struct dirent **restrict)"}
+  - {"name": "readdir_r", "nid": "J0kng1yac3M", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (DIR *, struct dirent *, struct dirent **)"}
 - library: "libSceOrbisCompatForVideoService"
   file: ["/system/common/lib/libSceOrbisCompatForVideoService.sprx"]
   version: 1
@@ -429,7 +429,7 @@ libraries:
   - {"name": "_ZNK4Manx6Cookie8httpOnlyEv", "nid": "wJsl7dz2gWs", "type": "function", "args": "unknown"}
   - {"name": "_ZNK9JITBridge20sharedMemoryAreaSizeEv", "nid": "lWDHF6V72lk", "type": "function", "args": "unknown"}
   - {"name": "closedir", "nid": "XepdqehVYe4", "type": "function", "args": 1, "args_from": "sysroot:dirent.h", "sig": "int (DIR *)"}
-  - {"name": "crc32", "nid": "jTKhlnqi5+o", "type": "function", "args": "unknown"}
+  - {"name": "crc32", "nid": "jTKhlnqi5+o", "type": "function", "args": 2, "args_from": "sysroot:sys/libkern.h", "sig": "uint32_t (const void *, size_t)"}
   - {"name": "curl_easy_cleanup", "nid": "HD+IPUl76Hs", "type": "function", "args": "unknown"}
   - {"name": "curl_easy_getinfo", "nid": "ZhOwNq3lcpk", "type": "function", "args": "unknown"}
   - {"name": "curl_easy_init", "nid": "NUbq2aNGojo", "type": "function", "args": "unknown"}
@@ -457,23 +457,23 @@ libraries:
   - {"name": "curl_slist_append", "nid": "MDgMnL6At94", "type": "function", "args": "unknown"}
   - {"name": "curl_slist_free_all", "nid": "k76sC3mIVw4", "type": "function", "args": "unknown"}
   - {"name": "curl_version_info", "nid": "pZvrLdhriNk", "type": "function", "args": "unknown"}
-  - {"name": "deflate", "nid": "gnWUEMlAxZY", "type": "function", "args": "unknown"}
+  - {"name": "deflate", "nid": "gnWUEMlAxZY", "type": "function", "args": 2, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int)"}
   - {"name": "deflateBound", "nid": "VCIAd+nrADw", "type": "function", "args": "unknown"}
-  - {"name": "deflateEnd", "nid": "Z0pL-Tae6N4", "type": "function", "args": "unknown"}
-  - {"name": "deflateInit2_", "nid": "fKk7unahoVM", "type": "function", "args": "unknown"}
-  - {"name": "deflateReset", "nid": "mhD00YrjSbg", "type": "function", "args": "unknown"}
+  - {"name": "deflateEnd", "nid": "Z0pL-Tae6N4", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
+  - {"name": "deflateInit2_", "nid": "fKk7unahoVM", "type": "function", "args": 8, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int, int, int, int, int, const char *, int)"}
+  - {"name": "deflateReset", "nid": "mhD00YrjSbg", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
   - {"name": "gethostbyname_r", "nid": "dt8ermYp-Wc", "type": "function", "args": 6, "args_from": "sysroot:netdb.h", "sig": "int (const char *, struct hostent *, char *, size_t, struct hostent **, int *)"}
   - {"name": "gp_set_functions", "nid": "UDkeOtF5o-k", "type": "function", "args": "unknown"}
   - {"name": "gp_trace", "nid": "yhd+GKb-NyQ", "type": "function", "args": "unknown"}
-  - {"name": "inflate", "nid": "dbDvWQUel6A", "type": "function", "args": "unknown"}
-  - {"name": "inflateEnd", "nid": "XVx6JyC0Mv4", "type": "function", "args": "unknown"}
-  - {"name": "inflateInit2_", "nid": "MM-aVBE7p-A", "type": "function", "args": "unknown"}
-  - {"name": "inflateInit_", "nid": "7U8ohGrno28", "type": "function", "args": "unknown"}
-  - {"name": "inflateReset", "nid": "sUO777nQSTQ", "type": "function", "args": "unknown"}
+  - {"name": "inflate", "nid": "dbDvWQUel6A", "type": "function", "args": 2, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int)"}
+  - {"name": "inflateEnd", "nid": "XVx6JyC0Mv4", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
+  - {"name": "inflateInit2_", "nid": "MM-aVBE7p-A", "type": "function", "args": 4, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int, const char *, int)"}
+  - {"name": "inflateInit_", "nid": "7U8ohGrno28", "type": "function", "args": 3, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, const char *, int)"}
+  - {"name": "inflateReset", "nid": "sUO777nQSTQ", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
   - {"name": "opendir", "nid": "ay3uROQAc5A", "type": "function", "args": 1, "args_from": "sysroot:dirent.h", "sig": "DIR *(const char *)"}
   - {"name": "pa_pop_marker", "nid": "x4-3rrCkF1s", "type": "function", "args": "unknown"}
   - {"name": "pa_push_marker", "nid": "jQ06QCNi21g", "type": "function", "args": "unknown"}
   - {"name": "pa_set_functions", "nid": "QRO9p-E0uPg", "type": "function", "args": "unknown"}
   - {"name": "pa_sync", "nid": "8VBA6xuvSBA", "type": "function", "args": "unknown"}
-  - {"name": "readdir_r", "nid": "J0kng1yac3M", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (DIR *restrict, struct dirent *restrict, struct dirent **restrict)"}
-  - {"name": "uncompress", "nid": "ROw6faazl58", "type": "function", "args": "unknown"}
+  - {"name": "readdir_r", "nid": "J0kng1yac3M", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (DIR *, struct dirent *, struct dirent **)"}
+  - {"name": "uncompress", "nid": "ROw6faazl58", "type": "function", "args": 4, "args_from": "sysroot:sys/zlib.h", "sig": "int (Bytef *, uLongf *, const Bytef *, uLong)"}

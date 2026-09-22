@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The FreeBSD libc extraction: the manifests are what the pinned source produces, the libc builds
-# from them, every listed source becomes an object, and two clean builds are identical. ORB-18.
+# from them, every listed source becomes an object, and two clean builds are identical (ORB-18).
+# The syscall bottom: the table is what libkernel's exports give, nothing is left unresolved, and
+# the archive check refuses a syscall instruction or a second environ (ORB-56).
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  4 incomplete
 set -euo pipefail
@@ -28,8 +30,34 @@ bash "${ORBSDK_ROOT}/scripts/build-libc.sh" --clean >/dev/null || die "the libc 
 cmp -s "${ORBSDK_BUILD}/libc/libc.a" "${WORK}/first.a" || die "two clean builds of libc.a differ"
 printf 'ok      libc.a builds, and two clean builds are identical\n'
 
-# 3. One object per listed source.
-want="$(grep -cv '^#' "${ORBSDK_ROOT}/runtime/libc/sources.txt")"
+# 3. One object per listed source, plus orbsdk's own and one per generated syscall entry.
+srcs="$(grep -cv '^#' "${ORBSDK_ROOT}/runtime/libc/sources.txt")"
+own="$(ls "${ORBSDK_ROOT}"/runtime/libc/src/*.c | wc -l | tr -d ' ')"
+stubs="$(grep -cE '^[^#][^ ]* (thunk|enosys)' "${ORBSDK_ROOT}/runtime/libc/sys/syscalls.tab")"
 have="$("${ORBSDK_LLVM_BIN}/llvm-ar" t "${ORBSDK_BUILD}/libc/libc.a" | wc -l | tr -d ' ')"
-[[ ${want} == "${have}" ]] || die "sources.txt lists ${want} sources and libc.a has ${have} objects"
-printf 'ok      %s sources, %s objects\n' "${want}" "${have}"
+[[ $((srcs + own + stubs)) == "${have}" ]] || die "expected ${srcs} + ${own} + ${stubs} objects, libc.a has ${have}"
+printf 'ok      %s FreeBSD sources, %s orbsdk sources, %s syscall entries: %s objects\n' "${srcs}" "${own}" "${stubs}" "${have}"
+
+# 4. The syscall table, and every name the libc leaves undefined is libkernel's or ORB-57's.
+python3 "${ORBSDK_ROOT}/tools/libc-syscalls.py" --check || die "the syscall table is out of date or incomplete"
+
+# 5. The archive check, and that it fails on an archive with a syscall instruction or an environ.
+bash "${ORBSDK_ROOT}/runtime/libc/check-archive.sh" "${ORBSDK_BUILD}/libc/libc.a" || die "libc.a bypasses libkernel"
+CC=("${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 -c)
+printf '\t.text\n\t.globl bad\nbad:\n\tsyscall\n\tret\n' > "${WORK}/sc.S"
+printf 'char **environ;\n' > "${WORK}/env.c"
+"${CC[@]}" "${WORK}/sc.S" -o "${WORK}/sc.o" && "${CC[@]}" "${WORK}/env.c" -o "${WORK}/env.o"
+for bad in sc env; do
+  cp "${ORBSDK_BUILD}/libc/libc.a" "${WORK}/${bad}.a" && "${ORBSDK_LLVM_BIN}/llvm-ar" q "${WORK}/${bad}.a" "${WORK}/${bad}.o"
+  if bash "${ORBSDK_ROOT}/runtime/libc/check-archive.sh" "${WORK}/${bad}.a" 2>/dev/null; then
+    die "check-archive.sh accepted an archive with ${bad}.o in it"
+  fi
+done
+printf 'ok      no syscall instruction and no environ of its own; the check refuses both\n'
+
+# 6. The whole archive links against the import stubs, and only the allocator (ORB-57) is missing.
+und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libc.so" \
+       --whole-archive "${ORBSDK_BUILD}/libc/libc.a" --no-whole-archive -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
+       | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
+[[ ${und} == "calloc free malloc posix_memalign realloc " ]] || die "linking libc.a against libkernel leaves: ${und}"
+printf 'ok      the whole libc links against libkernel; only the allocator is left (ORB-57)\n'

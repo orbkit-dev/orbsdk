@@ -16,15 +16,15 @@ libraries:
   symbols:
   - {"name": "__ubsan_handle_cfi_check_fail", "nid": "K4M0IhFb88Q", "type": "function", "args": "unknown"}
   - {"name": "__ubsan_handle_cfi_check_fail_abort", "nid": "sPU6b2LaPqg", "type": "function", "args": "unknown"}
-  - {"name": "deflate", "nid": "gnWUEMlAxZY", "type": "function", "args": "unknown"}
+  - {"name": "deflate", "nid": "gnWUEMlAxZY", "type": "function", "args": 2, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int)"}
   - {"name": "deflateBound", "nid": "VCIAd+nrADw", "type": "function", "args": "unknown"}
-  - {"name": "deflateEnd", "nid": "Z0pL-Tae6N4", "type": "function", "args": "unknown"}
-  - {"name": "deflateInit2_", "nid": "fKk7unahoVM", "type": "function", "args": "unknown"}
-  - {"name": "deflateReset", "nid": "mhD00YrjSbg", "type": "function", "args": "unknown"}
-  - {"name": "inflate", "nid": "dbDvWQUel6A", "type": "function", "args": "unknown"}
-  - {"name": "inflateEnd", "nid": "XVx6JyC0Mv4", "type": "function", "args": "unknown"}
-  - {"name": "inflateInit2_", "nid": "MM-aVBE7p-A", "type": "function", "args": "unknown"}
-  - {"name": "inflateReset", "nid": "sUO777nQSTQ", "type": "function", "args": "unknown"}
+  - {"name": "deflateEnd", "nid": "Z0pL-Tae6N4", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
+  - {"name": "deflateInit2_", "nid": "fKk7unahoVM", "type": "function", "args": 8, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int, int, int, int, int, const char *, int)"}
+  - {"name": "deflateReset", "nid": "mhD00YrjSbg", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
+  - {"name": "inflate", "nid": "dbDvWQUel6A", "type": "function", "args": 2, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int)"}
+  - {"name": "inflateEnd", "nid": "XVx6JyC0Mv4", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
+  - {"name": "inflateInit2_", "nid": "MM-aVBE7p-A", "type": "function", "args": 4, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp, int, const char *, int)"}
+  - {"name": "inflateReset", "nid": "sUO777nQSTQ", "type": "function", "args": 1, "args_from": "sysroot:sys/zlib.h", "sig": "int (z_streamp)"}
   - {"name": "jpeg_CreateDecompress", "nid": "RZdBACKeudU", "type": "function", "args": "unknown"}
   - {"name": "jpeg_calc_output_dimensions", "nid": "TPplvBxaj8w", "type": "function", "args": "unknown"}
   - {"name": "jpeg_consume_input", "nid": "4QrIS2z8+EI", "type": "function", "args": "unknown"}
@@ -120,7 +120,7 @@ libraries:
   - {"name": "sqlite3_value_type", "nid": "71eCBabjnWU", "type": "function", "args": "unknown"}
   - {"name": "sqlite3_wal_checkpoint_v2", "nid": "LbstfuAwMhQ", "type": "function", "args": "unknown"}
   - {"name": "sqlite3_wal_hook", "nid": "72wZB0MqDcg", "type": "function", "args": "unknown"}
-  - {"name": "uncompress", "nid": "ROw6faazl58", "type": "function", "args": "unknown"}
+  - {"name": "uncompress", "nid": "ROw6faazl58", "type": "function", "args": 4, "args_from": "sysroot:sys/zlib.h", "sig": "int (Bytef *, uLongf *, const Bytef *, uLong)"}
   - {"name": "wpe_key_code_to_unicode", "nid": "YFlXC+lRh0A", "type": "function", "args": "unknown"}
   - {"name": "wpe_loader_get_loaded_implementation_library_name", "nid": "5i+J+lV6oNw", "type": "function", "args": "unknown"}
   - {"name": "wpe_loader_init", "nid": "D9Yd1YkgPsI", "type": "function", "args": "unknown"}
