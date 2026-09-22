@@ -279,6 +279,18 @@ enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
 #include <sys/uio.h>
 #include <sys/stat.h>
 #include <wchar.h>
+#include <orbis/_types/ime_dialog.h>
+
+/* Sony's IME Dialog is UTF-16: the SDK's header compiled with its own 16-bit wchar_t
+ * (x86_64-scei-ps4) puts OrbisImeKeycode's fields at 0, 2, 4, 8, 12, 16, 24 in 32 bytes. Under a
+ * 32-bit wchar_t, character is 4 bytes and every field after it moves. ORB-48. */
+_Static_assert(sizeof(((OrbisImeKeycode *)0)->character) == 2, "OrbisImeKeycode.character is not UTF-16");
+_Static_assert(offsetof(OrbisImeKeycode, status) == 4 && offsetof(OrbisImeKeycode, type) == 8
+               && offsetof(OrbisImeKeycode, userId) == 12 && offsetof(OrbisImeKeycode, resourceId) == 16
+               && offsetof(OrbisImeKeycode, timestamp) == 24 && sizeof(OrbisImeKeycode) == 32,
+               "OrbisImeKeycode is not Sony's layout");
+_Static_assert(sizeof(*((OrbisImeDialogSetting *)0)->inputTextBuffer) == 2
+               && sizeof(*((OrbisImeDialogSetting *)0)->title) == 2, "OrbisImeDialogSetting's text is not UTF-16");
 
 /* The four attribute types musl declares smaller than Sony writes. */
 _Static_assert(sizeof(pthread_mutexattr_t)   >= sizeof(void *), "pthread_mutexattr_t undersized");
