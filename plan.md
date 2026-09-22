@@ -408,9 +408,10 @@ everything until the libc is ours.
 
 ## 8. Next
 
-See the backlog: `backlog task list --plain`. On 2026-09-21 ORB-39, ORB-40, ORB-41 and ORB-46 are
-done, and ORB-42 moves the forks off the overlay and the kit one by one: OpenGothic, mesa-ps4, SDL2
-and sonic3air are done (ORB-42.1, ORB-42.2), orbsdk links loadable modules (ORB-42.3.1) and the
-RetroArch frontend and its cores run on it (ORB-42.3.2, ORB-42.3.3: 119 cores against the
-predecessor's 114) and deqp-vk runs (ORB-42.4). Next is the archive of both repositories
-(ORB-42.5), which closes ORB-22.
+See the backlog: `backlog task list --plain`. On 2026-09-22 ORB-22 and ORB-42 are done: every fork
+builds through orbsdk alone, OpenGothic, sonic3air, RetroArch with its cores and deqp-vk run on the
+console, and orbis-compat and orbis-porting-kit are archived. The core sweep and the smoke test
+closed platform gaps (ORB-32 arc4random, ORB-44 PTHREAD_STACK_MIN, ORB-45 libc.a's stat readers,
+ORB-47 ENODATA and __cxa_thread_atexit, ORB-48 Sony's UTF-16). Open: deqp-vk runs out of host memory
+in object_management where the predecessor passed 134/134 (ORB-50, which blocks the _umtx_op A/B of
+ORB-35), realpath's ENOSYS (ORB-49), and Phase 2: the libc (ORB-18) and gate G2 (ORB-20).
