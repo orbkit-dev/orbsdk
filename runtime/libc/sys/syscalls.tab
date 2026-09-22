@@ -682,7 +682,7 @@ _ntp_adjtime enosys
 _ntp_gettime enosys
 _numa_getaffinity enosys
 _numa_setaffinity enosys
-_open libkernel
+_open thunk open
 _openat libkernel
 _openbsd_poll enosys
 _pathconf enosys

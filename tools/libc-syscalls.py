@@ -84,11 +84,30 @@ def table():
     defined, undefined = libc_symbols(build, llvm)
     rows = {}
 
+    # ⚠ ONE ENTRY POINT PER SYSCALL, WHERE A PROGRAM MAY REPLACE IT. libkernel exports both `open`
+    # and `_open`, and FreeBSD's libc calls the underscore spelling internally — 23 of its members do,
+    # fopen among them. A program that replaces `open` (orbsdk anchors relative paths, because this
+    # kernel refuses them) therefore did not replace what fopen calls, and fopen failed with EINVAL on
+    # every relative path while stat on the same path succeeded. Measured with sonic3air and
+    # OpenGothic on 2026-09-22, and it cost three console runs.
+    #
+    # So `_open` is a jump to `open` rather than an import of its own: whatever defines `open` — the
+    # program, a correction, or libkernel's import stub when nothing else does — is what the whole
+    # libc uses. `_stat`, `_lstat`, `_unlink` and `_rename` already work out this way, because
+    # libkernel exports no underscore spelling of them.
+    #
+    # The cost, stated: FreeBSD's `_open` is the raw syscall and `open` is libthr's cancellation-point
+    # wrapper around it, so a libc-internal open becomes a cancellation point here. Threads are
+    # libkernel's (decision-9) and nothing in orbsdk cancels a thread.
+    ROUTE_THROUGH_PUBLIC = {"_open": "open"}
+
     def decide(name, base, alts):
         if name in rows:
             return
         if name in defined:
             rows[name] = ("libc", "")
+        elif name in ROUTE_THROUGH_PUBLIC and ROUTE_THROUGH_PUBLIC[name] in ex:
+            rows[name] = ("thunk", ROUTE_THROUGH_PUBLIC[name])
         elif name in ex:
             rows[name] = ("libkernel", "")
         else:

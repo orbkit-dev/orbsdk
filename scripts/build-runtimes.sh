@@ -317,3 +317,10 @@ printf '#include <sys/types.h>\n#include <sys/param.h>\n_Static_assert(sizeof(mo
   || die "the headers this was built with do not have the kernel's struct stat"
 
 printf 'ok       libc++ %s, libc++abi, libunwind, in %s/lib\n' "${ver}" "${PREFIX}"
+
+# ⚠ AND ASSEMBLE THE SYSROOT, because a prefix that is newer than the sysroot is a trap rather than a
+# state. Programs link against the sysroot's copy of these archives, so forgetting the last pass of
+# the cycle (doc-10) means a product is built against the previous liborbis-compat.a while the libc
+# beside it is the new one — which is how a console run was spent on an infinite recursion between an
+# old `open` and a new `_open` (ORB-59). One command less to forget.
+bash "${ORBSDK_ROOT}/scripts/build-sysroot.sh" || die "the sysroot did not assemble"

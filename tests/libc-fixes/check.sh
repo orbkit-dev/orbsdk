@@ -65,3 +65,30 @@ printf 'ok       crt: a program and a module keep the crt contract, and images w
 "${LF}/test/check-env-knobs.sh" "${LF}/src" >/dev/null || die "a knob in runtime/libc-fixes/src is read with getenv"
 "${LF}/test/check-env-knobs.sh" "${ORBSDK_ROOT}/runtime/liborbis/src" >/dev/null || die "a knob in runtime/liborbis/src is read with getenv"
 printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
+
+# 5. The direct-memory pool's block list, on the host: alignment, the trims and partial unmaps
+#    jemalloc does, reuse arriving zeroed, and a shadow model that refuses two overlapping live
+#    ranges. The pool was written against musl, which unmapped exactly what it was given; assuming
+#    jemalloc does the same cost a console run (ORB-59).
+"${HOST_CXX:-c++}" -std=c++17 -O1 -I "${LF}/test/shim" -I "${ORBSDK_ROOT}/sysroot/headers" \
+  "${LF}/test/mmap_pool_host.cpp" -o "${WORK}/mmap_pool_host" \
+  || die "mmap_pool_host.cpp did not compile for the host"
+"${WORK}/mmap_pool_host" > "${WORK}/mmap_pool_host.log" 2>&1 \
+  || { grep -E "^FAIL" "${WORK}/mmap_pool_host.log" | head -5 >&2; die "the direct-memory pool broke an invariant; the whole log is ${WORK}/mmap_pool_host.log"; }
+printf 'ok       the direct-memory pool holds its invariants on the host\n'
+
+# 6. ⚠ NO CYCLE BETWEEN open AND _open, which cost a console run: the syscall table makes `_open` a
+#    jump to `open` so that the whole libc goes through whatever defines `open` (23 of its members
+#    call the underscore spelling, fopen among them), and the correction that defines `open` must
+#    therefore not call `_open`. A stale archive beside a fresh table is enough to reintroduce it, and
+#    the symptom is a stack overflow on the program's first fopen. ORB-59.
+printf 'int main(void){return 0;}\n' > "${WORK}/cycle.c"
+"${ORBSDK_BIN}/orbis-clang" "${WORK}/cycle.c" -o "${WORK}/cycle.elf" || die "a program does not link"
+# Into a file, not through a pipe: grep -q closes the pipe early, and with pipefail that reads as a
+# failure of the disassembler rather than a match.
+"${ORBSDK_LLVM_BIN}/llvm-objdump" -d --disassemble-symbols=open "${WORK}/cycle.elf" > "${WORK}/open.s" 2>/dev/null \
+  || die "open is not in the linked program at all"
+! grep -qE '<_open>' "${WORK}/open.s" \
+  || die "open calls _open, which is a jump back to open: every fopen would recurse until the stack ends"
+grep -q 'sceKernelOpen' "${WORK}/open.s" || die "open does not reach libkernel through sceKernelOpen"
+printf 'ok       open reaches the kernel without going through _open\n'

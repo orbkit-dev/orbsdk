@@ -161,9 +161,17 @@ const char* anchorPath(const char* path, char* buf, size_t bufSize) {
 // - and a strong definition in a translation unit the linker takes FIRST means open.lo is
 // never pulled in, because nothing is left undefined for it to resolve. So this IS the
 // title's open, and it delegates to `_open`, the same libkernel import open.lo itself calls.
-// Delegating rather than reimplementing against sceKernelOpen is what keeps the errno
-// contract exact: sceKernelOpen reports SCE codes and every musl caller reads errno.
-extern "C" int _open(const char* path, int flags, int mode);
+// ⚠ sceKernelOpen, NOT `_open`, AND THAT IS NOW FORCED. `_open` used to be a separate libkernel
+// import and this function delegated to it, which kept the errno contract exact. It is a jump to
+// `open` since ORB-59 — 23 members of FreeBSD's libc call the underscore spelling internally, fopen
+// among them, so an anchored `open` that they did not go through left fopen failing with EINVAL on
+// every relative path while stat on the same path succeeded (measured with sonic3air and OpenGothic,
+// 2026-09-22). Delegating to `_open` from here would now be a jump back into this function.
+//
+// So the call goes to libkernel's SCE entry point, and the SCE status is decoded into errno by
+// sceFailure below, exactly as unlink, rename and stat already do.
+extern "C" int32_t sceKernelOpen(const char* path, int32_t flags, uint16_t mode);
+static int sceFailure(int32_t rc);
 
 extern "C" int open(const char* path, int flags, ...) {
   // musl reads the mode argument only when the flags say one was pushed. Mirrored rather than
@@ -180,8 +188,12 @@ extern "C" int open(const char* path, int flags, ...) {
     va_end(ap);
     }
 
-  char      buf[512] = {};
-  const int fd = _open(orbis::anchorPath(path,buf,sizeof(buf)),flags,mode);
+  char          buf[512] = {};
+  const int32_t rc = sceKernelOpen(orbis::anchorPath(path,buf,sizeof(buf)),int32_t(flags),
+                                   uint16_t(mode));
+  if(rc<0)
+    return sceFailure(rc);
+  const int fd = int(rc);
 
 #ifdef O_CLOEXEC
   // open.lo does this too, and it is cheap insurance against being a subtly different open()

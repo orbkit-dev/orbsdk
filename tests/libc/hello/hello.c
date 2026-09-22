@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -147,6 +148,69 @@ tls_layout(void)
 	}
 }
 
+/* --- a large TLS block, per thread ------------------------------------------------------------- */
+//
+// ⚠ WHY A BIG BLOCK, AND WHY FROM A SECOND THREAD. RetroArch's PT_TLS is 0x2370 bytes — Mesa alone
+// puts a 4 KiB __thread buffer in it — and it died reading FreeBSD's _ThreadRuneLocale, the variable
+// that sits 0x28 below the thread pointer, with a value of 0x1c1: a pointer that is not one. hello's
+// own block is 0xa8 bytes and says nothing about that case, so this makes it resemble RetroArch's and
+// asks the same question of a thread the program created: is the block the right size, is the image
+// copied, and does the C library's own thread-local at the end of it read as zero.
+__thread volatile unsigned char tls_bulk[9216];      /* .tbss: keeps tls_probe at image offset 0 */
+__thread volatile unsigned long tls_far = 0;
+extern __thread const void *_ThreadRuneLocale;       /* FreeBSD's libc, near the end of the block */
+
+struct tls_far_result {
+	long          probe_off;   /* &tls_probe - tp */
+	long          far_off;     /* &tls_far - tp */
+	unsigned long far_value;   /* what this thread reads back after writing */
+	const void   *rune;        /* _ThreadRuneLocale, which no-one has set: expected 0 */
+	int           casecmp;     /* strcasecmp through the locale that pointer leads to */
+	unsigned char bulk_first;  /* .tbss must arrive zero in every thread */
+};
+
+static void
+tls_far_read(struct tls_far_result *r)
+{
+	char *tp;
+	__asm__ volatile("movq %%fs:0, %0" : "=r"(tp));
+	tls_far = 0x5AFEF00DUL;
+	r->probe_off  = (char *)tls_probe - tp;
+	r->far_off    = (char *)&tls_far - tp;
+	r->far_value  = tls_far;
+	r->rune       = _ThreadRuneLocale;
+	r->casecmp    = strcasecmp("AbC", "abc");
+	r->bulk_first = tls_bulk[0];
+}
+
+static void *
+tls_far_thread(void *arg)
+{
+	tls_far_read((struct tls_far_result *)arg);
+	return NULL;
+}
+
+static void
+test_tls_far(void)
+{
+	struct tls_far_result main_r = {0}, thread_r = {0};
+	pthread_t t;
+	char d[200];
+
+	tls_far_read(&main_r);
+	if (pthread_create(&t, NULL, tls_far_thread, &thread_r) == 0)
+		pthread_join(t, NULL);
+
+	snprintf(d, sizeof d,
+	         "main tls_far@tp%ld=%#lx rune %p; thread tls_far@tp%ld=%#lx rune %p bulk0 %u casecmp %d",
+	         main_r.far_off, main_r.far_value, main_r.rune,
+	         thread_r.far_off, thread_r.far_value, thread_r.rune,
+	         (unsigned)thread_r.bulk_first, thread_r.casecmp);
+	check(thread_r.far_off == main_r.far_off && thread_r.far_value == 0x5AFEF00DUL &&
+	      thread_r.rune == NULL && thread_r.bulk_first == 0 && thread_r.casecmp == 0,
+	      "a 9 KiB TLS block reads correctly in a created thread", d);
+}
+
 static int
 cmp_int(const void *a, const void *b)
 {
@@ -190,6 +254,7 @@ main(int argc, char **argv)
 	free(p);
 
 	test_malloc_threads();
+	test_tls_far();
 
 	errno = 0;
 	int fd = open("/app0/no-such-file", O_RDONLY);

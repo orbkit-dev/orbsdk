@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "orbis_mmap.h"
 
+#include <orbis_env.h>
 #include <orbis_log.h>
 #include <orbis_mem.h>
 
@@ -18,9 +19,10 @@
 // no header declares them: they are libc.a's own linkage between the allocator and the
 // kernel, and og_ps4_mmap.h explains why intercepting them - and not `mmap` - is what
 // leaves ZenKit's archive mapping untouched by construction.
-extern "C" void* __mmap(void* addr, size_t len, int prot, int flags, int fd, off_t off);
-extern "C" int   __munmap(void* addr, size_t len);
-extern "C" int   __madvise(void* addr, size_t len, int advice);
+// The hooks jemalloc's patched pages.c calls; see the end of this file.
+extern "C" void* __orbsdk_pages_map(size_t len, int commit);
+extern "C" int   __orbsdk_pages_unmap(void* addr, size_t len);
+extern "C" int   __orbsdk_pages_owned(const void* addr);
 
 namespace {
 
@@ -48,10 +50,10 @@ constexpr uint64_t DirectCap  = uint64_t(MaxCarves)*CarveBytes;
 // tried and then the flexible pool, both loudly.
 constexpr uint32_t MaxBlocks = 1536;
 
-// The exact tuple musl's two allocator call sites emit, and the only one this file
-// claims. PROT_READ|PROT_WRITE == 3 and MAP_PRIVATE|MAP_ANON == 0x1002 (oracle
-// `freebsd9/sys_sys_mman.h:52-53,61,84`), which is `movl $3,%edx; movl $0x1002,%ecx`
-// at malloc+0x70 and __expand_heap+0x5c.
+// What a fallback mapping asks the kernel for: PROT_READ|PROT_WRITE == 3 and
+// MAP_PRIVATE|MAP_ANON == 0x1002 (oracle `freebsd9/sys_sys_mman.h:52-53,61,84`). It was also the
+// exact tuple musl's allocator emitted, which is how this file used to recognise a request of its
+// own; jemalloc is asked through a hook instead (ORB-59), so the tuple is only the flexible path's.
 constexpr int OwnedProt  = PROT_READ|PROT_WRITE;
 constexpr int OwnedFlags = MAP_PRIVATE|MAP_ANON;
 static_assert(OwnedProt==3 && OwnedFlags==0x1002,"the SDK's mman.h no longer agrees with the disassembly");
@@ -129,11 +131,30 @@ uint64_t alignUp(uint64_t v, uint64_t a) {
   return (v+a-1) & ~(a-1);
   }
 
-uint8_t* allocInLocked(Carve& c, uint64_t len) {
+// `align` is a power of two the returned address must be a multiple of, and it is what
+// jemalloc needs: a chunk is CHUNKSIZE-aligned, and an unaligned answer makes it trim the
+// mapping with a partial unmap - the one case this file refuses to guess at. A carve-out base
+// is DirectAlign-aligned, so an offset that is a multiple of `align` is an address that is.
+uint8_t* allocInLocked(Carve& c, uint64_t len, uint64_t align) {
   for(uint32_t i=0; i<c.n; ++i) {
     Block& b = c.blk[i];
     if(b.used!=0 || b.size<len)
       continue;
+    const uint64_t aoff = alignUp(b.off,align);
+    const uint64_t lead = aoff-b.off;
+    if(lead!=0) {
+      // The alignment padding becomes a free block of its own, and the used block starts after
+      // it. Two slots may be needed (lead and tail), so both are checked before anything moves.
+      if(b.size<lead+len || c.n+2>MaxBlocks)
+        continue;
+      std::memmove(&c.blk[i+2],&c.blk[i+1],sizeof(Block)*(c.n-i-1));
+      c.blk[i+1].off  = aoff;
+      c.blk[i+1].size = b.size-lead;
+      c.blk[i+1].used = 0;
+      b.size = lead;
+      ++c.n;
+      continue;   // the aligned remainder is now blk[i+1]; the loop reaches it next
+      }
     if(b.size==len) {
       b.used = 1;
       return c.va+b.off;
@@ -224,41 +245,94 @@ bool addCarveLocked(uint64_t need) {
   return true;
   }
 
+// ⚠ WHAT AN UNMAP LOOKS LIKE HERE, MEASURED TWICE AND WRONG TWICE BEFORE THIS. musl unmapped exactly
+// the base and length it had been given, so an exact match was the whole rule. jemalloc does neither
+// half of that:
+//
+//   pages_trim gives back the head or the tail of a mapping it has just made  -> a sub-range
+//   a huge allocation shrunk in place gives back its tail                     -> a sub-range
+//   chunk_record COALESCES adjacent free extents, and the unmap that follows  -> SEVERAL blocks at
+//   covers the merged span                                                       once
+//
+// The second one arrived as `unmap(0x26a600000, 8388608) is not inside one live mapping` at carve-out
+// offset 102760448 on 2026-09-22, after the sub-range case had been fixed. So the rule is now the
+// weakest one that is still safe: free whatever of this range is live, wherever the range's edges
+// fall. A range outside the carve-out is still refused, and so is a length of zero.
+//
+// Split the block containing `off` so that a block starts exactly there. Returns false only if the
+// carve-out has no slot left for the extra block.
+bool splitAtLocked(Carve& c, uint64_t off) {
+  for(uint32_t i=0; i<c.n; ++i) {
+    Block& b = c.blk[i];
+    if(off<=b.off || off>=b.off+b.size)
+      continue;
+    if(c.n>=MaxBlocks)
+      return false;
+    std::memmove(&c.blk[i+2],&c.blk[i+1],sizeof(Block)*(c.n-i-1));
+    c.blk[i+1].off  = off;
+    c.blk[i+1].size = b.size-(off-b.off);
+    c.blk[i+1].used = b.used;
+    b.size = off-b.off;
+    ++c.n;
+    return true;
+    }
+  return true;   // already a boundary, or past the end
+  }
+
+void coalesceLocked(Carve& c) {
+  uint32_t w = 0;
+  for(uint32_t i=0; i<c.n; ++i) {
+    if(w>0 && c.blk[w-1].used==0 && c.blk[i].used==0) {
+      c.blk[w-1].size += c.blk[i].size;
+      continue;
+      }
+    c.blk[w++] = c.blk[i];
+    }
+  c.n = w;
+  }
+
 bool freeInLocked(Carve& c, uint8_t* p, uint64_t len) {
   const uint64_t off = uint64_t(p-c.va);
 
-  uint32_t lo = 0, hi = c.n;
-  while(lo<hi) {
-    const uint32_t m = (lo+hi)/2;
-    if(c.blk[m].off<off)
-      lo = m+1; else
-      hi = m;
-    }
-
-  if(lo>=c.n || c.blk[lo].off!=off || c.blk[lo].used==0 || c.blk[lo].size!=len) {
+  if(len==0 || off>=c.size || off+len>c.size) {
     if(anomalyLogged.fetch_add(1,std::memory_order_relaxed)<LogCap)
-      orbis_log("mem mmap-direct: unmap(%p,%llu) does not name a live mapping this "
-              "allocator handed out (carve-out offset %llu). musl always unmaps the exact "
-              "base and length it was given, so this cannot happen - LEAKING the range "
-              "rather than guessing which block it meant.",
-              p,(unsigned long long)len,(unsigned long long)off);
+      orbis_log("mem mmap-direct: unmap(%p,%llu) is not inside the carve-out it points into "
+              "(offset %llu of %llu). LEAKING the range rather than guessing what it meant.",
+              p,(unsigned long long)len,(unsigned long long)off,(unsigned long long)c.size);
     return false;
     }
 
-  c.blk[lo].used = 0;
-  liveBytes.fetch_sub(len,std::memory_order_relaxed);
+  if(!splitAtLocked(c,off) || !splitAtLocked(c,off+len)) {
+    if(anomalyLogged.fetch_add(1,std::memory_order_relaxed)<LogCap)
+      orbis_log("mem mmap-direct: unmap(%p,%llu) needs a block slot and this carve-out is full "
+              "(%u). LEAKING the range.",
+              p,(unsigned long long)len,unsigned(c.n));
+    return false;
+    }
 
-  // Coalesce forward first, so the index of the block being freed does not move.
-  if(lo+1<c.n && c.blk[lo+1].used==0) {
-    c.blk[lo].size += c.blk[lo+1].size;
-    std::memmove(&c.blk[lo+1],&c.blk[lo+2],sizeof(Block)*(c.n-lo-2));
-    --c.n;
+  uint64_t freed = 0, wasFree = 0;
+  for(uint32_t i=0; i<c.n; ++i) {
+    Block& b = c.blk[i];
+    if(b.off<off || b.off+b.size>off+len)
+      continue;
+    if(b.used!=0) {
+      b.used = 0;
+      freed += b.size;
+      } else {
+      wasFree += b.size;
+      }
     }
-  if(lo>0 && c.blk[lo-1].used==0) {
-    c.blk[lo-1].size += c.blk[lo].size;
-    std::memmove(&c.blk[lo],&c.blk[lo+1],sizeof(Block)*(c.n-lo-1));
-    --c.n;
-    }
+  coalesceLocked(c);
+
+  if(freed!=0)
+    liveBytes.fetch_sub(freed,std::memory_order_relaxed);
+  // Part of the range was already free. jemalloc unmaps only what it owns, so this says the pool and
+  // the allocator disagree about who holds what - reported once rather than left silent.
+  if(wasFree!=0 && anomalyLogged.fetch_add(1,std::memory_order_relaxed)<LogCap)
+    orbis_log("mem mmap-direct: unmap(%p,%llu) covered %llu KiB that was already free; %llu KiB was "
+            "live and is now released.",
+            p,(unsigned long long)len,(unsigned long long)(wasFree/1024),
+            (unsigned long long)(freed/1024));
   return true;
   }
 
@@ -270,19 +344,15 @@ Carve* carveOfLocked(const void* p) {
   return nullptr;
   }
 
-bool isOwnedRequest(const void* addr, int prot, int flags, int fd, off_t off) {
-  return addr==nullptr && prot==OwnedProt && flags==OwnedFlags && fd<0 && off==0;
-  }
-
-void* mapOwned(size_t len) {
+void* mapOwned(size_t len, uint64_t align) {
   const uint64_t want = alignUp(uint64_t(len),Page);
   uint8_t*       out  = nullptr;
     {
     Guard g;
     for(uint32_t i=0; i<carves && out==nullptr; ++i)
-      out = allocInLocked(carve[i],want);
-    if(out==nullptr && addCarveLocked(want))
-      out = allocInLocked(carve[carves-1],want);
+      out = allocInLocked(carve[i],want,align);
+    if(out==nullptr && addCarveLocked(want+align))
+      out = allocInLocked(carve[carves-1],want,align);
     if(out!=nullptr) {
       liveBytes.fetch_add(want,std::memory_order_relaxed);
       } else {
@@ -378,41 +448,104 @@ bool orbis::mmapDirectDescribe(const void* addr, MmapDirectSpan& out) {
   return false;
   }
 
-// ------------------------------------------------------------------ the interposition
+// ------------------------------------------------------------------ jemalloc's page source
+//
+// ⚠ WHAT CHANGED, AND WHY THE THREE musl NAMES ARE GONE (ORB-58, ORB-59). This file used to define
+// __mmap, __munmap and __madvise, which were musl's own linkage between its allocator and the kernel.
+// orbsdk's C library is FreeBSD's since ORB-18 and its allocator is jemalloc, which reaches the
+// kernel through its own pages_map, pages_unmap, pages_commit and pages_purge in
+// contrib/jemalloc/src/pages.c. Those four are patched to call the hooks below when they exist
+// (runtime/libc/patches/0004-jemalloc-page-hooks.patch), so the pool is reached again — and a libc
+// built without the patch, or a program that does not link this file, takes exactly the path it took
+// before, because the references are weak and the patch falls through when they are null.
+//
+// The contract is jemalloc's, not musl's:
+//   map      a fresh mapping only (jemalloc passes an address when it wants THAT address; that case
+//            is not ours). The answer must be CHUNKSIZE-aligned, or jemalloc trims the mapping with a
+//            partial unmap of a range it was given — which is the one case the block list refuses to
+//            guess at. 2 MiB covers jemalloc's chunk and its huge-allocation alignment both.
+//   unmap    exactly what was handed out, which is what jemalloc does: it unmaps a whole chunk.
+//   commit   nothing to do. jemalloc commits and decommits with mmap(MAP_FIXED) over its own
+//            mapping, and MAP_FIXED over direct memory would replace pages that are physically
+//            backed and ours. Direct memory is committed the moment it is carved, so success is the
+//            truth rather than a convenience.
+//   purge    the same argument madvise had: MADV_DONTNEED against physically backed pages has no
+//            meaning any pinned source defines. Answered with success, unzeroed.
+constexpr uint64_t JemallocChunkAlign = 0x200000;   // jemalloc's CHUNKSIZE on this build
+static_assert(JemallocChunkAlign>=DirectAlign,"a chunk must be at least a carve-out's alignment");
 
-extern "C" void* __mmap(void* addr, size_t len, int prot, int flags, int fd, off_t off) {
-  if(!isOwnedRequest(addr,prot,flags,fd,off))
-    return mmap(addr,len,prot,flags,fd,off);
+// ⚠ AN A/B THAT COSTS NO REBUILD, and the reason it is worth the code: a question about the page
+// source otherwise costs a package, an install and a person's evening. ORBIS_PAGES_DIRECT=0 in
+// /data/orbis-env.txt makes this hook answer nothing, so jemalloc takes its own mmap path and the
+// heap is flexible memory again - the behaviour of every build before ORB-59, from the same package.
+//
+// ⚠ AND IT MUST NOT ASK THE QUESTION FROM INSIDE THE ANSWER. orbis_env_get reads a file the first
+// time it is called, and fopen allocates, which arrives back here through jemalloc. A lookup already
+// in flight therefore answers with the default rather than recursing.
+enum { PagesUnknown = 0, PagesOn = 1, PagesOff = 2, PagesAsking = 3 };
+static std::atomic<int> pagesState{PagesUnknown};
+
+static bool pagesDirect() {
+  int st = pagesState.load(std::memory_order_acquire);
+  if(st==PagesOn)  return true;
+  if(st==PagesOff) return false;
+  if(st==PagesAsking)
+    return true;                       // the default, while the answer is being read
+  int expect = PagesUnknown;
+  if(!pagesState.compare_exchange_strong(expect,PagesAsking,std::memory_order_acq_rel))
+    return pagesState.load(std::memory_order_acquire)!=PagesOff;
+  const char* e = orbis_env_get("ORBIS_PAGES_DIRECT");
+  const bool  on = !(e!=nullptr && e[0]=='0');
+  pagesState.store(on ? PagesOn : PagesOff,std::memory_order_release);
+  if(!on)
+    orbis_log("mem mmap-direct: ORBIS_PAGES_DIRECT=0 - jemalloc's pages come from flexible memory, "
+            "as they did before ORB-59");
+  return on;
+  }
+
+extern "C" void*
+__orbsdk_pages_map(size_t len, int commit)
+{
+  if(!pagesDirect())
+    return nullptr;
+  (void)commit;   // direct memory arrives committed; see above
 #if ORBIS_MMAP_DIRECT
-  return mapOwned(len);
+  if(len==0)
+    return nullptr;
+  void* const p = mapOwned(len,JemallocChunkAlign);
+  // mapOwned falls back to flexible memory when the pool cannot serve the request, and that is not
+  // this hook's business: returning null lets jemalloc's own mmap path do it, with its own flags.
+  if(p!=nullptr) {
+    Guard g;
+    if(carveOfLocked(p)!=nullptr)
+      return p;
+    }
+  if(p!=nullptr)
+    munmap(p,alignUp(uint64_t(len),Page));
+  return nullptr;
 #else
-  // What musl's own __mmap did (mmap.lo is `jmp mmap`), with the failure reported.
-  return mapFlexible(len);
+  (void)len;
+  return nullptr;
 #endif
-  }
+}
 
-extern "C" int __munmap(void* addr, size_t len) {
-    {
-    Guard g;
-    if(Carve* c = carveOfLocked(addr)) {
-      if(freeInLocked(*c,reinterpret_cast<uint8_t*>(addr),alignUp(uint64_t(len),Page))) {
-        return 0;
-        }
-      errno = EINVAL;
-      return -1;
-      }
-    }
-  return munmap(addr,len);
-  }
+extern "C" int
+__orbsdk_pages_unmap(void* addr, size_t len)
+{
+  Guard g;
+  Carve* c = carveOfLocked(addr);
+  if(c==nullptr)
+    return 0;   // not ours; jemalloc calls munmap
+  if(freeInLocked(*c,reinterpret_cast<uint8_t*>(addr),alignUp(uint64_t(len),Page)))
+    return 1;
+  // Ours, and not a range we handed out. freeInLocked has already said so loudly; the block is
+  // leaked rather than guessed at, and the caller must not go on to munmap direct memory.
+  return 1;
+}
 
-// MADV_DONTNEED against physically backed direct memory has no meaning any pinned source
-// defines, and musl asks for it on the interior of every large freed span. Answered with
-// success - which is what musl expects and never checks - instead of finding out.
-extern "C" int __madvise(void* addr, size_t len, int advice) {
-    {
-    Guard g;
-    if(carveOfLocked(addr)!=nullptr)
-      return 0;
-    }
-  return madvise(addr,len,advice);
-  }
+extern "C" int
+__orbsdk_pages_owned(const void* addr)
+{
+  Guard g;
+  return carveOfLocked(addr)!=nullptr ? 1 : 0;
+}

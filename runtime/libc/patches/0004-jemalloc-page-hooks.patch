@@ -1,0 +1,89 @@
+jemalloc's page source can be a program's, through three weak hooks.
+
+A PS4 process has two disjoint memory budgets and mmap(MAP_ANON) draws from the smaller one. Measured
+on the console on 2026-09-22, OpenGothic loading a world: flexible memory 0 KiB free, direct memory
+3393536 KiB free and untouched, operator new(11835136) returning null. The predecessor SDK's musl was
+served out of direct memory by an interposer on its internal __mmap; jemalloc reaches the kernel
+through its own pages_map, so that pool became unreachable when the C library changed (ORB-58).
+
+These hooks put it back. A weak reference nothing defines reads as 0, so a libc with no such program
+in the link takes exactly the path it took before: the patch adds no behaviour of its own. The
+provider is runtime/libc-fixes/src/orbis_mmap.cpp, and what it must guarantee — a chunk-aligned
+answer, an exact unmap, commit and purge as no-ops — is in the comment at the end of that file.
+ORB-59.
+
+--- a/contrib/jemalloc/src/pages.c
++++ b/contrib/jemalloc/src/pages.c
+@@ -6,6 +6,19 @@
+ #endif
+ 
+ /******************************************************************************/
++/*
++ * orbsdk: where a page comes from. A PS4 process has two disjoint budgets, and mmap(MAP_ANON) draws
++ * from the smaller one: measured on the console, a title had 427008 KiB of FLEXIBLE memory in all
++ * while 4.39 GiB of DIRECT memory sat untouched, and OpenGothic ran out loading a world. These three
++ * hooks let a program serve jemalloc's chunks out of direct memory instead. Weak, so a libc with no
++ * such program linked, or a build without runtime/libc-fixes, takes the mmap path below exactly as
++ * before. See orbsdk ORB-59 and sysroot/headers/orbis_mmap.h.
++ */
++JEMALLOC_ATTR(weak) void *__orbsdk_pages_map(size_t size, int commit);
++JEMALLOC_ATTR(weak) int __orbsdk_pages_unmap(void *addr, size_t size);
++JEMALLOC_ATTR(weak) int __orbsdk_pages_owned(const void *addr);
++
++/******************************************************************************/
+ /* Data. */
+ 
+ #ifndef _WIN32
+@@ -42,6 +55,16 @@
+ 	{
+ 		int prot = *commit ? PAGES_PROT_COMMIT : PAGES_PROT_DECOMMIT;
+ 
++		/* orbsdk: a fresh mapping can come from direct memory. An address request is never
++		   ours: the hook chooses the address. */
++		ret = NULL;
++		if (addr == NULL && __orbsdk_pages_map != NULL) {
++			ret = __orbsdk_pages_map(size, *commit);
++			if (ret != NULL) {
++				*commit = true;
++				return (ret);
++			}
++		}
+ 		ret = mmap(addr, size, prot, mmap_flags, -1, 0);
+ 	}
+ 	assert(ret != NULL);
+@@ -65,6 +88,11 @@
+ pages_unmap(void *addr, size_t size)
+ {
+ 
++#ifndef _WIN32
++	/* orbsdk: direct memory goes back to the pool that handed it out, not to munmap. */
++	if (__orbsdk_pages_unmap != NULL && __orbsdk_pages_unmap(addr, size))
++		return;
++#endif
+ #ifdef _WIN32
+ 	if (VirtualFree(addr, 0, MEM_RELEASE) == 0)
+ #else
+@@ -125,6 +153,12 @@
+ 	if (os_overcommits)
+ 		return (true);
+ 
++#ifndef _WIN32
++	/* orbsdk: direct memory is committed when it is carved, and a MAP_FIXED mapping over it would
++	   replace physically backed pages of ours. Nothing to do, and success is the truth. */
++	if (__orbsdk_pages_owned != NULL && __orbsdk_pages_owned(addr))
++		return (false);
++#endif
+ #ifdef _WIN32
+ 	return (commit ? (addr != VirtualAlloc(addr, size, MEM_COMMIT,
+ 	    PAGE_READWRITE)) : (!VirtualFree(addr, size, MEM_DECOMMIT)));
+@@ -167,6 +201,10 @@
+ {
+ 	bool unzeroed;
+ 
++	/* orbsdk: see the note on commit above. The pages stay, so they stay unzeroed. */
++	if (__orbsdk_pages_owned != NULL && __orbsdk_pages_owned(addr))
++		return (true);
++
+ #ifdef _WIN32
+ 	VirtualAlloc(addr, size, MEM_RESET, PAGE_READWRITE);
+ 	unzeroed = true;

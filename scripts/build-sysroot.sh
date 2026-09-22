@@ -204,7 +204,9 @@ WHOLE=""
 # it, which is a duplicate symbol rather than an override. scripts/build-runtimes.sh checks that the
 # libc member behind each name below defines nothing else, so it can never be pulled in beside ours.
 #
-# Each line is a candidate for deletion in ORB-19, which measures whether this libc still needs it.
+# Most lines are candidates for deletion in ORB-19, which measures whether this libc still needs them.
+# The last is the opposite: a weak reference in the C library that nothing would pull in, so -u is
+# what makes the allocator's page source reachable at all (ORB-59).
 OVERRIDE=(
   abort __assert __assert_fail abort_message  # a diagnosis before SIGABRT, where fd 2 goes nowhere
   __cxa_guard_acquire __cxa_guard_release __cxa_guard_abort  # libc++abi's false recursion report
@@ -212,6 +214,7 @@ OVERRIDE=(
   open open64 unlink rename stat lstat       # the kernel refuses relative paths (doc-6); lstat is EPERM
   timer_create timer_settime timer_gettime timer_getoverrun timer_delete  # SIGEV_THREAD
   pthread_create                             # a stack floor and a reportable overflow
+  __orbsdk_pages_map                         # jemalloc's pages out of direct memory (ORB-59)
 )
 FORCE_PC=""; FORCE_CFG=""
 for n in "${OVERRIDE[@]}"; do
@@ -339,5 +342,7 @@ printf 'ok       %s: %s headers, %s libraries, ABI %s\n' "${OUT}" \
   "$(find "${OUT}/usr/include" -type f | wc -l | tr -d ' ')" "$(find "${OUT}/usr/lib" -type f | wc -l | tr -d ' ')" "${ABI}"
 # A pass of the cycle above, named so that the next step is obvious rather than a link error.
 for m in "${MISSING[@]:-}"; do
-  [[ -n ${m} ]] && printf 'note     this sysroot has no %s; run it, then this script again\n' "${m}"
+  [[ -n ${m} ]] || continue
+  printf 'note     this sysroot has no %s; run it, then this script again\n' "${m}"
 done
+exit 0
