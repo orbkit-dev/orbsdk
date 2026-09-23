@@ -557,6 +557,45 @@ silently evicts nothing. `sysconf` reports **8** cores correctly over `sysctl(CT
 settles that sysctl works and contradicts `docs/survey-2026-09-20.md`; the probe's real find was that
 liborbis's `orbis_sysconf` had never been called by anything.
 
+**ORB-84 came out of asking where ORB-79.2's signatures would come from, and it changes that answer.**
+Every available source is encumbered or a stub: the OpenOrbis headers are GPL-3.0, `ps4dev/ps4sdk` is
+Unlicense but covers 22 of the 100 functions this tree calls and ships an empty `sce/kern.h`, and
+`a0zhar/PS4-SCE` has no licence at all. So the signatures become a **tool's output** instead: a module
+read off the console is a plain ELF, its SCE symbol table resolves 1343 exports to addresses against
+`nids/`, and `x86jit` — ours, dual MIT/Apache — can run a function with poisoned argument registers and
+report which ones it actually reads. ⚠ A static prototype was written and is wrong in a way worth
+keeping: it answered arity 4 for `sceKernelStat` and 1 for `sceKernelDebugOutText`, because past the
+first branch argument registers are scratch and `sceKernelStat`'s entry block is a thunk. Arity
+statically is liveness on a decoded CFG; dynamically it is an observation.
+
+⚠ **And it closes something ORB-79.2 alone would have left behind.** `nids/` carries 587 `sig` fields
+whose `args_from` reads `sysroot:orbis/<header>` — derived from the OpenOrbis headers and already shipped
+in the artifact under our own BSD-2-Clause. Removing `include/orbis` would not have touched them.
+
+⚠ **ORB-79.2's plan was wrong twice and the second correction is the one to remember.** Extracting the
+required declarations from this tree's own call sites looked like an independent source. It is not: those
+call sites exist because someone read the headers being replaced, so reading the arity back out of our own
+AST is laundering with an extra step. Our code gives the **scope** — which functions and fields need
+declaring, a fact about our program — and a **cross-check**. Only two sources are admissible for the
+content: measurement of Sony's own code, and `ps4dev/ps4sdk` under Unlicense. The task now carries a method
+table saying, per fact, which one applies and whether it has been demonstrated.
+
+The method table's cheapest row is worth naming here, because it is the only one that yields a **whole
+prototype with parameter names**: some `sceKernel*` functions are thin wrappers over a FreeBSD syscall,
+and `sys/kern/syscalls.master` is already in the pinned source under BSD. Proven for six of them —
+`stat`, `fstat`, `munmap`, `rename`, `rmdir`, `unlink` — out of the 39 required functions libkernel owns.
+⚠ The test needs BOTH passthrough and arity agreement: eight of the 39 call `getpid` early, so taking the
+first syscall a function reaches would declare `sceKernelAllocateDirectMemory` as `pid_t getpid(void)`,
+and it would compile.
+
+⚠ **And a caller answers the question a callee cannot.** Every measurement so far asks what a function
+READS, which gives a floor. What a caller PASSES gives a ceiling, and the two together close questions
+neither closes alone — including the input-struct offsets, which are simply the writes a caller makes
+before the call. Sony's own applications are callers of the whole surface and are readable:
+`/system_ex/app/NPXS20001/eboot.bin` is 12 832 648 bytes of plain `elf64-x86-64` over FTP, importing
+`libSceIme`, `libSceUserService` and the rest. ORB-85 finds the call sites. ⚠ **`NPXS*` only** — a retail
+title would add a publisher as a rights holder, a stranger to the question, for no necessity.
+
 Open, most consequential first:
 
 - **ORB-69** — the twelve cores that still fail. None is a regression: every one was a link failure on
