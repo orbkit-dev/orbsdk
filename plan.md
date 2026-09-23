@@ -526,9 +526,17 @@ closure of what this tree and the four forks actually include, since the names a
 orbsdk's in `nids/`. `src/modules/libc.prx` and `libSceFios2.prx`, shipped in every package's
 `sce_module/` and **imported by no image we build** — neither appears in any `DT_NEEDED`. `PkgTool.Core`,
 73.9 MB of .NET needing OpenSSL 1.1, for three operations. And a one-line `link.x` existence probe.
-ORB-79.1 is the two cheap removals, ORB-79.2 the clean-room replacement of Sony's declarations, ORB-79.3
-the package builder — a project, filed whole so the goal is written down, to be split before it starts.
-ORB-26 and ORB-74 are the two already done in this direction.
+ORB-79.2 is the clean-room replacement of Sony's declarations, ORB-79.3 the package builder — a project,
+filed whole so the goal is written down, to be split before it starts.
+
+⚠ **ORB-79.1 closed by refuting its own premise, and the correction is the useful part.** "No image imports
+the two PRXs, so they can go" was a true measurement and a wrong conclusion: a package staged without
+`sce_module/` dies a millisecond after `EXEC` with `PRX_SCE_MODULE_LOAD_ERROR`, because the requirement
+comes from a system module the loader pulls in on the title's behalf, resolved out of `/app0` ahead of
+the system copy. An identical control package under a second title id ran fine, which is what made the
+answer unambiguous. So the two PRXs cannot be dropped, and ORB-79.4 builds orbsdk's own instead — cheap,
+because `orbis-elf dump` shows both are shims: 10 NIDs each, zero imports, nine of the ten NIDs shared.
+ORB-26 and ORB-74 are the two already finished in this direction.
 
 Open, most consequential first:
 

@@ -50,7 +50,10 @@ fi
 
 echo "orbsdk"
 if [[ -x ${ORBSDK_LLVM_BIN}/clang ]]; then ok "LLVM ${ORBSDK_LLVM_VERSION}"; else miss "the pinned LLVM ${ORBSDK_LLVM_VERSION}" "${ORBSDK_ROOT}/scripts/fetch-llvm.sh"; fi
-if [[ -f ${ORBSDK_SDK}/lib/libc.a ]]; then ok "OpenOrbis SDK at ${ORBSDK_SDK}"; else miss "the OpenOrbis SDK at ${ORBSDK_SDK}" "unpack OpenOrbis v0.5.4 (toolchain-llvm-18.tar.gz) into ${ORBSDK_SDK}, or set OO_PS4_TOOLCHAIN"; fi
+# Two things are still read from the SDK, so the probe names them rather than lib/libc.a, which this
+# SDK has not used since ORB-18: include/orbis is header layer 4 (ORB-79.2), and PkgTool.Core builds
+# the .pkg (ORB-79.3). ORB-79 removes both, and this line shrinks with them.
+if [[ -d ${ORBSDK_SDK}/include/orbis ]]; then ok "OpenOrbis SDK at ${ORBSDK_SDK} (include/orbis, PkgTool.Core)"; else miss "the OpenOrbis SDK at ${ORBSDK_SDK}" "unpack OpenOrbis v0.5.4 (toolchain-llvm-18.tar.gz) into ${ORBSDK_SDK}, or set OO_PS4_TOOLCHAIN"; fi
 if [[ -s ${ORBSDK_PREFIX}/lib/liborbis.a ]]; then ok "runtimes in ${ORBSDK_PREFIX}"; else miss "orbsdk's runtimes" "${ORBSDK_ROOT}/scripts/build-runtimes.sh"; fi
 if [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]]; then ok "sysroot at ${ORBSDK_SYSROOT}"; else miss "the sysroot" "${ORBSDK_ROOT}/scripts/build-sysroot.sh"; fi
 if [[ $TYPE == vulkan ]]; then

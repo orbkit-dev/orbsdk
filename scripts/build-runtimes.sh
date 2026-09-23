@@ -28,8 +28,7 @@ Builds into \${ORBIS_BUILD:-<repo>/build}/runtimes and installs into .../prefix,
 assembled sysroot (scripts/build-sysroot.sh, then scripts/build-libc.sh, then this).
 
 Environment:
-  OO_PS4_TOOLCHAIN   unpacked OpenOrbis SDK   (default ~/.local/opt/openorbis)
-  ORBIS_CACHE        where fetch-llvm.sh put the toolchain (default ~/.orbis)
+    ORBIS_CACHE        where fetch-llvm.sh put the toolchain (default ~/.orbis)
 EOF
 exit 2; }
 
@@ -54,7 +53,6 @@ SRC="${ORBSDK_LLVM}/src/runtimes"
 [[ -d ${SRC} ]] || incomplete "no LLVM source at ${SRC}; run scripts/fetch-llvm.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]] || incomplete "no pinned clang at ${ORBSDK_LLVM_BIN}/clang; run scripts/fetch-llvm.sh"
 
-[[ -e ${ORBSDK_SDK}/link.x ]] || incomplete "no SDK at ${ORBSDK_SDK} (probed for link.x)"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 [[ -s ${ORBSDK_SYSROOT}/usr/lib/libc.a ]]  || incomplete "the sysroot has no libc; run scripts/build-libc.sh, then scripts/build-sysroot.sh"
 

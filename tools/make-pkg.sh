@@ -154,17 +154,37 @@ mkdir -p "$STAGE/sce_sys" "$STAGE/sce_module"
 
 cp -f "$EBOOT" "$STAGE/eboot.bin"
 
-# libc / libSceFios2 are the two PRXs every OpenOrbis title ships; the loader
-# resolves them from /app0/sce_module before falling back to system modules.
-for prx in libc libSceFios2; do
-  if [[ -f "$SDK/src/modules/$prx.prx" ]]; then
-    cp -f "$SDK/src/modules/$prx.prx" "$STAGE/sce_module/$prx.prx"
-  fi
-done
-
+# ⚠ sce_module/ IS NOT OPTIONAL, AND NO IMPORT OF OURS SAYS SO. Measured on the console 2026-09-23
+# (ORB-79.1): a package built without these two dies about a millisecond after EXEC, before the crt
+# prints anything, with
+#
+#   [Sysmodule(837) 959] Loading /app0/sce_module/libSceFios2.prx fails (0x80020002)
+#   [Sysmodule(837) 961] Copy target/sce_module/libSceFios2.prx to /app0/sce_module.
+#   [Sysmodule(837) 720] PRX (libSceFios2) cannot be loaded
+#   exception: 0xa0020102 (PRX_SCE_MODULE_LOAD_ERROR)
+#
+# where 0x80020002 is ENOENT. The same build with the directory present runs to completion, so the
+# difference is these files and nothing else in the tree.
+#
+# WHY THE HOST CANNOT SEE THIS: orbis-elf dump finds neither name in the DT_NEEDED of any image here —
+# Sonic3AIR needs ten modules, g1smoke three, g1mod one, g1probe two, and libSceFios2 is in none of
+# them. The requirement comes from a system module the loader pulls in on our behalf, resolved out of
+# /app0 before the system copy, and a missing file there is fatal rather than a fall-back. So "no image
+# imports it" was a true measurement and the wrong conclusion, which is what a console run is for.
+#
+# These two are OpenOrbis's own build (src/modules/{libc,libSceFios2}, each with a Makefile), so they
+# are the last OpenOrbis binaries in a shipped package. ORB-79.1 now asks orbsdk to build its own
+# instead of dropping them; it also does not yet know whether libc.prx alone can go, which is one
+# package and one launch to find out.
+# A missing one is fatal here rather than skipped. It used to be `if [[ -f ... ]]`, which built a
+# package that installs and then dies at EXEC — the failure above, produced by a build that simply had
+# no SDK. A package that cannot launch is not a package.
 GP4_FILES=("eboot.bin" "sce_sys/param.sfo")
 for prx in libc libSceFios2; do
-  [[ -f "$STAGE/sce_module/$prx.prx" ]] && GP4_FILES+=("sce_module/$prx.prx")
+  [[ -f "$SDK/src/modules/$prx.prx" ]] \
+    || die "no $prx.prx at $SDK/src/modules; the loader needs it in /app0/sce_module and a package without it dies at EXEC with PRX_SCE_MODULE_LOAD_ERROR (ORB-79.1)"
+  cp -f "$SDK/src/modules/$prx.prx" "$STAGE/sce_module/$prx.prx"
+  GP4_FILES+=("sce_module/$prx.prx")
 done
 
 if [[ -n "$ICON" && -f "$ICON" ]]; then

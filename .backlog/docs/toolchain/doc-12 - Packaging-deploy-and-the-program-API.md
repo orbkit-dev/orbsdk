@@ -3,7 +3,7 @@ id: doc-12
 title: 'Packaging, deploy and the program API'
 type: guide
 created_date: '2026-09-21 17:03'
-updated_date: '2026-09-23 09:58'
+updated_date: '2026-09-23 11:59'
 ---
 ORB-41. What a program on orbsdk uses to build, package and reach the console, and the facts behind each
 tool. The tools came from orbis-porting-kit at 88508eb; their long comments were moved here.
@@ -47,6 +47,27 @@ The recipe is the OpenOrbis sample's: `PkgTool.Core sfo_new` and `sfo_setentry` 
 `PkgTool.Core pkg_build` makes the package. The content id is
 `IV0000-<TITLE_ID>_00-<label padded with 0 to 16>`. The SDK's `libc.prx` and `libSceFios2.prx` go into
 `sce_module/`.
+
+⚠ **AND THEY ARE NOT OPTIONAL, THOUGH NOTHING IN THE IMAGE ASKS FOR THEM.** Measured on the console
+2026-09-23 (ORB-79.1): a package staged without them dies about a millisecond after `EXEC`, before the
+crt prints its first line, with
+
+```
+[Sysmodule(837) 959] Loading /app0/sce_module/libSceFios2.prx fails (0x80020002)
+[Sysmodule(837) 961] Copy target/sce_module/libSceFios2.prx to /app0/sce_module.
+[Sysmodule(837) 720] PRX (libSceFios2) cannot be loaded
+exception: 0xa0020102 (PRX_SCE_MODULE_LOAD_ERROR)
+```
+
+`0x80020002` is ENOENT. The same tree with the directory present runs to completion, so the difference
+is these two files. `orbis-elf dump` finds neither name in the `DT_NEEDED` of any image built here:
+the requirement comes from a system module the loader pulls in on the title's behalf, resolved out of
+`/app0/sce_module` ahead of the system copy, where a missing file is fatal rather than a fall-back.
+`make-pkg.sh` therefore fails if either is absent, instead of quietly staging a package that installs
+and cannot launch.
+
+A module the program itself loads from `/app0` goes in with `--extra`, which is how g1-smoke ships
+`g1mod.prx` and `g1probe.prx`.
 
 - ⚠ **OpenSSL.** The Linux `PkgTool.Core` dlopens `libssl.so.1.1`, `.1.0.2`, `.1.0.0`, `.10` or `.so`, never `.so.3`. On a host with only OpenSSL 3 the build succeeds and `pkg_build` then dies with "No usable version of libssl was found". The macOS build uses Apple's crypto. The script uses `PS4_PKGTOOL_OPENSSL_LIB`, then a host directory holding a 1.x soname, then on Linux x86_64 downloads Ubuntu's `libssl1.1` .deb into `$ORBSDK_WORK/orbsdk-openssl11`. It sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`, because the tool has no ICU.
 - ⚠ **The gp4 rootdir.** `PkgTool.Core` resolves every file against `<rootdir>`, and a file in a directory nobody declared fails with "Sequence contains no elements". `create-gp4` wrote a fixed rootdir (sce_sys with about, sce_module, assets with five children), so `make-pkg.sh` carried a `gp4_patch_rootdir` that rebuilt it from what create-gp4 declared plus every ancestor of each `--extra` file. `orbis-elf gp4` derives the rootdir from the file list instead, so it declares exactly the directories the files live in and nothing else, and `gp4_patch_rootdir` is gone (ORB-26).
