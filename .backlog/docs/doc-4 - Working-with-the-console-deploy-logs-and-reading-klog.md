@@ -3,7 +3,7 @@ id: doc-4
 title: 'Working with the console: deploy, logs, and reading klog'
 type: guide
 created_date: '2026-09-21 07:33'
-updated_date: '2026-09-23 10:08'
+updated_date: '2026-09-23 12:21'
 ---
 How a build gets onto the PlayStation 4, how its output gets back, and how to read what comes back.
 Every rule was learned rather than assumed — the first G1 runs on 2026-09-21, and the crash reports
@@ -24,7 +24,8 @@ status — in the predecessor tree, every artefact check that trusted a status c
 success over a failure. Size is not freshness: three packages built on three different days once came
 out at exactly 109117440 bytes, and freshness is the build script's job. An `--also` file under 1 MiB
 is fetched back and compared byte for byte instead — except a SELF, because GoldHEN's FTP decrypts a
-`.prx` or `eboot.bin` on the way back, so only its size can be checked.
+`.prx` or `eboot.bin` on the way back, so only its size can be checked. That decryption is a limitation
+here and a measurement tool in rule 5.
 
 Installing and launching is **manual**, on the console; there is no host-initiated launch path yet
 (ORB-10, M3). Two consequences for anything written to run there:
@@ -113,9 +114,54 @@ does not die, so the kernel writes no dump. Subtract the base yourself — libre
 logs each core's `retro_run` address at load for exactly this, and that symbol's address in the `.elf`
 is the other half.
 
+## 5. The console is a measurement source, and GoldHEN's decryption is what makes it one
+
+The same behaviour that rule 1 treats as a limitation — **GoldHEN's FTP decrypts a SELF on the way out**,
+so a `.prx` or `eboot.bin` read back never matches what was sent — makes the platform's own modules
+readable. A file fetched from `/system/common/lib/` arrives as a plain SELF, and
+`tools/orbis-elf.py dump` reads it: program headers, the SCE dynamic tags, `DT_NEEDED`, the export and
+import libraries, every NID.
+
+```sh
+lftp -p 2121 -u anonymous, "$ORBSDK_CONSOLE" \
+     -e "lcd <scratch>; get /system/common/lib/libc.sprx; bye"
+python3 tools/orbis-elf.py dump <scratch>/libc.sprx
+```
+
+**No install, no launch, no person getting up.** This is the cheapest kind of console measurement there
+is, and rule 1's "every run costs a person" does not apply to it — which is the reason to reach for it
+first.
+
+What it answered on 2026-09-23 (ORB-79.1, ORB-79.4): why a package with no `sce_module/` dies at `EXEC`
+naming `libSceFios2.prx`, when no image orbsdk builds imports Fios2. Nine modules fetched and dumped, and
+exactly one needs it —
+
+    libc               libkernel.prx libSceFios2.prx libSceLibcInternal.prx libSceSysmodule.prx
+    libSceSysmodule    libkernel.prx libSceLibcInternal.prx
+    libkernel          libSceLibcInternal.prx libSceGnmDriver.prx
+
+— so the chain is: the shipped `sce_module/libc.prx` stub takes the name `libc` and imports nothing; take
+it away and Sony's `libc.sprx` loads instead, and *that* needs `libSceFios2.prx` from `/app0`. A
+dependency graph, read from the host, for a question that looked like it needed a console run.
+
+Uses beyond that one: which modules exist at all on this firmware, which library a NID belongs to
+(`orbis-nids.py` bootstraps its database from exactly this shape, doc-18), and whether an export orbsdk
+expects is really there.
+
+⚠ **What comes back is Sony's binary, and it stays out of the repository.** Fetch into the scratch
+directory, measure, and let it go; what is committed is the number that was read, in a task or a
+document. The measurement is durable, the file is not ours to carry.
+
+⚠ **It cannot answer what only a running process can.** A module's declared dependencies are not the
+loader's behaviour: `libc.sprx` naming `libSceFios2.prx` does not say the loader will insist on finding
+it in `/app0` rather than beside it in `/system/common/lib`. That part came from a package that failed on
+hardware against a control package that did not. Read the graph first; it narrows what the run has to
+answer, and it does not replace it.
+
 ## Related
 
 - `tests/g1-smoke/build.sh` — builds, packages and deploys the G1 smoke test; `--label` names the
   variant in the klog header, `--tag` the file that lands on the console.
 - ORB-10 (M3) — a host-initiated launch path, which would remove the manual step in rule 1.
 - ORB-21 — CI on hardware, which depends on ORB-10 and on this document staying true.
+- doc-18 — NIDs and the database bootstrapped from the console's own modules, which is rule 5 at scale.

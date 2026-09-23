@@ -538,6 +538,14 @@ answer unambiguous. So the two PRXs cannot be dropped, and ORB-79.4 builds orbsd
 because `orbis-elf dump` shows both are shims: 10 NIDs each, zero imports, nine of the ten NIDs shared.
 ORB-26 and ORB-74 are the two already finished in this direction.
 
+**ORB-80 came out of ORB-79.1's trace and is the largest open idea, blocked on nothing.** Every image
+carries its own C library: `2048.elf` defines 343 `__je_` symbols of its own, a few-hundred-line test
+module is 1,1 MB, and the smallest of 246 built core `.prx` files is 0,56 MB — a floor that is runtime,
+not core. So a RetroArch session runs two allocators, two `errno`s, two locales. Publishing the runtime
+as a module collapses that, and ⚠ it must be published under orbsdk's own module name, never `libc`: a
+NID is computed from `name#library#module`, so module `libc` would give our `malloc` Sony's NID and let a
+system module bind to FreeBSD's `FILE`. Needs a decision record first; static linking works today.
+
 Open, most consequential first:
 
 - **ORB-75** — `abi/orbis_abi.h` asserts ten of decision-3's twelve boundary structs. The two it misses
