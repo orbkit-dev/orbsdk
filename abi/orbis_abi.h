@@ -75,6 +75,41 @@ enum {
   ORBIS_ABI_DATA_ST_NLINK = 0
 };
 
+/* ------------------------------------------------------------------ [KERNEL] struct dirent
+ *
+ * The other struct the FreeBSD 12 inode change reshaped, and the reason the header pin has two sides
+ * rather than one (decision-3). The kernel writes these records into our buffer directly:
+ * `getdents` and `getdirentries` are libkernel's in runtime/libc/sys/syscalls.tab, so every field
+ * below is a layout the kernel chose and the header must agree with.
+ *
+ * FreeBSD 11, measured from the sysroot 2026-09-23 with orbis-clang:
+ *
+ *     d_fileno  0, 4 bytes      ino_t is 32-bit here; FreeBSD 12 makes it 64-bit
+ *     d_reclen  4, 2 bytes
+ *     d_type    6, 1 byte
+ *     d_namlen  7, 1 byte       FreeBSD 12 widens this to 16 bits and adds two pad fields
+ *     d_name    8, 256 bytes
+ *     sizeof            264
+ *
+ * ⚠ THE ASSERTION IS ABOUT THE PIN, NOT ABOUT A RAW BUFFER. Every other entry in this file that says
+ * [KERNEL] was measured by reading back what libkernel wrote; this one is the header's own shape,
+ * checked so that a header from a later FreeBSD cannot arrive unnoticed. What makes it worth having
+ * anyway is that a wrong answer here is silent: a FreeBSD 12 layout over FreeBSD 11 records reads
+ * d_name from offset 24 and every entry comes back as an empty or garbage name, with no error
+ * anywhere. The kernel side is unmeasured and ORB-75 says so; tests/g1-smoke's `raw dirent` line is
+ * where it will land.
+ */
+enum {
+  ORBIS_ABI_DIRENT_FILENO      = 0,
+  ORBIS_ABI_DIRENT_FILENO_SIZE = 4,
+  ORBIS_ABI_DIRENT_RECLEN      = 4,
+  ORBIS_ABI_DIRENT_TYPE        = 6,
+  ORBIS_ABI_DIRENT_NAMLEN      = 7,
+  ORBIS_ABI_DIRENT_NAMLEN_SIZE = 1,
+  ORBIS_ABI_DIRENT_NAME        = 8,
+  ORBIS_ABI_DIRENT_SIZE        = 264
+};
+
 /* ------------------------------------------------------------------ [SONY] memory
  *
  * The alignment Sony's sample allocator uses for direct memory, as both length round-up and
@@ -248,7 +283,12 @@ enum {
 
 /* ------------------------------------------------------------------ [KERNEL] structs libkernel writes
  *
- * Measured 2026-09-21 by reading back what libkernel wrote into a filled buffer (ORB-9, doc-8). */
+ * Measured 2026-09-21 by reading back what libkernel wrote into a filled buffer (ORB-9, doc-8).
+ *
+ * kevent's stride is the console's, not the header's: a kevent wait that returned two events wrote
+ * 64 bytes of a 160-byte buffer and put the second event at offset 32, with filter, flags, data and
+ * udata all reading correctly at the offsets below (tests/g1-smoke, `s.kevent`). FreeBSD 12 would
+ * have written 128. */
 enum {
   ORBIS_ABI_SIGACTION_SIZE     = 32,
   ORBIS_ABI_SIGACTION_FLAGS    = 8,
@@ -259,7 +299,13 @@ enum {
   ORBIS_ABI_RUSAGE_MAXRSS      = 32,
   ORBIS_ABI_TIMEVAL_SIZE       = 16,
   ORBIS_ABI_TIMESPEC_SIZE      = 16,
-  ORBIS_ABI_KEVENT_SIZE        = 32, /* FreeBSD 11; 12 grew it to 64 */
+  ORBIS_ABI_KEVENT_SIZE        = 32, /* FreeBSD 11; 12 grew it to 64. Layout below */
+  ORBIS_ABI_KEVENT_IDENT       = 0,  /* uintptr */
+  ORBIS_ABI_KEVENT_FILTER      = 8,  /* int16 */
+  ORBIS_ABI_KEVENT_FLAGS       = 10, /* uint16 */
+  ORBIS_ABI_KEVENT_FFLAGS      = 12, /* uint32 */
+  ORBIS_ABI_KEVENT_DATA        = 16, /* intptr */
+  ORBIS_ABI_KEVENT_UDATA       = 24, /* void * */
   ORBIS_ABI_POLLFD_SIZE        = 8,
   ORBIS_ABI_POLLFD_REVENTS     = 6,
   ORBIS_ABI_IOVEC_SIZE         = 16,
@@ -286,17 +332,24 @@ enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
  * sysroot replaces the SDK's headers (decision-1, decision-3).
  */
 #ifdef ORBIS_ABI_CHECK_HEADERS
+/* sys/types.h first: FreeBSD's <sys/event.h> spells its fields u_short and u_int and includes
+   nothing that defines them, as it does upstream. */
+#include <sys/types.h>
+#include <dirent.h>
 #include <errno.h>
 #include <limits.h>
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
+#include <sys/event.h>
+#include <sys/mman.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/uio.h>
 #include <sys/param.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <wchar.h>
 #include <orbis/_types/ime_dialog.h>
 
@@ -330,7 +383,9 @@ _Static_assert(sizeof(pthread_once_t) == 16, "pthread_once_t is not FreeBSD's �
 /* wchar_t is two languages agreeing. The SDK's C headers say `unsigned short`; clang and the
  * prebuilt libc++ say 32 bits, and in C++ the compiler wins whatever a header claims. Failure here
  * means libc.a members are walking two-byte elements over four-byte characters, which surfaced as
- * SIGSEGV in wmemcpy before main(). The width is decision-15's: 32 bits, conditional on gate G2. */
+ * SIGSEGV in wmemcpy before main(). The width is decision-15's: 32 bits, unconditionally. It was
+ * written here as "conditional on gate G2" while G2 was open; G2 closed on C.1 (decision-22) and the
+ * condition went with it. */
 _Static_assert(sizeof(wchar_t) == 4, "wchar_t is not 32-bit here");
 
 _Static_assert(sizeof(size_t)    == 8, "size_t lost");
@@ -358,6 +413,34 @@ _Static_assert(offsetof(struct stat, st_uid)    == ORBIS_ABI_STAT_UID,    "st_ui
 _Static_assert(offsetof(struct stat, st_atim)   == ORBIS_ABI_STAT_ATIM,   "st_atim moved");
 _Static_assert(offsetof(struct stat, st_size)   == ORBIS_ABI_STAT_SIZE,   "st_size moved");
 _Static_assert(offsetof(struct stat, st_blocks) == ORBIS_ABI_STAT_BLOCKS, "st_blocks moved");
+
+/* THE OTHER HALF OF THE PIN. struct stat above is checked field by field; struct dirent was not
+ * checked at all until ORB-75, although decision-3's own reasoning names both as what the FreeBSD 12
+ * inode change reshaped. A FreeBSD 12 dirent over FreeBSD 11 records is silent: d_name would be read
+ * from 24 instead of 8 and every directory would appear to hold entries with empty names. */
+_Static_assert(sizeof(ino_t) == ORBIS_ABI_DIRENT_FILENO_SIZE,
+               "ino_t is 64-bit — these are FreeBSD 12 headers and the kernel is not FreeBSD 12 (decision-3)");
+_Static_assert(sizeof(struct dirent) == ORBIS_ABI_DIRENT_SIZE, "struct dirent is not FreeBSD 11's 264 bytes");
+_Static_assert(offsetof(struct dirent, d_fileno) == ORBIS_ABI_DIRENT_FILENO, "d_fileno moved");
+_Static_assert(sizeof(((struct dirent *)0)->d_fileno) == ORBIS_ABI_DIRENT_FILENO_SIZE, "d_fileno widened");
+_Static_assert(offsetof(struct dirent, d_reclen) == ORBIS_ABI_DIRENT_RECLEN, "d_reclen moved");
+_Static_assert(offsetof(struct dirent, d_type)   == ORBIS_ABI_DIRENT_TYPE,   "d_type moved");
+_Static_assert(offsetof(struct dirent, d_namlen) == ORBIS_ABI_DIRENT_NAMLEN, "d_namlen moved");
+_Static_assert(sizeof(((struct dirent *)0)->d_namlen) == ORBIS_ABI_DIRENT_NAMLEN_SIZE,
+               "d_namlen widened — FreeBSD 12 makes it 16-bit and pads around it");
+_Static_assert(offsetof(struct dirent, d_name)   == ORBIS_ABI_DIRENT_NAME,
+               "d_name moved — every directory entry would come back with the wrong name and no error");
+
+/* kevent. The size was a constant here with nothing checking it, and its own comment named the
+ * hazard: FreeBSD 12 grew the struct to 64 bytes. The console writes 32 (`s.kevent`). */
+_Static_assert(sizeof(struct kevent) == ORBIS_ABI_KEVENT_SIZE,
+               "struct kevent is not the 32 bytes the kernel writes");
+_Static_assert(offsetof(struct kevent, ident)  == ORBIS_ABI_KEVENT_IDENT,  "kevent ident moved");
+_Static_assert(offsetof(struct kevent, filter) == ORBIS_ABI_KEVENT_FILTER, "kevent filter moved");
+_Static_assert(offsetof(struct kevent, flags)  == ORBIS_ABI_KEVENT_FLAGS,  "kevent flags moved");
+_Static_assert(offsetof(struct kevent, fflags) == ORBIS_ABI_KEVENT_FFLAGS, "kevent fflags moved");
+_Static_assert(offsetof(struct kevent, data)   == ORBIS_ABI_KEVENT_DATA,   "kevent data moved");
+_Static_assert(offsetof(struct kevent, udata)  == ORBIS_ABI_KEVENT_UDATA,  "kevent udata moved");
 
 /* Structs libkernel writes, where the header agrees. */
 _Static_assert(sizeof(struct sigaction) == ORBIS_ABI_SIGACTION_SIZE, "sigaction size");
@@ -409,6 +492,25 @@ _Static_assert(PAGE_SIZE == ORBIS_ABI_PAGE_SIZE, "PAGE_SIZE is not the kernel's 
 
 /* sysroot/patches/freebsd/0003 (ORB-47); FreeBSD has no ENODATA, and 9919 is libc++'s own value. */
 _Static_assert(ENODATA == 9919, "ENODATA is not the value libc++ falls back to");
+
+/* The constant whose mismatch already cost this project once: the prebuilt libc++ 11 compared a timed
+ * wait against Linux's 110 and threw on every wait that timed out. The console answers 60
+ * (tests/g1-smoke, `s.umtx`: rc -1 errno 60 after 150.8 ms). Nothing asserted it until ORB-75. */
+_Static_assert(ETIMEDOUT == ORBIS_ABI_ETIMEDOUT, "ETIMEDOUT is Linux's 110 again — every timed wait throws");
+
+/* mmap's two tuples, as the kernel numbers them. Measured on the console: prot 3 with flags 0x1002
+ * returns a writable mapping, and Linux's 0x22 returns 0x80020009 (tests/g1-smoke, `m.mmap`). */
+_Static_assert((PROT_READ | PROT_WRITE) == ORBIS_ABI_PROT_RW, "PROT_READ|PROT_WRITE is not the kernel's 3");
+_Static_assert((MAP_PRIVATE | MAP_ANON) == ORBIS_ABI_MAP_PRIVATE_ANON,
+               "MAP_PRIVATE|MAP_ANON is Linux's 0x22 again — mmap answers 0x80020009");
+
+/* The clock ids, where the header's names and the kernel's quantities disagree by design. id 1 is
+ * CLOCK_VIRTUAL on this kernel, so a header that calls it CLOCK_MONOTONIC hands libc++ CPU time; what
+ * must hold is that CLOCK_MONOTONIC names 4. Measured 2026-09-21 and again on every smoke run
+ * (`m.clock`: over 150 ms spin plus 150 ms sleep, ids 0 and 4 advance 300 ms, ids 1 and 2 advance 150). */
+_Static_assert(CLOCK_REALTIME  == ORBIS_ABI_CLOCKID_REALTIME,  "CLOCK_REALTIME is not the kernel's 0");
+_Static_assert(CLOCK_MONOTONIC == ORBIS_ABI_CLOCKID_MONOTONIC,
+               "CLOCK_MONOTONIC is not the kernel's 4 — steady_clock would measure CPU time");
 
 /* decision-15: the triple predefines __FreeBSD__ 11, matching the 11.4 header pin (decision-3). */
 _Static_assert(__FreeBSD__ == 11, "the triple is not decision-15's x86_64-unknown-freebsd11");

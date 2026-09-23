@@ -39,10 +39,13 @@ every SDK build compiles.
   compiler macro and the header set matters more than the kernel's true age, and `__ORBIS__` is the
   honest platform predicate. See [[decision-5]].
 - A drifting header fails the build rather than a user (ORB-3, ORB-9).
-  ⚠ **Ten of the twelve, not twelve.** `abi/orbis_abi.h` asserts `stat`, `sigaction`, `stack_t`,
-  `sigset_t`, `timespec`, `timeval`, `sockaddr`, `rusage`, `iovec` and `pollfd`. `struct dirent` has no
-  assertion at all, and `struct kevent` has only the size constant `ORBIS_ABI_KEVENT_SIZE = 32` with
-  nothing checking it — and `dirent` is one of the two structs ino64 reshaped, which is the whole reason
-  for the pin. Closing that is code, not prose.
+  All twelve since ORB-75 (2026-09-23). It was ten for a while: `struct dirent` had no assertion at
+  all and `struct kevent` had only the size constant `ORBIS_ABI_KEVENT_SIZE = 32` with nothing comparing
+  it to `sizeof(struct kevent)` — and `dirent` is one of the two structs ino64 reshaped, so the pin's own
+  reasoning was checked on one side and not the other.
+  ⚠ **A recorded number and an asserted one looked identical, and that is the lesson worth keeping.**
+  The suite was green for both. `abi/check.sh` now perturbs one constant at a time on a copy of
+  `orbis_abi.h` and requires the compile to fail on that constant's own assertion, one control per
+  category, so a number nothing checks can no longer pass as a number that holds.
 - Upgrading past FreeBSD 11 is not a maintenance task to be done later. It would reintroduce ino64.
   This pin is permanent for as long as the console is.

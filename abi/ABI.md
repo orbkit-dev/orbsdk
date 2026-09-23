@@ -27,6 +27,19 @@ method for each one; this table carries the values.
 | `ORBIS_ABI_DATA_ST_INO` | `0` |  |
 | `ORBIS_ABI_DATA_ST_NLINK` | `0` |  |
 
+## [KERNEL] struct dirent
+
+| constant | value | |
+|---|---|---|
+| `ORBIS_ABI_DIRENT_FILENO` | `0` |  |
+| `ORBIS_ABI_DIRENT_FILENO_SIZE` | `4` |  |
+| `ORBIS_ABI_DIRENT_RECLEN` | `4` |  |
+| `ORBIS_ABI_DIRENT_TYPE` | `6` |  |
+| `ORBIS_ABI_DIRENT_NAMLEN` | `7` |  |
+| `ORBIS_ABI_DIRENT_NAMLEN_SIZE` | `1` |  |
+| `ORBIS_ABI_DIRENT_NAME` | `8` |  |
+| `ORBIS_ABI_DIRENT_SIZE` | `264` |  |
+
 ## [SONY] memory
 
 | constant | value | |
@@ -116,7 +129,13 @@ method for each one; this table carries the values.
 | `ORBIS_ABI_RUSAGE_MAXRSS` | `32` |  |
 | `ORBIS_ABI_TIMEVAL_SIZE` | `16` |  |
 | `ORBIS_ABI_TIMESPEC_SIZE` | `16` |  |
-| `ORBIS_ABI_KEVENT_SIZE` | `32` | FreeBSD 11; 12 grew it to 64 |
+| `ORBIS_ABI_KEVENT_SIZE` | `32` | FreeBSD 11; 12 grew it to 64. Layout below |
+| `ORBIS_ABI_KEVENT_IDENT` | `0` | uintptr |
+| `ORBIS_ABI_KEVENT_FILTER` | `8` | int16 |
+| `ORBIS_ABI_KEVENT_FLAGS` | `10` | uint16 |
+| `ORBIS_ABI_KEVENT_FFLAGS` | `12` | uint32 |
+| `ORBIS_ABI_KEVENT_DATA` | `16` | intptr |
+| `ORBIS_ABI_KEVENT_UDATA` | `24` | void * |
 | `ORBIS_ABI_POLLFD_SIZE` | `8` |  |
 | `ORBIS_ABI_POLLFD_REVENTS` | `6` |  |
 | `ORBIS_ABI_IOVEC_SIZE` | `16` |  |

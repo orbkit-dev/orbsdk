@@ -109,6 +109,56 @@ unpatched 0001-machine-param-page-shift-14.patch "PAGE_SIZE is not the kernel's 
 unpatched 0002-pthread-stack-min-16k.patch "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
 unpatched 0003-errno-enodata.patch "use of undeclared identifier 'ENODATA'" "ENODATA"
 
+# --- pass 2b: every recorded number is load-bearing ------------------------------------------------
+#
+# The controls above take a correction away from the HEADERS. These take a number away from the
+# MEASUREMENT: one recorded constant is changed to a wrong value on a copy of orbis_abi.h, and the
+# compile must fail on that constant's own assertion.
+#
+# ⚠ WITHOUT THIS, A CONSTANT WITH NO ASSERTION LOOKS EXACTLY LIKE ONE THAT PASSES. That is what
+# ORB-75 found: ORBIS_ABI_KEVENT_SIZE had sat here since ORB-9 with nothing comparing it to
+# sizeof(struct kevent), struct dirent had no assertion at all, and ORBIS_ABI_ETIMEDOUT — the constant
+# whose mismatch already broke every timed wait once — was recorded and unchecked. The suite was green
+# throughout. One entry per category below, because the failure is a missing line rather than a wrong
+# one, and a category with no entry is where the next missing line will be.
+#
+# The first control also proves the controls themselves: it perturbs the guard rather than a
+# measurement, so if the harness ever stops reaching the assertions, this is the line that says so.
+perturb() { # <sed expression> <expected message> <label>
+  rm -rf "${WORK}/perturb" && mkdir -p "${WORK}/perturb"
+  sed "$1" "${HERE}/orbis_abi.h" > "${WORK}/perturb/orbis_abi.h"
+  cmp -s "${HERE}/orbis_abi.h" "${WORK}/perturb/orbis_abi.h" \
+    && die "the control for $3 changed nothing — its sed expression no longer matches the file"
+  if out="$("${CC}" -fsyntax-only -std=c11 -D__ORBIS__ -D__PS4__ -I"${WORK}/perturb" "${HDRS[@]}" \
+            "${WORK}/headers.c" 2>&1)"; then
+    die "orbis_abi.h still compiles with $3 changed to a wrong value: nothing asserts it"
+  fi
+  grep -q "$2" <<<"${out}" || die "the control for $3 failed for the wrong reason:
+${out}"
+  printf 'ok      %s is asserted, not merely recorded\n' "$3"
+}
+perturb 's|#endif /\* ORBIS_ABI_H \*/|_Static_assert(0, "the perturbation harness reaches the file");\
+#endif /* ORBIS_ABI_H */|' \
+        "the perturbation harness reaches the file" "the harness itself"
+perturb 's/ORBIS_ABI_DIRENT_NAME        = 8/ORBIS_ABI_DIRENT_NAME        = 24/' \
+        "d_name moved" "struct dirent's layout"
+perturb 's/ORBIS_ABI_DIRENT_FILENO_SIZE = 4/ORBIS_ABI_DIRENT_FILENO_SIZE = 8/' \
+        "ino_t is 64-bit" "the width of ino_t"
+perturb 's/ORBIS_ABI_KEVENT_SIZE        = 32/ORBIS_ABI_KEVENT_SIZE        = 64/' \
+        "struct kevent is not the 32 bytes" "struct kevent's size"
+perturb 's/ORBIS_ABI_STAT_SIZE   = 0x48/ORBIS_ABI_STAT_SIZE   = 0x50/' \
+        "st_size moved" "struct stat's layout"
+perturb 's/ORBIS_ABI_ETIMEDOUT = 60/ORBIS_ABI_ETIMEDOUT = 110/' \
+        "ETIMEDOUT is Linux's 110 again" "ETIMEDOUT"
+perturb 's/ORBIS_ABI_MAP_PRIVATE_ANON = 0x1002/ORBIS_ABI_MAP_PRIVATE_ANON = 0x22/' \
+        "MAP_PRIVATE|MAP_ANON is Linux's 0x22 again" "mmap's flag tuple"
+perturb 's/ORBIS_ABI_CLOCKID_MONOTONIC = 4/ORBIS_ABI_CLOCKID_MONOTONIC = 1/' \
+        "CLOCK_MONOTONIC is not the kernel's 4" "the monotonic clock id"
+perturb 's/ORBIS_ABI_SIGUSR1   = 30/ORBIS_ABI_SIGUSR1   = 10/' \
+        "SIGUSR1 is not the kernel's" "the signal numbering"
+perturb 's/ORBIS_ABI_STACK_MIN     = 16384/ORBIS_ABI_STACK_MIN     = 2048/' \
+        "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
+
 # --- pass 3: the assembled sysroot (ORB-11) --------------------------------------------------------
 #
 # The same header-state assertions through a real --sysroot, with no include order applied by hand.

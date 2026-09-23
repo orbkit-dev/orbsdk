@@ -45,6 +45,7 @@
 #include <cstddef>
 #include <cstdarg>
 #include <cstdint>
+#include <dirent.h>   // ORB-75: getdirentries, to read what the kernel writes into a dirent buffer
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -264,6 +265,54 @@ void check_stat_family() {
   }
   say("dir iter    %d entries, %d regular, error %s   <- want >= 1, >= 1, none",
       n, regular, ec ? ec.message().c_str() : "none");
+
+  // ⚠ WHAT THE KERNEL WRITES INTO A dirent BUFFER. struct dirent is a kernel boundary exactly as
+  // struct stat is — getdirentries is libkernel's in runtime/libc/sys/syscalls.tab, so the kernel
+  // fills these records itself — and until ORB-75 nothing checked its layout at all, although
+  // decision-3's reasoning names dirent beside stat as what the FreeBSD 12 inode change reshaped.
+  // abi/orbis_abi.h now asserts the header's shape; this measures the other side.
+  //
+  // The discriminator is d_namlen against the length of the name read at offset 8. Under FreeBSD 12's
+  // layout the name would start at 24 and d_namlen would be read from a pad byte, so the two cannot
+  // agree by accident. The buffer is pre-filled with 0xAA so an unwritten byte shows as 0xaa.
+  {
+    unsigned char raw[512];
+    std::memset(raw, 0xAA, sizeof raw);
+    long basep = 0;
+    int dfd = ::open(dir, O_RDONLY);
+    int got = -1;
+    if (dfd >= 0) {
+      got = (int)::getdirentries(dfd, reinterpret_cast<char*>(raw), sizeof raw, &basep);
+      ::close(dfd);
+    }
+    char hex[3 * 24 + 1] = {};
+    for (int i = 0; i < 24; ++i) std::snprintf(hex + 3 * i, 4, "%02x ", raw[i]);
+    say("raw dirent  getdirentries rc %d (fd %s), first 24 bytes: %s", got, dfd >= 0 ? "ok" : "FAILED", hex);
+
+    int rec = 0, agree = 0, off = 0;
+    while (got > 0 && off + 8 <= got && rec < 4) {
+      std::uint32_t fileno_ = 0;
+      std::uint16_t reclen = 0;
+      std::memcpy(&fileno_, raw + off + 0, 4);
+      std::memcpy(&reclen, raw + off + 4, 2);
+      const unsigned type = raw[off + 6], namlen = raw[off + 7];
+      if (reclen < 8 || off + reclen > got) {
+        say("raw dirent  record %d at %d has reclen %u, which does not fit — layout mismatch", rec, off, reclen);
+        break;
+      }
+      char name[256] = {};
+      const unsigned copy = namlen < sizeof name - 1 ? namlen : sizeof name - 1;
+      std::memcpy(name, raw + off + 8, copy);
+      const bool ok = std::strlen(name) == namlen;
+      if (ok) ++agree;
+      say("raw dirent  [%d] @%d fileno %u reclen %u type %u namlen %u name \"%s\" (%s)",
+          rec, off, fileno_, reclen, type, namlen, name, ok ? "namlen agrees" : "NAMLEN DISAGREES");
+      off += reclen;
+      ++rec;
+    }
+    say("raw dirent  %d records read, %d with d_namlen == strlen(d_name)   <- want both >= 1 and equal;"
+        " unequal means the header is not the kernel's dirent (ORB-75)", rec, agree);
+  }
 }
 
 /* 7. The numbers orbis_abi.h still took from the predecessor. Re-measured here so that abi/measure
