@@ -160,3 +160,37 @@ for pair in "fchmodat chmod" "utimensat utimes"; do
     || die "$1 does not anchor its path, so a relative path reaches a kernel that refuses one (doc-6)"
 done
 printf 'ok       a linked program gets our fchmodat and utimensat, anchored, over chmod and utimes\n'
+
+# 8. ⚠ A PARTIAL OVERLAP WITH ONE OF libc.a's MEMBERS IS A DUPLICATE SYMBOL AT LINK. ORB-76.
+#    liborbis.a defines arc4random over Sony's generator. libc.a's gen/arc4random.c.o defines that name
+#    and FOUR others in one member, so while liborbis.a defined only three of the five, a program that
+#    called arc4random_stir pulled that member for the name we lacked — and it arrived carrying second
+#    definitions of the three we had. Measured 2026-09-23: "ld.lld: error: duplicate symbol: arc4random".
+#
+#    Defining all five in liborbis.a makes the member unreachable. scripts/build-runtimes.sh checks the
+#    whole class over both liborbis.a and liborbis-compat.a, which it did not do before this task.
+printf '#include <stdlib.h>\nint main(void){arc4random_stir();arc4random_addrandom((void*)"x",1);return (int)arc4random();}\n' \
+  > "${WORK}/arc4.c"
+"${ORBSDK_BIN}/orbis-clang" "${WORK}/arc4.c" -o "${WORK}/arc4.elf" \
+  || die "a program calling arc4random_stir does not link: liborbis.a and libc.a overlap partially (ORB-76)"
+# Ours, not the C library's: FreeBSD's arc4random_buf would reach its own arc4_stir, never sceRandom*.
+"${ORBSDK_LLVM_BIN}/llvm-objdump" -d --disassemble-symbols=arc4random_buf "${WORK}/arc4.elf" > "${WORK}/a4.s" 2>/dev/null \
+  || die "arc4random_buf is not in the linked program"
+grep -q 'sceRandomGetRandomNumber' "${WORK}/a4.s" \
+  || die "arc4random_buf does not reach sceRandomGetRandomNumber; the program got libc.a's generator"
+printf 'ok       the whole arc4random family comes from liborbis.a, over Sony'"'"'s generator\n'
+
+# 8b. THE NEGATIVE CONTROL, and it is the half that matters: an archive with the OLD three-of-five shape
+#     must still fail, or the line above passes for reasons that have nothing to do with the fix. Built
+#     here rather than described, so it cannot drift away from what liborbis.a used to be.
+printf 'void arc4random_buf(void*,unsigned long);\nunsigned arc4random(void){return 0;}\nunsigned arc4random_uniform(unsigned u){return u;}\nvoid arc4random_buf(void*p,unsigned long n){(void)p;(void)n;}\n' \
+  > "${WORK}/three.c"
+"${CC}" "${ON_SYSROOT[@]}" -O1 -c "${WORK}/three.c" -o "${WORK}/three.o" || die "the control object does not compile"
+"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${WORK}/libthree.a" "${WORK}/three.o"
+if "${ORBSDK_BIN}/orbis-clang" "${WORK}/arc4.c" -o "${WORK}/three.elf" \
+     -L"${WORK}" -lthree -Wl,--no-allow-multiple-definition 2>"${WORK}/three.err"; then
+  die "an archive defining three of the five arc4random names linked cleanly; section 8 proves nothing"
+fi
+grep -q 'duplicate symbol' "${WORK}/three.err" \
+  || die "the three-of-five control failed for some other reason: $(head -2 "${WORK}/three.err")"
+printf 'ok       and an archive defining three of the five still fails, with a duplicate symbol\n'

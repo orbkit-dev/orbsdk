@@ -1,8 +1,27 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
 //
-// The arc4random family over Sony's generator. sysroot/headers/stdlib.h declares it because libc++'s
-// std::random_device calls arc4random on a FreeBSD target; musl has no definition. ORB-32.
+// The arc4random family over Sony's generator, which is why it exists: sceRandomGetRandomNumber is the
+// entropy source on this console. ORB-32.
+//
+// ⚠ THE OLD REASON WAS WRONG BY THE TIME ANYONE READ IT, AND IT HID A DEFECT. It said this file exists
+// because "sysroot/headers/stdlib.h declares it ... musl has no definition". That header went with the
+// musl-era corrections, and FreeBSD's libc defines the whole family itself — so the file's purpose is
+// the generator underneath, not a missing declaration. Naming a reason that no longer applies made the
+// overlap with libc.a look like a leftover rather than the live hazard ORB-76 measured.
+//
+// ⚠ AND THAT IS WHY arc4random_stir AND arc4random_addrandom ARE HERE. libc.a's gen/arc4random.c.o
+// defines all five names in ONE member. Defining three of them here and leaving those two to the C
+// library means a program that calls either one pulls that member — which arrives with a second
+// definition of the three, and the link dies:
+//
+//     ld.lld: error: duplicate symbol: arc4random
+//     >>> defined at orbis_arc4random.c ... in archive .../liborbis.a
+//     >>> defined at arc4random.c ... in archive .../libc.a
+//
+// Measured 2026-09-23 with a five-line program calling arc4random_stir. Defining all five is what makes
+// that member unreachable, and scripts/build-runtimes.sh now checks the whole class over this archive
+// rather than over liborbis-compat.a alone.
 #include <orbis_log.h>
 
 #include <pthread.h>
@@ -63,4 +82,21 @@ uint32_t arc4random_uniform(uint32_t upper) {
     if (r >= min)
       return r % upper;
   }
+}
+
+// ⚠ THESE TWO EXIST TO KEEP libc.a's MEMBER UNREACHABLE, AND THEY ARE HONESTLY EMPTY. FreeBSD's
+// versions reseed its own arc4 state (lib/libc/gen/arc4random.c: _ARC4_LOCK, arc4_stir). There is no
+// such state here: every arc4random_buf call asks Sony's generator for fresh bytes, so there is nothing
+// to stir and no way to add entropy to a generator we do not own.
+//
+// That makes doing nothing the correct behaviour rather than a stub. The property arc4random_stir
+// exists to repair — a long-lived cached state, shared across a fork — cannot arise when each call
+// reaches the kernel. Both are deprecated in FreeBSD 12 and later for the same reason.
+void arc4random_stir(void) {}
+
+// The bytes are accepted and dropped. Returning them unused is the truthful outcome; refusing to
+// compile would push the problem into every port that calls it for compatibility.
+void arc4random_addrandom(unsigned char *dat, int datlen) {
+  (void)dat;
+  (void)datlen;
 }

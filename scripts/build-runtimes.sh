@@ -280,16 +280,35 @@ rm -f "${PREFIX}/lib/liborbis-compat.a"
 # and the libc's is never pulled for that name — but if that member also defined some other function
 # the program calls, it would be pulled for THAT name and arrive with a second definition of ours.
 # The failure is a duplicate symbol at every link, so it is checked here instead.
+#
+# ⚠ AND IT RUNS OVER liborbis.a TOO, WHICH IT DID NOT UNTIL ORB-76. The rule was written here for
+# liborbis-compat.a and never applied to its sibling, and the gap was live rather than theoretical:
+# liborbis.a defined arc4random, arc4random_buf and arc4random_uniform, libc.a's gen/arc4random.c.o
+# defines those THREE PLUS arc4random_stir and arc4random_addrandom, and a five-line program calling
+# arc4random_stir failed to link with "duplicate symbol: arc4random" (measured 2026-09-23).
+#
+# ⚠ THE RULE HAS AN EXCEPTION THAT THE FIRST VERSION GOT WRONG: a name the libc's member also defines
+# is harmless if OUR archive defines it as well, because then the member can never be pulled for it.
+# Defining all five arc4random names is exactly that fix, and without this exception the check would
+# reject the fix it is asking for.
 libc_syms="${LFO}/libc-syms.txt"
 "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g --print-file-name "${ORBSDK_SYSROOT}/usr/lib/libc.a" > "${libc_syms}"
-for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis-compat.a" | awk '$2 ~ /^[TDBR]$/ {print $3}' | sort -u); do
-  m="$(awk -v s="${s}" '$NF == s && $(NF-1) ~ /^[TDBR]$/ { print $1; exit }' "${libc_syms}")"
-  [[ -n ${m} ]] || continue
-  others="$(awk -v m="${m}" -v s="${s}" '$1 == m && $NF != s && $(NF-1) ~ /^[TDBR]$/ { print $NF }' "${libc_syms}")"
-  [[ -z ${others} ]] || die "liborbis-compat.a and libc.a both define ${s}, and libc.a's member also defines
-${others}
-so that member can still be pulled in, with a second ${s}. Rename or drop the override."
-done
+check_no_partial_overlap() {  # <archive>
+  local ar="$1" ours s m others leftover
+  ours="$("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${ar}" | awk '$2 ~ /^[TDBR]$/ {print $3}' | sort -u)"
+  for s in ${ours}; do
+    m="$(awk -v s="${s}" '$NF == s && $(NF-1) ~ /^[TDBR]$/ { print $1; exit }' "${libc_syms}")"
+    [[ -n ${m} ]] || continue
+    others="$(awk -v m="${m}" -v s="${s}" '$1 == m && $NF != s && $(NF-1) ~ /^[TDBR]$/ { print $NF }' "${libc_syms}" | sort -u)"
+    # Only the ones we do NOT define can pull that member in behind our back.
+    leftover="$(comm -23 <(printf '%s\n' ${others}) <(printf '%s\n' ${ours}) | tr '\n' ' ')"
+    [[ -z ${leftover// /} ]] || die "$(basename "${ar}") and libc.a both define ${s}, and libc.a's member also defines
+${leftover}
+which this archive does not, so that member is still pulled in for one of those names and arrives with a
+second ${s}: duplicate symbol at every link. Define those names here too, or rename the override (ORB-76)."
+  done
+}
+check_no_partial_overlap "${PREFIX}/lib/liborbis-compat.a"
 
 # --- liborbis: the platform library, linked by name (ORB-40) -------------------------------------
 #
@@ -323,6 +342,10 @@ rm -f "${PREFIX}/lib/liborbis.a"
 # whole; the forcing is -Wl,-u per name since ORB-57, and the hazard is unchanged.)
 ! "${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | grep -q ' __atomic_' \
   || die "liborbis-compat.a calls a libatomic __atomic_* function; no executable links"
+# The same overlap rule as liborbis-compat.a, now that this archive exists. ORB-76: this archive is
+# reached by ordinary extraction rather than -u forcing, which makes the hazard worse, not better —
+# nothing forces our member first, so the libc's arrives on equal terms.
+check_no_partial_overlap "${PREFIX}/lib/liborbis.a"
 # Every orbis_* name the force-loaded libc-fixes members leave undefined must be defined here.
 lo_def="$("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis.a" | awk 'NF==3{print $3}' | sort -u)"
 for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | awk '$1=="U"{print $2}' | grep -E '^(orbis_|_ZN5orbis)' | sort -u); do
