@@ -277,11 +277,27 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
     for(int i = MC_CS; i + (MC_SS - MC_CS) < words; i++)
       if(w[i] == 0x43u && w[i + (MC_SS - MC_CS)] == 0x3bu) { mc = i - MC_CS; break; }
 
-    const bool addr_agrees = (mc >= 0) && info_is_pointer
-                          && (w[mc + MC_ADDR] == (uint64_t)(uintptr_t)info->si_addr);
+    // ⚠ TWO ANCHORS, BECAUSE THIS KERNEL PUTS rip IN si_addr AND NOT THE FAULTING ADDRESS.
+    //
+    // The second check used to be mc_addr == si_addr alone, on the reasonable assumption that
+    // siginfo carries the address that faulted. It does not here. Measured on hardware 2026-09-23,
+    // a SIGBUS in RetroArch: this handler printed "found a context at ctx[8] but mc_addr
+    // 0000000000000000 does not match si_addr 0x96113d" - and ctx[8]+MC_RIP is ctx[28], which held
+    // 0x96113d exactly. si_addr WAS rip. mc_addr was zero because nothing recorded a data address.
+    //
+    // So the calibration was right and the guard threw the answer away: the run fell back to
+    // sixteen lines of hex and the investigation it was built to end cost a second console run
+    // instead. Either anchor agreeing is enough, and the line says which one did, because a reader
+    // who knows si_addr is rip reads the dump differently from one who thinks it is the fault.
+    const uint64_t si = (uint64_t)(uintptr_t)info->si_addr;
+    const bool addr_agrees = (mc >= 0) && info_is_pointer && (w[mc + MC_ADDR] == si);
+    const bool rip_agrees  = (mc >= 0) && info_is_pointer && (w[mc + MC_RIP] == si);
 
-    if(mc >= 0 && (addr_agrees || !info_is_pointer))
+    if(mc >= 0 && (addr_agrees || rip_agrees || !info_is_pointer))
     {
+      if(rip_agrees && !addr_agrees)
+        orbis_log_fatal("fatal: si_addr IS rip on this kernel, not the faulting address - "
+                      "mc_addr is %016llx", (unsigned long long)w[mc + MC_ADDR]);
       orbis_log_fatal("fatal: rip %016llx  rsp %016llx  addr %016llx",
                     (unsigned long long)w[mc + MC_RIP],
                     (unsigned long long)w[mc + MC_RSP],
@@ -296,6 +312,34 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
       if(w[mc + MC_ADDR] != 0)
         describeAddress("addr", (const void*)(uintptr_t)w[mc + MC_ADDR]);
       dumpCodeAt((const void*)(uintptr_t)w[mc + MC_RIP]);
+      // ⚠ AND THE CALLERS, BY SCANNING THE STACK, BECAUSE backtrace() RETURNS ONE FRAME HERE.
+      // Every image in this port is built -fomit-frame-pointer, so the frame-pointer walk above
+      // stops at the handler and says nothing about who called the faulting function. Measured
+      // 2026-09-23: a SIGBUS in ralloc_free printed exactly one frame, the handler's own, and the
+      // caller had to be recovered by reading raw ctx words by eye.
+      //
+      // A return address is still ON the stack whether or not a frame pointer saved it, so the
+      // words above rsp that look like code in this image are the call chain, plus some false
+      // positives a reader can discard - a wrong candidate costs one glance, a missing chain costs
+      // a console run. Only the eboot's own range is recognised: below 0x800000000 is the program,
+      // at and above it are libkernel and the system modules.
+      {
+        const uint64_t *sp = (const uint64_t*)(uintptr_t)w[mc + MC_RSP];
+        char line[256]; size_t at = 0; int found = 0;
+        line[0] = 0;
+        for(int i = 0; i < 256 && found < 24; i++)
+        {
+          const uint64_t v = sp[i];
+          if(v < 0x400000ull || v >= 0x800000000ull) continue;
+          at += (size_t)std::snprintf(line + at, sizeof(line) - at, " %llx", (unsigned long long)v);
+          found++;
+          if(found % 6 == 0) { orbis_log_fatal("fatal: stack code:%s", line); at = 0; line[0] = 0; }
+        }
+        if(at) orbis_log_fatal("fatal: stack code:%s", line);
+        if(!found) orbis_log_fatal("fatal: no code-looking words in 2 KiB above rsp");
+        orbis_log_fatal("fatal: the words above are candidate return addresses from the stack, "
+                      "newest first - subtract the module base for a function");
+      }
       // ⚠ SUBTRACT THE MODULE BASE FROM rip TO GET A FUNCTION. The kernel writes no dump once
       // this handler survives the signal, so nothing else prints where the module landed -
       // libretro-common/dynamic/dylib.c logs each core's retro_run address at load for exactly

@@ -63,15 +63,45 @@ ORB-59.
  #ifdef _WIN32
  	if (VirtualFree(addr, 0, MEM_RELEASE) == 0)
  #else
-@@ -125,6 +153,12 @@
+@@ -125,6 +153,42 @@
  	if (os_overcommits)
  		return (true);
  
 +#ifndef _WIN32
 +	/* orbsdk: direct memory is committed when it is carved, and a MAP_FIXED mapping over it would
-+	   replace physically backed pages of ours. Nothing to do, and success is the truth. */
++	   replace physically backed pages of ours. Committing is therefore nothing to do, and success
++	   is the truth.
++	 *
++	 * WARNING: DECOMMITTING MUST BE REFUSED, AND REPORTING SUCCESS FOR IT MADE calloc STOP
++	 * ZEROING. This returned false - success - for both directions, and jemalloc reads a
++	 * successful decommit as a promise that the pages are gone and will come back untouched.
++	 * arena.c's arena_stash_dirty does
++	 *
++	 *     decommitted = !chunk_hooks->decommit(...);
++	 *     if (decommitted) { flag_unzeroed = 0; flags = CHUNK_MAP_DECOMMITTED; }
++	 *     else             { flag_unzeroed = chunk_purge_wrapper(...) ? CHUNK_MAP_UNZEROED : 0; }
++	 *
++	 * so a success stamped the run CHUNK_MAP_DECOMMITTED, cleared flag_unzeroed, and skipped the
++	 * purge - which is where pages_purge's careful "these pages stay, so they stay unzeroed"
++	 * answer lives. When the run was reused for a large allocation with zero = true,
++	 * arena_run_split_large_helper took the branch commented "The run is untouched, and therefore
++	 * zeroed" and did no memset at all. calloc returned its previous occupant's bytes.
++	 *
++	 * That was ORB-63: RADV's 14-entry stage array came back from calloc dirty, and
++	 * ralloc_free(stages[2].nir) took a #GP on 0x0500000000001464 - a non-canonical address, which
++	 * is what stale heap content looks like and what a lost mapping does not.
++	 *
++	 * Refusing the decommit sends jemalloc down the purge branch instead, pages_purge reports the
++	 * pages unzeroed because they are, and the run is zeroed on reuse. Safe in the other
++	 * direction: commit is only reached with flag_decommitted set or !*commit, and a
++	 * direct-memory chunk can be neither once decommit always fails, because __orbsdk_pages_map
++	 * forces *commit = true.
++	 *
++	 * (chunk.c's chunk_dalloc_wrapper has the same shape at chunk granularity. It is dead here
++	 * only because JEMALLOC_MUNMAP is defined and chunk_dalloc_mmap returns first; it would come
++	 * alive the day __orbsdk_pages_unmap starts failing.) */
 +	if (__orbsdk_pages_owned != NULL && __orbsdk_pages_owned(addr))
-+		return (false);
++		return (!commit);
 +#endif
  #ifdef _WIN32
  	return (commit ? (addr != VirtualAlloc(addr, size, MEM_COMMIT,

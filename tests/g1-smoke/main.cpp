@@ -33,6 +33,7 @@
 #include <climits>
 #include <cstdlib>
 #include <csignal>
+#include <setjmp.h>   // ORB-63: siglongjmp out of a deliberate fault
 #include <ctime>
 #include <sys/mman.h>
 #include <string>
@@ -461,69 +462,240 @@ static void check_module() {
 namespace {
 struct TlsProbe {
   int (*fn)(unsigned long) = nullptr;   // the module's entry, set once it is loaded
-  volatile int go = 0;                  // 0 wait, 1 call it, 2 stop
-  volatile int got = -1;                // what it returned
-  volatile int ran = 0;
+  // ⚠ ONE SLOT PER THREAD, NOT ONE SHARED. The first version of this had a single go/got/ran
+  // triple, and the thread started after the load raced the thread started before it for the same
+  // wake-up: setting go = 2 to retire the second one retired the first as well, so round 2 reported
+  // -3 (no answer) and looked exactly like a platform defect. It was this probe's bug. A shared
+  // rendezvous between two threads that must be told apart is not a rendezvous.
+  struct Slot {
+    volatile int go = 0;                // 0 wait, 1 call it, 2 stop
+    volatile int got = -1;              // what it returned
+    volatile int ran = 0;
+  };
+  Slot pre, post;
 };
 TlsProbe g_probe;
 
-void *tls_probe_thread(void *) {
-  // Started before the module is loaded, so this thread's DTV predates it.
-  while (g_probe.go == 0) usleep(1000);
-  if (g_probe.go == 2) return nullptr;
-  g_probe.got = g_probe.fn ? g_probe.fn(0xBEEF1234UL) : -2;
-  g_probe.ran = 1;
-  return nullptr;
+void *tls_probe_thread(void *arg) {
+  TlsProbe::Slot &me = *static_cast<TlsProbe::Slot *>(arg);
+  // ⚠ STARTED BEFORE ANY LOAD AND KEPT ALIVE ACROSS ALL OF THEM, so this thread's DTV predates every
+  // module in the run. It answers once per round rather than once, because a module loaded, unloaded
+  // and loaded again is what a frontend does to a core - RetroArch loads one three times in one run,
+  // once to read its info and twice for real - and a DTV slot that is reused after an unload is a
+  // different question from one that is grown for the first time.
+  for (;;) {
+    while (me.go == 0) usleep(1000);
+    if (me.go == 2) return nullptr;
+    me.got = g_probe.fn ? g_probe.fn(0xBEEF1234UL) : -2;
+    me.go = 0;
+    me.ran = 1;
+  }
 }
 }  // namespace
 
 static void check_module_tls() {
-  // ⚠ THE THREAD STARTS FIRST, BEFORE THE LOAD, AND THAT ORDER IS THE WHOLE POINT.
+  // ⚠ THE THREAD STARTS FIRST, BEFORE ANY LOAD, AND THAT ORDER IS THE WHOLE POINT.
   pthread_t pre{};
-  if (pthread_create(&pre, nullptr, tls_probe_thread, nullptr) != 0) {
+  if (pthread_create(&pre, nullptr, tls_probe_thread, &g_probe.pre) != 0) {
     say("module.tls  pthread_create failed before the load");
     return;
   }
-  const int32_t h = sceKernelLoadStartModule("/app0/g1mod.prx", 0, nullptr, 0, nullptr, nullptr);
-  if (h < 0) {
-    g_probe.go = 2; pthread_join(pre, nullptr);
-    say("module.tls  load -> 0x%08x   <- want a handle", (unsigned)h);
-    return;
-  }
-  void *chk = nullptr;
-  if (sceKernelDlsym(h, "g1mod_tls_check", &chk) != 0 || !chk) {
-    g_probe.go = 2; pthread_join(pre, nullptr);
-    say("module.tls  dlsym g1mod_tls_check failed");
-    return;
-  }
-  g_probe.fn = reinterpret_cast<int (*)(unsigned long)>(chk);
+  auto ask = [](TlsProbe::Slot &sl) -> int {
+    sl.ran = 0; sl.got = -1; sl.go = 1;
+    for (int i = 0; i < 3000 && !sl.ran; ++i) usleep(1000);
+    return sl.ran ? sl.got : -3;
+  };
 
-  // The loading thread: its DTV is also from before the load, but it is the thread that ran the
-  // module's constructors, so the loader may have grown this one and not the other.
-  const int in_main = g_probe.fn(0x11111111UL);
+  int pre_r[2] = {-9, -9}, main_r[2] = {-9, -9}, post_r[2] = {-9, -9};
+  unsigned unload_rc[2] = {0, 0};
+  for (int round = 0; round < 2; ++round) {
+    const int32_t h = sceKernelLoadStartModule("/app0/g1mod.prx", 0, nullptr, 0, nullptr, nullptr);
+    if (h < 0) {
+      g_probe.pre.go = 2; pthread_join(pre, nullptr);
+      say("module.tls  round %d load -> 0x%08x   <- want a handle; a second load after an unload is "
+          "what a frontend does to a core", round + 1, (unsigned)h);
+      return;
+    }
+    void *chk = nullptr;
+    if (sceKernelDlsym(h, "g1mod_tls_check", &chk) != 0 || !chk) {
+      g_probe.pre.go = 2; pthread_join(pre, nullptr);
+      say("module.tls  round %d dlsym g1mod_tls_check failed", round + 1);
+      return;
+    }
+    g_probe.fn = reinterpret_cast<int (*)(unsigned long)>(chk);
 
-  // The thread that already existed.
-  g_probe.go = 1;
-  for (int i = 0; i < 3000 && !g_probe.ran; ++i) usleep(1000);
+    // The loading thread: its DTV is also from before the load, but it is the thread that ran the
+    // module's constructors, so the loader may have grown this one and not the other.
+    main_r[round] = g_probe.fn(0x11111111UL);
+    pre_r[round] = ask(g_probe.pre);
+
+    // A thread started after the load, which is the case a DTV built from scratch covers.
+    pthread_t post{};
+    post_r[round] = -4;
+    if (pthread_create(&post, nullptr, tls_probe_thread, &g_probe.post) == 0) {
+      post_r[round] = ask(g_probe.post);
+      g_probe.post.go = 2;
+      pthread_join(post, nullptr);
+    }
+
+    int32_t res = 0;
+    unload_rc[round] = unsigned(sceKernelStopUnloadModule(h, 0, nullptr, 0, nullptr, &res));
+    g_probe.fn = nullptr;
+  }
+  g_probe.pre.go = 2;
   pthread_join(pre, nullptr);
-  const int in_pre = g_probe.ran ? g_probe.got : -3;
+  say("module.tls  round 1 before/loading/after %d/%d/%d unload 0x%x; round 2 (after an unload and a "
+      "reload) %d/%d/%d unload 0x%x   <- want 7 six times; 1 the module's own __thread, 2 malloc "
+      "through __je_tsd_tls, 4 snprintf through the locale",
+      pre_r[0], main_r[0], post_r[0], unload_rc[0],
+      pre_r[1], main_r[1], post_r[1], unload_rc[1]);
+}
 
-  // A thread started after the load, which is the case a DTV built from scratch covers.
-  g_probe.ran = 0; g_probe.got = -1; g_probe.go = 1;
-  pthread_t post{};
-  int in_post = -4;
-  if (pthread_create(&post, nullptr, tls_probe_thread, nullptr) == 0) {
-    pthread_join(post, nullptr);
-    in_post = g_probe.ran ? g_probe.got : -3;
+// ORB-63: calloc HAS TO ZERO, AND FOR A WHILE IT DID NOT.
+//
+// orbsdk's jemalloc page hooks made pages_decommit report SUCCESS for pages served out of the
+// direct-memory carve, because there is genuinely nothing to decommit there. jemalloc reads a
+// successful decommit as a promise that the pages are gone and come back untouched: arena.c stamps
+// the run CHUNK_MAP_DECOMMITTED, clears flag_unzeroed, skips the purge, and when the run is reused
+// for a large allocation with zero = true it takes the branch commented "The run is untouched, and
+// therefore zeroed" and does no memset. calloc returned its previous occupant's bytes.
+//
+// It took a #GP in Mesa to find, because a dirty calloc is invisible until something in the reused
+// bytes is read as a pointer - RADV's 14-entry stage array came back holding 0x0500000000001494
+// where a nir_shader * belonged. So this is the guard, and it has to exercise the whole cycle: a
+// FRESH chunk is genuinely zero (__orbsdk_pages_map memsets it), and only a run that was dirtied,
+// freed, purged and handed out again can show the defect.
+static void check_calloc_zeroes() {
+  // Large enough to be a large allocation rather than a small-class one, which is the path through
+  // arena_run_split_large_helper; RADV's array is 14 * 6840 = 95760 bytes and this is the same shape.
+  constexpr size_t kSize = 96UL * 1024UL;
+  constexpr int kRounds = 8;
+  size_t dirty_seen = 0, first_bad = 0;
+  unsigned long long bad_word = 0;
+  int bad_round = -1;
+
+  for (int round = 0; round < kRounds && bad_round < 0; ++round) {
+    // Dirty it through malloc, so nothing can claim calloc itself wrote the pattern.
+    void *p = std::malloc(kSize);
+    if (!p) { say("calloc.zero malloc(%zu) failed in round %d", kSize, round); return; }
+    std::memset(p, 0x5A, kSize);
+    std::free(p);
+    // Give jemalloc a reason to purge the run rather than keep it cached, which is what puts it
+    // through the decommit path at all.
+    void *big = std::malloc(kSize * 4);
+    if (big) { std::memset(big, 0xA5, kSize * 4); std::free(big); }
+
+    unsigned char *q = static_cast<unsigned char *>(std::calloc(1, kSize));
+    if (!q) { say("calloc.zero calloc(%zu) failed in round %d", kSize, round); return; }
+    for (size_t i = 0; i < kSize; ++i) {
+      if (q[i] != 0) {
+        ++dirty_seen;
+        if (bad_round < 0) {
+          bad_round = round;
+          first_bad = i;
+          std::memcpy(&bad_word, q + (i & ~size_t(7)), sizeof bad_word);
+        }
+      }
+    }
+    std::free(q);
   }
+  if (bad_round < 0)
+    say("calloc.zero %d rounds of %zu KiB dirtied, freed and re-calloc'd: every byte zero   "
+        "<- want this line; a nonzero byte is jemalloc skipping the memset because a decommit "
+        "claimed success (ORB-63)", kRounds, kSize / 1024);
+  else
+    say("calloc.zero FAILED round %d: %zu nonzero byte(s), first at offset %zu, the qword there is "
+        "0x%016llx   <- calloc is handing back its previous occupant",
+        bad_round, dirty_seen, first_bad, bad_word);
+}
 
-  int32_t res = 0;
-  const int ru = sceKernelStopUnloadModule(h, 0, nullptr, 0, nullptr, &res);
-  g_probe.fn = nullptr;
-  say("module.tls  before-load thread %d/7, loading thread %d/7, after-load thread %d/7; "
-      "unload rc 0x%x   <- want 7/7 three times; 1 the module's own __thread, 2 malloc through "
-      "__je_tsd_tls, 4 snprintf through the locale",
-      in_pre, in_main, in_post, (unsigned)ru);
+// ORB-63: WHICH WORD OF THE ucontext IS WHICH REGISTER, measured rather than assumed.
+//
+// A crash report is only as useful as the register dump is readable, and RetroArch's is not: its
+// handler prints the ucontext as raw u64 words because the field names could not be trusted - it said
+// so itself, "found a context at ctx[8] but mc_addr 0 does not match si_addr". So a SIGBUS in
+// ralloc_free arrived with the faulting pointer somewhere in a list of 64 numbers and no way to say
+// which. That is one console run wasted per crash, for as long as it stays unmeasured.
+//
+// So: fault on purpose, with a sentinel in every argument register and a known address, and report
+// the word index each sentinel turned up at. Nothing here is a pass or a fail - it is a map, and it
+// goes in the log so the next crash dump can be read without a second run.
+namespace {
+sigjmp_buf g_mc_jmp;
+volatile int g_mc_words[80];
+volatile int g_mc_n;
+volatile unsigned long g_mc_rip_word = ~0UL, g_mc_rdi_word = ~0UL, g_mc_rsi_word = ~0UL,
+                       g_mc_rdx_word = ~0UL, g_mc_rsp_word = ~0UL, g_mc_addr_word = ~0UL;
+volatile unsigned long g_mc_fault_rip;
+volatile unsigned long g_mc_base = ~0UL, g_mc_addr, g_mc_si;
+
+constexpr unsigned long kRdi = 0xD1D1D1D100000008UL;   // also the address faulted on, low half
+constexpr unsigned long kRsi = 0x5151515151515151UL;
+constexpr unsigned long kRdx = 0xDADADADADADADADAUL;
+
+// ⚠ THE BASE COMES FROM THE SAME ANCHOR liborbis's HANDLER USES, NOT FROM A SEARCH FOR VALUES.
+// The first version of this scanned every word for each sentinel and took the first hit, and it
+// reported rip at word 15 - which is mc_rax, because `leaq 1f(%rip), %rax` had left the label
+// address there before the fault. A first match is not a measurement. On FreeBSD/amd64 a user
+// thread's selectors are fixed, mc_cs 0x43 and mc_ss 0x3b three words apart, so finding that pair
+// fixes every other field; runtime/liborbis/src/orbis_boot.cpp calibrates itself the same way and
+// this is its regression test.
+void mc_handler(int, siginfo_t *si, void *uc) {
+  const unsigned long *w = reinterpret_cast<const unsigned long *>(uc);
+  int mc = -1;
+  for (int i = 21; i + 3 < 96; ++i)
+    if (w[i] == 0x43UL && w[i + 3] == 0x3bUL) { mc = i - 21; break; }
+  if (mc >= 0) {
+    g_mc_rdi_word = (w[mc + 1] == kRdi) ? unsigned(mc + 1) : ~0UL;
+    g_mc_rsi_word = (w[mc + 2] == kRsi) ? unsigned(mc + 2) : ~0UL;
+    g_mc_rdx_word = (w[mc + 3] == kRdx) ? unsigned(mc + 3) : ~0UL;
+    g_mc_rip_word = (w[mc + 20] == g_mc_fault_rip) ? unsigned(mc + 20) : ~0UL;
+    g_mc_rsp_word = unsigned(mc + 23);
+    g_mc_base = unsigned(mc);
+    g_mc_addr = w[mc + 17];
+    g_mc_si = si ? reinterpret_cast<unsigned long>(si->si_addr) : 0;
+  }
+  siglongjmp(g_mc_jmp, 1);
+}
+}  // namespace
+
+static void check_mcontext_layout() {
+  struct sigaction sa{}, old_segv{}, old_bus{};
+  sa.sa_sigaction = mc_handler;
+  sa.sa_flags = SA_SIGINFO;
+  sigemptyset(&sa.sa_mask);
+  if (sigaction(SIGSEGV, &sa, &old_segv) != 0 || sigaction(SIGBUS, &sa, &old_bus) != 0) {
+    say("mcontext    sigaction failed; no register map");
+    return;
+  }
+  int taken = 0;
+  if (sigsetjmp(g_mc_jmp, 1) == 0) {
+    // ⚠ THE FAULTING INSTRUCTION'S ADDRESS IS RECORDED BEFORE IT FAULTS, so the handler can look for
+    // it. A label on the instruction, not a guess at where the compiler put it.
+    asm volatile(
+        "leaq 1f(%%rip), %%rax\n\t"
+        "movq %%rax, %0\n\t"
+        "movq %1, %%rdi\n\t"
+        "movq %2, %%rsi\n\t"
+        "movq %3, %%rdx\n\t"
+        "1: movq (%%rdi), %%rax\n\t"
+        : "=m"(g_mc_fault_rip)
+        : "r"(kRdi), "r"(kRsi), "r"(kRdx)
+        : "rax", "rdi", "rsi", "rdx", "memory");
+  } else {
+    taken = 1;
+  }
+  sigaction(SIGSEGV, &old_segv, nullptr);
+  sigaction(SIGBUS, &old_bus, nullptr);
+  if (!taken) { say("mcontext    the deliberate fault did not fault; no register map"); return; }
+  auto w = [](unsigned long v) { return v == ~0UL ? -1 : int(v); };
+  const char *si_is = (g_mc_si == g_mc_fault_rip) ? "rip"
+                    : (g_mc_si == g_mc_addr && g_mc_addr != 0) ? "mc_addr" : "NEITHER";
+  say("mcontext    mcontext at word %d; rdi %d rsi %d rdx %d rip %d rsp %d; mc_addr 0x%llx, "
+      "si_addr 0x%llx = %s   <- want the five indices to be base+1,2,3,20,23 and si_addr = rip, "
+      "which is what liborbis's handler now relies on",
+      w(g_mc_base), w(g_mc_rdi_word), w(g_mc_rsi_word), w(g_mc_rdx_word), w(g_mc_rip_word),
+      w(g_mc_rsp_word), (unsigned long long)g_mc_addr, (unsigned long long)g_mc_si, si_is);
 }
 
 // ORB-26 AC6: a .prx that imports from this executable. An eboot carried no export library at all
@@ -663,6 +835,8 @@ int main(int argc, char** argv) {
   check_stat_readers();
   check_module();
   check_module_tls();
+  check_calloc_zeroes();
+  check_mcontext_layout();
   check_host_exports();
   check_condition_variable();
   check_filesystem();
