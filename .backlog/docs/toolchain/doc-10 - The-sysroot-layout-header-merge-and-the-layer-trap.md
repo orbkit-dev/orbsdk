@@ -3,7 +3,7 @@ id: doc-10
 title: 'The sysroot: layout, header merge and the layer trap'
 type: specification
 created_date: '2026-09-21 13:40'
-updated_date: '2026-09-23 09:48'
+updated_date: '2026-09-23 11:31'
 ---
 ORB-11. The sysroot is a build artifact: `scripts/build-sysroot.sh` writes `build/sysroot/`. There is
 one ABI (decision-16). The repository keeps only its sources — `sysroot/headers`, `sysroot/ldscripts`,
@@ -29,9 +29,6 @@ build/sysroot/
   usr/lib/liborbis-compat.a      the nine corrections the C library does not do (decision-20, doc-11)
   usr/lib/crt1.o, crtlib.o                   orbsdk's crt, runtime/crt (ORB-36, doc-19)
   usr/lib/liborbis.a             the platform library, linked with -lorbis (ORB-40)
-  usr/lib/libSDL2.a, libSDL2main.a, libSDL2_image.a   copied from the OpenOrbis SDK, built against
-                                 its own GL headers. ⚠ The SDL2 a port should link is the portlib's
-                                 in build/portlibs (doc-13); these are found only by a bare -lSDL2
   usr/lib/ldscripts/orbis.ld     doc-9
   usr/lib/pkgconfig/orbsdk.pc, orbsdk-module.pc    the executable and module links (doc-15, doc-16)
   usr/lib/cmake/orbsdk/orbsdk-config.cmake   ORBSDK_SYSROOT_ABI, read by cmake/orbsdk.cmake
@@ -64,7 +61,8 @@ The layers, highest first:
 1. `sysroot/headers`: orbsdk's own headers (ORB-39)
 2. `runtime/liborbis/include`: liborbis's headers (ORB-40)
 3. FreeBSD 11's headers from the pinned source, with the patches in `sysroot/patches/freebsd` (ORB-18, doc-20)
-4. the SDK's non-libc directories: `orbis/`, `EGL`, `GLES2`, `KHR`, `SDL2`, `freetype`, `stb`, `ft2build.h`
+4. the SDK's non-libc directories: `orbis/`, `freetype`, `stb`, `ft2build.h` — and nothing a portlib
+   supersedes, which is the second trap below
 
 For each relative path, the highest layer that has the file wins. Every `#include_next <X>` in the
 winning file is replaced by the text of `X` resolved from the layers below it, recursively. The result
@@ -102,10 +100,46 @@ ABI stamp (decision-17 — a hash of every header by path and content) with a st
 directory and removes the directory when they differ; `tests/*/build.sh` call it, and
 `tools/orbis-portlib.sh` does the same for a recipe's `build-dir:`.
 
+## ⚠ The second trap: the sysroot answering for a portlib
+
+Layer 4 once also carried `EGL`, `GLES2`, `KHR` and `SDL2`, and `usr/lib` carried the SDK's
+`libSDL2.a`, `libSDL2main.a` and `libSDL2_image.a`. Every one of those headers had a newer copy in
+`build/portlibs`. Measured 2026-09-23, before ORB-74 removed them:
+
+| in both trees | the sysroot had | the portlib has | identical files |
+|---|---|---|---|
+| `SDL2/` — 82 headers | SDL 2.0.9, from the SDK | SDL 2.32.10, `ports/sdl2.recipe` | 0 of 82 |
+| `EGL/`, `GLES2/`, `KHR/` — 7 headers | the SDK's Khronos headers | Mesa 26.3.0-devel's | 0 of 7 |
+| `libSDL2.a` | 2 758 916 bytes, the SDK's | 1 883 190 bytes, ours | — |
+
+**Why it is a trap and not merely duplication: the two trees are not equally reachable.** The
+sysroot's `usr/include` is on the default include path because of `--sysroot`, and its `usr/lib` on
+the default library path. A portlib's `include/` and `lib/` reach a compile only as an `-I` and a
+`-L`, put there by `find_package` or `pkg-config`. So a project that asked by name got 2.32.10 and was
+correct, and a project that wrote `#include <SDL2/SDL.h>` and `-lSDL2` got 2.0.9 — compiled clean,
+linked clean, and carried 23 minor versions of struct and enum drift into the image.
+
+Nothing detected it, and each check had a reason: the ABI stamp hashes `usr/include`, and both trees
+were complete and hashed consistently; `orbsdk_verify()` (doc-12) checks libc facts; the recipe's
+`resolves:` assertion checks that a package's paths are *inside* the prefix, which they were. Only a
+version macro told the two apart.
+
+**The rule.** The sysroot carries what the platform *is*; a portlib carries what a program *chooses*.
+Sony's API and the SDK libraries no portlib replaces (`freetype`, `stb`) are the platform. SDL and GL
+are a choice, and a choice has one source.
+
+`tools/orbis-portlib.sh check --all` enforces it by path, not by name, because the next collision will
+not be SDL's: any file under the prefix's `include/` that also exists under the sysroot's
+`usr/include`, and any `lib*.a` in the prefix whose `-l` name also resolves in the sysroot, is a
+failure. The sysroot's own `.so`-over-`.a` check in `build-sysroot.sh` is the same test one tree
+earlier. See decision-26.
+
 ## Checks
 
 - `abi/check.sh` compiles the header-state assertions through `--sysroot=build/sysroot`, which must pass. Its negative controls take one correction away at a time, a file from a copy of `sysroot/headers` or a patch reversed on a copy of the staged FreeBSD headers, and each must fail on what it corrects. Until decision-16 a wide sysroot served as the negative control.
 - `build-sysroot.sh` ends by compiling a probe: `sizeof(mode_t) == 2`, and `SIGUSR1 == 30`.
+- `tools/orbis-portlib.sh check --all` fails if the sysroot shadows any portlib path (above). On the
+  tree ORB-74 fixed it reported 89 headers and one archive; it now reports nothing shadowed.
 - The smoke test built with `--sysroot` defines exactly the same 5064 symbols as the flag-built binary.
 - On the console, 2026-09-21: the smoke test, hello and triangle (g1-smoke-sysroot, sysroot-hello and sysroot-triangle klogs).
 

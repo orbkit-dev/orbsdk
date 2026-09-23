@@ -172,10 +172,50 @@ check_unclaimed() {
   if [[ -n $extra ]]; then printf '  note     in the prefix and claimed by no recipe:%s\n' "$extra"; else ok "every archive and .pc in the prefix is claimed"; fi
 }
 
+# The sysroot must not answer a question the prefix answers. A portlib is authoritative only when
+# nothing else replies first, and the sysroot always replies first: its usr/include is on the default
+# include path because of --sysroot and its usr/lib on the default library path, while the prefix
+# reaches a compile only as an -I and a -L, through find_package or pkg-config. So a path in both
+# trees belongs to the sysroot for every build that does not ask by name, and the prefix's copy is
+# decoration.
+#
+# ⚠ THIS IS NOT A STYLE RULE, IT IS ORB-74 WRITTEN AS A TEST. The sysroot carried the SDK's SDL2
+# 2.0.9 beside this prefix's 2.32.10 — 89 headers, not one of them identical, plus libSDL2.a in both
+# trees. `#include <SDL2/SDL.h>` with -lSDL2 compiled and linked clean against the older pair, and
+# nothing objected: both trees were complete, so the ABI stamp (decision-17) hashed consistently,
+# find_package(SDL2) resolved inside the prefix, and only a version macro told the two apart. The
+# check is deliberately by path rather than by name, because the next one will not be SDL.
+check_shadow() {
+  local rel s hdr=0 lib=0 shown=0 n same
+  if [[ -d $PREFIX/include ]]; then
+    while IFS= read -r rel; do
+      s="${ORBSDK_SYSROOT}/usr/include/${rel}"
+      [[ -e $s ]] || continue
+      hdr=$((hdr+1))
+      if (( shown < 3 )); then
+        cmp -s "$s" "$PREFIX/include/$rel" && same="the same bytes" || same="different bytes"
+        err "the sysroot answers include/${rel} first (${same})"; shown=$((shown+1))
+      fi
+    done < <(cd "$PREFIX/include" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+    (( hdr > shown )) && printf '           and %d more header%s\n' "$((hdr - shown))" "$([[ $((hdr - shown)) -eq 1 ]] || echo s)" >&2
+  fi
+  # A -l name, not a path: the sysroot's import stubs are .so and take -lfoo from a libfoo.a as surely
+  # as another archive would. build-sysroot.sh makes the same check inside the sysroot alone.
+  for rel in "$PREFIX"/lib/*.a; do
+    [[ -e $rel ]] || break
+    n="$(basename "$rel" .a)"; n="${n#lib}"
+    for s in "${ORBSDK_SYSROOT}/usr/lib/lib${n}.a" "${ORBSDK_SYSROOT}/usr/lib/lib${n}.so"; do
+      [[ -e $s ]] || continue
+      lib=$((lib+1)); err "-l${n} resolves in the sysroot too ($(basename "$s")), so the link line decides which"
+    done
+  done
+  (( hdr || lib )) || ok "nothing in the prefix is shadowed by the sysroot"
+}
+
 cmd_check() {
   [[ -d $PREFIX ]] || { echo "no portlibs prefix at $PREFIX; run tools/orbis-portlib.sh build --all" >&2; return 1; }
   if [[ $1 == --all ]]; then
-    local n; while read -r n; do check_one "$n"; done < <(names); check_unclaimed
+    local n; while read -r n; do check_one "$n"; done < <(names); check_unclaimed; check_shadow
   else
     check_one "$1"
   fi

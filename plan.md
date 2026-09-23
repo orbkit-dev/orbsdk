@@ -105,6 +105,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-23 | An eboot may publish an export library, from an explicit list, and a module binds to it; the consumer's module name comes from a database, not a flag. | accepted |
 | decision-24 | **[IRREVERSIBLE for every `.prx`]** An executable is linked `-pie`; a loadable module is linked `-shared -Bsymbolic`. No `-ftls-model` anywhere. | accepted |
 | decision-25 | A documentation directory names a subject; a status is never a directory; a document is cited by id, never by path. The rules are in `CLAUDE.md`; the tree is doc-23. | accepted; annotated as one of the two records that fail `CLAUDE.md`'s own bar for a decision |
+| decision-26 | The sysroot carries what the platform **is**; a portlib carries what a program **chooses**. A library a portlib provides is not in the sysroot, and `orbis-portlib.sh check --all` fails by path if it is. | accepted |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
@@ -513,12 +514,14 @@ defects — the C++ runtime's diagnostic override was dead because libc++abi cal
 two underscores, and a dangling `if` made the signal handler's fatal action conditional — and filed
 fourteen tasks.
 
+ORB-74 closed after them: the sysroot carried the predecessor SDK's SDL 2.0.9 and Khronos headers beside
+the portlibs' 2.32.10 and Mesa's — 89 files in both trees, not one pair identical — and only the
+reachability made it a defect, since `usr/include` is the default include path and a portlib is an `-I`.
+The SDK's SDL2, EGL, GLES2 and KHR are out of the sysroot, `usr/lib` takes nothing from the SDK at all,
+and `orbis-portlib.sh check --all` now fails on any path the two trees share (decision-26, doc-10).
+
 Open, most consequential first:
 
-- **ORB-74** — ⚠ the sysroot carries SDL2 **2.0.9** headers *and* archive from the predecessor SDK while
-  a **2.32.10** portlib sits beside it. The sysroot's include path is the default one, so a project that
-  writes `#include <SDL2/SDL.h>` and `-lSDL2` compiles and links clean against 2.0.9. Nothing catches
-  it: the ABI stamp hashes `usr/include` and both trees pass.
 - **ORB-75** — `abi/orbis_abi.h` asserts ten of decision-3's twelve boundary structs. The two it misses
   are `struct kevent` and `struct dirent`, and `dirent` is one of the two structs ino64 reshaped in
   FreeBSD 12 — half the reason the header pin exists. `stat`, the other, is asserted.

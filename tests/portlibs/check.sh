@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The portlibs prefix matches its recipes, and a stale ABI stamp stops a consumer's configure.
-# decision-17, ORB-46.
+# The portlibs prefix matches its recipes, a stale ABI stamp stops a consumer's configure, and the
+# sysroot answers for nothing the prefix provides. decision-17, decision-26, ORB-46, ORB-74.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 set -euo pipefail
@@ -27,3 +27,20 @@ printf '0000000000000000\n' > "${W}/prefix/share/orbsdk/portlibs/probe.abi"
 if probe; then die "a portlib stamped with another ABI does not stop the configure"; fi
 grep -q 'portlibs built on another sysroot ABI' "${W}/log" || die "the configure failed, but not on the stamp: $(grep -m1 'CMake Error' "${W}/log")"
 printf 'ok       a stale stamp stops the configure, and a current one does not\n'
+
+# 3. The shadow check, with a planted collision as the negative control. Section 1 is the positive
+# half — the real prefix shares no path with the sysroot — and on its own it proves nothing, because a
+# check that never fires looks the same as one that cannot. So: a scratch prefix holding two files the
+# sysroot certainly also has, one a header by path and one an archive by its -l name. Both must be
+# named. ORB-74, decision-26.
+mkdir -p "${W}/shadow/include" "${W}/shadow/lib"
+: > "${W}/shadow/include/stdio.h"
+: > "${W}/shadow/lib/libc.a"
+[[ -e ${ORBSDK_SYSROOT}/usr/include/stdio.h && -e ${ORBSDK_SYSROOT}/usr/lib/libc.a ]] \
+  || die "the control needs usr/include/stdio.h and usr/lib/libc.a in the sysroot"
+ORBSDK_PORTLIBS="${W}/shadow" "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check --all >"${W}/shadow.log" 2>&1 || true
+grep -q 'the sysroot answers include/stdio.h first' "${W}/shadow.log" \
+  || die "a header the sysroot also has was not reported: $(tail -3 "${W}/shadow.log" | tr '\n' ' ')"
+grep -q -- '-lc resolves in the sysroot too' "${W}/shadow.log" \
+  || die "an archive whose -l name the sysroot also answers was not reported"
+printf 'ok       a path the sysroot also answers fails the check, and the real prefix has none\n'

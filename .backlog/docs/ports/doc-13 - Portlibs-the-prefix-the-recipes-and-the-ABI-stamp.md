@@ -3,7 +3,7 @@ id: doc-13
 title: 'Portlibs: the prefix, the recipes and the ABI stamp'
 type: guide
 created_date: '2026-09-21 17:31'
-updated_date: '2026-09-23 10:08'
+updated_date: '2026-09-23 11:34'
 ---
 ORB-46, decision-17. How portlibs are built, installed and checked. The recipes and `orbis-portlib` came from orbis-porting-kit at 88508eb (`portlibs/`, `scripts/orbis-portlib.sh`, `PORTLIBS.md`); the kit only checked a prefix, orbsdk also builds it.
 
@@ -15,10 +15,12 @@ ORB-46, decision-17. How portlibs are built, installed and checked. The recipes 
 - sets `PKG_CONFIG_LIBDIR` to its `lib/pkgconfig` and the sysroot's, with no `PKG_CONFIG_SYSROOT_DIR`: every `.pc` here is relocatable (`prefix=${pcfiledir}/../..`), and a sysroot prefix would be prepended to an already absolute path;
 - makes it the default `CMAKE_INSTALL_PREFIX`, so `cmake --install` without `--prefix` lands there.
 
-⚠ **`find_package` is the only route that finds the portlib's SDL2.** The sysroot also carries
-`libSDL2.a`, copied from the OpenOrbis SDK and built against its own GL headers (doc-10), and the
-sysroot's `-L` is on every link line. It has no CMake package and no `.pc`, so nothing finds it by
-name — but a bare `-lSDL2` does, and it is the wrong SDL2.
+⚠ **`find_package` or `pkg-config` is the only route into the prefix, so nothing else may answer the
+same question.** The prefix reaches a compile as an `-I` and a `-L`; the sysroot is on the default
+search path because of `--sysroot`. Until ORB-74 the sysroot also carried the SDK's SDL 2.0.9 headers
+and `libSDL2.a` beside this prefix's 2.32.10, so a bare `#include <SDL2/SDL.h>` and `-lSDL2` silently
+used the older pair. `tools/orbis-portlib.sh check --all` now fails on any path the two trees share —
+a header by path, an archive by its `-l` name. See decision-26 and doc-10.
 
 ## The ABI stamp
 

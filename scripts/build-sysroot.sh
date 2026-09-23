@@ -13,7 +13,8 @@
 #
 # Libraries: orbsdk's libc.a and libm.a, FreeBSD's (build/libc, scripts/build-libc.sh; ORB-57);
 # import stubs generated from nids/ (ORB-12); from build/prefix, orbsdk's C++ runtime and liborbis
-# (ORB-40); orbsdk's crt, built here from runtime/crt (ORB-36); from the SDK only its SDL2 archives.
+# (ORB-40); orbsdk's crt, built here from runtime/crt (ORB-36). Nothing from the SDK's lib/ any more
+# (ORB-74): the one thing taken from it, libSDL2*.a, was an older SDL than the portlib beside it.
 # The SDK's musl and its libraries, C++ runtime and GPL crt objects are left out (decision-2,
 # decision-4, ORB-5).
 #
@@ -71,9 +72,23 @@ for p in "${ORBSDK_ROOT}"/sysroot/patches/freebsd/*.patch; do
   patch -s -p1 -d "${FBINC}" --no-backup-if-mismatch < "${p}" || die "$(basename "${p}") does not apply"
 done
 # The SDK's headers that are not its libc: Sony's API and the libraries the SDK ships.
+#
+# ⚠ AND NOT A HEADER A PORTLIB SUPERSEDES. This list used to carry EGL, GLES2, KHR and SDL2 as
+# well, and every one of those 89 headers had a newer copy in the portlibs prefix — SDL2 2.0.9 here
+# against 2.32.10 there, the SDK's Khronos headers against Mesa's. Not one of the 89 was identical.
+# The sysroot's usr/include is on the default search path because of --sysroot, while the portlib's
+# include/ arrives only as an -I, through find_package or pkg-config. So a build that wrote
+# `#include <SDL2/SDL.h>` and `-lSDL2` compiled against 2.0.9, linked the SDK's archive, and nobody
+# found out: both trees were present, so the ABI stamp (decision-17) hashed consistently and
+# orbsdk_verify() checks libc facts only.
+#
+# The rule that replaces the list: the sysroot carries what the platform is, and a portlib carries
+# what a program chooses. Sony's API (orbis/) and the two SDK libraries no portlib replaces
+# (freetype, stb) are the platform. SDL and GL are a choice, and a choice has one source.
+# tools/orbis-portlib.sh check enforces it for every future portlib. See ORB-74, decision-26, doc-10.
 SDKINC="${ORBSDK_BUILD}/sdk-include"
 rm -rf "${SDKINC}"; mkdir -p "${SDKINC}"
-for d in orbis EGL GLES2 KHR SDL2 freetype stb ft2build.h; do
+for d in orbis freetype stb ft2build.h; do
   [[ -e ${ORBSDK_SDK}/include/${d} ]] || die "the SDK has no include/${d}"
   cp -R "${ORBSDK_SDK}/include/${d}" "${SDKINC}/"
 done
@@ -156,8 +171,11 @@ else
   MISSING+=("the C library (scripts/build-libc.sh)")
 fi
 for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${OUT}/usr/lib/lib${l}.a"; done
-# The SDK's SDL2, which is built against its own headers above.
-cp "${ORBSDK_SDK}"/lib/libSDL2*.a "${OUT}/usr/lib/"
+# No libSDL2*.a here. It used to be copied from the SDK, with the reason "built against its own
+# headers above" — which is the coupling, not a justification for it: the headers above were 2.0.9
+# and the portlib is 2.32.10, so -lSDL2 resolved to whichever archive the link line reached first
+# and the compile had already picked the wrong declarations. libSDL2_image.a and libSDL2main.a went
+# with it; no port in this tree or in the forks references either. ORB-74.
 # The import stubs, generated from orbsdk's NID database (nids/). ORB-12. Not the module libc's
 # library libc: -lc is orbsdk's libc.a, and a libc.so beside it would be found first.
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --out "${OUT}/usr/lib" \
@@ -404,10 +422,9 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, highest layer | orbsdk sysroot/headers (orbsdk's own headers) | orbsdk (MIT / BSD-2-Clause) |
 | usr/include, second layer | orbsdk runtime/liborbis/include | MIT |
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
-| usr/include/{orbis,EGL,GLES2,KHR,SDL2,freetype,stb}, ft2build.h | the OpenOrbis PS4 Toolchain ${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
+| usr/include/{orbis,freetype,stb}, ft2build.h | the OpenOrbis PS4 Toolchain \${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
 | usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
 | usr/lib/libc.a, libm.a, libstdthreads.a | FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc) | BSD (each file's own header) |
-| usr/lib/libSDL2*.a | the OpenOrbis PS4 Toolchain ${OO_VER} | SDL's zlib licence |
 | usr/lib/lib*.so (import stubs) | generated from orbsdk nids/ (doc-18) | BSD-2-Clause |
 | usr/lib/crt1.o, crtlib.o | orbsdk runtime/crt (doc-19) | BSD-2-Clause |
 | usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
