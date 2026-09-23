@@ -239,14 +239,59 @@ void check_stat_family() {
   say("lstat       rc %d errno %d size %lld   <- want rc 0, size 4096 (orbis_paths.o's override)",
       rl, rl ? errno : 0, (long long)ls.st_size);
 
-  // ⚠ THE "want rc 0" BELOW IS NOT REACHABLE AND IS LEFT AS-IS ON PURPOSE. fstatat is `enosys` in
-  // syscalls.tab and disassembles to `jmp __orbsdk_enosys` in the linked image, so this can only
-  // print rc -1 errno 78. Whether the probe should assert that instead, or fstatat should get an
-  // override beside lstat's, is ORB-67 - changing the expectation here would decide it silently.
+  // fstatat is `enosys` in syscalls.tab and disassembles to `jmp __orbsdk_enosys`, so rc -1 errno 78
+  // is what it IS, not what it should be, and the probe now says so rather than asking a question it
+  // cannot pass (ORB-67).
+  //
+  // ⚠ AND THIS IS A LIVE DEFECT, NOT A COSMETIC ONE. Mesa's shader cache calls
+  // fstatat(dirfd(dir), d_name, &sb, 0) in disk_cache_os.c's choose_lru_file_matching, with a REAL
+  // directory fd; the object is compiled, the symbol is in libgallium and libEGL, and in
+  // retroarch_orbis.elf it resolves to the ENOSYS stub. So the cache's LRU eviction finds nothing to
+  // evict, on every run, silently. libc++'s std::filesystem also references fchmodat, unlinkat and
+  // utimensat, all three enosys.
+  //
+  // Which is why the second line below matters more than the first. libkernel exports exactly ONE
+  // dirfd-taking primitive, _openat (NID bGVEgWXy6dg, syscalls.tab: openat thunk _openat), and nothing
+  // in this tree has ever measured whether it honours the dirfd. If it does, fstatat can be
+  // openat+fstat+close and mesa's call site works; if it does not, no implementation is possible for a
+  // real dirfd and the answer is a patch to the callers. That is the fact the run is for.
   struct stat fa{};
   int rf = ::fstatat(AT_FDCWD, rel, &fa, 0);
-  say("fstatat     AT_FDCWD rel rc %d errno %d size %lld   <- want rc 0, size 100",
-      rf, rf ? errno : 0, (long long)fa.st_size);
+  say("fstatat     AT_FDCWD rel rc %d errno %d   <- want rc -1 errno 78 (ENOSYS): it is the stub, and"
+      " mesa's shader cache calls it with a real dirfd (ORB-67)", rf, rf ? errno : 0);
+
+  // Does _openat honour a directory fd? The whole of option B in ORB-67 turns on this one answer.
+  {
+    (void)::mkdir("/data/orbsdk-g1-at", 0755);
+    int mk = open("/data/orbsdk-g1-at/inner.bin", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+    if (mk >= 0) { char b[7] = {}; (void)!write(mk, b, sizeof b); close(mk); }
+    int dfd = ::open("/data/orbsdk-g1-at", O_RDONLY);
+    int at = dfd >= 0 ? ::openat(dfd, "inner.bin", O_RDONLY) : -1;
+    int ea = at < 0 ? errno : 0;
+    struct stat as{};
+    int rs2 = at >= 0 ? ::fstat(at, &as) : -1;
+    if (at >= 0) close(at);
+    // A dirfd that is ignored rather than honoured would still find the name if the kernel fell back
+    // to the anchor root, so the control is the same name opened from a dirfd for a DIFFERENT
+    // directory: it must fail.
+    int wrongdir = ::open("/data", O_RDONLY);
+    int bad = wrongdir >= 0 ? ::openat(wrongdir, "inner.bin", O_RDONLY) : -1;
+    if (bad >= 0) close(bad);
+    if (wrongdir >= 0) close(wrongdir);
+    if (dfd >= 0) close(dfd);
+    // Measured 2026-09-23: dir fd 14, openat rc -1 errno 1 (EPERM). So libkernel's _openat refuses a
+    // real dirfd outright, the same shape lstat had before ORB-58 routed it through sceKernelStat. The
+    // absolute-path case below is the remaining unknown: it separates "refuses a dirfd" from "refuses a
+    // relative path", which is what open() already does with EINVAL.
+    int abs_at = dfd >= 0 ? ::openat(dfd, "/data/orbsdk-g1-at/inner.bin", O_RDONLY) : -1;
+    int eabs = abs_at < 0 ? errno : 0;
+    if (abs_at >= 0) close(abs_at);
+    say("openat dir  dir fd %d, openat(rel) rc %d errno %d, fstat rc %d size %lld; same name from /data rc %d;"
+        " openat(absolute) rc %d errno %d"
+        "   <- measured: relative gives EPERM (1), so fstatat cannot be openat+fstat for a real dirfd"
+        " (ORB-67). The absolute case tells apart 'refuses a dirfd' from 'refuses a relative path'",
+        dfd, at, ea, rs2, (long long)as.st_size, bad, abs_at, eabs);
+  }
 
   // ⚠ Not a discriminator. Measured 2026-09-21: this line reads the same with the transitional
   // stat archive and without it, because libc++'s directory_iterator over an absolute path takes the
@@ -415,6 +460,17 @@ void measure_predecessor_numbers() {
         (unsigned)m4, (unsigned)m16, getpagesize(), sysconf(_SC_PAGESIZE));
     sceKernelMunmap(p, 65536);
   }
+
+  // ⚠ THIS LINE IS EVIDENCE THAT sysctl WORKS, which docs/survey-2026-09-20.md denies flatly.
+  // Measured 2026-09-23: 8 and 8 on an eight-core console. FreeBSD's sysconf tries
+  // _elf_aux_info(AT_NCPUS) first and falls through to sysctl(CTL_HW, HW_NCPU); the aux path cannot be
+  // what answered, because __elf_aux_vector is never set here - orbsdk's crt does not build an aux
+  // vector and nothing calls __init_elf_aux_vector, so _elf_aux_info returns ENOSYS (auxv.c:134). So
+  // the sysctl answered. ORB-78, which also deleted liborbis's orbis_sysconf: it reimplemented this
+  // query over the same sysctl and nothing ever called it.
+  say("m.cpus      _SC_NPROCESSORS_ONLN %ld, CONF %ld   <- want 8 and 8. The C library answers this over"
+      " sysctl(CTL_HW, HW_NCPU), so a wrong number here means sysctl stopped working (ORB-78)",
+      sysconf(_SC_NPROCESSORS_ONLN), sysconf(_SC_NPROCESSORS_CONF));
 }
 
 /* 4. The four pthread attribute types. musl declared them smaller than Sony writes, which is what
@@ -482,6 +538,22 @@ static void check_wide_stdio() {
   std::fclose(f);
   say("wide        fputwc %d/4, %ld bytes; fgetwc U+%X U+%X U+%X U+%X; ungetwc %s   <- want 4/4, 10, U+61 U+E9 U+20AC U+1F600, ok",
       put, bytes, got[0], got[1], got[2], got[3], back ? "ok" : "FAILED");
+
+  // A std::wstring through the libc's converters and back, which is what a port actually does with a
+  // path or a label (sonic3air keeps paths as std::wstring). wcstombs and mbstowcs are the C locale's
+  // __wcsnrtombs and __mbsnrtowcs, so this fails on the first non-Latin-1 character under FreeBSD's
+  // single-byte C locale and round-trips under decision-27's UTF-8 one. ORB-61.
+  {
+    const std::wstring w = L"aé€\U0001F600";
+    char mb[32] = {};
+    const size_t n = std::wcstombs(mb, w.c_str(), sizeof mb);
+    wchar_t back2[8] = {};
+    const size_t m = n == (size_t)-1 ? (size_t)-1 : std::mbstowcs(back2, mb, 8);
+    const bool same = m == w.size() && w == back2;
+    say("wide.wstr   wcstombs %ld bytes, mbstowcs %ld chars, round trip %s   <- want 10, 4, identical;"
+        " -1 means the C locale refused a character outside Latin-1 (ORB-61, decision-27)",
+        (long)n, (long)m, same ? "identical" : "DIFFERENT");
+  }
 }
 
 // A .prx linked with orbsdk-module.pc (ORB-42.3.1, doc-15). The loader calls its DT_INIT, which runs

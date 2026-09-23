@@ -271,8 +271,10 @@ done
 
 # --- liborbis: the platform library, linked by name (ORB-40) -------------------------------------
 #
-# The kit's runtime and the overlay's orbis_env, orbis_log and orbis_sysconf, plus orbsdk's own
-# orbis_arc4random and orbis_bigheap. The libc-fixes members above call into it by name, so -lorbis
+# The kit's runtime and the overlay's orbis_env and orbis_log, plus orbsdk's own orbis_arc4random and
+# orbis_bigheap. orbis_sysconf is gone: it answered _SC_NPROCESSORS_* from a sysctl and NOTHING EVER
+# CALLED IT — the C library answers the query itself, and correctly (8 on this console, measured
+# 2026-09-23). ORB-78. The libc-fixes members above call into it by name, so -lorbis
 # resolves them by ordinary archive extraction.
 LO="${ORBSDK_ROOT}/runtime/liborbis"
 LOO="${BUILD}/liborbis"; rm -rf "${LOO}"; mkdir -p "${LOO}"
@@ -291,7 +293,9 @@ for src in "${LO}"/src/*.c "${LO}"/src/*.cpp; do
 done
 rm -f "${PREFIX}/lib/liborbis.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
-[[ ${#lo_objs[@]} == 9 ]] || die "liborbis: ${#lo_objs[@]} members, expected 9"
+# Eight since ORB-78 removed orbis_sysconf; the count is here so that a source file lost to a rebase or
+# a stray rm is a failure rather than a quietly smaller archive.
+[[ ${#lo_objs[@]} == 8 ]] || die "liborbis: ${#lo_objs[@]} members, expected 8"
 # No libatomic here: a generic __atomic_* call from a force-loaded member breaks every link, because
 # nothing on the link line provides libatomic. (It said "whole-archive" while the overlay was taken
 # whole; the forcing is -Wl,-u per name since ORB-57, and the hazard is unchanged.)

@@ -78,3 +78,39 @@ printf 'ok      the whole libstdthreads links against the libc and libkernel wit
 # the console by hand: tests/libc/hello/build.sh --deploy --tag <text>.
 bash "${ORBSDK_ROOT}/tests/libc/hello/build.sh" >/dev/null || die "tests/libc/hello does not build"
 printf 'ok      tests/libc/hello builds and packages\n'
+
+# 8. The encoding this libc starts in, read out of the object rather than trusted (ORB-61,
+# decision-27). The startup encoding is decided by nothing but the two static initialisers in
+# lib/libc/locale/none.c: setlocale(LC_ALL, "C") and setlocale(LC_ALL, "") are no-ops because
+# current_categories[] already says "C", and "C.UTF-8" cannot load because there is no
+# /usr/share/locale on this console. So if this object says single-byte, the platform is single-byte and
+# no program can talk it out of it.
+#
+# Checked as relocations and .data bytes, because that is what the linker will use: each xlocale_ctype
+# must point its five converters at _UTF8_*, and the two standalone ints that <_ctype.h>'s inlines read
+# must be 4 and 128.
+NONE_OBJ="${WORK}/none.c.o"
+( cd "${WORK}" && "${ORBSDK_LLVM_BIN}/llvm-ar" x "${ORBSDK_BUILD}/libc/libc.a" "meson-generated_.._none.c.o" \
+    && mv "meson-generated_.._none.c.o" "none.c.o" ) || die "libc.a has no none.c object"
+relocs="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -cE '_UTF8_(mbrtowc|mbsinit|mbsnrtowcs|wcrtomb|wcsnrtombs)$' || true)"
+# Ten: five converters in __xlocale_global_ctype and five in __xlocale_C_ctype.
+[[ ${relocs} == 10 ]] || die "none.c installs ${relocs} UTF-8 converters, expected 10 — the C locale is not UTF-8 (ORB-61)"
+"${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -qE '_none_(wcrtomb|mbrtowc)$' \
+  && die "none.c still installs a single-byte converter somewhere; UTF-8 must be the only one"
+data="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -s -j .data "${NONE_OBJ}" | awk '$1 == "0000" {print $2, $3; exit}')"
+[[ ${data} == "04000000 80000000" ]] \
+  || die "__mb_cur_max/__mb_sb_limit are '${data}', expected '04000000 80000000' (4 and 128; ORB-61)"
+printf 'ok      the C locale is UTF-8: ten converters installed, MB_CUR_MAX 4, single-byte limit 128\n'
+
+# The negative control: the same check against the UNPATCHED file must fail, and fail on the converters.
+# Without it this section passes whatever the patches do.
+ctl="${WORK}/none-unpatched"
+mkdir -p "${ctl}"
+cp "${ORBSDK_FREEBSD}/lib/libc/locale/none.c" "${ctl}/none.c"
+"${ORBSDK_BIN}/orbis-clang" -c -o "${ctl}/none.o" "${ctl}/none.c" \
+  -I"${ORBSDK_FREEBSD}/lib/libc/locale" -I"${ORBSDK_FREEBSD}/lib/libc/include" 2>/dev/null \
+  && {
+    n="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${ctl}/none.o" | grep -cE '_UTF8_' || true)"
+    [[ ${n} == 0 ]] || die "the unpatched none.c already installs UTF-8; this check proves nothing"
+    printf 'ok      the unpatched none.c installs none of them, so the check above is the patch\n'
+  } || printf 'skip    negative control: the unpatched none.c does not compile standalone\n'

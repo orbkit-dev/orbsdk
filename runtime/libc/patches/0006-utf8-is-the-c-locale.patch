@@ -1,0 +1,99 @@
+FreeBSD's C locale is single-byte: _none_wcrtomb refuses any wchar_t above UCHAR_MAX with EILSEQ, and
+MB_CUR_MAX is 1. musl's C locale was UTF-8 always, so every port in this tree was written against a
+libc where wide I/O handled the whole of Unicode without being asked. Measured on the console with
+tests/g1-smoke: `wide fputwc 2/4, 2 bytes` - U+20AC and U+1F600 cannot be encoded at all.
+
+The usual answer, setlocale(LC_ALL, "C.UTF-8"), cannot work here. It reads
+/usr/share/locale/C.UTF-8/LC_CTYPE from disk and this console has no such directory; worse, LC_COLLATE
+is category 1 and is attempted first, so the call fails in collate.c before setrunelocale.c is ever
+reached. And setlocale(LC_ALL, "C") and setlocale(LC_ALL, "") are no-ops, because current_categories[]
+starts at "C" and loadlocale returns early when the name has not changed. The startup encoding is
+decided entirely by the static initialisers in this file, and nothing a program does can change it.
+
+So this file decides the platform's encoding, and the platform has one: UTF-8. Both initialisers get
+UTF-8's converters, MB_CUR_MAX 4 and __mb_sb_limit 128, and so do the two standalone ints that the
+<_ctype.h> inlines read.
+
+⚠ __xlocale_C_ctype CHANGES TOO, DELIBERATELY. It is the locale *_l functions get for LC_C_LOCALE, and
+leaving it single-byte would mean two answers where a program can select neither: there is no
+filesystem locale to switch to, so a "C locale" that differs from the global one is unreachable state
+that only shows up as an inconsistency.
+
+⚠ WHAT THIS DOES NOT FIX: classification above U+00FF. _DefaultRuneLocale's __runetype has 128
+initialisers and no ext ranges, so iswalpha(U+20AC) is 0 and wcwidth(U+1F600) is -1. Encoding and
+decoding are correct; asking what a character IS is not. No measured port needs the second, and the
+tables it would take are the contents of an LC_CTYPE file written out as C data.
+
+ORB-61, decision-27.
+
+--- a/lib/libc/locale/none.c
++++ b/lib/libc/locale/none.c
+@@ -67,8 +67,12 @@
+ 
+ /* setup defaults */
+ 
+-int __mb_cur_max = 1;
+-int __mb_sb_limit = 256; /* Expected to be <= _CACHED_RUNES */
++/* orbsdk: UTF-8, not single-byte. __mb_sb_limit is read by the __sbmaskrune / __sbtoupper /
++   __sbtolower inlines in <_ctype.h>, so it is compiled into every translation unit that asks isalpha
++   about a byte; 128 excludes 0x80-0xFF from the single-byte ctype, which is what UCS-4 as the internal
++   representation requires. ORB-61, decision-27. */
++int __mb_cur_max = 4;
++int __mb_sb_limit = 128; /* Expected to be <= _CACHED_RUNES */
+ 
+ int
+ _none_init(struct xlocale_ctype *l, _RuneLocale *rl)
+@@ -190,26 +194,39 @@
+ 
+ /* setup defaults */
+ 
++/* orbsdk: UTF-8's converters, made non-static in utf8.c so the two initialisers below can name them.
++   This libc has one encoding because the platform has one: there is no /usr/share/locale on this
++   console, so setlocale can load nothing and every locale a program could ask for is this one.
++   ORB-61, decision-27. */
++size_t	_UTF8_mbrtowc(wchar_t * __restrict, const char * __restrict, size_t,
++		    mbstate_t * __restrict);
++int	_UTF8_mbsinit(const mbstate_t *);
++size_t	_UTF8_mbsnrtowcs(wchar_t * __restrict, const char ** __restrict, size_t,
++		    size_t, mbstate_t * __restrict);
++size_t	_UTF8_wcrtomb(char * __restrict, wchar_t, mbstate_t * __restrict);
++size_t	_UTF8_wcsnrtombs(char * __restrict, const wchar_t ** __restrict, size_t,
++		    size_t, mbstate_t * __restrict);
++
+ struct xlocale_ctype __xlocale_global_ctype = {
+ 	{{0}, "C"},
+ 	(_RuneLocale*)&_DefaultRuneLocale,
+-	_none_mbrtowc,
+-	_none_mbsinit,
+-	_none_mbsnrtowcs,
+-	_none_wcrtomb,
+-	_none_wcsnrtombs,
+-	1, /* __mb_cur_max, */
+-	256 /* __mb_sb_limit */
++	_UTF8_mbrtowc,
++	_UTF8_mbsinit,
++	_UTF8_mbsnrtowcs,
++	_UTF8_wcrtomb,
++	_UTF8_wcsnrtombs,
++	4, /* __mb_cur_max, */
++	128 /* __mb_sb_limit */
+ };
+ 
+ struct xlocale_ctype __xlocale_C_ctype = {
+ 	{{0}, "C"},
+ 	(_RuneLocale*)&_DefaultRuneLocale,
+-	_none_mbrtowc,
+-	_none_mbsinit,
+-	_none_mbsnrtowcs,
+-	_none_wcrtomb,
+-	_none_wcsnrtombs,
+-	1, /* __mb_cur_max, */
+-	256 /* __mb_sb_limit */
++	_UTF8_mbrtowc,
++	_UTF8_mbsinit,
++	_UTF8_mbsnrtowcs,
++	_UTF8_wcrtomb,
++	_UTF8_wcsnrtombs,
++	4, /* __mb_cur_max, */
++	128 /* __mb_sb_limit */
+ };

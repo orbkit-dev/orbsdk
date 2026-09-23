@@ -106,6 +106,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-24 | **[IRREVERSIBLE for every `.prx`]** An executable is linked `-pie`; a loadable module is linked `-shared -Bsymbolic`. No `-ftls-model` anywhere. | accepted |
 | decision-25 | A documentation directory names a subject; a status is never a directory; a document is cited by id, never by path. The rules are in `CLAUDE.md`; the tree is doc-23. | accepted; annotated as one of the two records that fail `CLAUDE.md`'s own bar for a decision |
 | decision-26 | The sysroot carries what the platform **is**; a portlib carries what a program **chooses**. A library a portlib provides is not in the sysroot, and `orbis-portlib.sh check --all` fails by path if it is. | accepted |
+| decision-27 | The `C` locale is UTF-8, installed by `lib/libc/locale/none.c`'s static initialisers. Encoding only: classification above U+00FF still answers 0. | accepted |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
@@ -546,13 +547,18 @@ as a module collapses that, and ⚠ it must be published under orbsdk's own modu
 NID is computed from `name#library#module`, so module `libc` would give our `malloc` Sony's NID and let a
 system module bind to FreeBSD's `FILE`. Needs a decision record first; static linking works today.
 
+One console run on 2026-09-23 closed four: **ORB-61** (the `C` locale is UTF-8 — `fputwc 4/4, 10 bytes`
+and a `std::wstring` round-tripping U+1F600; decision-27), **ORB-75** (the kernel writes FreeBSD 11's
+`dirent`, three records with `d_namlen` matching), **ORB-67** and **ORB-78**. The last two ended by
+refuting their own plans, which is the pattern worth noticing: `openat` on a real directory fd answers
+**EPERM**, and it is the only dirfd-taking primitive libkernel exports, so `fstatat` cannot be
+implemented for a real dirfd at all — and mesa's shader cache calls it with one, so its LRU eviction
+silently evicts nothing. `sysconf` reports **8** cores correctly over `sysctl(CTL_HW, HW_NCPU)`, which
+settles that sysctl works and contradicts `docs/survey-2026-09-20.md`; the probe's real find was that
+liborbis's `orbis_sysconf` had never been called by anything.
+
 Open, most consequential first:
 
-- **ORB-75** — `abi/orbis_abi.h` asserts ten of decision-3's twelve boundary structs. The two it misses
-  are `struct kevent` and `struct dirent`, and `dirent` is one of the two structs ino64 reshaped in
-  FreeBSD 12 — half the reason the header pin exists. `stat`, the other, is asserted.
-- **ORB-61** — what the default locale encodes. FreeBSD's C locale is single-byte where musl's was
-  UTF-8, which is what the smoke test's `wide 2/4` line reports on every run.
 - **ORB-69** — the twelve cores that still fail. None is a regression: every one was a link failure on
   musl too. Three kinds — a missing GL thunk in RetroArch's `ps4/orbis_gl_forward.c`, a missing portlib,
   and translation units that never compiled.

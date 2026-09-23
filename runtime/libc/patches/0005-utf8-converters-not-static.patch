@@ -1,0 +1,82 @@
+UTF-8's converters are static in this file, so nothing outside it can install them. none.c's sibling
+patch needs their addresses in a static initialiser, which a static function cannot supply. Dropping
+the storage class is the whole change; the five names are in the implementation's reserved namespace,
+so making them global collides with nothing.
+
+⚠ THE CONVERTERS ARE TABLE-FREE, which is what makes this cheap and what limits it. _UTF8_wcrtomb and
+_UTF8_mbrtowc do pure bit arithmetic: the only use of the rune locale in this file is `l->runes = rl`
+in _UTF8_init, and neither converter reads runes, __invalid_rune, __sgetrune or __sputrune. So
+installing them fixes ENCODING with the default rune tables untouched - and leaves CLASSIFICATION
+alone, because _DefaultRuneLocale's __runetype has 128 entries and no ext ranges, so iswalpha and
+wcwidth still answer 0 and -1 above U+00FF. That is the honest half, and it is the half the measured
+failures need. ORB-61, decision-27.
+
+--- a/lib/libc/locale/utf8.c
++++ b/lib/libc/locale/utf8.c
+@@ -44,15 +44,17 @@
+ 
+ extern int __mb_sb_limit;
+ 
+-static size_t	_UTF8_mbrtowc(wchar_t * __restrict, const char * __restrict,
++/* orbsdk: not static, so that none.c's static initialiser can name them. UTF-8 is this platform's
++   only encoding and the C locale installs it from the first instruction; see ORB-61, decision-27. */
++size_t	_UTF8_mbrtowc(wchar_t * __restrict, const char * __restrict,
+ 		    size_t, mbstate_t * __restrict);
+-static int	_UTF8_mbsinit(const mbstate_t *);
+-static size_t	_UTF8_mbsnrtowcs(wchar_t * __restrict,
++int	_UTF8_mbsinit(const mbstate_t *);
++size_t	_UTF8_mbsnrtowcs(wchar_t * __restrict,
+ 		    const char ** __restrict, size_t, size_t,
+ 		    mbstate_t * __restrict);
+-static size_t	_UTF8_wcrtomb(char * __restrict, wchar_t,
++size_t	_UTF8_wcrtomb(char * __restrict, wchar_t,
+ 		    mbstate_t * __restrict);
+-static size_t	_UTF8_wcsnrtombs(char * __restrict, const wchar_t ** __restrict,
++size_t	_UTF8_wcsnrtombs(char * __restrict, const wchar_t ** __restrict,
+ 		    size_t, size_t, mbstate_t * __restrict);
+ 
+ typedef struct {
+@@ -82,14 +84,14 @@
+ 	return (0);
+ }
+ 
+-static int
++int
+ _UTF8_mbsinit(const mbstate_t *ps)
+ {
+ 
+ 	return (ps == NULL || ((const _UTF8State *)ps)->want == 0);
+ }
+ 
+-static size_t
++size_t
+ _UTF8_mbrtowc(wchar_t * __restrict pwc, const char * __restrict s, size_t n,
+     mbstate_t * __restrict ps)
+ {
+@@ -206,7 +208,7 @@
+ 	return (wch == L'\0' ? 0 : want);
+ }
+ 
+-static size_t
++size_t
+ _UTF8_mbsnrtowcs(wchar_t * __restrict dst, const char ** __restrict src,
+     size_t nms, size_t len, mbstate_t * __restrict ps)
+ {
+@@ -288,7 +290,7 @@
+ 	return (nchr);
+ }
+ 
+-static size_t
++size_t
+ _UTF8_wcrtomb(char * __restrict s, wchar_t wc, mbstate_t * __restrict ps)
+ {
+ 	_UTF8State *us;
+@@ -349,7 +351,7 @@
+ 	return (len);
+ }
+ 
+-static size_t
++size_t
+ _UTF8_wcsnrtombs(char * __restrict dst, const wchar_t ** __restrict src,
+     size_t nwc, size_t len, mbstate_t * __restrict ps)
+ {
