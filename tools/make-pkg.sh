@@ -7,6 +7,7 @@
 #
 #   tools/make-pkg.sh --eboot <eboot.bin> --out-dir <dir> --title-id AAAA00000 --title "..." \
 #       [--version 01.00] [--content-label LABEL] [--icon <png>] [--sdk <path>] [--extra <src>:<path>]...
+#       [--sce-module <file>]...   what goes into sce_module/, replacing the SDK's default pair
 #
 # Prints "pkg: <path> (<size>)" last.
 set -euo pipefail
@@ -24,6 +25,10 @@ CONTENT_LABEL=""
 ICON=""
 SDK="${ORBSDK_SDK}"
 EXTRAS=()
+# Repeatable --sce-module <file>: what goes into sce_module/, replacing the default pair. Empty means
+# the default. ORB-79.4 is replacing that default with orbsdk's own, and this is how a candidate gets
+# onto the console beside the one that works.
+SCE_MODULES=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -36,6 +41,7 @@ while [[ $# -gt 0 ]]; do
     --icon)          ICON="$2";          shift 2 ;;
     --sdk)           SDK="$2";           shift 2 ;;
     --extra)         EXTRAS+=("$2");     shift 2 ;;
+    --sce-module)    SCE_MODULES+=("$2"); shift 2 ;;
     -h|--help)       sed -n '5,10p' "$0"; exit 0 ;;
     *)               die "unknown argument: $1" ;;
   esac
@@ -172,20 +178,34 @@ cp -f "$EBOOT" "$STAGE/eboot.bin"
 # /app0 before the system copy, and a missing file there is fatal rather than a fall-back. So "no image
 # imports it" was a true measurement and the wrong conclusion, which is what a console run is for.
 #
-# These two are OpenOrbis's own build (src/modules/{libc,libSceFios2}, each with a Makefile), so they
-# are the last OpenOrbis binaries in a shipped package. ORB-79.1 now asks orbsdk to build its own
-# instead of dropping them; it also does not yet know whether libc.prx alone can go, which is one
-# package and one launch to find out.
+# ⚠ AND BOTH ARE REQUIRED, INDEPENDENTLY. Measured 2026-09-23 with four packages: libc alone fails on
+# Fios2, Fios2 alone fails on libc, and neither the SDK's stub nor orbsdk's changes that. So the two
+# requirements are symmetric and unconditional, and the earlier story — that Sony's libc.sprx gets
+# loaded as a fallback and drags Fios2 in — was a true fact about libc.sprx and the wrong cause. Which
+# component asks is still not established.
+#
+# They are orbsdk's own since ORB-79.4 (runtime/sce-module/stub.c, 68 KB each, one import). Before that
+# they were the OpenOrbis toolchain's and were the last of its binaries inside a shipped package.
 # A missing one is fatal here rather than skipped. It used to be `if [[ -f ... ]]`, which built a
 # package that installs and then dies at EXEC — the failure above, produced by a build that simply had
 # no SDK. A package that cannot launch is not a package.
 GP4_FILES=("eboot.bin" "sce_sys/param.sfo")
-for prx in libc libSceFios2; do
-  [[ -f "$SDK/src/modules/$prx.prx" ]] \
-    || die "no $prx.prx at $SDK/src/modules; the loader needs it in /app0/sce_module and a package without it dies at EXEC with PRX_SCE_MODULE_LOAD_ERROR (ORB-79.1)"
-  cp -f "$SDK/src/modules/$prx.prx" "$STAGE/sce_module/$prx.prx"
-  GP4_FILES+=("sce_module/$prx.prx")
-done
+if (( ${#SCE_MODULES[@]} )); then
+  for m in "${SCE_MODULES[@]}"; do
+    [[ -f "$m" ]] || die "--sce-module $m does not exist"
+    cp -f "$m" "$STAGE/sce_module/$(basename "$m")"
+    GP4_FILES+=("sce_module/$(basename "$m")")
+  done
+else
+  # orbsdk's own, from the sysroot (runtime/sce-module, ORB-79.4). These were the OpenOrbis toolchain's
+  # until 2026-09-23 and were the last of its binaries inside a shipped package.
+  for prx in libc libSceFios2; do
+    [[ -f "$ORBSDK_SYSROOT/sce_module/$prx.prx" ]] \
+      || die "no $prx.prx in $ORBSDK_SYSROOT/sce_module; run scripts/build-sysroot.sh. The loader needs both in /app0/sce_module and a package without either dies at EXEC with PRX_SCE_MODULE_LOAD_ERROR (ORB-79.1, ORB-79.4)"
+    cp -f "$ORBSDK_SYSROOT/sce_module/$prx.prx" "$STAGE/sce_module/$prx.prx"
+    GP4_FILES+=("sce_module/$prx.prx")
+  done
+fi
 
 if [[ -n "$ICON" && -f "$ICON" ]]; then
   cp -f "$ICON" "$STAGE/sce_sys/icon0.png"

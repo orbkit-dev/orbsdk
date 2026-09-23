@@ -176,9 +176,17 @@ MAKEPKG="${ORBSDK_ROOT}/tools/make-pkg.sh"
 # IV0000-..._00-....pkg and a <TITLE_ID>.pkg symlink to it — so `find | head -1` returns whichever
 # the filesystem lists first, and `du -h` on the symlink prints 0B, which reads exactly like a
 # failed build in the log.
+# ⚠ ORBSDK_SCE_MODULES exists to let one run answer what sce_module/ actually needs (ORB-79.4): a
+# space-separated list of files, replacing the SDK's default pair. Two packages under two title ids,
+# differing in exactly this, is how "the loader wants a libc" was told apart from "the loader wants
+# Fios2". Unset, the package is built the ordinary way.
+SCEMOD_ARGS=()
+for m in ${ORBSDK_SCE_MODULES:-}; do SCEMOD_ARGS+=(--sce-module "${m}"); done
+(( ${#SCEMOD_ARGS[@]} )) && printf 'sce_mod  %s\n' "${ORBSDK_SCE_MODULES}"
 pkgline="$("${MAKEPKG}" --eboot "${OUT}/eboot.bin" --out-dir "${OUT}" \
              --title-id "${TITLE_ID}" --title "orbsdk G1 smoke" --extra "${OUT}/g1mod.prx:g1mod.prx" \
-             --extra "${OUT}/g1probe.prx:g1probe.prx" | tee /dev/stderr | grep '^pkg: ')" \
+             --extra "${OUT}/g1probe.prx:g1probe.prx" ${SCEMOD_ARGS+"${SCEMOD_ARGS[@]}"} \
+             | tee /dev/stderr | grep '^pkg: ')" \
   || die "make-pkg failed"
 PKG="$(sed -n 's/^pkg: \(.*\) (.*)$/\1/p' <<<"${pkgline}")"
 [[ -n ${PKG} && -s ${PKG} ]] || die "make-pkg reported no usable package: ${pkgline:-<no output>}"

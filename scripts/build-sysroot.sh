@@ -445,6 +445,18 @@ printf 'set(ORBSDK_SYSROOT_ABI "%s")\n' "${ABI}" >> "${OUT}/usr/lib/cmake/orbsdk
 printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 : > "${OUT}/.orbsdk-sysroot"
 
+# --- what a package ships in sce_module/ (ORB-79.4) -----------------------------------------------
+#
+# Not a library to link against: a module the loader insists on finding in /app0/sce_module, measured in
+# ORB-79.1 (doc-12). ⚠ AFTER the marker above, and that ordering is load-bearing: unlike the crt this is
+# not freestanding of the sysroot — it needs orbis.ld, crtlib.o, the driver and libkernel's import stub —
+# and its own prerequisite check reads .orbsdk-sysroot, so running it earlier skips it every time with a
+# note that looks like a missing prerequisite rather than a script ordered wrong. Skipped rather than
+# fatal, like everything else here (doc-10's three passes).
+if ! bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" >/dev/null 2>&1; then
+  MISSING+=("sce_module/libc.prx (runtime/sce-module/build.sh)")
+fi
+
 # --- prove the headers are the kernel's ---------------------------------------------------------------
 printf '#include <sys/types.h>\n#include <signal.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s");\n_Static_assert(SIGUSR1 == 30, "signal.h is not orbsdk'"'"'s");\n' > "${OUT}/.probe.c"
 "${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" -D__ORBIS__ -D__PS4__ \

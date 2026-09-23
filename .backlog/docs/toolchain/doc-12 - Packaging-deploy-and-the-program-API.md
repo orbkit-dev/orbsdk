@@ -3,7 +3,7 @@ id: doc-12
 title: 'Packaging, deploy and the program API'
 type: guide
 created_date: '2026-09-21 17:03'
-updated_date: '2026-09-23 11:59'
+updated_date: '2026-09-23 14:19'
 ---
 ORB-41. What a program on orbsdk uses to build, package and reach the console, and the facts behind each
 tool. The tools came from orbis-porting-kit at 88508eb; their long comments were moved here.
@@ -45,8 +45,9 @@ member of the SDK's `libc.a` — ORB-58 deleted both the members and the check, 
 The recipe is the OpenOrbis sample's: `PkgTool.Core sfo_new` and `sfo_setentry` write
 `sce_sys/param.sfo`, `orbis-elf gp4` writes `pkg.gp4` (`create-gp4` until ORB-26), and
 `PkgTool.Core pkg_build` makes the package. The content id is
-`IV0000-<TITLE_ID>_00-<label padded with 0 to 16>`. The SDK's `libc.prx` and `libSceFios2.prx` go into
-`sce_module/`.
+`IV0000-<TITLE_ID>_00-<label padded with 0 to 16>`. orbsdk's own `libc.prx` and `libSceFios2.prx` go into
+`sce_module/`, built by `runtime/sce-module/build.sh` and staged in the sysroot (ORB-79.4). They were the
+OpenOrbis toolchain's until 2026-09-23, and were the last of its binaries inside a shipped package.
 
 ⚠ **AND THEY ARE NOT OPTIONAL, THOUGH NOTHING IN THE IMAGE ASKS FOR THEM.** Measured on the console
 2026-09-23 (ORB-79.1): a package staged without them dies about a millisecond after `EXEC`, before the
@@ -59,12 +60,33 @@ crt prints its first line, with
 exception: 0xa0020102 (PRX_SCE_MODULE_LOAD_ERROR)
 ```
 
-`0x80020002` is ENOENT. The same tree with the directory present runs to completion, so the difference
-is these two files. `orbis-elf dump` finds neither name in the `DT_NEEDED` of any image built here:
-the requirement comes from a system module the loader pulls in on the title's behalf, resolved out of
-`/app0/sce_module` ahead of the system copy, where a missing file is fatal rather than a fall-back.
-`make-pkg.sh` therefore fails if either is absent, instead of quietly staging a package that installs
-and cannot launch.
+`0x80020002` is ENOENT. `orbis-elf dump` finds neither name in the `DT_NEEDED` of any image built here,
+so the request does not come from us. Four packages, 2026-09-23, settle the shape of it:
+
+| `sce_module/` holds | result |
+|---|---|
+| nothing | dies on `libSceFios2` |
+| `libc.prx` only — the SDK's stub | dies on `libSceFios2` |
+| `libc.prx` only — orbsdk's | dies on `libSceFios2` |
+| `libSceFios2.prx` only — the SDK's | dies on **`libc`** |
+| both, orbsdk's own | runs the whole smoke test |
+
+**So the two requirements are symmetric and unconditional.** ⚠ An earlier version of this document said
+the cause was Sony's `libc.sprx` being loaded as a fallback and dragging Fios2 in — `libc.sprx` does
+`DT_NEEDED libSceFios2.prx`, uniquely among nine system modules read off the console (rule 5), and that
+was a true fact and the wrong cause. **Which component asks for either is not established.** What is
+established is that both files must be present, and that a 68 KB module which implements nothing
+satisfies the requirement.
+
+⚠ **AND THE MODULE'S OWN CODE IS NOT KNOWN TO RUN.** orbsdk's stubs print a line from `module_start`
+through `sceKernelDebugOutText(0, …)` — the same call and channel `runtime/ps4-app` uses to reach klog —
+and that line **did not appear** on the run that worked. So the loader is satisfied by a loadable module
+of the right name, without calling `module_start`; whether it calls `DT_INIT` was not tested. A
+consequence worth stating: nothing here proves the loader then *uses* our module rather than Sony's
+internally. It does prove no OpenOrbis binary is in the package.
+
+`make-pkg.sh` fails if either is absent, instead of quietly staging a package that installs and cannot
+launch, and `--sce-module <file>` (repeatable) replaces the pair for anyone asking this question again.
 
 A module the program itself loads from `/app0` goes in with `--extra`, which is how g1-smoke ships
 `g1mod.prx` and `g1probe.prx`.
