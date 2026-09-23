@@ -25,3 +25,7 @@ patch: 0001-orbis-executable-memory-for-the-lightrec-code-buffer.patch
   exit: overlay:orbis_jit (wired)
   exit-why: lightrec/plugin.c CALLS orbis_jit_alloc/free since 2026-09-19, with no ORBIS_JIT_NEAR_TEXT - lightning does not emit rel32 out of generated code, which beetle-psx's buffer proves on hardware from tens of gigabytes away
   upstream-status: local
+patch: 0002-orbis-pthread-set-name-np-lives-in-pthread-np-h.patch
+  exit: upstream (candidate)
+  exit-why: vendored deps/libretro-common/rthreads/rthreads.c - includes the header FreeBSD's pthread_set_name_np is declared in; the fix belongs in libretro-common and would then reach this copy by resync
+  upstream-status: local

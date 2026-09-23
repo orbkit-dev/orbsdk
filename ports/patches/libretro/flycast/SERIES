@@ -34,6 +34,11 @@ patch: 0003-orbis-promote-the-code-caches-in-place.patch
   exit-why: core/linux/posix_vmem.cpp CALLS orbis_jit_protect since 2026-09-19; what is left is the arm that selects it and a release_jit_block that must not munmap the module's own .bss
   upstream-status: local
 
+patch: 0006-orbis-sol-tcp-is-linuxs-name-for-ipproto-tcp.patch
+  exit: upstream (candidate)
+  exit-why: core/network/net_platform.h - one token, SOL_TCP -> IPPROTO_TCP; the same 6 by its portable name, and this tree already hardcodes it for __SWITCH__
+  upstream-status: local
+
 # Parked: present, deliberately NOT applied. The harness only globs *.patch.
 parked: 0004-orbis-read-the-signal-context.patch.parked
 parked: 0005-orbis-nvmem-on-direct-memory.patch.parked

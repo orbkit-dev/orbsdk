@@ -1,0 +1,59 @@
+From: PS4 port
+Subject: [PATCH] orbis: SOL_TCP is Linux's name for IPPROTO_TCP
+
+set_tcp_nodelay() picks its setsockopt() level from the operating system:
+Windows and every BSD look the protocol number up with getprotobyname("TCP"),
+and everything else passes SOL_TCP. This platform is neither, and it does not
+compile:
+
+    core/network/net_platform.h:95:17: error: use of undeclared identifier 'SOL_TCP'
+
+SOL_TCP is glibc's, and it is nothing more than a spelling. There is no such
+socket level: the value is 6, which is IPPROTO_TCP, which is in <netinet/in.h>
+and which net_platform.h has already included thirty lines above. This tree
+knows it too - the __SWITCH__ arm at the top of the same header says
+
+    #define SOL_TCP 6 // Shrug
+
+so the fix is to write the portable name once instead of a third #define of
+the same 6.
+
+⚠ THE BSD ARM ABOVE IS NOT THE ANSWER HERE, AND THAT IS DELIBERATE. This build
+is a FreeBSD 11 libc, so at first sight the fix is to add __ORBIS__ to the list
+of BSDs on line 94 and take the getprotobyname path. Two reasons not to:
+
+  - The frontend's sweep rewrites every `defined(__FreeBSD__)` in THIS core's
+    sources to `(defined(__FreeBSD__) && !defined(__ORBIS__))` before building
+    it (orbsdk decision-2; build-cores.sh's hide_freebsd, which flycast is on
+    the list for because its signal, shm and cpufunc arms cannot be backed
+    here). So the BSD arm is unreachable on this platform BY CONSTRUCTION, and
+    a patch that aimed at it would be a patch that does nothing.
+  - getprotobyname wants a protocols database. There is none on this console,
+    so the arm that looks correct is the one that would return a null pointer
+    and dereference it.
+
+WHAT IT COST, AND WHY THE SWEEP DID NOT SAY SO. net_platform.h is included by
+fifteen translation units - the whole of core/network plus the naomi cartridge
+and JVS code - and every one of them failed. Since orbsdk ORB-62 a core is
+linked `-shared` rather than `-pie`, and a shared object may carry undefined
+symbols, so the link SUCCEEDED and the sweep of 2026-09-23 recorded flycast as
+a 25 MiB OK with 216 of its own symbols unresolved (naomi_reg_Init,
+naomi_cart_LoadRom, getGameSerialId, ...). It would have been a module that
+loads and dies. This is the first patch in this series written against a
+verdict that was not a failure.
+
+diff --git a/core/network/net_platform.h b/core/network/net_platform.h
+index bf4fd41..9894b7f 100644
+--- a/core/network/net_platform.h
++++ b/core/network/net_platform.h
+@@ -92,7 +92,9 @@ static inline void set_tcp_nodelay(sock_t fd)
+ 	struct protoent *tcp_proto = getprotobyname("TCP");
+ 	setsockopt(fd, tcp_proto->p_proto, TCP_NODELAY, (const char *)&optval, optlen);
+ #elif !defined(__APPLE__) && !defined(__DragonFly__) && !defined(__FreeBSD__) && !defined(__NetBSD__) && !defined(__OpenBSD__) && !defined(__HAIKU__)
+-	setsockopt(fd, SOL_TCP, TCP_NODELAY, (const void *)&optval, optlen);
++	/* IPPROTO_TCP, not SOL_TCP: the two are the same number 6 everywhere, and
++	 * only Linux spells it SOL_TCP. <netinet/in.h> above has IPPROTO_TCP. */
++	setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (const void *)&optval, optlen);
+ #else
+ 	struct protoent *tcp_proto = getprotobyname("TCP");
+ 	setsockopt(fd, tcp_proto->p_proto, TCP_NODELAY, &optval, optlen);

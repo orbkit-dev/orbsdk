@@ -1,0 +1,76 @@
+From: PS4 port
+Subject: [PATCH] orbis: _XOPEN_SOURCE=500 hides the C99 this tree calls
+
+The Makefile asks every non-MSVC platform for the X/Open Portability Guide
+Issue 5 namespace:
+
+    CFLAGS += -D_XOPEN_SOURCE=500 -fomit-frame-pointer -fstrict-aliasing
+
+XPG5 is 1995. It predates C99 and it predates POSIX.1-2001, and on a header set
+that honours the request the effect is to REMOVE declarations rather than add
+them. FreeBSD's <sys/cdefs.h> reads it exactly as written:
+
+    #ifdef _XOPEN_SOURCE
+    #elif _XOPEN_SOURCE - 0 >= 500
+    #define __XSI_VISIBLE 500
+    #undef  _POSIX_C_SOURCE
+    #define _POSIX_C_SOURCE 199506
+    ...
+    #elif _POSIX_C_SOURCE >= 199506
+    #define __POSIX_VISIBLE 199506
+    #define __ISO_C_VISIBLE 1990
+
+__ISO_C_VISIBLE 1990 - so <math.h> withholds round() and <stdio.h> withholds
+snprintf(), and __POSIX_VISIBLE 199506 is below the 200112 that fseeko() and
+ftello() are guarded by. This tree calls all of them:
+
+    src/mame2003/mame2003.c:936:18:
+        error: call to undeclared library function 'round'
+    src/libretro-deps/libFLAC/stream_decoder.c:3342:10:
+        error: call to undeclared function 'fseeko'
+    src/libretro-deps/libFLAC/stream_decoder.c:3359:17:
+        error: call to undeclared function 'ftello'
+
+An implicit declaration is an error in C23, which is this compiler's default,
+so each of those is a lost object rather than a warning. 1772 objects survived
+the sweep of 2026-09-23 and the module linked without retro_run.
+
+⚠ WHY THIS HAS NEVER BEEN SEEN, INCLUDING ON THIS PORT UNTIL NOW. musl gates on
+the PRESENCE of a feature-test macro, not on its level. Its <stdio.h> has
+
+    #if defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) \
+     || defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+     || defined(_BSD_SOURCE)
+    ...
+    int fseeko(FILE *, off_t, int);
+
+- any value of _XOPEN_SOURCE, including 500, opens the whole POSIX section -
+and its <math.h> declares round() with no version gate at all. glibc narrows
+by level like FreeBSD does, but glibc's builds of this core come through
+distributions that also pass -D_GNU_SOURCE from elsewhere. So the flag has been
+inert everywhere it was ever exercised, and the first header set to take it
+literally was this one (orbsdk ORB-58: FreeBSD 11's headers replaced musl's).
+
+⚠ AND THE FIX IS THE FLAG, NOT A LIST OF #includes. Every one of the missing
+names is already reachable through a header the file includes - mame2003.c
+includes <math.h> on line 15 and stream_decoder.c includes <stdio.h> on line 37
+- so there is nothing to add. What is wrong is the era being asked for. 700 is
+the same request one issue of the standard at a time later: XSI 700,
+_POSIX_C_SOURCE 200809, __ISO_C_VISIBLE 1999, which is a superset of 500 on
+glibc as well, so no platform loses anything.
+
+diff --git a/Makefile b/Makefile
+index 6aa1aed..c7315f5 100644
+--- a/Makefile
++++ b/Makefile
+@@ -779,7 +779,9 @@ endif
+ 
+ # All MSVC platforms
+ ifeq (,$(findstring msvc,$(platform)))
+-	CFLAGS += -D_XOPEN_SOURCE=500 -fomit-frame-pointer -fstrict-aliasing
++	# _XOPEN_SOURCE=700, not 500: this tree calls round(), snprintf(), fseeko()
++	# and ftello(), none of which is in the XPG5 namespace that 500 asks for.
++	CFLAGS += -D_XOPEN_SOURCE=700 -fomit-frame-pointer -fstrict-aliasing
+ endif
+ 
+ # All MSVC platforms except the SNC PS3

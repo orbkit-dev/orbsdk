@@ -1,0 +1,58 @@
+From: PS4 port
+Subject: [PATCH] orbis: _XOPEN_SOURCE=500 hides the C99 this tree calls
+
+The same defect as mame2003's patch of the same name, in the fork's own
+Makefile, and with a longer list of casualties because the v60 CPU core does
+its rounding in float:
+
+    CFLAGS += -D_XOPEN_SOURCE=500 -fomit-frame-pointer -fstrict-aliasing
+
+_XOPEN_SOURCE=500 is the X/Open Portability Guide Issue 5, 1995. On a header
+set that honours feature-test macros by LEVEL rather than by presence, asking
+for it removes declarations: FreeBSD's <sys/cdefs.h> maps 500 to __XSI_VISIBLE
+500, _POSIX_C_SOURCE 199506, __POSIX_VISIBLE 199506 and __ISO_C_VISIBLE 1990.
+C99's <math.h> and <stdio.h> additions disappear, and so does everything POSIX
+added in 2001:
+
+    src/mame2003/mame2003.c:1451:10:  error: call to undeclared library function 'round'
+    src/cpu/v60/op2.c:74:12:          error: call to undeclared library function 'floorf'
+    src/cpu/v60/op2.c:76:12:          error: call to undeclared library function 'ceilf'
+    src/cpu/v60/op2.c:90:16:          error: call to undeclared library function 'roundf'
+    src/cpu/v60/op2.c:96:17:          error: call to undeclared library function 'truncf'
+    src/libretro-deps/libFLAC/stream_decoder.c:3344:10:
+                                      error: call to undeclared function 'fseeko'
+
+⚠ op2.c IS THE PART THAT MATTERS, AND IT IS NOT A WARNING. An implicit
+declaration is an error in C23, this compiler's default, so each of those files
+produces no object. op2.c holds the V60/V70 floating-point opcodes, so the
+missing objects are not a peripheral feature: the sweep of 2026-09-23 linked
+the module without retro_run.
+
+WHY IT WORKED UNTIL NOW. musl gates that whole POSIX section on the PRESENCE of
+_XOPEN_SOURCE and declares round()/roundf()/truncf() with no version gate at
+all, so any value opened everything and the flag was inert on every build this
+core has had here. FreeBSD 11's headers, which replaced musl in orbsdk ORB-58,
+are the first ones to read it literally. The floats make this the clearer of
+the two cases: no amount of adding #includes fixes it, because op2.c already
+includes <math.h> - the era being requested is what is wrong.
+
+700 is the same request, one issue later: XSI 700, _POSIX_C_SOURCE 200809,
+__ISO_C_VISIBLE 1999. It is a superset of 500 on glibc too, so nothing else
+loses a declaration by it.
+
+diff --git a/Makefile b/Makefile
+index 34b050e..9fa4942 100644
+--- a/Makefile
++++ b/Makefile
+@@ -793,7 +793,10 @@ endif
+ 
+ # All MSVC platforms
+ ifeq (,$(findstring msvc,$(platform)))
+-	CFLAGS += -D_XOPEN_SOURCE=500 -fomit-frame-pointer -fstrict-aliasing
++	# _XOPEN_SOURCE=700, not 500: this tree calls round(), roundf(), truncf(),
++	# ceilf(), floorf(), snprintf(), fseeko() and ftello(), none of which is in
++	# the XPG5 namespace that 500 asks for.
++	CFLAGS += -D_XOPEN_SOURCE=700 -fomit-frame-pointer -fstrict-aliasing
+ endif
+ 
+ # All MSVC platforms except the SNC PS3

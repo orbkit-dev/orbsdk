@@ -38,3 +38,7 @@ patch: 0003-orbis-executable-memory-for-the-rsp-jit.patch
   exit-why: paraLLEl RSP jit_allocator.cpp CALLS orbis_jit_alloc/free since 2026-09-19; the 2 MiB block_size and huge_va=false stay, because reserve-then-commit does not exist here
   note: NOT COMPILED BY THIS PORT'S OWN CONFIGURATION - build-cores.sh's core_make_flags() leaves HAVE_PARALLEL_RSP out for mupen64plus_next, so this file is only reached by a build that asks for the LLE RSP. Verified by compiling it on its own, 2026-09-19
   upstream-status: local
+patch: 0009-orbis-clock-monotonic-raw-is-a-linux-clock-id.patch
+  exit: upstream (candidate)
+  exit-why: vendored parallel-rdp util/timer.cpp - tests for the macro instead of listing operating systems; belongs in parallel-rdp upstream, and parallel_n64 carries the identical patch as its 0002
+  upstream-status: local

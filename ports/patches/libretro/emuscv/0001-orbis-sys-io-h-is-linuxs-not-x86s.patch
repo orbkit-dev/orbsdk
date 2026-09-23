@@ -1,0 +1,70 @@
+From: PS4 port
+Subject: [PATCH] orbis: <sys/io.h> is Linux's, not x86's
+
+common.h and vm/debugger.cpp both open with the same three-armed include:
+Windows gets <io.h>, macOS gets <sys/uio.h>, and anything x86 gets
+
+    #elif defined(__i386__) || defined(__x86_64__)
+        // sys/io.h is the x86 port I/O header, it does not exist on other
+        // architectures (aarch64, arm, riscv, ...)
+        #include <sys/io.h>
+
+The comment is half right. <sys/io.h> is indeed absent on aarch64 - and it is
+also absent on every operating system that is not Linux, because it is not an
+architecture header at all: it is glibc's declaration of inb/outb and the
+iopl/ioperm calls that go with them, and the BSDs put the same primitives in
+<machine/cpufunc.h>. So the test as written says "x86" and means "Linux on
+x86", and on this platform - a FreeBSD 11 libc on an x86_64 console - it takes
+the arm and the header is not there:
+
+    src/vm/debugger.cpp:18:14: fatal error: 'sys/io.h' file not found
+    src/common.h:127:14:      fatal error: 'sys/io.h' file not found
+
+common.h is included by essentially every translation unit in the tree, so
+this is not one object: 61 of them survived the sweep of 2026-09-22 and the
+module linked without retro_run. The core built on the predecessor SDK only
+because that one shipped musl's header set, which does carry a <sys/io.h>.
+
+Adding the OS to the test is the whole fix. Nothing in this tree calls inb,
+outb, iopl or ioperm - a Super Cassette Vision emulator has no business on an
+ISA port - so the include is unreachable dead weight everywhere it is taken,
+and dropping it on the BSDs costs nothing.
+
+diff --git a/src/common.h b/src/common.h
+index b6bf23e..f31d3bc 100644
+--- a/src/common.h
++++ b/src/common.h
+@@ -121,9 +121,11 @@
+     #include <io.h>
+ #elif defined(_OSX)
+     #include <sys/uio.h>
+-#elif defined(__i386__) || defined(__x86_64__)
+-    // sys/io.h is the x86 port I/O header, it does not exist on other
+-    // architectures (aarch64, arm, riscv, ...)
++#elif (defined(__i386__) || defined(__x86_64__)) && defined(__linux__)
++    // sys/io.h is LINUX's x86 port I/O header, not an x86 one: the BSDs ship
++    // no <sys/io.h> at all and put the same in/out primitives in
++    // <machine/cpufunc.h>. So the architecture test is not enough - the OS has
++    // to be asked too.
+     #include <sys/io.h>
+ #endif
+ #ifdef _MSC_VER
+diff --git a/src/vm/debugger.cpp b/src/vm/debugger.cpp
+index e4c9e58..4c928a5 100644
+--- a/src/vm/debugger.cpp
++++ b/src/vm/debugger.cpp
+@@ -12,9 +12,11 @@
+     #include <io.h>
+ #elif defined(_OSX)
+     #include <sys/uio.h>
+-#elif defined(__i386__) || defined(__x86_64__)
+-    // sys/io.h is the x86 port I/O header, it does not exist on other
+-    // architectures (aarch64, arm, riscv, ...)
++#elif (defined(__i386__) || defined(__x86_64__)) && defined(__linux__)
++    // sys/io.h is LINUX's x86 port I/O header, not an x86 one: the BSDs ship
++    // no <sys/io.h> at all and put the same in/out primitives in
++    // <machine/cpufunc.h>. So the architecture test is not enough - the OS has
++    // to be asked too.
+     #include <sys/io.h>
+ #endif
+ #include <fcntl.h>

@@ -1,0 +1,55 @@
+From: PS4 port
+Subject: [PATCH] orbis: sa_family_t is the system's, and it is not a short
+
+libretro.c fills in a typedef the platforms it knows about are missing:
+
+    /* net.c */
+    #if !defined(SWITCH) && !defined(__APPLE__)
+    typedef unsigned short	sa_family_t;
+    #endif
+
+On glibc and musl that is a repeat of what <sys/socket.h> already said -
+`unsigned short` either way - and C permits a typedef to be repeated
+identically, so it has always been invisible. FreeBSD's sa_family_t is
+__sa_family_t, which is __uint8_t. Repeating it as `unsigned short` is then a
+redefinition with a DIFFERENT type, which is not permitted at all:
+
+    code/libretro/libretro.c:2597:24: error: typedef redefinition with
+        different types ('unsigned short' vs '__sa_family_t'
+        (aka 'unsigned char'))
+
+libretro.c is this core's entire libretro entry point and its whole networking
+layer, so losing it loses 130-odd symbols - retro_run among them - and the
+module is not a core. The sweep of 2026-09-22 recorded that as NO-ABI; the sweep
+of 2026-09-23, after a core became a -shared link (orbsdk ORB-62), recorded the
+same thing as a failed link on GLimp_Init.
+
+The fix is to stop guessing which systems lack the typedef and to name the ones
+that have it. All four BSDs define sa_family_t in <sys/socket.h>, which this file
+has already included, so there is nothing left for the fallback to do on them.
+
+⚠ THIS CORE DID NOT BUILD ON THE PREDECESSOR SDK EITHER, so this is not a
+regression being repaired - it is one of the two cores that the FreeBSD headers
+made newly diagnosable. Whether it builds all the way through after this is
+another question; this patch removes the first wall, which had the whole file
+behind it.
+
+diff --git a/code/libretro/libretro.c b/code/libretro/libretro.c
+index 755dd38..c9df62d 100644
+--- a/code/libretro/libretro.c
++++ b/code/libretro/libretro.c
+@@ -2593,7 +2593,13 @@ void IN_Restart( void )
+ }
+ 
+ /* net.c */
+-#if !defined(SWITCH) && !defined(__APPLE__)
++/* The system's own sa_family_t, where <sys/socket.h> has one. On glibc and
++ * musl it is `unsigned short` and this typedef was a harmless repeat; on
++ * FreeBSD it is __sa_family_t, which is unsigned CHAR, and repeating it as
++ * `unsigned short` is a redefinition with a different type - an error, not a
++ * warning, and one that takes this whole file with it. */
++#if !defined(SWITCH) && !defined(__APPLE__) && !defined(__FreeBSD__) \
++ && !defined(__NetBSD__) && !defined(__OpenBSD__) && !defined(__DragonFly__)
+ typedef unsigned short	sa_family_t;
+ #endif
+ 

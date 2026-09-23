@@ -1,0 +1,67 @@
+From: PS4 port
+Subject: [PATCH] orbis: _POSIX_C_SOURCE=199309L hides strdup and snprintf
+
+The unix arm of the Makefile asks for POSIX.1b:
+
+    CFLAGS += -std=c99
+    CFLAGS += -D_POSIX_C_SOURCE=199309L
+    CFLAGS += -D_DEFAULT_SOURCE
+
+POSIX.1b is 1993 - the realtime amendment. It has no strdup (that is XSI, and
+POSIX proper only from 2001) and no snprintf (that is C99). A libc whose headers
+gate on the LEVEL rather than on the macro merely being defined therefore
+withholds both, and FreeBSD's do:
+
+    #ifdef _POSIX_C_SOURCE
+    #elif _POSIX_C_SOURCE >= 199309
+    #define __POSIX_VISIBLE 199309
+    #define __ISO_C_VISIBLE 1990
+
+44 calls to strdup and 9 to snprintf/vsnprintf across libretro-common's string,
+encoding and file code came back as implicit declarations - which C23 makes
+errors - and each one then produced a second error where an int was assigned to
+a char*:
+
+    libretro/libretro-common/encodings/encoding_utf.c:754:14:
+        error: call to undeclared function 'strdup'
+    libretro/libretro-common/encodings/encoding_utf.c:754:14:
+        error: incompatible integer to pointer conversion returning 'int' from a
+        function with result type 'char *'
+
+Two files hit -ferror-limit and stopped early, so the count above is a floor.
+
+⚠ _DEFAULT_SOURCE IS NOT A SECOND OPINION ON THIS, AND IT IS WHY THE LINE LOOKED
+SAFE. _DEFAULT_SOURCE is glibc's, and musl honours it as well; FreeBSD's headers
+do not contain the word. On glibc, and on the musl sysroot this port used until
+orbsdk ORB-58, it widens the namespace back out and hides the fact that the line
+above it narrowed it. musl goes further and gates its whole POSIX section on
+_POSIX_C_SOURCE being DEFINED, ignoring the value, so 199309L there opened
+everything including strdup. Nothing in this tree has ever been compiled against
+a header set that read the number.
+
+⚠ AND THE FIX IS THE NUMBER, NOT A LIST OF #includes. Every call site already
+includes <string.h> or <stdio.h>. What is wrong is the era being requested.
+200809L is the level that contains the functions actually called, and it is a
+superset of 199309L on glibc and musl too, so nothing else loses a declaration.
+The _DEFAULT_SOURCE line stays exactly as it is: its own comment is about
+madvise/MADV_DONTNEED, which on FreeBSD is behind __BSD_VISIBLE and stays hidden
+either way - memmap.c does not reach it here, and if it ever does that is a
+separate, visible failure rather than something this patch should mask.
+
+diff --git a/Makefile b/Makefile
+index a7ceba1..39643a3 100644
+--- a/Makefile
++++ b/Makefile
+@@ -81,7 +81,11 @@ ifeq ($(platform), unix)
+    fpic := -fPIC
+    SHARED := -shared -Wl,--version-script=libretro/link.T -Wl,--no-undefined -Wl,--as-needed
+    CFLAGS += -std=c99
+-   CFLAGS += -D_POSIX_C_SOURCE=199309L
++   # ⚠ 200809L, NOT 199309L. _POSIX_C_SOURCE names the era whose declarations
++   # the headers are to expose, and this tree calls strdup(), snprintf() and
++   # vsnprintf() - none of which is in POSIX.1b/1993. A libc that gates on the
++   # LEVEL rather than on the macro merely being defined withholds all three.
++   CFLAGS += -D_POSIX_C_SOURCE=200809L
+    # _DEFAULT_SOURCE: _POSIX_C_SOURCE alone hides madvise()/MADV_DONTNEED,
+    # which libretro-common's memmap.c (data_transfer's page machinery) uses.
+    CFLAGS += -D_DEFAULT_SOURCE
