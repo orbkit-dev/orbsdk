@@ -1,9 +1,9 @@
 ---
 id: doc-5
-title: 'On /data, st_dev, st_ino and st_nlink are always zero'
+title: 'On /data, st_dev, st_ino and st_nlink are zero, and st_atime is stale'
 type: specification
 created_date: '2026-09-21 08:27'
-updated_date: '2026-09-23 09:52'
+updated_date: '2026-09-23 13:53'
 ---
 **On `/data`, `st_dev`, `st_ino` and `st_nlink` are zero for every file and directory.** The layout is
 right; the zeros are the filesystem's. `(st_dev, st_ino)` therefore cannot identify a file, and POSIX
@@ -61,6 +61,34 @@ other mounts may behave differently and must be measured before anything is assu
 
 No existing port has hit this, for the same reason `st_nlink` went unnoticed: nothing read these fields.
 A port that does will fail in a way that looks like a logic bug in the port, far from here.
+
+## And `st_atime` is not an access time either
+
+Measured 2026-09-23 (ORB-81, `tests/g1-smoke`'s `stat.atime`): a file was written, stat'd, left for
+1.1 s, read one byte from, and stat'd again.
+
+    before   a=1789979166  m=1790174492  c=1790174492
+    after    a=1789979166  m=1790174492  c=1790174492
+
+`st_atime` did not move — and it is **195 326 seconds behind `st_mtime`**, about 54 hours. So it is not a
+frozen copy of the write time, which is the usual shape on a filesystem mounted `noatime`; it is a stale
+value with no relationship to the file. `st_mtime` and `st_ctime` are correct and track the write.
+
+This is a different failure from the zeros above and worth stating separately: a zero is obviously
+missing data, while a plausible-looking timestamp that is wrong gets used. What reads `st_atime`:
+
+- **Least-recently-used caches.** Mesa's shader cache keys its multi-file eviction on it. Since every
+  candidate reports the same value, the comparison `sb.st_atime < lru_atime` is false after the first
+  entry, and a pass that should collect a tenth of a directory collects one file. ⚠ That path is not
+  reached by anything shipped here — RetroArch sets `MESA_DISK_CACHE_DATABASE=1` on purpose — so it is a
+  latent consequence rather than an observed one. ORB-81 has the measurement and the correction.
+- **Tools that decide staleness by access** — cleaners, temp reapers, "unused asset" scans. They will
+  see everything as equally old, or as older than it is.
+- **`make`-like rules comparing atime**, though most compare mtime, which is fine here.
+
+⚠ Do not synthesise an access time for the same reason as `st_nlink`: writing one would mean writing on
+every read, which this filesystem is evidently not doing on purpose. Code that needs use-ordering should
+keep it itself.
 
 ## What to do about it
 

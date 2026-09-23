@@ -173,6 +173,32 @@ void check_filesystem() {
         (long long)st.st_size, (unsigned)st.st_mode, (unsigned)st.st_nlink);
   else
     say("stat        FAILED errno %d", errno);
+
+  // ⚠ DOES st_atime ADVANCE ON A READ? A least-recently-used policy is only least-recently-USED if it
+  // does. Mesa's shader cache evicts by sb.st_atime (disk_cache_os.c, choose_lru_file_matching), and
+  // ORB-81 made that call reachable again; if atime never moves, the eviction order is arbitrary rather
+  // than wrong, which is worth knowing before anyone tunes a cache size against it. doc-5 records that
+  // st_dev, st_ino and st_nlink come back 0 on /data, so a field being written is not a given here.
+  //
+  // The sleep is a second and change because these timestamps have one-second granularity: without it a
+  // read in the same second as the write proves nothing either way.
+  {
+    struct stat a{}, b{};
+    const bool s1 = ::stat(path, &a) == 0;
+    sceKernelUsleep(1100 * 1000);
+    int rfd = ::open(path, O_RDONLY);
+    char one = 0;
+    const bool didread = rfd >= 0 && read(rfd, &one, 1) == 1;
+    if (rfd >= 0) close(rfd);
+    const bool s2 = ::stat(path, &b) == 0;
+    say("stat.atime  before a=%lld m=%lld c=%lld; after a read (%s) a=%lld m=%lld c=%lld; atime moved %s"
+        "   <- want atime to advance. If it does not, mesa's cache evicts in write order, not use order"
+        " (ORB-81)",
+        (long long)a.st_atime, (long long)a.st_mtime, (long long)a.st_ctime,
+        (s1 && didread && s2) ? "ok" : "PROBE FAILED",
+        (long long)b.st_atime, (long long)b.st_mtime, (long long)b.st_ctime,
+        (s1 && s2 && b.st_atime > a.st_atime) ? "yes" : "NO");
+  }
 }
 
 /* 5. st_nlink, measured rather than assumed. Runs 1-3 all read 0 at 0x0a for a freshly created
