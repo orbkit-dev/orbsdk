@@ -520,6 +520,16 @@ reachability made it a defect, since `usr/include` is the default include path a
 The SDK's SDL2, EGL, GLES2 and KHR are out of the sysroot, `usr/lib` takes nothing from the SDK at all,
 and `orbis-portlib.sh check --all` now fails on any path the two trees share (decision-26, doc-10).
 
+**ORB-79 is the standing goal that outlives this paragraph: orbsdk reads nothing from OpenOrbis.** Four
+things are left, measured 2026-09-23. `include/orbis` — 189 headers, of which **24** are in the transitive
+closure of what this tree and the four forks actually include, since the names and NIDs are already
+orbsdk's in `nids/`. `src/modules/libc.prx` and `libSceFios2.prx`, shipped in every package's
+`sce_module/` and **imported by no image we build** — neither appears in any `DT_NEEDED`. `PkgTool.Core`,
+73.9 MB of .NET needing OpenSSL 1.1, for three operations. And a one-line `link.x` existence probe.
+ORB-79.1 is the two cheap removals, ORB-79.2 the clean-room replacement of Sony's declarations, ORB-79.3
+the package builder — a project, filed whole so the goal is written down, to be split before it starts.
+ORB-26 and ORB-74 are the two already done in this direction.
+
 Open, most consequential first:
 
 - **ORB-75** — `abi/orbis_abi.h` asserts ten of decision-3's twelve boundary structs. The two it misses
