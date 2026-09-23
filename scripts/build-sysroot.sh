@@ -412,6 +412,19 @@ done
 
 # --- provenance: what the sysroot takes from where (ORB-37) -----------------------------------------
 OO_VER="$(grep -m1 -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "${ORBSDK_SDK}/CHANGELOG.md" 2>/dev/null || echo unknown)"
+# ⚠ THREE PROJECTS, THREE LICENCES, and until 2026-09-23 this file put them in one row and called all of
+# it GPL-3.0 — a false licence statement against our own interest, since it extended the OpenOrbis
+# toolchain's terms over headers that are the FreeType project's and stb's. Only include/orbis is
+# GPL-3.0 here (ORB-79.2 removes it). The FreeType version is read out of the header rather than written
+# down, because a wrong version in a licence notice names the wrong grant.
+#
+# ⚠ AND THE SDK'S OWN VERSION IS TWO ANSWERS, so the notice carries both rather than choosing. Its
+# CHANGELOG's newest entry is v0.5.2, dated December 2021, and the tree has no version file; orbsdk was
+# built against the toolchain-llvm-18.tar.gz release, which this project records as v0.5.4
+# (runtime/libc-fixes/NOTICE.md, abi/measure/openorbis-v0.5.4-filelist.txt). Printing only the CHANGELOG
+# value would name a grant two releases older than the files actually here. See ORB-66.
+FT_VER="$(awk '/^#define FREETYPE_MAJOR/{a=$3} /^#define FREETYPE_MINOR/{b=$3} /^#define FREETYPE_PATCH/{c=$3} END{if (a != "") printf "%s.%s.%s", a, b, c; else printf "unknown"}' "${ORBSDK_SDK}/include/freetype/freetype.h" 2>/dev/null)"
+[[ -n ${FT_VER} ]] || FT_VER=unknown
 cat > "${OUT}/NOTICE.md" <<NOTICE
 # Where this sysroot comes from
 
@@ -422,7 +435,9 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, highest layer | orbsdk sysroot/headers (orbsdk's own headers) | orbsdk (MIT / BSD-2-Clause) |
 | usr/include, second layer | orbsdk runtime/liborbis/include | MIT |
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
-| usr/include/{orbis,freetype,stb}, ft2build.h | the OpenOrbis PS4 Toolchain \${OO_VER}, include/ | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
+| usr/include/orbis | the OpenOrbis PS4 Toolchain, include/orbis — release toolchain-llvm-18.tar.gz, recorded by orbsdk as v0.5.4; the tree's own CHANGELOG stops at ${OO_VER} | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
+| usr/include/freetype, ft2build.h | FreeType ${FT_VER}, as redistributed in that toolchain's include/ | the FreeType Project License. ⚠ Its headers require LICENSE.TXT to travel with them and that file is in neither tree; see ORB-66 |
+| usr/include/stb | stb, as redistributed in that toolchain's include/ | public domain, or MIT at the user's option — each file states its own terms inline |
 | usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
 | usr/lib/libc.a, libm.a, libstdthreads.a | FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc) | BSD (each file's own header) |
 | usr/lib/lib*.so (import stubs) | generated from orbsdk nids/ (doc-18) | BSD-2-Clause |
