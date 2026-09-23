@@ -337,6 +337,58 @@ void check_stat_family() {
   say("dir iter    %d entries, %d regular, error %s   <- want >= 1, >= 1, none",
       n, regular, ec ? ec.message().c_str() : "none");
 
+  // ⚠ THE FOUR std::filesystem ENTRY POINTS BUILT ON *at CALLS THIS CONSOLE REFUSES. ORB-82.
+  //
+  // Each of these reached one of openat, unlinkat, fchmodat or utimensat, and all four were
+  // unavailable: openat answers EPERM for every path through a real dirfd (the probe above), and the
+  // other three are `enosys` entries in runtime/libc/sys/syscalls.tab. Two answers were built:
+  // libc++ is now compiled with -DREMOVE_ALL_USE_DIRECTORY_ITERATOR, so remove_all walks with the
+  // directory_iterator above instead of openat/unlinkat, and orbis_paths.cpp implements fchmodat and
+  // utimensat restricted to AT_FDCWD, on top of chmod and utimes.
+  //
+  // ⚠ WHAT THIS RUN IS FOR: chmod and utimes are libkernel EXPORTS rather than enosys entries, but
+  // openat was an export too and answers EPERM for everything. An export is not a working call here,
+  // so whether the two compositions work is not established until this line prints. Each result is
+  // reported with its errno rather than asserted, so one run answers all four.
+  {
+    const std::filesystem::path base = "/data/orbsdk-g1-fs";
+    std::error_code pec, tec, rec, rmec;
+    std::filesystem::remove_all(base, rmec);  // from a previous run; its result is not the measurement
+    std::filesystem::create_directories(base / "sub", rmec);
+    { int fd = open("/data/orbsdk-g1-fs/sub/leaf.bin", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+      if (fd >= 0) { (void)!write(fd, "x", 1); close(fd); } }
+
+    // permissions() -> fchmodat(AT_FDCWD, ...). Read back with stat, because a chmod that returns 0
+    // and changes nothing would otherwise read as success.
+    std::filesystem::permissions(base / "sub/leaf.bin", std::filesystem::perms::owner_read, pec);
+    struct stat pst {};
+    int prc = ::stat("/data/orbsdk-g1-fs/sub/leaf.bin", &pst);
+
+    // last_write_time(p, t) -> utimensat(AT_FDCWD, ...). Set a value far from now so that a
+    // no-op cannot be mistaken for success, then read it back.
+    const auto want = std::filesystem::file_time_type{} + std::chrono::seconds(1000000000);
+    std::filesystem::last_write_time(base / "sub/leaf.bin", want, tec);
+    const auto got = std::filesystem::last_write_time(base / "sub/leaf.bin", rec);
+    const long long dsec = tec || rec ? -1
+        : (long long)std::chrono::duration_cast<std::chrono::seconds>(got - want).count();
+
+    // remove_all() over a tree two levels deep, which is what needed openat before the define.
+    std::error_code aec;
+    const auto removed = std::filesystem::remove_all(base, aec);
+
+    say("fs perms    permissions rc %s, mode now 0%o (stat rc %d)   <- want no error and 0400;"
+        " ENOSYS means the fchmodat override is not linked, EPERM or EINVAL means libkernel's chmod"
+        " refused the path (ORB-82)",
+        pec ? pec.message().c_str() : "ok", (unsigned)(pst.st_mode & 07777), prc);
+    say("fs time     last_write_time set %s, read %s, delta %lld s   <- want no error and 0;"
+        " a delta of exactly the current time means utimes ignored the value (ORB-82)",
+        tec ? tec.message().c_str() : "ok", rec ? rec.message().c_str() : "ok", dsec);
+    say("fs rmall    remove_all removed %llu, error %s   <- want 3 (dir, sub, leaf) and none;"
+        " this is the path -DREMOVE_ALL_USE_DIRECTORY_ITERATOR selects, so an error here is the"
+        " directory_iterator walk failing, not openat (ORB-82)",
+        (unsigned long long)removed, aec ? aec.message().c_str() : "none");
+  }
+
   // ⚠ WHAT THE KERNEL WRITES INTO A dirent BUFFER. struct dirent is a kernel boundary exactly as
   // struct stat is — getdirentries is libkernel's in runtime/libc/sys/syscalls.tab, so the kernel
   // fills these records itself — and until ORB-75 nothing checked its layout at all, although

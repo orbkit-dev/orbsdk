@@ -113,11 +113,33 @@ TRIPLE="x86_64-unknown-freebsd11"
 # The sysroot's own usr/include/c++/v1 is the libc++ of the PREVIOUS build. Every C++ compile below
 # passes -nostdinc++ and names the headers it wants, and the runtimes build does the same for its
 # own sources, so that copy is never read here.
+#
+# ⚠ REMOVE_ALL_USE_DIRECTORY_ITERATOR IS NOT A TUNING KNOB, IT IS THE ONLY WAY std::filesystem's
+# remove_all CAN WORK ON THIS CONSOLE. ORB-82. libc++ carries two implementations of __remove_all
+# (libcxx/src/filesystem/operations.cpp:822-830) and selects between them on this macro alone, which
+# it defines for _LIBCPP_WIN32API and __MVS__ only. The implementation it would otherwise pick threads
+# file descriptors through the recursion with openat(2) and unlinkat(2), and on this console openat
+# returns EPERM for every path it is given, relative or absolute (ORB-67, measured), while unlinkat is
+# an enosys entry in runtime/libc/sys/syscalls.tab. So that implementation cannot remove anything.
+#
+# The general implementation walks with directory_iterator and calls remove, and both of those are
+# measured working here: tests/g1-smoke iterates a directory, and runtime/libc-fixes/src/orbis_paths.cpp
+# implements remove on sceKernelUnlink/sceKernelRmdir. This define is also what removes openat and
+# unlinkat from libc++.a's undefined symbols, which tests/runtimes/check.sh asserts.
+#
+# ⚠ The cost, in libc++'s own words: the directory_iterator implementation "is vulnerable to some race
+# conditions, see https://reviews.llvm.org/D118134". Another process swapping a directory for a symlink
+# mid-walk is the case it cannot defend against. Accepted here; whether that matters on a console
+# running one title is a judgement, not something this tree measured.
+#
+# The macro is tested with `#if defined(...)` and libc++'s own `#define` sits inside a guard that is
+# false on this target, so passing it here selects the implementation with no redefinition.
 FLAGS=(
   "--target=${TRIPLE}"
   "--sysroot=${ORBSDK_SYSROOT}"
   "-fPIC" "-funwind-tables"
   "-D__PS4__" "-DPS4" "-D__ORBIS__"
+  "-DREMOVE_ALL_USE_DIRECTORY_ITERATOR"
 )
 CFLAGS="${FLAGS[*]}"
 

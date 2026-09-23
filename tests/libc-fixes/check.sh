@@ -92,3 +92,71 @@ printf 'int main(void){return 0;}\n' > "${WORK}/cycle.c"
   || die "open calls _open, which is a jump back to open: every fopen would recurse until the stack ends"
 grep -q 'sceKernelOpen' "${WORK}/open.s" || die "open does not reach libkernel through sceKernelOpen"
 printf 'ok       open reaches the kernel without going through _open\n'
+
+# 7. ⚠ std::filesystem's FOUR *at CALLS, AND THE TWO DIFFERENT ANSWERS THEY GET. ORB-82.
+#    libc++'s operations.cpp references openat, unlinkat, fchmodat and utimensat. On this console
+#    openat answers EPERM for every path, relative or absolute, through a real dirfd (ORB-67,
+#    measured), and the other three are `enosys` entries in runtime/libc/sys/syscalls.tab. So all
+#    four are unavailable and each std::filesystem entry point above them fails.
+#
+#    Two are removed at the source: -DREMOVE_ALL_USE_DIRECTORY_ITERATOR selects the __remove_all that
+#    walks with directory_iterator instead of threading descriptors through openat/unlinkat. Two
+#    cannot be, because libc++ picks them from AT_FDCWD/AT_SYMLINK_NOFOLLOW and UTIME_OMIT, which
+#    this sysroot defines, so orbis_paths.cpp implements them restricted to AT_FDCWD.
+#
+#    THE CONTROL IS THE POINT HERE: compiling the same file twice, with the define and without,
+#    shows that the define is what removes those two names and nothing else. Without the pair this
+#    section would pass on a libc++ that never had them.
+# The pinned LLVM's source, beside its toolchain: ORBSDK_LLVM_BIN is <cache>/llvm/<ver>/<host>/bin and
+# fetch-llvm.sh unpacks the matching source at <cache>/llvm/<ver>/src (scripts/fetch-llvm.sh:57).
+LIBCXX_OPS="$(dirname "$(dirname "${ORBSDK_LLVM_BIN}")")/src/libcxx/src/filesystem/operations.cpp"
+if [[ ! -f ${LIBCXX_OPS} ]]; then
+  printf 'skip     libc++ source is not fetched; run scripts/fetch-llvm.sh --source-only\n'
+else
+  for def in without with; do
+    d=(); [[ ${def} == with ]] && d=(-DREMOVE_ALL_USE_DIRECTORY_ITERATOR)
+    "${CXX}" "${ON_SYSROOT[@]}" -nostdinc++ -isystem "${SR}/usr/include/c++/v1" \
+      -I"$(dirname "$(dirname "${LIBCXX_OPS}")")" "${d[@]}" -std=c++23 -O1 -fPIC \
+      -c "${LIBCXX_OPS}" -o "${WORK}/ops-${def}.o" 2>/dev/null \
+      || die "libc++'s operations.cpp does not compile ${def} the define"
+    eval "at_${def}=\"\$("${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${WORK}/ops-${def}.o" \
+      | grep -oE 'openat|unlinkat|fchmodat|utimensat' | sort -u | tr '\n' ' ')\""
+  done
+  # The control: without the define all four are there. If this stops being true the check below
+  # proves nothing, because there would be nothing for the define to remove.
+  [[ ${at_without} == "fchmodat openat unlinkat utimensat " ]] \
+    || die "without the define operations.cpp wants '${at_without}', expected all four — the check below is vacuous"
+  [[ ${at_with} == "fchmodat utimensat " ]] \
+    || die "with the define operations.cpp wants '${at_with}', expected fchmodat and utimensat only (ORB-82)"
+  printf 'ok       the define removes openat and unlinkat from std::filesystem, and only those\n'
+fi
+
+# 7b. And the two that remain are defined by us rather than left as ENOSYS stubs. Checked in the
+#     archive, because that is what the link sees: a declaration in a header would satisfy a compile
+#     and still give the program libc's enosys entry.
+for s in fchmodat utimensat; do
+  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${SR}/usr/lib/liborbis-compat.a" 2>/dev/null \
+    | awk '$2 ~ /^[TDBR]$/ {print $3}' | grep -qx "${s}" \
+    || die "liborbis-compat.a does not define ${s}; std::filesystem's permissions()/last_write_time() get libc's ENOSYS stub (ORB-82)"
+done
+printf 'ok       liborbis-compat.a defines fchmodat and utimensat\n'
+
+# 7c. ⚠ AND THE LINKED PROGRAM GETS OURS, NOT THE ENOSYS STUB. Defining a name in an archive does not
+#     decide which definition a program receives, which is the whole lesson of section 6. Here it
+#     works out because the generated stubs are WEAK — `llvm-nm` shows `W fchmodat` in
+#     libc.a:sysstub_fchmodat.S.o — so a strong definition wins with no -u forcing and no ordering
+#     rule to remember. That is a property of the generator, not a promise, so it is checked rather
+#     than assumed: read the call the linked body makes.
+printf '#include <sys/stat.h>\n#include <fcntl.h>\n#include <time.h>\nint main(void){struct timespec t[2]={};\nreturn fchmodat(AT_FDCWD,"/data/x",0400,0)+utimensat(AT_FDCWD,"/data/x",t,0);}\n' \
+  > "${WORK}/at.c"
+"${ORBSDK_BIN}/orbis-clang" "${WORK}/at.c" -o "${WORK}/at.elf" || die "a program calling fchmodat/utimensat does not link"
+for pair in "fchmodat chmod" "utimensat utimes"; do
+  set -- ${pair}
+  "${ORBSDK_LLVM_BIN}/llvm-objdump" -d --disassemble-symbols="$1" "${WORK}/at.elf" > "${WORK}/$1.s" 2>/dev/null \
+    || die "$1 is not in the linked program at all"
+  grep -qE "<$2@plt>" "${WORK}/$1.s" \
+    || die "$1 does not reach $2: the program got libc's ENOSYS stub instead of the override (ORB-82)"
+  grep -q 'anchorPath' "${WORK}/$1.s" \
+    || die "$1 does not anchor its path, so a relative path reaches a kernel that refuses one (doc-6)"
+done
+printf 'ok       a linked program gets our fchmodat and utimensat, anchored, over chmod and utimes\n'

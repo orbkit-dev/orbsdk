@@ -7,7 +7,9 @@
 #include <orbis/libkernel.h>
 
 #include <sys/stat.h>
+#include <sys/time.h>   // ORB-82: utimes and struct timeval, what utimensat falls back on
 #include <fcntl.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <cerrno>
@@ -305,3 +307,85 @@ extern "C" int stat(const char* path, struct stat* out) {
   }
 
 extern "C" int lstat(const char* path, struct stat* out) { return stat(path,out); }
+
+// ------------------------------------------------- fchmodat and utimensat, restricted to AT_FDCWD
+//
+// ORB-82. libc++'s std::filesystem reaches four *at calls that this console cannot answer. Two of
+// them, openat and unlinkat, are gone because scripts/build-runtimes.sh builds libc++ with
+// -DREMOVE_ALL_USE_DIRECTORY_ITERATOR, which selects the remove_all that does not use them. These
+// two remain, because libc++ selects them from macros a build line cannot unset: fchmodat from
+// AT_SYMLINK_NOFOLLOW and AT_FDCWD, utimensat from UTIME_OMIT, and this sysroot defines all three.
+// Both entries are `enosys` in runtime/libc/sys/syscalls.tab, so permissions() and
+// last_write_time(p, t) fail by construction rather than because the console refused.
+//
+// ⚠ THE RESTRICTION IS WHAT MAKES THIS POSSIBLE, AND IT IS THE ONE ORB-67 REJECTED FOR fstatat.
+// There is no working directory-fd primitive on this console: openat returns EPERM for a relative
+// AND an absolute path through a real dirfd (measured 2026-09-23). So a general *at cannot be built.
+// What makes these two different is that libc++ only ever passes AT_FDCWD to them
+// (operations.cpp:766, time_utils.h:316), and POSIX says an absolute path ignores the descriptor
+// entirely. So the honest implementation is: answer the cases that need no descriptor, and refuse
+// the rest with ENOTSUP rather than pretending a dirfd was honoured.
+//
+// ⚠ NOT MEASURED, AND THE REASON THIS TASK IS NOT DONE: whether libkernel's chmod and utimes work.
+// Both are exports rather than enosys entries (syscalls.tab:123, 447), but openat was an export too
+// and answers EPERM for everything. An export is not a working call on this console. The paths are
+// anchored here because these go to libkernel directly, and this kernel refuses a relative path
+// (doc-6) — the same reason open, unlink and stat above anchor.
+
+// Absolute paths need no descriptor; anything else does, and there is none.
+static bool dirfdIsUsable(int fd, const char* path) {
+  return fd == AT_FDCWD || (path != nullptr && path[0] == '/');
+  }
+
+extern "C" int fchmodat(int fd, const char* path, mode_t mode, int flag) {
+  if(path == nullptr) { errno = EFAULT; return -1; }
+  if(!dirfdIsUsable(fd,path)) { errno = ENOTSUP; return -1; }
+  // AT_SYMLINK_NOFOLLOW would be lchmod, which is `enosys` too, so there is nothing to fall back
+  // on. Refusing is the only answer that is not a lie: following the link would change the wrong
+  // file's permissions and report success.
+  if((flag & AT_SYMLINK_NOFOLLOW) != 0) { errno = ENOTSUP; return -1; }
+  char buf[512] = {};
+  return ::chmod(orbis::anchorPath(path,buf,sizeof(buf)),mode);
+  }
+
+extern "C" int utimensat(int fd, const char* path, const struct timespec times[2], int flag) {
+  if(path == nullptr) { errno = EFAULT; return -1; }
+  if(!dirfdIsUsable(fd,path)) { errno = ENOTSUP; return -1; }
+  if((flag & AT_SYMLINK_NOFOLLOW) != 0) { errno = ENOTSUP; return -1; }  // lutimes is enosys
+  char        buf[512] = {};
+  const char* p        = orbis::anchorPath(path,buf,sizeof(buf));
+  // times == nullptr means "both to now", which is exactly utimes(p, nullptr).
+  if(times == nullptr)
+    return ::utimes(p,nullptr);
+  // UTIME_OMIT means "leave this one alone" and utimes has no way to say that, so the omitted half
+  // is read back from the file and written again unchanged. UTIME_NOW is filled from the clock for
+  // the same reason. If both are UTIME_NOW the stat is skipped.
+  struct timespec ts[2] = {times[0], times[1]};
+  const bool      needStat =
+      ts[0].tv_nsec == UTIME_OMIT || ts[1].tv_nsec == UTIME_OMIT;
+  const bool      needNow = ts[0].tv_nsec == UTIME_NOW || ts[1].tv_nsec == UTIME_NOW;
+  if(needStat) {
+    struct stat st;
+    if(stat(p,&st) != 0)
+      return -1;
+    if(ts[0].tv_nsec == UTIME_OMIT) ts[0] = st.st_atim;
+    if(ts[1].tv_nsec == UTIME_OMIT) ts[1] = st.st_mtim;
+    }
+  if(needNow) {
+    struct timespec now = {};
+    if(clock_gettime(CLOCK_REALTIME,&now) != 0)
+      return -1;
+    if(ts[0].tv_nsec == UTIME_NOW) ts[0] = now;
+    if(ts[1].tv_nsec == UTIME_NOW) ts[1] = now;
+    }
+  // ⚠ NANOSECONDS ARE TRUNCATED TO MICROSECONDS, because that is utimes' resolution. A caller that
+  // sets a timestamp and reads it back gets a value up to 999 ns earlier. libc++'s last_write_time
+  // uses file_time_type, whose resolution is nanoseconds, so its own round-trip test would see
+  // this; it is a property of the fallback, not a defect here, and ORB-5's st_atime finding says
+  // this filesystem's timestamps are coarser than that anyway.
+  struct timeval tv[2] = {
+      {ts[0].tv_sec, static_cast<suseconds_t>(ts[0].tv_nsec / 1000)},
+      {ts[1].tv_sec, static_cast<suseconds_t>(ts[1].tv_nsec / 1000)},
+  };
+  return ::utimes(p,tv);
+  }
