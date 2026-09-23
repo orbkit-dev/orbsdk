@@ -326,11 +326,12 @@ extern "C" int lstat(const char* path, struct stat* out) { return stat(path,out)
 // entirely. So the honest implementation is: answer the cases that need no descriptor, and refuse
 // the rest with ENOTSUP rather than pretending a dirfd was honoured.
 //
-// ⚠ NOT MEASURED, AND THE REASON THIS TASK IS NOT DONE: whether libkernel's chmod and utimes work.
-// Both are exports rather than enosys entries (syscalls.tab:123, 447), but openat was an export too
-// and answers EPERM for everything. An export is not a working call on this console. The paths are
-// anchored here because these go to libkernel directly, and this kernel refuses a relative path
-// (doc-6) — the same reason open, unlink and stat above anchor.
+// MEASURED 2026-09-23, and both work: tests/g1-smoke's `fs perms` set a file to 0400 and read the
+// mode back with stat, and `fs time` set a timestamp 10^9 seconds from the epoch and read it back
+// with a delta of 0 s (g1smoke-ORBS00007-fs82-2154-20260923). That was the open question, because
+// openat is an export too and refuses every path — an export is not a working call on this console,
+// and these two are. The paths are anchored here because these go to libkernel directly, and this
+// kernel refuses a relative path (doc-6) — the same reason open, unlink and stat above anchor.
 
 // Absolute paths need no descriptor; anything else does, and there is none.
 static bool dirfdIsUsable(int fd, const char* path) {

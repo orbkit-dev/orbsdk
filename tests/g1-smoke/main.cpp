@@ -346,10 +346,14 @@ void check_stat_family() {
   // directory_iterator above instead of openat/unlinkat, and orbis_paths.cpp implements fchmodat and
   // utimensat restricted to AT_FDCWD, on top of chmod and utimes.
   //
-  // ⚠ WHAT THIS RUN IS FOR: chmod and utimes are libkernel EXPORTS rather than enosys entries, but
-  // openat was an export too and answers EPERM for everything. An export is not a working call here,
-  // so whether the two compositions work is not established until this line prints. Each result is
-  // reported with its errno rather than asserted, so one run answers all four.
+  // MEASURED 2026-09-23 and all three work: mode 0400, time delta 0 s, 3 entries removed, no error
+  // (g1smoke-ORBS00007-fs82-2154-20260923). The question this answered was whether libkernel's chmod
+  // and utimes work at all — they are EXPORTS rather than enosys entries, but so is openat, which
+  // refuses every path. An export is not a working call here; these two are.
+  //
+  // These stay as reported results rather than assertions, because they are the regression guard for
+  // a define and two overrides that a libc++ bump could silently undo: if a future libc++ stops
+  // honouring REMOVE_ALL_USE_DIRECTORY_ITERATOR, `fs rmall` is where it shows.
   {
     const std::filesystem::path base = "/data/orbsdk-g1-fs";
     std::error_code pec, tec, rec, rmec;
