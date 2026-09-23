@@ -447,6 +447,33 @@ static void check_module() {
       by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
 }
 
+// ORB-26 AC6: a .prx that imports from this executable. An eboot carried no export library at all
+// before ORB-26, so nothing in a module could bind to the program that loaded it; hostexports.c
+// publishes one function and one data object and module/g1probe.c imports both. Everything that can
+// be known without the console is asserted in tests/orbis-elf/check.sh — what is left for the console
+// is whether the loader binds at all, which is what this line reports.
+static void check_host_exports() {
+  const int32_t h = sceKernelLoadStartModule("/app0/g1probe.prx", 0, nullptr, 0, nullptr, nullptr);
+  if (h < 0) {
+    // The expected shape of a refusal: an unresolved import fails the load, so there is no call to
+    // make and no symbol to read. The handle is the whole diagnosis.
+    say("hostexport  load -> 0x%08x   <- want a handle; a negative value is the loader refusing to "
+        "bind libg1smokehost to this eboot, and nothing below runs", (unsigned)h);
+    return;
+  }
+  void* probe = nullptr;
+  const int r = sceKernelDlsym(h, "g1probe_host", &probe);
+  if (r != 0 || !probe) { say("hostexport  dlsym failed rc %d", r); return; }
+  char buf[96] = {};
+  const int ok = reinterpret_cast<int (*)(char*, int)>(probe)(buf, sizeof buf);
+  int32_t res = 0;
+  const int ru = sceKernelStopUnloadModule(h, 0, nullptr, 0, nullptr, &res);
+  say("hostexport  bound %d/3 (%s); %s; unload rc 0x%x   <- want 3/3, add(40,2)=0x5a5a2a "
+      "datum=0xbadf00d, 0",
+      ok, ok == 3 ? "function and object" : ok == 1 ? "function only, OBJECT UNBOUND"
+          : ok == 2 ? "object only, FUNCTION UNBOUND" : "NEITHER", buf, (unsigned)ru);
+}
+
 // A libc that stats a file and reads the size itself, then maps that many bytes (ORB-45, doc-6): the
 // size must be the file's, not the kernel's st_blocks at the offset a wider struct stat would use.
 // This was musl's internal __map_file until ORB-58; it is the same question asked of any reader.
@@ -556,6 +583,7 @@ int main(int argc, char** argv) {
   check_stack_min();
   check_stat_readers();
   check_module();
+  check_host_exports();
   check_condition_variable();
   check_filesystem();
 #if !defined(G1_NO_NLINK_CODE) && !defined(G1_SKIP_NLINK_CALL)

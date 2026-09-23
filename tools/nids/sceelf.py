@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: BSD-2-Clause
-"""Read the Sony dynamic section of a PS4 ELF: a decrypted system module (.sprx) or an OELF/SELF
-body written by create-fself. Written from the public description of the SCE dynamic tags; see
+"""Read the Sony dynamic section of a PS4 ELF: a decrypted system module (.sprx) or an OELF
+written by tools/orbis-elf.py. Written from the public description of the SCE dynamic tags; see
 doc-18."""
 
 import struct

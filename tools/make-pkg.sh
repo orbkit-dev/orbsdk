@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Build a fake-signed .pkg from an eboot.bin, with the SDK's PkgTool.Core and create-gp4. See doc-12.
+# Build a fake-signed .pkg from an eboot.bin, with the SDK's PkgTool.Core and orbis-elf's .gp4.
+# See doc-12; the .gp4 half was create-gp4 until ORB-26.
 #
 #   tools/make-pkg.sh --eboot <eboot.bin> --out-dir <dir> --title-id AAAA00000 --title "..." \
 #       [--version 01.00] [--content-label LABEL] [--icon <png>] [--sdk <path>] [--extra <src>:<path>]...
@@ -55,9 +56,9 @@ else
   BINDIR="$SDK/bin/linux"
 fi
 PKGTOOL="$BINDIR/PkgTool.Core"
-CREATE_GP4="$BINDIR/create-gp4"
-[[ -x "$PKGTOOL"    ]] || die "PkgTool.Core not found at $PKGTOOL (set OO_PS4_TOOLCHAIN)"
-[[ -x "$CREATE_GP4" ]] || die "create-gp4 not found at $CREATE_GP4 (set OO_PS4_TOOLCHAIN)"
+ORBIS_ELF="$ORBSDK_ROOT/tools/orbis-elf.py"
+[[ -x "$PKGTOOL"   ]] || die "PkgTool.Core not found at $PKGTOOL (set OO_PS4_TOOLCHAIN)"
+[[ -f "$ORBIS_ELF" ]] || die "orbis-elf.py not found at $ORBIS_ELF"
 
 # CONTENT_ID layout, copied from every OpenOrbis sample:
 #   <6-char publisher>-<TITLE_ID>_00-<16-char label>
@@ -171,7 +172,6 @@ if [[ -n "$ICON" && -f "$ICON" ]]; then
   GP4_FILES+=("sce_sys/icon0.png")
 fi
 
-EXTRA_DIRS=()
 for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
   src="${spec%%:*}"
   targ="${spec#*:}"
@@ -179,58 +179,7 @@ for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
   mkdir -p "$STAGE/$(dirname "$targ")"
   cp -f "$src" "$STAGE/$targ"
   GP4_FILES+=("$targ")
-  # Every ancestor directory of the target, because of the .gp4 quirk below.
-  d="$(dirname "$targ")"
-  while [[ "$d" != "." && "$d" != "/" ]]; do
-    EXTRA_DIRS+=("$d")
-    d="$(dirname "$d")"
-  done
 done
-
-# create-gp4 writes a fixed <rootdir>, and PkgTool.Core refuses a file in a directory it does not
-# declare. With --extra, the rootdir is rebuilt from what create-gp4 declared plus every ancestor of
-# each extra file (doc-12). Without extras the .gp4 is left as it is.
-gp4_patch_rootdir() {
-  local gp4="$1"; shift
-  [[ "$#" -gt 0 ]] || return 0
-  local tmp; tmp="$(mktemp)"
-  {
-    sed -n '1,/<rootdir>/p' "$gp4"
-    {
-      # Directories create-gp4 declared, as full paths.
-      awk '
-        /<rootdir>/ { inr=1; next }
-        /<\/rootdir>/ { inr=0 }
-        !inr { next }
-        {
-          line=$0
-          if(match(line,/targ_name="[^"]*"/)) {
-            name=substr(line,RSTART+11,RLENGTH-12)
-            path=(depth>0 ? stack[depth] "/" name : name)
-            print path
-            if(line ~ /\/>[[:space:]]*$/) next
-            stack[++depth]=path
-            next
-          }
-          if(line ~ /<\/dir>/) depth--
-        }' "$gp4"
-      printf '%s\n' "$@"
-    } | LC_ALL=C sort -u | awk -F/ '
-        {
-          # Close deeper-or-equal levels, then open this one. Paths arrive sorted, so a
-          # parent always precedes its children.
-          while(open>0 && substr($0,1,length(cur[open])+1)!=(cur[open] "/")) {
-            printf("%s</dir>\n",ind(open)); open--
-          }
-          cur[++open]=$0
-          printf("%s<dir targ_name=\"%s\">\n",ind(open),$NF)
-        }
-        END { while(open>0) { printf("%s</dir>\n",ind(open)); open-- } }
-        function ind(n,  s,i) { s="\t\t"; for(i=1;i<n;i++) s=s "\t"; return s }'
-    sed -n '/<\/rootdir>/,$p' "$gp4"
-  } > "$tmp"
-  mv -f "$tmp" "$gp4"
-}
 
 SFO="$STAGE/sce_sys/param.sfo"
 "$PKGTOOL" sfo_new "$SFO" > /dev/null
@@ -246,11 +195,14 @@ sfo_set TITLE              Utf8    128 "$TITLE"
 sfo_set TITLE_ID           Utf8    12  "$TITLE_ID"
 sfo_set VERSION            Utf8    8   "$VERSION"
 
-# create-gp4 records orig_path verbatim, so it must run with the stage as cwd.
+# orig_path is recorded as given and PkgTool.Core resolves it against the .gp4's directory, so both
+# run with the stage as cwd. orbis-elf declares every ancestor directory of every file in <rootdir>,
+# which is what the deleted gp4_patch_rootdir used to repair after create-gp4 (doc-12).
 (
   cd "$STAGE"
-  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "${GP4_FILES[*]}" > /dev/null
-  gp4_patch_rootdir pkg.gp4 ${EXTRA_DIRS+"${EXTRA_DIRS[@]}"}
+  gp4_args=(gp4 --out pkg.gp4 --content-id "$CONTENT_ID")
+  for f in "${GP4_FILES[@]}"; do gp4_args+=(--file "$f"); done
+  python3 "$ORBIS_ELF" "${gp4_args[@]}" > /dev/null || exit 1
   "$PKGTOOL" pkg_build pkg.gp4 . > pkg-build.log 2>&1 || {
     cat pkg-build.log >&2
     exit 1

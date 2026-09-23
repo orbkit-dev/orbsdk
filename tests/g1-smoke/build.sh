@@ -68,8 +68,12 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
   -c "${HERE}/main.cpp" -o "${OUT}/main.o" || die "compile failed"
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
   -c "${HERE}/measure_structs.cpp" -o "${OUT}/measure_structs.o" || die "compile failed"
+# hostexports.c is what the eboot publishes to g1probe.prx (ORB-26 AC6). It goes on the link line as
+# an object file so lld cannot drop symbols nothing in the program references.
+"${ORBSDK_LLVM_BIN}/clang" "${CXXFLAGS[@]/-std=c++20/-std=c11}" "${DEFINES[@]}" \
+  -c "${HERE}/hostexports.c" -o "${OUT}/hostexports.o" || die "compile failed"
 
-"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/main.o" "${OUT}/measure_structs.o" "${EXELIBS[@]}" \
+"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/main.o" "${OUT}/measure_structs.o" "${OUT}/hostexports.o" "${EXELIBS[@]}" \
   -Wl,--why-extract="${OUT}/why-extract.txt" -o "${OUT}/g1smoke.elf" || die "link failed"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved
@@ -81,18 +85,37 @@ printf 'ok       linked %s\n' "$(du -h "${OUT}/g1smoke.elf" | cut -f1)"
 "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" exe "${OUT}/g1smoke.elf" || die "the executable breaks the crt contract (ORB-36)"
 
 # --- eboot -------------------------------------------------------------------
-# orbis-create-fself points create-fself at the sysroot's import stubs (ORB-12).
-FSELF="${ORBSDK_BIN}/orbis-create-fself"
+# orbis-elf reads each import's library and module out of orbsdk's NID database (ORB-26, ORB-12).
+FSELF="${ORBSDK_BIN}/orbis-elf"
 [[ -x ${FSELF} ]] || incomplete "no ${FSELF}; run scripts/build-sysroot.sh"
 
-"${FSELF}" \
-  -in="${OUT}/g1smoke.elf" -out="${OUT}/g1smoke.oelf" \
-  --eboot "${OUT}/eboot.bin" --paid 0x3800000000000011 >/dev/null || die "create-fself failed"
-[[ -s ${OUT}/eboot.bin ]] || die "create-fself produced no eboot.bin"
-printf 'ok       eboot %s\n' "$(du -h "${OUT}/eboot.bin" | cut -f1)"
+# The export library is the only part of this eboot the console has never been asked to load: until
+# ORB-26 an executable published nothing (doc-22 section 4), so if the loader objects to
+# DT_SCE_EXPORT_LIB in an ET_SCE_EXEC_ASLR image the first symptom is this eboot not starting at all.
+# --emit-import-db writes what it published as a one-module database, which is what generates the stub
+# and what names the module on the importing side; orbis-elf refuses a --export the image does not
+# define, so a link change that dropped hostexports.o fails here rather than on the console.
+"${FSELF}" build "${OUT}/g1smoke.elf" \
+  --oelf "${OUT}/g1smoke.oelf" \
+  --eboot "${OUT}/eboot.bin" --paid 0x3800000000000011 \
+  --lib-name libg1smokehost --export-list "${HERE}/eboot-exports.txt" \
+  --emit-import-db "${OUT}/hostdb" >/dev/null || die "orbis-elf failed"
+[[ -s ${OUT}/eboot.bin ]] || die "orbis-elf produced no eboot.bin"
+[[ -s ${OUT}/hostdb/g1smoke.yaml ]] || die "orbis-elf wrote no import database for the eboot's exports"
+printf 'ok       eboot %s, publishing library libg1smokehost\n' "$(du -h "${OUT}/eboot.bin" | cut -f1)"
+
+# The stub g1probe.prx links against, generated from that database by the same generator that makes
+# the 509 Sony ones (ORB-12), so the NIDs on both sides come from one list of names.
+python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${OUT}/hostdb" --out "${OUT}/hoststub" \
+  --llvm-bin "${ORBSDK_LLVM_BIN}" >/dev/null || die "the export stub could not be generated"
+# ⚠ The library is called libg1smokehost and not g1smokehost, and that is not decoration. The stub
+# generator names its output <library>.so, which is what a SONAME and a DT_NEEDED entry hold, and -l
+# prepends "lib" — so every Sony library in nids/ is already called libkernel, libScePosix and so on.
+# Drop the prefix and `-lg1smokehost` looks for libg1smokehost.so and finds nothing.
+[[ -s ${OUT}/hoststub/libg1smokehost.so ]] || die "no libg1smokehost.so stub"
 
 # --- a loadable module, packaged beside the eboot (ORB-42.3) -------------------
-# Linked with orbsdk-module.pc and fself'd with --lib; main.cpp loads it from /app0.
+# Linked with orbsdk-module.pc and made a SELF with --prx; main.cpp loads it from /app0.
 read -r -a MODCFLAGS <<<"--target=${TRIPLE} --sysroot=${SR} -O2 $("${PC[@]}" --cflags orbsdk-module)"
 read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs orbsdk-module)"
 "${ORBSDK_LLVM_BIN}/clang" "${MODCFLAGS[@]}" -c "${HERE}/module/g1mod.c" -o "${OUT}/g1mod.o" || die "module compile failed"
@@ -102,10 +125,27 @@ read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs or
   | grep -v 'cannot find entry symbol _start' || true
 [[ -s ${OUT}/g1mod.elf ]] || die "module link failed"
 "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${OUT}/g1mod.elf" || die "the module breaks the crt contract (ORB-36)"
-( cd "${OUT}" && "${FSELF}" -in=g1mod.elf -out=g1mod.oelf --lib=g1mod.prx \
-    --paid 0x3800000000000011 >/dev/null ) || die "create-fself --lib failed"
-[[ -s ${OUT}/g1mod.prx ]] || die "create-fself produced no g1mod.prx"
+"${FSELF}" build "${OUT}/g1mod.elf" --oelf "${OUT}/g1mod.oelf" --prx "${OUT}/g1mod.prx" \
+    --paid 0x3800000000000011 >/dev/null || die "orbis-elf --prx failed"
+[[ -s ${OUT}/g1mod.prx ]] || die "orbis-elf produced no g1mod.prx"
 printf 'ok       module g1mod.prx %s\n' "$(du -h "${OUT}/g1mod.prx" | cut -f1)"
+
+# --- a second module, which imports from the eboot (ORB-26 AC6) ----------------
+# Separate from g1mod so that a loader that refuses to bind an executable's exports costs this probe
+# and not the constructor, libc++, DT_INIT and unload checks g1mod already covers.
+"${ORBSDK_LLVM_BIN}/clang" "${MODCFLAGS[@]}" -c "${HERE}/module/g1probe.c" -o "${OUT}/g1probe.o" \
+  || die "g1probe compile failed"
+"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1probe.o" -L"${OUT}/hoststub" -lg1smokehost "${MODLIBS[@]}" \
+  -o "${OUT}/g1probe.elf" 2>&1 | grep -v 'cannot find entry symbol _start' || true
+[[ -s ${OUT}/g1probe.elf ]] || die "g1probe link failed"
+"${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${OUT}/g1probe.elf" || die "g1probe breaks the crt contract (ORB-36)"
+# Two databases: nids/ for libkernel and the eboot's own for libg1smokehost. A library nids/ already
+# places cannot be renamed by the second one — orbis-elf refuses that — so AC5 still holds.
+"${FSELF}" build "${OUT}/g1probe.elf" --oelf "${OUT}/g1probe.oelf" --prx "${OUT}/g1probe.prx" \
+    --paid 0x3800000000000011 --nids "${ORBSDK_ROOT}/nids" --nids "${OUT}/hostdb" >/dev/null \
+  || die "orbis-elf on g1probe failed"
+[[ -s ${OUT}/g1probe.prx ]] || die "orbis-elf produced no g1probe.prx"
+printf 'ok       module g1probe.prx %s, importing libg1smokehost from g1smoke\n' "$(du -h "${OUT}/g1probe.prx" | cut -f1)"
 
 # --- package -----------------------------------------------------------------
 MAKEPKG="${ORBSDK_ROOT}/tools/make-pkg.sh"
@@ -116,7 +156,8 @@ MAKEPKG="${ORBSDK_ROOT}/tools/make-pkg.sh"
 # the filesystem lists first, and `du -h` on the symlink prints 0B, which reads exactly like a
 # failed build in the log.
 pkgline="$("${MAKEPKG}" --eboot "${OUT}/eboot.bin" --out-dir "${OUT}" \
-             --title-id "${TITLE_ID}" --title "orbsdk G1 smoke" --extra "${OUT}/g1mod.prx:g1mod.prx" | tee /dev/stderr | grep '^pkg: ')" \
+             --title-id "${TITLE_ID}" --title "orbsdk G1 smoke" --extra "${OUT}/g1mod.prx:g1mod.prx" \
+             --extra "${OUT}/g1probe.prx:g1probe.prx" | tee /dev/stderr | grep '^pkg: ')" \
   || die "make-pkg failed"
 PKG="$(sed -n 's/^pkg: \(.*\) (.*)$/\1/p' <<<"${pkgline}")"
 [[ -n ${PKG} && -s ${PKG} ]] || die "make-pkg reported no usable package: ${pkgline:-<no output>}"

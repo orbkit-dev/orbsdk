@@ -1,0 +1,15 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# orbsdk's post-link tool: a linked .elf to an .oelf and a fake-signed SELF, a dumper for either, and
+# the .gp4 a package is built from (ORB-26). One name on every host, because it is a Python script
+# and not a Go binary whose macOS build was called something else.
+#
+# <root>/share/orbsdk/tools/orbis-elf.py in an installed SDK; in a checkout's build/ that path is a
+# symlink to the checkout's tools/ (scripts/build-sysroot.sh), so one lookup serves both. The NID
+# database is found beside the script; see orbis-elf.py's default_nids.
+d=$(cd "$(dirname "$0")/.." && pwd)
+s="$d/share/orbsdk/tools/orbis-elf.py"
+[ -f "$s" ] || { echo "orbis-elf: no orbis-elf.py at $s" >&2; exit 1; }
+exec "${ORBSDK_PYTHON:-python3}" "$s" "$@"

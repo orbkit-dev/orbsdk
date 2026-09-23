@@ -44,7 +44,7 @@ if [[ $(uname -s) == Darwin ]]; then
   if /usr/bin/pgrep -q oahd 2>/dev/null || [[ -d /Library/Apple/usr/share/rosetta ]]; then
     ok "Rosetta 2, for the SDK's x86_64 packaging tools"
   else
-    miss "Rosetta 2: create-fself, create-gp4 and PkgTool.Core are x86_64" "softwareupdate --install-rosetta --agree-to-license"
+    miss "Rosetta 2: PkgTool.Core is x86_64" "softwareupdate --install-rosetta --agree-to-license"
   fi
 fi
 

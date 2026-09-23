@@ -57,7 +57,9 @@ ROOT="${WORK}/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}"
 printf 'ok       installs to %s\n' "${ROOT}"
 
 # 3. examples/hello from the installed root, with nothing set and the system's own shell tools first,
-#    then from this checkout in the same directory (create-fself records the path it was given).
+#    then from this checkout in the same directory. The post-link tool no longer needs that — orbis-elf
+#    records the input's basename, not the path it was handed (ORB-26) — but the ELF does: __FILE__ and
+#    the debug paths inside it come from where it was compiled.
 cp -R "${ORBSDK_ROOT}/examples/hello" "${WORK}/src"
 STICKY=(-DCMAKE_BUILD_TYPE=Release "-DPS4_APP_BUILD_DATE_STICKY=2000-01-01 00:00")
 B="${WORK}/b"
@@ -77,11 +79,12 @@ printf 'ok       hello: ELF and eboot.bin from the installed SDK equal the check
 
 # 4. The products, with only ORBIS_SDK set (step 3 already ran the SDK's own scripts under the system's
 #    bash 3.2; these test scripts are the checkout's and want bash 4), then from this checkout
-#    in the same directories: create-fself records the path it was given, and ps4-app's build stamp
+#    in the same directories, because the ELF carries its own source paths; ps4-app's build stamp
 #    is pinned by ORBSDK_BUILD_DATE.
 (( PRODUCTS )) || exit 0
 PW="${WORK}/products"
 OUTS=(tests/g1-smoke/build/g1smoke.elf tests/g1-smoke/build/eboot.bin tests/g1-smoke/build/g1mod.prx
+      tests/g1-smoke/build/g1probe.prx
       "${PW}/orbsdk-examples/hello/hello" "${PW}/orbsdk-examples/hello/eboot.bin"
       "${PW}/orbsdk-examples/triangle/triangle" "${PW}/orbsdk-examples/triangle/eboot.bin"
       "${PW}/opengothic-ps4-orbsdk/opengothic/Gothic2Notr.elf" "${PW}/opengothic-ps4-orbsdk/opengothic/eboot.bin")

@@ -272,7 +272,7 @@ def cmd_stubs(a):
             o = os.path.join(t, ln + ".o")
             with open(s, "w") as f:
                 f.write(stub_asm(lib))
-            # The SONAME is what a program's DT_NEEDED records and what create-fself reads the
+            # The SONAME is what a program's DT_NEEDED records and what orbis-elf reads the
             # library name from; for the libraries of a module that bear its name it is the module.
             so = os.path.join(a.out, ln + ".so")
             r = subprocess.run([clang, "--target=x86_64-unknown-freebsd11", "-c", s, "-o", o], capture_output=True, text=True)

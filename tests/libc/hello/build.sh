@@ -42,8 +42,8 @@ fi
 # The TLS probe compares the loader's block with tls_probe's address, so tls_probe must start it.
 "${ORBSDK_LLVM_BIN}/llvm-readelf" -sW "${OUT}/hello.elf" | awk '$4 == "TLS" && $8 == "tls_probe" && $2 + 0 == 0 { f = 1 } END { exit !f }' \
   || die "tls_probe is not at the start of the TLS image"
-"${ORBSDK_BIN}/orbis-create-fself" -in="${OUT}/hello.elf" -out="${OUT}/hello.oelf" --eboot "${OUT}/eboot.bin" \
-  --paid 0x3800000000000011 >/dev/null || die "create-fself failed"
+"${ORBSDK_BIN}/orbis-elf" build "${OUT}/hello.elf" --oelf "${OUT}/hello.oelf" --eboot "${OUT}/eboot.bin" \
+  --paid 0x3800000000000011 >/dev/null || die "orbis-elf failed"
 pkgline="$("${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${OUT}/eboot.bin" --out-dir "${OUT}" \
              --title-id "${TITLE_ID}" --title "orbsdk libc hello" | grep '^pkg: ')" || die "make-pkg failed"
 PKG="$(sed -n 's/^pkg: \(.*\) (.*)$/\1/p' <<<"${pkgline}")"

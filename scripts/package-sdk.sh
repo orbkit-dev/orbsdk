@@ -46,26 +46,62 @@ cp -R "${ORBSDK_BIN}" "${STAGE}/bin"
 [[ -d ${ORBSDK_PORTLIBS}/lib ]] || incomplete "no portlibs; run tools/orbis-portlib.sh build --all"
 cp -R "${ORBSDK_PORTLIBS}" "${STAGE}/portlibs"
 rm "${STAGE}/bin/llvm"; ln -s ../llvm "${STAGE}/bin/llvm"   # install.sh puts the LLVM at <root>/llvm
+# ⚠ AND NOT THE WRAPPER FOR THE TOOL orbis-elf REPLACED. orbis-create-fself stays in the checkout
+# because tests/orbis-elf/check.sh byte-compares against it, which is the only guard that would catch
+# orbis-elf drifting; it must not reach the archive, where the binary behind it no longer travels
+# (ORB-26 AC3).
+rm -f "${STAGE}/bin/orbis-create-fself"
 
 # --- share/orbsdk: what cmake/orbsdk.cmake and the tools find beside themselves -----------------
 S="${STAGE}/share/orbsdk"
 cp -R "${ORBSDK_ROOT}/cmake" "${S}/cmake"
 cp -R "${ORBSDK_ROOT}/runtime/ps4-app" "${ORBSDK_ROOT}/runtime/vkloader" "${S}/runtime/"
-cp "${ORBSDK_ROOT}"/tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh} "${S}/tools/"
+cp "${ORBSDK_ROOT}"/tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh,orbis-elf.py,orbis-nids.py} "${S}/tools/"
+# orbis-elf.py imports the NID readers from tools/nids and reads the database from ../nids, the same
+# two relative paths it uses in a checkout (ORB-26, ORB-12).
+#
+# ⚠ WITHOUT __pycache__, AND THAT IS NOT TIDINESS. A .pyc records the absolute path of the .py it was
+# compiled from, so shipping one puts this checkout's path inside the archive and tests/sdk/check.sh
+# fails with "the installed SDK names this checkout". It is also a reproducibility hazard: whether the
+# directory has been imported from at all decides what the archive contains.
+mkdir -p "${S}/tools/nids"
+cp "${ORBSDK_ROOT}"/tools/nids/*.py "${S}/tools/nids/"
+cp -R "${ORBSDK_ROOT}/nids" "${S}/nids"
 cp "${ORBSDK_ROOT}/scripts/env.sh" "${S}/scripts/"
 # freebsd.lock travels too: env.sh reads the commit out of it to name the source cache, and an
 # installed root that has no copy makes awk complain on every source (ORB-58).
 cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"
 : > "${S}/.orbsdk-installed"
 
-# --- libexec/openorbis: create-fself, create-gp4, PkgTool.Core and the two modules a package ships -
-cp -R "${ORBSDK_SDK}/bin/${OO_HOST}" "${STAGE}/libexec/openorbis/bin/${OO_HOST}"
+# --- libexec/openorbis: PkgTool.Core and the two modules a package ships ------------------------
+#
+# ⚠ WHAT IS NO LONGER HERE, AND WHY THAT IS THE POINT OF ORB-26. create-fself, create-gp4 and
+# readoelf used to travel in this directory. They are GPL-3.0-only Go binaries whose source the
+# upstream tarball does not carry, so shipping them meant shipping an object without its source and
+# answering for it (runtime/libc-fixes/NOTICE.md, obligation 2). tools/orbis-elf.py does all three
+# jobs now, so the obligation ends by the files not being here - not by a written offer.
+#
+# What remains is not GPL by accident: PkgTool.Core is LibOrbisPkg, LGPL-3.0, correctly noticed
+# upstream, and orbsdk runs it rather than linking it. The two .prx modules a package carries ARE
+# GPL-3.0 and are copied into the .pkg unmodified; replacing those is not this task.
+mkdir -p "${STAGE}/libexec/openorbis/bin/${OO_HOST}"
+for f in "${ORBSDK_SDK}/bin/${OO_HOST}"/*; do
+  case "$(basename "${f}")" in
+    create-fself|create-fself-macos|create-gp4|readoelf) continue ;;
+  esac
+  cp -R "${f}" "${STAGE}/libexec/openorbis/bin/${OO_HOST}/"
+done
 cp "${ORBSDK_SDK}/src/modules/libc.prx" "${ORBSDK_SDK}/src/modules/libSceFios2.prx" "${STAGE}/libexec/openorbis/src/modules/"
 cp "${ORBSDK_SDK}/LICENSE" "${STAGE}/libexec/openorbis/LICENSE"
 cat > "${STAGE}/libexec/openorbis/NOTICE" <<EOF
-Taken unmodified from the OpenOrbis PS4 Toolchain ($(grep -m1 -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "${ORBSDK_SDK}/CHANGELOG.md")),
-GPL-3.0 (LICENSE here): bin/${OO_HOST}/ and src/modules/libc.prx, libSceFios2.prx. orbsdk runs these tools
-and copies the two modules into a package; it links none of them (decision-7).
+Taken unmodified from the OpenOrbis PS4 Toolchain ($(grep -m1 -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "${ORBSDK_SDK}/CHANGELOG.md")).
+
+bin/${OO_HOST}/ is LibOrbisPkg's PkgTool.Core and its libraries, LGPL-3.0-only; bin/${OO_HOST}/LICENSE.txt
+beside them is that grant. src/modules/libc.prx and libSceFios2.prx are GPL-3.0 (LICENSE here). orbsdk
+runs the first and copies the two modules into a package; it links none of them (decision-7).
+
+create-fself, create-gp4 and readoelf are deliberately absent: tools/orbis-elf.py replaces all three,
+so no GPL-3.0 object ships here without its source (ORB-26).
 EOF
 
 cp "${ORBSDK_ROOT}/toolchain/install.sh" "${STAGE}/install.sh"

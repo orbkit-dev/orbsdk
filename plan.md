@@ -86,7 +86,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-4 | C library: FreeBSD 11-stable `lib/libc` top half over libkernel exports (**C.1**). Fallback: libSceLibcInternal shim (**C.2**) if C.1's build extraction stalls three months. | accepted; the fallback is spent, see decision-22 |
 | decision-5 | Flags live in a **clang config file**, not a CMake file. One file replaces `ps4-openorbis.cmake`'s code, `Makefile.orbis`'s transcription, `orbis.ini.in`'s sed and `orbis-env.sh`. | accepted |
 | decision-6 | Ports: **vcpkg**, four-line `x64-orbis` triplet, overlay ports only where a patch is needed. Not pacman, not Conan, not Nix-as-the-contract. | accepted, see §7 for what would flip it |
-| decision-7 | Keep OpenOrbis's Go tools (`create-fself`, `create-gp4`, `readoelf`) and PkgTool. GPL does not reach a tool's output; vendor their source into the release to close §6. | accepted |
+| decision-7 | Keep OpenOrbis's Go tools (`create-fself`, `create-gp4`, `readoelf`) and PkgTool. GPL does not reach a tool's output; vendor their source into the release to close §6. | superseded for the three Go tools by ORB-26 and decision-23: `tools/orbis-elf.py` replaces them and they no longer ship, so there is no source to vendor. PkgTool stands. |
 | decision-8 | Do not build compilers. Pin an LLVM release per SDK release; fetch LLVM's official tarball. | accepted |
 | decision-9 | Threads stay libkernel's, with FreeBSD types. No wrapper except the measured default-stack-size policy. | accepted |
 | decision-10 | One repository, one version, one artifact. `orbis-compat` and `orbis-porting-kit` merge in. The split was right while the two had different lifecycles; owning the libc ends that. | accepted, executing since 2026-09-21 (ORB-22, split into ORB-39..42) |
@@ -247,7 +247,8 @@ fails, stop and diagnose before Phase 1; the sysroot plan rests on it.
 - [x] Bootstrap `nids/` from ps4libdoc's names ∩ the exports of the modules on the console. MIT. Credit
       ps4libdoc. Generate import libraries with `SONAME` set to the Sony module name, so `DT_NEEDED` is
       right without `create-fself`'s dictionary; stubs are `.S` files of 11-byte returns. (ORB-12,
-      doc-18; BSD-2-Clause; 126 libraries still need create-fself's dictionary until ORB-26)
+      doc-18; BSD-2-Clause; the 126 libraries that needed create-fself's dictionary are answered by
+      orbis-elf reading nids/ instead, ORB-26)
 - [x] Clang config file; `orbis-clang`, `orbis-clang++`, `orbis-pkg-config`, `orbis-cmake` wrappers;
       `CMAKE_SYSTEM_NAME Orbis` plus a Platform module; a **shipped** meson cross file. `CMAKE_SYSROOT`
       for real. (ORB-13, doc-16)
@@ -327,16 +328,20 @@ catalogue rather than one sysroot.
 
 ### Phase 4 — optional, long horizon
 
-- [ ] Clean-room `orbis-elf` replacing `create-fself`/`create-gp4`. Drops the Go toolchain and the
-      GPL source-shipping obligation — **and it stopped being optional** (ORB-26). Measured
-      2026-09-22: `create-fself` publishes an export library for a `.prx` and none for an eboot, so
-      nothing a module imports can bind to the executable, although the eboot's own `.dynsym` already
-      carries the 30 overrides that preempt libkernel's. An eboot that exports is what a module needs
-      in order to use the host's libc instead of linking a private copy — which is the only clean
-      answer to a module's thread-locals landing in the host's TLS block (ORB-62) and to a heap per
-      `.prx` (decision-19).
+- [x] Clean-room `orbis-elf` replacing `create-fself`, `create-gp4` and `readoelf`. It was never
+      really optional (ORB-26, doc-22, decision-23). `tools/orbis-elf.py` writes an `.oelf` and a
+      fake-signed SELF byte-identical to what the predecessor wrote, emits the `.gp4`, and dumps an
+      image; the three GPL-3.0 Go binaries no longer travel in the release, so an object without its
+      source no longer ships. The reason it mattered: `create-fself` published an export library for a
+      `.prx` and none for an eboot, discarding the 31 overrides the eboot's own `.dynsym` already
+      carried, so nothing a module imported could bind to the program that loaded it. Now an eboot can
+      publish a deliberate list and the console binds a module to it, for a function and for a data
+      object — which is what a module needs in order to use the host's libc instead of linking a
+      private copy, and the only clean answer to a module's thread-locals landing in the host's TLS
+      block (ORB-62) and to a heap per `.prx` (decision-19).
 - [ ] Reassess llvm-libc (~2030).
-- [ ] A `.prx`/shared-library story (ORB-28), behind `orbis-elf`: a module imports `malloc`, the
+- [ ] A `.prx`/shared-library story (ORB-28), now unblocked rather than behind `orbis-elf`
+      (decision-23): a module imports `malloc`, the
       locale and stdio from the eboot rather than carrying its own. libretro's cores are what
       justifies it, and ORB-62 is what makes it necessary rather than tidy.
 

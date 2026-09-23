@@ -4,7 +4,7 @@
 # The CMake API for a program on orbsdk, included by cmake/Platform/Orbis.cmake. ORB-41; see doc-12.
 #
 #   orbsdk_verify()                 in the project, after project(): the headers are the sysroot's
-#   orbis_create_eboot(<target>)    <target> -> eboot.bin beside it (orbis-create-fself)
+#   orbis_create_eboot(<target>)    <target> -> eboot.bin beside it (orbis-elf)
 #   orbis_create_pkg(<target>
 #     TITLE_ID AAAA00000 TITLE "..." [VERSION 01.00] [CONTENT_LABEL LABEL] [ICON icon0.png]
 #     [EXTRA_FILES <src>:<path in the package> ...])
@@ -55,13 +55,12 @@ endfunction()
 
 function(orbis_create_eboot target)
   add_custom_command(TARGET ${target} POST_BUILD
-    # The wrapper points create-fself at the sysroot's import stubs (ORB-12).
-    COMMAND "${ORBSDK_BIN}/orbis-create-fself"
-            -in=$<TARGET_FILE:${target}>
-            -out=$<TARGET_FILE_DIR:${target}>/${target}.oelf
+    # orbis-elf takes each import's library and module from orbsdk's NID database (ORB-26, ORB-12).
+    COMMAND "${ORBSDK_BIN}/orbis-elf" build $<TARGET_FILE:${target}>
+            --oelf $<TARGET_FILE_DIR:${target}>/${target}.oelf
             --eboot $<TARGET_FILE_DIR:${target}>/eboot.bin
             --paid 0x3800000000000011
-    COMMENT "create-fself: ${target} -> eboot.bin")
+    COMMENT "orbis-elf: ${target} -> eboot.bin")
 endfunction()
 
 function(orbis_create_pkg target)
