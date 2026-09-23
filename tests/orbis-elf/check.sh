@@ -525,25 +525,122 @@ sed 's/^module: .*/module: "notlibkernel"/; s/"libprobehost"/"libkernel"/' \
 printf 'ok       refused: an import from a library no database names, and a local database that\n'
 printf '         would move one nids/ already places (AC5 does not weaken when a second one is added)\n'
 
-# --- 10. byte equivalence against the tool being replaced, while it is still here -----------------
+# --- 10. a module's thread-locals are the loader's to place, not the static link's (ORB-62) --------
+# The defect: orbis-clang takes -shared only as the flag that selects orbis-module.cfg and removes it
+# from the argv, and the config supplied -pie, so lld linked every .prx as a PIE executable and
+# relaxed every thread-local access to local-exec. A loaded module's thread-locals then landed inside
+# the EXECUTABLE's static TLS block at offsets the module's own link had chosen. Asserted here on the
+# module built at the top of this file, with the old link built beside it as the control - because an
+# assertion that cannot fail is not one.
+NM="${ORBSDK_LLVM_BIN}/llvm-nm"
+tls_counts() {  # $1: an .elf -> "<fs accesses> <tls_get_addr calls> <dtpmod> <dtpoff> <tpoff>"
+  local fs gd dm do_ tp
+  fs=$("${NM%nm}objdump" -d "$1" | grep -c '%fs:' || true)
+  gd=$("${NM%nm}objdump" -d "$1" | grep -c 'tls_get_addr' || true)
+  dm=$("${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_DTPMOD64' || true)
+  do_=$("${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_DTPOFF64' || true)
+  tp=$("${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_TPOFF64' || true)
+  printf '%s %s %s %s %s' "${fs}" "${gd}" "${dm}" "${do_}" "${tp}"
+}
+# The control: the same source linked the old way, -pie instead of -shared, from a copy of the
+# config — orbis-clang cannot express it, which is exactly the point being made. ⚠ The copy has to
+# live beside the real configs, because every path in them is relative to <CFGDIR>; a copy in a
+# temporary directory looks for the sysroot next to itself and does not find it.
+PIECFG="${ORBSDK_BIN}/orbis-module-pie-control.cfg"
+trap 'rm -rf "${W}"; rm -f "${PIECFG}"' EXIT
+sed 's/^-shared$/-pie/' "${ORBSDK_BIN}/orbis-module.cfg" > "${PIECFG}"
+"${ORBSDK_LLVM_BIN}/clang" --config="${PIECFG}" -O1 "${W}/mod.c" -o "${W}/mod-pie.elf" 2>&1 \
+  | grep -v 'cannot find entry symbol _start' || true
+[[ -s ${W}/mod-pie.elf ]] || die "the -pie control module did not link"
+read -r p_fs p_gd p_dm p_do p_tp <<<"$(tls_counts "${W}/mod-pie.elf")"
+read -r s_fs s_gd s_dm s_do s_tp <<<"$(tls_counts "${W}/mod.elf")"
+(( p_dm == 0 && p_do == 0 && p_tp == 0 )) \
+  || die "the -pie control has TLS relocations (${p_dm}/${p_do}/${p_tp}); it is supposed to be the broken one"
+(( p_gd == 0 )) || die "the -pie control calls __tls_get_addr ${p_gd} times; it is supposed to be local-exec"
+# ⚠ DTPMOD64, NOT DTPOFF64. -Bsymbolic resolves a module-local DTPOFF64 at link time, correctly: the
+# offset within the module's own block is known. What must be the loader's is which block, which is
+# DTPMOD64, and that one cannot be resolved statically.
+(( s_dm > 0 )) \
+  || die "the module has no DTPMOD64: its thread-locals are still placed by the static link"
+(( s_gd > 0 )) || die "the module never calls __tls_get_addr"
+(( s_fs < p_fs )) || die "the module still has ${s_fs} %fs: accesses, no fewer than the -pie control's ${p_fs}"
+# Every surviving %fs: must be a read of the thread pointer itself, %fs:0x0. A nonzero immediate
+# there is a local-exec offset baked in by the static link, which is the defect.
+if "${NM%nm}objdump" -d "${W}/mod.elf" | grep -o '%fs:0x[0-9a-f]*' | grep -qv '%fs:0x0$'; then
+  die "the module has a %fs: access with a nonzero immediate offset, which is local-exec"
+fi
+# ⚠ AND -Bsymbolic MUST STILL BE THERE. A plain -shared link makes every symbol preemptible, which on
+# a real core is 806 of 906 JUMP_SLOT/GLOB_DAT names the module DEFINES ITSELF - malloc, free,
+# __cxa_throw, the whole __je_* set - handed to the loader to pick a module for. Measured on the 2048
+# core: JUMP_SLOT 97 under -pie, 759 under plain -shared, 98 with -Bsymbolic. So the count staying
+# near the control's is the assertion that the flag has not silently gone away.
+jmp() { "${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_JUMP_SLOT' || true; }
+glob() { "${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_GLOB_DAT' || true; }
+p_j=$(jmp "${W}/mod-pie.elf"); s_j=$(jmp "${W}/mod.elf")
+p_g=$(glob "${W}/mod-pie.elf"); s_g=$(glob "${W}/mod.elf")
+(( s_j <= p_j * 2 && s_g <= p_g * 2 + 4 )) \
+  || die "the module has ${s_j} JUMP_SLOT and ${s_g} GLOB_DAT against the control's ${p_j}/${p_g}; \
+-Bsymbolic is missing and the module's own malloc is now the loader's to resolve"
+
+# The executable keeps local-exec, which is right: it owns the static TLS block.
+read -r e_fs e_gd e_dm e_do e_tp <<<"$(tls_counts "${W}/exe.elf")"
+(( e_gd == 0 && e_dm == 0 && e_do == 0 )) \
+  || die "the executable went through __tls_get_addr; an executable should keep local-exec"
+# The relocations must survive into the .oelf's SCE table, not just exist in the .elf, and the module
+# must import the one function that resolves them.
+ELF dump "${W}/mod.prx" > "${W}/mod-dump.txt" 2>&1 || die "dump of the module failed"
+grep -q '__tls_get_addr' "${W}/mod-dump.txt" || die "the module does not import __tls_get_addr"
+python3 - "${W}/mod.oelf" <<'PY' || die "the .oelf lost its TLS relocations"
+import struct, sys
+d = open(sys.argv[1], "rb").read()
+phoff, = struct.unpack_from("<Q", d, 0x20)
+pes, pn = struct.unpack_from("<HH", d, 0x36)
+ps = [struct.unpack_from("<IIQQQQQQ", d, phoff + i * pes) for i in range(pn)]
+base = [x for x in ps if x[0] == 0x61000000][0][2]
+dyn = [x for x in ps if x[0] == 2][0]
+tv = {}
+for i in range(dyn[5] // 16):
+    t, v = struct.unpack_from("<QQ", d, dyn[2] + i * 16)
+    if t == 0:
+        break
+    tv.setdefault(t, v)
+ro, rn = base + tv[0x6100002F], tv[0x61000031]
+seen = set()
+for i in range(rn // 24):
+    _, info, _ = struct.unpack_from("<QQq", d, ro + i * 24)
+    seen.add(info & 0xFFFFFFFF)
+sys.exit("the SCE rela table has no DTPMOD64" if 16 not in seen else 0)
+PY
+printf 'ok       a module goes through __tls_get_addr and an executable does not: %%fs: %s -> %s,\n' "${p_fs}" "${s_fs}"
+printf '         __tls_get_addr %s -> %s, DTPMOD64/TPOFF64 0/0 -> %s/%s, and -Bsymbolic keeps\n' \
+  "${p_gd}" "${s_gd}" "${s_dm}" "${s_tp}"
+printf '         JUMP_SLOT/GLOB_DAT at %s/%s against the control'"'"'s %s/%s (ORB-62)\n' \
+  "${s_j}" "${s_g}" "${p_j}" "${p_g}"
+
+# --- 11. byte equivalence against the tool being replaced, while it is still here ------------------
 # The acceptance criterion, run on images built in this checkout rather than on a saved pair. The two
 # deliberate differences are passed back in: the vendor brand, and the original filename, which
 # create-fself records as the path it was handed and orbis-elf reduces to a basename.
+#
+# ⚠ THE MODULE COMPARED HERE IS THE -pie CONTROL, NOT THE ONE THIS SDK NOW BUILDS, and that is not a
+# weakening. What ORB-62 changed is the LINK, not this tool: orbis-elf still reproduces create-fself
+# byte for byte on any input it is handed. Comparing the -shared module would compare two different
+# images and prove nothing. Section 10 above is what covers the module this SDK actually ships.
 FSELF="${ORBSDK_BIN}/orbis-create-fself"
 if [[ -x ${FSELF} ]] && "${FSELF}" --help >/dev/null 2>&1; then
   ( cd "${W}" && "${FSELF}" -in=exe.elf -out=ref-exe.oelf --eboot ref-eboot.bin \
       --paid 0x3800000000000011 >/dev/null )
-  ( cd "${W}" && "${FSELF}" -in=mod.elf -out=ref-mod.oelf --lib=ref-mod.prx \
+  ( cd "${W}" && "${FSELF}" -in=mod-pie.elf -out=ref-mod.oelf --lib=ref-mod.prx \
       --paid 0x3800000000000011 >/dev/null )
   ELF build "${W}/exe.elf" --oelf "${W}/cmp-exe.oelf" --eboot "${W}/cmp-eboot.bin" \
     --brand OPENORBIS-HOMEBREW --original-filename exe.elf >/dev/null
-  ELF build "${W}/mod.elf" --oelf "${W}/cmp-mod.oelf" --prx "${W}/cmp-mod.prx" \
-    --brand OPENORBIS-HOMEBREW --original-filename mod.elf >/dev/null
+  ELF build "${W}/mod-pie.elf" --oelf "${W}/cmp-mod.oelf" --prx "${W}/cmp-mod.prx" \
+    --brand OPENORBIS-HOMEBREW --original-filename mod-pie.elf >/dev/null
   for pair in exe.oelf:cmp-exe.oelf eboot.bin:cmp-eboot.bin mod.oelf:cmp-mod.oelf mod.prx:cmp-mod.prx; do
     a="ref-${pair%%:*}"; b="${pair#*:}"
     cmp -s "${W}/${a}" "${W}/${b}" || die "${b} is not byte-identical to create-fself's ${a}"
   done
-  printf 'ok       .oelf and SELF byte-identical to create-fself, for an executable and a module\n'
+  printf 'ok       .oelf and SELF byte-identical to create-fself, for an executable and a -pie module\n'
 else
   printf 'skip     create-fself is gone; the byte comparison has nothing to compare against\n'
 fi

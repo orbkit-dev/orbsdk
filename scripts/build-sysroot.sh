@@ -234,8 +234,16 @@ Version: 0
 Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__
 EOF
-# A loadable module (.prx): crtlib.o instead of crt1.o; a module carries its own copy of libc
-# (ORB-42.3).
+# A loadable module (.prx): crtlib.o instead of crt1.o, and -shared instead of -pie; a module carries
+# its own copy of libc (ORB-42.3).
+#
+# ⚠ -shared IS THE ONE THAT MATTERS AND THIS IS THE SECOND OF THE TWO PLACES THAT SAY IT. The
+# module link is written out twice - here, for a build that is not CMake, and in orbis-module.cfg
+# below - and until ORB-62 both said -pie, so lld linked every .prx as a PIE executable and relaxed
+# its thread-local accesses to local-exec. See the long note at link_cfg for the measurement. A
+# change here that does not land in the other leaves half the builds broken, which is part of why
+# the defect lasted this long. (cmake/orbsdk.cmake is not a third copy: it links through
+# orbis-clang and so reads the config file.)
 cat > "${OUT}/usr/lib/pkgconfig/orbsdk-module.pc" <<EOF
 prefix=\${pcfiledir}/../..
 libdir=\${prefix}/lib
@@ -244,7 +252,7 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
+Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
 Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
@@ -283,10 +291,68 @@ L='<CFGDIR>/../sysroot/usr/lib'
   echo "# .init_array is clang's default for this triple already (doc-3); stated, not load-bearing."
   echo "-fuse-init-array"
   echo "# Driver options, which a \$-option cannot carry. -nostdlib: the link below is complete."
-  echo "-nostdlib -fuse-ld=lld -pie"
+  echo "-nostdlib -fuse-ld=lld"
 } > "${BIN}/orbis-common.cfg"
 link_cfg() {  # $1: exe|module
   echo "@orbis-common.cfg"
+  # ⚠ -pie FOR AN EXECUTABLE AND -shared FOR A MODULE, AND THIS IS NOT COSMETIC. It used to be
+  # -pie in orbis-common.cfg for both, because orbis-clang takes -shared only as the flag that
+  # SELECTS this config and removes it from the argv, so -shared never reached lld and every .prx
+  # was linked as a PIE executable. lld then relaxed every thread-local access to local-exec,
+  # because as far as it knew it was linking the program - so a loaded module's thread-locals
+  # landed in the EXECUTABLE's static TLS block at offsets the module's own link had chosen, and
+  # overwrote whatever the host kept there. That was ORB-62. Measured on one minimal module:
+  #
+  #                       -pie (before)   -shared (now)
+  #   %fs: accesses              155             11   (all of them %fs:0x0, the thread pointer)
+  #   __tls_get_addr calls         0            145
+  #   R_X86_64_DTPMOD64            0              6
+  #   R_X86_64_DTPOFF64            0              5
+  #   R_X86_64_TPOFF64             0              2
+  #
+  # and the instruction after the thread-pointer read tells the whole story: `leaq -0x38(%rax)`,
+  # a baked-in offset, becomes `movl (%rax,%rcx)`, an offset the loader wrote. The symbols that
+  # gain loader-filled relocations are exactly the ones ORB-62 caught being corrupted -
+  # _ThreadRuneLocale, __thread_locale, __je_tsd_tls, __je_tsd_initialized.
+  #
+  # ⚠ AND NO -ftls-model ANYWHERE, which is what makes this cheap. The task expected a second set
+  # of archives built global-dynamic, or the whole SDK built that way. Neither is needed: the
+  # archives already carry relocatable TLS and it was the link that threw it away.
+  #
+  # ⚠ WHAT THIS DOES NOT SETTLE, STATED SO NOBODY READS IT AS SETTLED: jemalloc pins its tsd to
+  # initial-exec on purpose, because __tls_get_addr typically allocates and would recurse into
+  # malloc. __je_tsd_tls does get a TPOFF64 here - but only the ten sites in tsd_boot and
+  # tsd_cleanup use it. Measured on a relinked snes9x: 203 __tls_get_addr call sites across 128
+  # functions, 55 of them inside 15 allocator entry points, and malloc itself calls
+  # __tls_get_addr@plt on every invocation. So the recursion question is live, and it turns on
+  # whether libkernel's __tls_get_addr allocates. That cannot be read from anything here: the
+  # sysroot has only the NID stub, whose whole body is `movabs $NID, %rax; ret`, and no decrypted
+  # libkernel.sprx exists in this tree. It is a console question, and the console has answered it
+  # if a module loads and a core runs.
+  # ⚠ AND A MODULE LOSES ITS PT_INTERP, which is correct and had to be allowed for. A .prx used to
+  # carry "/libexec/ld-elf.so.1" because the -pie link gave it one for free; lld writes no .interp
+  # for -shared, and there is no flag to ask for one, because a shared object has no interpreter to
+  # name. runtime/crt/check-elf.sh and orbis-elf both asserted exactly one and now require none for
+  # a module.
+  # ⚠ AND -Bsymbolic WITH IT, WHICH KEEPS THE CHANGE TO THE TLS AND NOTHING ELSE. A plain -shared
+  # link also makes every symbol preemptible, and measured on the 2048 core that is 806 of the 906
+  # names reached through a JUMP_SLOT or GLOB_DAT - malloc, free, calloc, memcpy, __cxa_throw,
+  # __cxa_guard_*, the whole __je_* set: symbols THE MODULE ITSELF DEFINES, handed to the loader's
+  # resolution order for it to pick a module for. Which one it would pick is not measured and does not
+  # need to be, because a core is not asking to be interposed. -Bsymbolic binds them locally again:
+  #
+  #                       -pie      -shared   -shared -Bsymbolic
+  #   %fs: accesses        174           11           11
+  #   __tls_get_addr         0          163          163
+  #   DTPMOD64               0            5            5
+  #   TPOFF64                0            2            2
+  #   JUMP_SLOT             97          759           98
+  #   GLOB_DAT               3          162            3
+  #   .prx size          1.12M        1.28M        1.23M
+  #
+  # so the TLS result is identical and everything else goes back to what the -pie link produced. The
+  # four DTPOFF64 are resolved at link time instead, which is correct: a module-local offset is known.
+  if [[ $1 == exe ]]; then echo "-pie"; else echo "-shared"; echo "\$-Wl,-Bsymbolic"; fi
   echo "# The rest of the link, after the inputs."
   echo "\$-Wl,-m,elf_x86_64 \$-Wl,--script=${L}/ldscripts/orbis.ld \$-Wl,-z,max-page-size=0x4000 \$-Wl,--eh-frame-hdr \$-Wl,--no-rosegment \$-L${L}"
   # A weak reference nothing provides (the libc's _Block_copy) reads as 0 rather than becoming an

@@ -185,6 +185,9 @@ def sce_id(v):
 
 # --- a plain reader for the ELF the linker wrote --------------------------------------------------
 
+STT_TLS = 6   # a TLS symbol's st_value is its offset in the block, so 0 is valid
+
+
 class Sym:
     __slots__ = ("idx", "name", "info", "other", "shndx", "value", "size")
 
@@ -195,6 +198,11 @@ class Sym:
     @property
     def bind(self):
         return self.info >> 4
+
+    @property
+    def stype(self):
+        """STT_*: 0 notype, 1 object, 2 func, 6 tls."""
+        return self.info & 0xF
 
     @property
     def defined(self):
@@ -474,6 +482,23 @@ def build_symbols(elf, imports, exports, module_name, lib_name, is_module, origi
     return st, symtab, len(syms), index
 
 
+def _reloc_named(elf):
+    """The names of every .dynsym symbol some relocation refers to. Used by the export rule: a symbol
+    a relocation names has to reach a table whatever its value is."""
+    out = set()
+    for base, size in ((elf.dynval(DT_JMPREL, 0), elf.dynval(DT_PLTRELSZ, 0)),
+                       (elf.dynval(DT_RELA, 0), elf.dynval(DT_RELASZ, 0))):
+        if not base or not size:
+            continue
+        off = elf.file_offset(base)
+        for i in range(size // 24):
+            _, r_info, _ = struct.unpack_from("<QQq", elf.data, off + i * 24)
+            sym = r_info >> 32
+            if sym and sym < len(elf.dynsym):
+                out.add(elf.dynsym[sym].name)
+    return out
+
+
 def relocate(elf, base_vaddr, size, index):
     """A relocation table copied byte for byte with only the symbol index moved: the entries keep
     their offsets, types and addends, so the loader applies exactly what the linker computed."""
@@ -560,10 +585,22 @@ def pick_exports(elf, mode, wanted):
     Everything else names its symbols, which is what ORB-26 AC6 needs: an executable publishes a
     chosen set, not whatever the link happened to leave behind."""
     if mode == "all":
-        # ⚠ st_value == 0 is dropped, matching the reference tool. It costs two symbols in g1mod
-        # (abort_message at .text+0 and the first TLS object) and is a defect, not a rule; an
-        # explicit --export list does not have it.
-        return [s for s in elf.symtab if s.defined and s.bind in (1, 2) and s.value != 0]
+        # ⚠ st_value == 0 is dropped, matching the reference tool - UNLESS A RELOCATION NAMES THE
+        # SYMBOL, and that exception is not a nicety. The reference tool's rule silently drops a
+        # symbol whose value is 0, which for a TLS symbol means the first object in the block and is
+        # perfectly valid. That was harmless while a module was linked -pie, because lld then relaxed
+        # every thread-local access to local-exec and no relocation named the symbol. Since ORB-62 a
+        # module is linked -shared and carries DTPMOD64/DTPOFF64 relocations, which need their symbol
+        # in a table - dropping __je_tsd_tls, at TLS offset 0, produced `relocation N names .dynsym
+        # symbol M, which is in neither the import nor the export table`.
+        #
+        # Phrasing it as "referenced" rather than "is TLS" keeps two things at once: a module this SDK
+        # builds exports what its relocations need, and a module linked the old way is still byte
+        # identical to what the reference tool wrote, because there the symbol is referenced by
+        # nothing. tests/orbis-elf/check.sh relies on both halves.
+        named = _reloc_named(elf)
+        return [s for s in elf.symtab
+                if s.defined and s.bind in (1, 2) and (s.value != 0 or s.name in named)]
     by_name = {}
     for s in elf.symtab:
         if s.defined and s.bind in (1, 2):
@@ -613,7 +650,19 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
 
     text = elf.seg(PT_LOAD)
     relro = elf.one(PT_GNU_RELRO, "PT_GNU_RELRO")
-    interp = elf.one(PT_INTERP, "PT_INTERP")
+    # ⚠ A MODULE HAS NO PT_INTERP AND AN EXECUTABLE MUST. Both used to have one, because both were
+    # linked -pie and a PIE names an interpreter. Since ORB-62 a module is linked -shared, which is
+    # what stops lld relaxing its thread-local accesses to local-exec, and lld writes no .interp for
+    # a shared object - correctly, since a shared object has no interpreter to name, and there is no
+    # flag that asks for one anyway. So this is required for an executable, where the second copy
+    # below needs its length, and optional for a module.
+    interps = elf.seg(PT_INTERP)
+    if is_module:
+        if len(interps) > 1:
+            die(f"{elf.path}: {len(interps)} PT_INTERP segments in a module, expected 0 or 1")
+        interp = interps[0] if interps else None
+    else:
+        interp = elf.one(PT_INTERP, "PT_INTERP")
     pltgot = elf.dynval(DT_PLTGOT)
     if pltgot is None:
         die(f"{elf.path}: no DT_PLTGOT")
@@ -694,7 +743,9 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
     out_dynamic = Phdr(PT_DYNAMIC, 0x6, dyn_off, dyn_off, dyn_off, len(dynamic), len(dynamic), 8)
     out_dynlib = Phdr(PT_SCE_DYNLIBDATA, 0x4, dynlib_offset, 0, 0, len(blob), 0, 0x10)
 
-    phdrs = [out_text, out_relro, out_data, out_param, out_dynamic, interp.copy()]
+    phdrs = [out_text, out_relro, out_data, out_param, out_dynamic]
+    if interp is not None:
+        phdrs.append(interp.copy())
     if not is_module:
         # ⚠ A second PT_INTERP that points at the first byte of the text segment, so it does not
         # name an interpreter at all. Every executable the reference tool wrote has it and those

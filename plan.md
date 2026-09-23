@@ -341,7 +341,9 @@ catalogue rather than one sysroot.
       block (ORB-62) and to a heap per `.prx` (decision-19).
 - [ ] Reassess llvm-libc (~2030).
 - [ ] A `.prx`/shared-library story (ORB-28), now unblocked rather than behind `orbis-elf`
-      (decision-23): a module imports `malloc`, the
+      (decision-23, decision-24): a module is a real shared object and an eboot can publish an
+      export library, both measured on the console, so what is left is the verdict on what to
+      publish and how to version it. A module imports `malloc`, the
       locale and stdio from the eboot rather than carrying its own. libretro's cores are what
       justifies it, and ORB-62 is what makes it necessary rather than tidy.
 

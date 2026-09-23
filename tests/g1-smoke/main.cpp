@@ -447,6 +447,85 @@ static void check_module() {
       by_loader, after, ctext, n, buf, (unsigned)ru, dtor_runs);
 }
 
+// ORB-62: a module's thread-locals are the loader's to place, and whose DTV they land in decides
+// whether that works. A DTV is per thread and built when the thread starts, so a module loaded after
+// a thread exists has no slot in that thread's DTV and __tls_get_addr has to grow it - in libkernel's
+// code, which this tree has only as a NID stub. The three cases that can differ are a thread started
+// BEFORE the load, the loading thread, and a thread started after; and because RetroArch's frontend
+// loads a core into a process whose threads are long since running, the first case is the one that
+// matters and the one no host check can reach.
+//
+// Reported as three bitmasks from g1mod_tls_check: 1 the module's own thread-local round-trips,
+// 2 malloc inside the module works (jemalloc reaches __je_tsd_tls through __tls_get_addr on every
+// call), 4 snprintf works (the locale is two more thread-locals). 7 is a pass.
+namespace {
+struct TlsProbe {
+  int (*fn)(unsigned long) = nullptr;   // the module's entry, set once it is loaded
+  volatile int go = 0;                  // 0 wait, 1 call it, 2 stop
+  volatile int got = -1;                // what it returned
+  volatile int ran = 0;
+};
+TlsProbe g_probe;
+
+void *tls_probe_thread(void *) {
+  // Started before the module is loaded, so this thread's DTV predates it.
+  while (g_probe.go == 0) usleep(1000);
+  if (g_probe.go == 2) return nullptr;
+  g_probe.got = g_probe.fn ? g_probe.fn(0xBEEF1234UL) : -2;
+  g_probe.ran = 1;
+  return nullptr;
+}
+}  // namespace
+
+static void check_module_tls() {
+  // ⚠ THE THREAD STARTS FIRST, BEFORE THE LOAD, AND THAT ORDER IS THE WHOLE POINT.
+  pthread_t pre{};
+  if (pthread_create(&pre, nullptr, tls_probe_thread, nullptr) != 0) {
+    say("module.tls  pthread_create failed before the load");
+    return;
+  }
+  const int32_t h = sceKernelLoadStartModule("/app0/g1mod.prx", 0, nullptr, 0, nullptr, nullptr);
+  if (h < 0) {
+    g_probe.go = 2; pthread_join(pre, nullptr);
+    say("module.tls  load -> 0x%08x   <- want a handle", (unsigned)h);
+    return;
+  }
+  void *chk = nullptr;
+  if (sceKernelDlsym(h, "g1mod_tls_check", &chk) != 0 || !chk) {
+    g_probe.go = 2; pthread_join(pre, nullptr);
+    say("module.tls  dlsym g1mod_tls_check failed");
+    return;
+  }
+  g_probe.fn = reinterpret_cast<int (*)(unsigned long)>(chk);
+
+  // The loading thread: its DTV is also from before the load, but it is the thread that ran the
+  // module's constructors, so the loader may have grown this one and not the other.
+  const int in_main = g_probe.fn(0x11111111UL);
+
+  // The thread that already existed.
+  g_probe.go = 1;
+  for (int i = 0; i < 3000 && !g_probe.ran; ++i) usleep(1000);
+  pthread_join(pre, nullptr);
+  const int in_pre = g_probe.ran ? g_probe.got : -3;
+
+  // A thread started after the load, which is the case a DTV built from scratch covers.
+  g_probe.ran = 0; g_probe.got = -1; g_probe.go = 1;
+  pthread_t post{};
+  int in_post = -4;
+  if (pthread_create(&post, nullptr, tls_probe_thread, nullptr) == 0) {
+    pthread_join(post, nullptr);
+    in_post = g_probe.ran ? g_probe.got : -3;
+  }
+
+  int32_t res = 0;
+  const int ru = sceKernelStopUnloadModule(h, 0, nullptr, 0, nullptr, &res);
+  g_probe.fn = nullptr;
+  say("module.tls  before-load thread %d/7, loading thread %d/7, after-load thread %d/7; "
+      "unload rc 0x%x   <- want 7/7 three times; 1 the module's own __thread, 2 malloc through "
+      "__je_tsd_tls, 4 snprintf through the locale",
+      in_pre, in_main, in_post, (unsigned)ru);
+}
+
 // ORB-26 AC6: a .prx that imports from this executable. An eboot carried no export library at all
 // before ORB-26, so nothing in a module could bind to the program that loaded it; hostexports.c
 // publishes one function and one data object and module/g1probe.c imports both. Everything that can
@@ -583,6 +662,7 @@ int main(int argc, char** argv) {
   check_stack_min();
   check_stat_readers();
   check_module();
+  check_module_tls();
   check_host_exports();
   check_condition_variable();
   check_filesystem();
