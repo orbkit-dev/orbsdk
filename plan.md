@@ -97,9 +97,22 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Was conditional on gate G2; unconditional since decision-22 closed it. See doc-7. | accepted |
 | decision-16 | One ABI: the kernel's `struct stat` (16-bit `mode_t`). No narrow/wide split, no stat layout translation. | accepted |
 | decision-17 | Portlibs live in their own prefix (`build/portlibs`), each stamped with the sysroot's header hash; a stale stamp stops a consumer's configure. | accepted |
+| decision-18 | Defects that exist only in the SDK's musl are not fixed here; they close when the libc is replaced. | **superseded** by decision-22: the libc was replaced, so the whole class is retired |
+| decision-19 | jemalloc is the allocator, with the kernel's 16 KiB page compiled in and no `vm.overcommit` sysctl. | accepted; its page source landed in ORB-59 as page hooks, not chunk hooks |
+| decision-20 | The default link provides the whole C environment (`-lm`, `-lstdthreads` always); each override is forced by name with `-Wl,-u`, and `--whole-archive` is gone. | accepted |
+| decision-21 | `sysroot/headers` may carry a header FreeBSD does not ship, when it only renames an existing declaration (`execinfo.h`, `endian.h`, `malloc.h`). | accepted |
+| decision-22 | **[IRREVERSIBLE]** Gate G2 closes on C.1: the C library is FreeBSD 11-stable's `lib/libc` over libkernel. C.2 is declined and not kept warm. | accepted |
+| decision-23 | An eboot may publish an export library, from an explicit list, and a module binds to it; the consumer's module name comes from a database, not a flag. | accepted |
+| decision-24 | **[IRREVERSIBLE for every `.prx`]** An executable is linked `-pie`; a loadable module is linked `-shared -Bsymbolic`. No `-ftls-model` anywhere. | accepted |
+| decision-25 | A documentation directory names a subject; a status is never a directory; a document is cited by id, never by path. The rules are in `CLAUDE.md`; the tree is doc-23. | accepted; annotated as one of the two records that fail `CLAUDE.md`'s own bar for a decision |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
+
+⚠ **This table stopped at decision-17 until 2026-09-23, so decisions 18 through 24 existed only as
+files** — including both of the irreversible ones. A table that is the advertised pointer to the
+decisions and silently omits the two that cannot be undone is worse than no table, which is why the
+rule is now explicit: **a new decision is added here in the same commit that creates it.**
 
 ### Rejected, with reasons
 
@@ -141,8 +154,8 @@ orbsdk/                             ONE repository, ONE version, ONE artifact
     share/cmake/Orbis.cmake         ~40 lines: SYSTEM_NAME Orbis, sysroot, compilers, find modes
     share/cmake/Platform/Orbis.cmake  orbis_create_eboot, orbis_create_pkg, ORBIS TRUE
     share/meson/cross/orbis.ini     shipped, not templated
-  tools/                            create-fself, create-gp4, readoelf, PkgTool (vendored source + prebuilt),
-                                    make-pkg, gen-icon0, deploy, logs
+  tools/                            orbis-elf (own, BSD-2: oelf, SELF, gp4, dump), orbis-nids + nids/,
+                                    PkgTool (LGPL, run not linked), make-pkg, gen-icon0, deploy, logs
   vcpkg/
     triplets/x64-orbis.cmake        4 lines + chainload of Orbis.cmake
     ports/                          overlay ports: sdl2, mesa-orbis, ...
@@ -208,28 +221,37 @@ second contributor could not reconstruct from anything else.
 
 ## 4. Phases
 
-Progress is tracked in the backlog (milestones m-0 to m-5), not here. As of 2026-09-21 Phase 0 is
-complete and Phase 1 is in progress.
+Progress is tracked in the backlog (milestones m-0 to m-5), not here. As of 2026-09-23 **Phases 0, 1
+and 2 are complete** — both gates are closed, the libc is FreeBSD's and the products run on the console
+— and Phase 3, the port catalogue, is what is left. `backlog task list --plain` is the live state.
+
+⚠ **The boxes below said otherwise until 2026-09-23, and they said it beside prose that contradicted
+them**: four of Phase 0's five were unticked while the paragraph above them called the phase complete,
+and Phase 2's libc line was unticked while its own gate section said G2 had closed on it. They are
+ticked now. The lesson is the one CLAUDE.md already states for task state — the transition rides along
+with the commit that does the work — and it applies to this file too, which is why this list is
+deliberately *coarse*: one box per deliverable, with the task ids that carry the detail. A checklist
+maintained in two places drifts in one of them.
 
 Each phase ends in something usable. **[IRREVERSIBLE]** decisions are placed as late as they can safely
 go, and each is gated on a stated measurement.
 
 ### Phase 0 — this month
 
-- [ ] **Build libc++ / libc++abi / libunwind from source** at a pinned LLVM release (pick the version
+- [x] **Build libc++ / libc++abi / libunwind from source** at a pinned LLVM release (pick the version
       Homebrew and Ubuntu both ship today), against `orbis-compat/include` + SDK headers, with `mode_t`
       narrowed to 16-bit and the four `pthread_*attr_t` pointer-sized. Reference: OpenOrbis do this in
       their own CI with `-DLIBCXX_HAS_MUSL_LIBC=1 -DCMAKE_SYSROOT=<toolchain> -D_LIBUNWIND_IS_BAREMETAL=1`.
       **Then link OpenGothic against it and delete `cxx20shim/`, the `condition_variable` rebuild and
       the four `stat` interposers.** Costs a week, needs no libc decision, and decides whether the whole
       plan is real. → gate **G1**.
-- [ ] **Collapse the directory variables** into one `ORBIS_SDK` root with the current layout staged
+- [x] **Collapse the directory variables** into one `ORBIS_SDK` root with the current layout staged
       under it. The CMake toolchain file, `orbis-env.sh` and the composite action derive the rest. Delete
       the six bootstrap blocks in favour of `source $ORBIS_SDK/env.sh`. Mechanical; removes a whole class
       of drift immediately.
-- [ ] **Write `abi/orbis_abi.h`** from the measurements already in README/PLAN prose. Compile it in
+- [x] **Write `abi/orbis_abi.h`** from the measurements already in README/PLAN prose. Compile it in
       every existing CI job.
-- [ ] **Clean-room `orbis.ld`.** `orbis-tls.ld` is a GPL-3.0 derivative of the SDK's `link.x` shipped as
+- [x] **Clean-room `orbis.ld`.** `orbis-tls.ld` is a GPL-3.0 derivative of the SDK's `link.x` shipped as
       MIT — a licensing error in our own repo today, independent of what reaches the binary. It is
       ~100 lines of ordinary PIE layout plus three PS4 facts: 0x4000 alignment, forced `.got.plt`,
       `sce_process_param`. An afternoon. Do it before the next kit tag.
@@ -264,7 +286,7 @@ After this, every published binary in the cache carries the choice.
 
 ### Phase 2 — the libc (3–12 months, elastic)
 
-- [ ] Extract FreeBSD 11-stable `lib/libc` into a meson build over libkernel exports. (Headers and
+- [x] Extract FreeBSD 11-stable `lib/libc` into a meson build over libkernel exports. (Headers and
       top half: ORB-18, doc-20. Syscall bottom: ORB-56. hello: ORB-57. Products: ORB-58. The four
       are stacked branches that reach `main` together, because the sysroot is swapped in place.) Replace the
       `syscalls.master`-generated bottom with a table mapping `__sys_open` → libkernel `open`/`_open`;
@@ -273,12 +295,18 @@ After this, every published binary in the cache carries the choice.
       `iconv`, `posix1e`, `amd64` (~1000 files). Drop `rpc` and `yp`; `nls` came in after all, because
       libc++'s messages facet needs `catopen` (ORB-58). `lib/msun` and `lib/libstdthreads` are built
       beside it, and compiler-rt's builtins beside those (decision-20).
-- [ ] Platform patches, each replacing an interposer that then dies: allocator page source on
-      `sceKernelMapDirectMemory` (ORB-59: jemalloc takes its pages through its own `pages_map`, so the
-      carve-out pool is unreachable and every heap is flexible memory again), userland cwd tracking
-      (~100 lines; the kernel returns ENOSYS for `getcwd` and refuses relative paths), resolver init via
-      `sceNetGetDnsInfo`, klog/`/data` stdio via `funopen` rather than redefining `abort`, timers over
-      `ktimer_*`, `clock_gettime` over the process counter, the measured default thread stack.
+- [ ] Platform patches, each replacing an interposer that then dies. One of seven is done:
+      - [x] the allocator's page source. ORB-59 gave jemalloc three weak page hooks in `pages.c`,
+            provided by `orbis_mmap.cpp`, so every heap is direct memory again. The line here used to
+            end "so the carve-out pool is unreachable and every heap is flexible memory again", which
+            was the statement of the problem, not of the fix. ⚠ ORB-63 is the receipt for how narrow
+            that hook's contract is: the same hook reporting a successful *decommit* stopped `calloc`
+            zeroing.
+      - [ ] userland cwd tracking (~100 lines; the kernel returns ENOSYS for `getcwd` and refuses
+            relative paths), resolver init via `sceNetGetDnsInfo`, klog/`/data` stdio via `funopen`
+            rather than redefining `abort`, timers over `ktimer_*`, `clock_gettime` over the process
+            counter, the measured default thread stack. All ORB-19, which is what `liborbis-compat.a`'s
+            nine remaining members are waiting for (doc-11).
 - [x] Bring up and swap `libc.a`. The headers could not stay musl's, so the sysroot's are FreeBSD's
       (ORB-18); the allocator is jemalloc with the kernel's page size compiled in (decision-19), and
       `tests/libc/hello` passes 15 checks on the console (ORB-57). Products follow in ORB-58.
@@ -286,7 +314,7 @@ After this, every published binary in the cache carries the choice.
       FTP, launch, pull the klog. Run a libc test subset (FreeBSD `lib/libc/tests`, or the posixtestsuite
       subset Emscripten uses — pthread, strftime, time), the sysroot smoke programs, and a CTS subset
       for Mesa. See **M3** for the unresolved launch step.
-- [ ] Merge `orbis-compat` and `orbis-porting-kit` into this repo (decision-10). Archive `orbis-compat` with a
+- [x] Merge `orbis-compat` and `orbis-porting-kit` into this repo (decision-10). Archive `orbis-compat` with a
       README pointing at `abi/` and `liborbis`.
 
 **Gate G2 — CLOSED on C.1, 2026-09-22 (decision-22).** The clock started the morning ORB-18 began and
@@ -349,17 +377,26 @@ catalogue rather than one sysroot.
 
 ---
 
-## 5. Open measurements
+## 5. Measurements
 
-Each is cheap, each unblocks a decision, none is started.
+⚠ **This section said "Each is cheap, each unblocks a decision, none is started" until 2026-09-23, by
+which time six of the seven were answered and two of them had never been listed here at all.** Each
+*was* cheap and each *did* unblock a decision, which is the part worth keeping: the pattern is that a
+named, costed question with a stated blocker gets answered within days. **M3 is the only one open.**
 
-| id | question | method | cost | blocks |
-|---|---|---|---|---|
-| **M1** | Do sce struct layouts agree under `x86_64-scei-ps4` and `x86_64-unknown-freebsd11`? | Compile `include/orbis/*.h` under both triples; `static_assert` every `sizeof` and field offset. The only OS-target differences that can move a layout are the bit-field alignment rule and `NewAlign`. | afternoon | **the deferred triple decision, ORB-17** |
-| **M2** | How much of the sce API actually takes `wchar_t*` in *structs*, not just parameters? | `grep -r wchar_t include/orbis` plus a sizeof survey. Expected answer: the IME dialog and a handful of string utilities, i.e. `char16_t` is fine. | afternoon | **the deferred triple decision, ORB-17** |
-| **M3** | Is there a clean host-initiated "launch title X" path on a jailbroken PS4? | Study what GoldHEN/ps4debug expose; `sceLncUtilLaunchApp` from a resident payload is the shape; `ps5-payload-dev`'s `elfldr`/`klogsrv` are the precedent. Fallback: a manual `orbis-test` command. | unknown | `ci/console.yml` |
-| **M4** | Do FreeBSD 11 `struct kevent`, `sigaction`, `rusage` match libkernel's actual writes? | The existing probe method, one console session per struct. | hours each | Phase 2 headers |
-| ~~**M5**~~ | What exactly does clang's FreeBSD driver add at this version? | **Measured, 2026-09-20.** `-###` at the pinned version rather than reading the source. Answered: see doc-3. | done | the config file |
+| id | question | method | cost | blocks | answer |
+|---|---|---|---|---|---|
+| ~~**M1**~~ | Do sce struct layouts agree under `x86_64-scei-ps4` and `x86_64-unknown-freebsd11`? | Compile `include/orbis/*.h` under both triples; `static_assert` every `sizeof` and field offset. The only OS-target differences that can move a layout are the bit-field alignment rule and `NewAlign`. | afternoon | the triple decision, ORB-17 | **done** 2026-09-21 (ORB-6, doc-2): all 84 layouts that compile are byte-identical |
+| ~~**M2**~~ | How much of the sce API actually takes `wchar_t*` in *structs*, not just parameters? | `grep -r wchar_t include/orbis` plus a sizeof survey. Expected answer: the IME dialog and a handful of string utilities, i.e. `char16_t` is fine. | afternoon | the triple decision, ORB-17 | **done** 2026-09-21 (ORB-7, doc-2): five pointers and one field; `char16_t` is enough (ORB-48) |
+| **M3** | Is there a clean host-initiated "launch title X" path on a jailbroken PS4? | Study what GoldHEN/ps4debug expose; `sceLncUtilLaunchApp` from a resident payload is the shape; `ps5-payload-dev`'s `elfldr`/`klogsrv` are the precedent. Fallback: a manual `orbis-test` command. | unknown | `ci/console.yml` (ORB-21) | **open** — ORB-10, the only one left |
+| ~~**M4**~~ | Do FreeBSD 11 `struct kevent`, `sigaction`, `rusage` match libkernel's actual writes? | The existing probe method, one console session per struct. | hours each | Phase 2 headers | **done** (ORB-9) |
+| ~~**M5**~~ | What exactly does clang's FreeBSD driver add at this version? | **Measured, 2026-09-20.** `-###` at the pinned version rather than reading the source. Answered: see doc-3. | done | the config file | **done** — and it corrected this file: `-fuse-init-array` is the default at `freebsd11`, see §3 |
+| ~~**M6**~~ | What does this kernel say its page size is? | `getpagesize()` and `sysconf`, then a negative control: write 4 KiB past a 4 KiB read-only `mprotect` range and see whether it faults. | hours | `LG_PAGE`, `max-page-size`, `PAGE_SHIFT` | **done** 2026-09-21 (ORB-31, doc-8): both answer 16384 and the write faulted, so the kernel *enforces* 16 KiB. Now `ORBIS_ABI_PAGE_SIZE`, `sysroot/patches/freebsd/0001` and jemalloc's `LG_PAGE 14` |
+| ~~**M7**~~ | Are the three kernel numbers still inherited from the predecessor right? | Re-measure on hardware rather than inherit: `SA_ONSTACK`, libkernel's `_umtx_op` semantics, the direct-memory granule. | one session | the sysroot's constants | **done** 2026-09-21 (ORB-33, doc-8): the granule is **16 KiB, not the 2 MiB** that had been carried over. The `_umtx_op` A/B moved to ORB-35 |
+
+M6 and M7 were numbered in this series by ORB-31 and ORB-33 and were never added here, which is how a
+measurement register quietly stops being the register. **A new M-number is added to this table in the
+commit that creates the task**, the same rule as §2's decision table.
 
 ---
 
@@ -374,6 +411,19 @@ and the content-hash pairing; `make-sdk-bundle.sh` / `verify-sdk-bundle.sh` / `b
 "bundle" as a pruned copy of OpenOrbis's tarball; the `~/src-ps4` defaults; `BUNDLE.txt` with
 `gate=`/`pairing=`; the hand-synced `_expect=17` and CI cache keys; committed `.o` files and logs; the
 405 ⚠ markers as a tracking system.
+
+Two entries on that list are worth an honest score as of 2026-09-23, because "stops existing" is a
+prediction and both landed sideways:
+
+- **`--whole-archive` is gone**, but for a reason this list did not anticipate. It was expected to go
+  with the overlay; it went because against FreeBSD's `libc.a` it produces a duplicate `abort` rather
+  than an override, so each correction is now forced by name instead (decision-20).
+- **`liborbis-compat.a` still exists**, with **nine** members where it had twelve; `build-runtimes.sh`
+  asserts the count. The ones that went are the musl defects the C library took over, listed per member
+  in doc-11's "What the FreeBSD libc took over". The nine that are left are platform facts rather than
+  defects — fd 2 going nowhere, no `libexecinfo`, a kernel that refuses relative paths — and ORB-19 is
+  what retires them one measurement at a time. The archive keeping its old name is now the misleading
+  part: nothing it holds is compatibility with the predecessor.
 
 **Survives, unchanged in substance:** every measurement; `orbis_jit`/`orbis_boot`/log/env/ime/data as
 `liborbis`; the MIT crt; `vkloader/gen.py` (moves inside the Mesa port — its reasoning is right: "a
@@ -414,8 +464,15 @@ everything until the libc is ours.
   into every program. Under the FSF's own reading that makes every OpenOrbis-built PRX arguably GPL-3.
   Nobody will enforce it against homebrew; it is still true. Our own MIT crt fixes the object today
   (Phase 0); our own sce headers fix the rest (Phase 1). Redistributing a pruned OpenOrbis tarball is
-  permitted with source or a written offer — we ship a pointer, which is neither; vendoring the tool
-  sources closes it, and after Phase 1 we are not redistributing their tarball at all.
+  permitted with source or a written offer — we ship a pointer, which is neither.
+  ⚠ **"Vendoring the tool sources closes it" was the plan and is not what happened.** ORB-26 closed the
+  §6 obligation by **not shipping the objects**: `create-fself`, `create-gp4` and `readoelf` were the
+  three GPL-3.0 binaries whose source the upstream tarball does not carry, and `tools/orbis-elf.py`
+  (BSD-2, clean-room, doc-22) replaces all three, so `scripts/package-sdk.sh` skips them by name. That
+  is a stronger answer than an offer, because it needs nothing maintained. What is left in
+  `libexec/openorbis` is PkgTool.Core, which is LGPL-3.0, correctly noticed upstream, and **run rather
+  than linked**, plus `libc.prx` and `libSceFios2.prx`, which are GPL-3.0 and are copied into a package
+  unmodified with the licence beside them. Replacing those two is not yet anybody's task.
 - **Sony.** Mirror VitaSDK's posture in a `LEGAL.md`: explicit non-affiliation, no Sony bytes, a
   facts-only database, fake-signed output that only loads on jailbroken systems. The one thing never to
   do is ship a Sony binary; today we do not (`libc.prx` and `libSceFios2.prx` in the package are
@@ -436,10 +493,49 @@ everything until the libc is ours.
 
 ## 8. Next
 
-See the backlog: `backlog task list --plain`. On 2026-09-22 ORB-22 and ORB-42 are done: every fork
-builds through orbsdk alone, OpenGothic, sonic3air, RetroArch with its cores and deqp-vk run on the
-console, and orbis-compat and orbis-porting-kit are archived. The core sweep and the smoke test
-closed platform gaps (ORB-32 arc4random, ORB-44 PTHREAD_STACK_MIN, ORB-45 libc.a's stat readers,
-ORB-47 ENODATA and __cxa_thread_atexit, ORB-48 Sony's UTF-16). Open: deqp-vk runs out of host memory
-in object_management where the predecessor passed 134/134 (ORB-50, which blocks the _umtx_op A/B of
-ORB-35), realpath's ENOSYS (ORB-49), and Phase 2: the libc (ORB-18) and gate G2 (ORB-20).
+See the backlog: `backlog task list --plain`, which is the live state. This paragraph is a summary and
+goes stale in days; it is dated for that reason.
+
+**As of 2026-09-23.** Phase 2 is closed. The C library is FreeBSD 11-stable's over libkernel (ORB-18,
+ORB-56, ORB-57, ORB-58), gate G2 closed on it (ORB-20, decision-22), jemalloc's pages come from direct
+memory (ORB-59), the GPL-3.0 Go post-link tools are replaced by `tools/orbis-elf.py` and no longer ship
+(ORB-26, decision-23), a loadable module is a shared object rather than a PIE (ORB-62, decision-24), and
+a libretro core runs on orbsdk after `calloc` was found not to be zeroing (ORB-63).
+
+ORB-60 closed the same day: **132 libretro cores now resolve fully**, against 119 on musl and 106 on
+2026-09-22. ⚠ The raw link count says 144 and is not comparable to any of them — going to `-shared`
+removed lld's undefined-symbol gate, so 14 of the 138 the sweep called OK could not resolve their own
+symbols. ORB-71 put the gate back with `-Wl,--no-undefined`.
+
+Two audits then read the whole written record and every comment in the tree (ORB-64), and seven agents
+read every documentation directory (ORB-73, decision-25, doc-23). Between them they found two live
+defects — the C++ runtime's diagnostic override was dead because libc++abi calls `__abort_message` with
+two underscores, and a dangling `if` made the signal handler's fatal action conditional — and filed
+fourteen tasks.
+
+Open, most consequential first:
+
+- **ORB-74** — ⚠ the sysroot carries SDL2 **2.0.9** headers *and* archive from the predecessor SDK while
+  a **2.32.10** portlib sits beside it. The sysroot's include path is the default one, so a project that
+  writes `#include <SDL2/SDL.h>` and `-lSDL2` compiles and links clean against 2.0.9. Nothing catches
+  it: the ABI stamp hashes `usr/include` and both trees pass.
+- **ORB-75** — `abi/orbis_abi.h` asserts ten of decision-3's twelve boundary structs. The two it misses
+  are `struct kevent` and `struct dirent`, and `dirent` is one of the two structs ino64 reshaped in
+  FreeBSD 12 — half the reason the header pin exists. `stat`, the other, is asserted.
+- **ORB-61** — what the default locale encodes. FreeBSD's C locale is single-byte where musl's was
+  UTF-8, which is what the smoke test's `wide 2/4` line reports on every run.
+- **ORB-69** — the twelve cores that still fail. None is a regression: every one was a link failure on
+  musl too. Three kinds — a missing GL thunk in RetroArch's `ps4/orbis_gl_forward.c`, a missing portlib,
+  and translation units that never compiled.
+- **ORB-19** — retire the remaining corrections by making the libc do their work. Six of its seven
+  platform patches are still open; ORB-59 did the allocator page source.
+- **ORB-66** — the bundle licence ledger still describes the predecessor's bundle. ORB-68 — the ORB-63
+  `calloc` analysis lives in a patch comment and wants a document.
+- **ORB-49** — `realpath` on a *missing* file; three of four criteria are closed and `tests/g1-smoke`
+  already carries the probe, so one console run finishes it.
+- **ORB-35** — the `_umtx_op` A/B against Mesa. **Phase 3**: ORB-14, the vcpkg triplet, now that the C
+  ABI is published.
+
+⚠ Two earlier versions of this paragraph named an open front that was already done — ORB-50/18/20, then
+ORB-60. It is a summary of a live list and it goes stale in days; `backlog task list --plain` is the
+answer, and this paragraph is dated for exactly that reason.

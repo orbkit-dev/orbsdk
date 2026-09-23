@@ -2,9 +2,16 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# OpenOrbis's create-fself with orbsdk's import stubs (ORB-12). create-fself decides each imported
-# symbol's library from the stubs of the ELF's DT_NEEDED in $OO_PS4_TOOLCHAIN/lib, so this points it
-# at the sysroot's, whatever the environment says. <root>/libexec/openorbis holds the tool.
+# ⚠ THE PREDECESSOR, NOT THE TOOL. tools/orbis-elf.py replaced create-fself, create-gp4 and readoelf
+# in ORB-26; `orbis-elf` beside this file is what every build calls. This wrapper survives for one
+# reason: tests/orbis-elf/check.sh byte-compares orbis-elf's .oelf and SELF against create-fself's,
+# and that comparison is the only guard that would catch orbis-elf drifting from the shapes doc-22
+# measured. scripts/package-sdk.sh deletes it from the release, where the Go binary behind it no
+# longer travels (ORB-26 AC3), so this works in a checkout and nowhere else.
+#
+# create-fself decides each imported symbol's library from the stubs of the ELF's DT_NEEDED in
+# $OO_PS4_TOOLCHAIN/lib, so this points it at the sysroot's, whatever the environment says.
+# <root>/libexec/openorbis holds the tool.
 d=$(cd "$(dirname "$0")/.." && pwd)
 case "$(uname -s)" in
   Darwin) b="$d/libexec/openorbis/bin/macos"; t="$b/create-fself-macos"; [ -x "$t" ] || t="$b/create-fself" ;;

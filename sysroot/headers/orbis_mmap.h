@@ -1,122 +1,91 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-// musl's anonymous mappings, served out of direct memory instead of flexible memory.
+// The allocator's anonymous pages, served out of direct memory instead of flexible memory.
+//
+// ⚠ EVERYTHING BELOW THE NEXT TWO SECTIONS WAS MEASURED AGAINST musl AND ITS MECHANISM IS GONE
+// (ORB-58, ORB-59). The conclusions about granularity, exact-match unmap, the GNM allocator and
+// thread safety still describe the code; the derivations quote a C library that is no longer in
+// the link. Where a section is obsolete it now says so in its first line. The current contract is
+// short and lives in two places: runtime/libc/patches/0004-jemalloc-page-hooks.patch, and the
+// comment at the end of runtime/libc-fixes/src/orbis_mmap.cpp. ORB-64 carries moving this block
+// into a document, which is where CLAUDE.md says it belongs.
 //
 // ------------------------------------------------------------------ why this exists
 //
-// A PS4 process has two disjoint budgets (og_ps4_mem.h). Everything malloc grows into
-// is FLEXIBLE memory, and on this console that pool gave the title 427008 KiB at the
-// first instruction of boot(). Loading NEWWORLD.ZEN wants more than 405 MiB of it and
-// was still climbing when it ran out. At that exact instant DIRECT memory had
-// 4601856 KiB free and had not moved since startup - the healthy pool was not the pool
-// that failed (console run 2026-08-04 15:50).
+// A PS4 process has two disjoint budgets. Everything the allocator grows into is FLEXIBLE memory,
+// and mmap(MAP_ANON) draws from it; DIRECT memory is physical, much larger, and reached only by
+// sceKernelAllocateDirectMemory + sceKernelMapDirectMemory. Measured on the console 2026-08-04
+// 15:50, OpenGothic loading NEWWORLD.ZEN: flexible gave the title 427008 KiB in all and ran out
+// past 405 MiB, while direct had 4601856 KiB free and had not moved since startup - the healthy
+// pool was not the pool that failed. Re-measured 2026-09-22 after the libc changed, with the same
+// shape: flexible 0 KiB free, direct 3393536 KiB free and untouched, operator new returning null.
 //
-// So the memory exists; malloc simply cannot reach it. This file makes it reachable,
-// entirely inside the eboot, without a line of upstream OpenGothic or Tempest change.
+// So the memory exists; the allocator simply cannot reach it. This file makes it reachable.
 //
-// --------------------------------------------------- what is interposed, and why THAT
+// ------------------------------------------------- what is interposed, and why THAT
 //
-// Not `mmap`. Three internal names, all of which musl's allocator - and ONLY musl's
-// allocator - routes through. Measured by disassembling the SDK's own libc.a, which is
-// the allocator this title actually links:
+// Three weak hooks inside jemalloc's own page layer - __orbsdk_pages_map, __orbsdk_pages_unmap and
+// __orbsdk_pages_owned - added to contrib/jemalloc/src/pages.c by
+// runtime/libc/patches/0004-jemalloc-page-hooks.patch and defined at the end of
+// runtime/libc-fixes/src/orbis_mmap.cpp. Weak, so a libc linked without this file takes pages.c's
+// ordinary mmap path and the patch adds no behaviour of its own.
 //
-//   mmap.lo      `__mmap`    is one instruction: `jmp mmap`  (R_X86_64_PLT32 mmap-0x4)
-//   munmap.lo    `__munmap`  is one instruction: `jmp munmap`
-//   madvise.lo   `__madvise` is one instruction: `jmp madvise`
-//
-// and the callers:
-//
-//   expand_heap.lo  U __mmap                            heap growth
-//   malloc.lo       U __mmap __munmap __madvise __mremap large allocations
-//   __map_file.lo   U __mmap                            locale/timezone, FILE-BACKED
-//   __tz.lo, locale_map.lo, dcngettext.lo  U __munmap    the unmap half of the above
-//
-// Nothing else in libc.a, libc++.a, libc++abi.a, libunwind.a or the crt objects
-// references any of the three (checked with llvm-nm over all four archives). Everything
-// that is NOT musl's allocator - ZenKit's archive mmap, `__init_tls`, `catopen` - calls
-// plain `mmap`/`munmap` and never touches this file at all. That is the answer to "what
-// must be forwarded untouched", and it is answered by the symbol graph rather than by a
-// runtime test: the archive mount path that hung the console is not reachable
-// from here.
-//
-// The archive rule does the rest. `mmap.lo` defines `__mmap`, a WEAK `mmap64` and a WEAK
-// `__vm_wait`, and nothing anywhere references either weak symbol - so mmap.lo is pulled
-// out of libc.a for exactly one reason: to satisfy `__mmap`. Define `__mmap` in a source
-// of the executable and mmap.lo is never pulled, so there is no duplicate symbol and
-// libkernel's real `mmap` stays reachable BY NAME. munmap.lo and madvise.lo are the same
-// shape. The forward path is therefore a call to the very function musl was jumping to,
-// with identical semantics - not a re-implementation over sceKernelMmap, whose contract
-// is undocumented in the pinned oracles and whose misreading would take the title down.
-//
-// If a future SDK makes some other member define these names, the link fails with a
-// duplicate symbol. That is the correct failure and it happens at build time.
-//
-// ------------------------------------------------------------------ what is taken
-//
-// Only the shape musl's two allocator call sites actually emit, spelled exactly:
-//
-//   addr == nullptr, prot == PROT_READ|PROT_WRITE (3), flags == MAP_PRIVATE|MAP_ANON
-//   (0x1002) with no other bit set, fd < 0, offset == 0
-//
-// measured at malloc+0x6b..0x83 and __expand_heap+0x5c..0x6a - both push exactly
-// `movl $3,%edx; movl $0x1002,%ecx; movl $-1,%r8d; xorl %r9d,%r9d` with a zero addr.
-// Anything else - a file-backed mapping, MAP_FIXED, an address hint, PROT_EXEC - is
-// forwarded to the real `mmap` unexamined. Conservative by construction: the filter
-// admits one exact tuple rather than excluding the cases we happened to think of.
+// Not `mmap`, for the same reason as before: everything that is NOT the allocator - an archive
+// mapping, a file-backed mapping, the loader - must go to the kernel untouched, and hooking
+// jemalloc's page layer rather than the public symbol makes that true by construction rather than
+// by a filter. ⚠ AND NOT THE THREE musl NAMES THIS FILE USED TO DEFINE. It defined __mmap,
+// __munmap and __madvise, which were musl's private linkage between its allocator and the kernel;
+// jemalloc reaches the kernel through its own pages_map, so that route vanished with musl. The
+// symbol-graph argument, the archive-extraction rule and the exact-tuple filter that went with it
+// are all obsolete and were removed here rather than left to read as current.
 //
 // ------------------------------------------------ granularity: suballocate, not carve
 //
-// Direct memory carves at 2 MiB (`OO samples/_common/graphics.cpp:59,116-119`, the same
-// quantum gnmallocator.cpp uses). musl mmaps every large allocation individually, so one
-// carve-out per mapping is not an option, and the choice the design had was a
-// suballocator over a few large carve-outs versus a size threshold that leaves small
-// mappings on flexible memory.
+// Direct memory carves at 2 MiB (`OO samples/_common/graphics.cpp:59,116-119`, the same quantum
+// gnmallocator.cpp uses), and the allocator asks for many mappings, so one carve-out per mapping
+// is not an option. The choice was a suballocator over a few large carve-outs versus a size
+// threshold leaving small mappings on flexible memory.
 //
-// SUBALLOCATOR, and the measurement decides it rather than taste: musl's MMAP_THRESHOLD
-// is 0x38000 = 224 KiB (`cmpq $0x38001,%rbx` at malloc+0x51), and every mapping is then
-// rounded up to a 16 KiB page (`addq $0x400f; andq $-0x4000`, so PAGE_SIZE is 16 KiB on
-// this platform - measured twice, the same constant appears in __expand_heap). There are
-// therefore NO small anonymous mappings to send anywhere: the smallest one musl can ask
-// for is 240 KiB. A size threshold would have to sit above 224 KiB, which would leave
-// the entire large-allocation stream - the 247 MiB the .zen parse costs - on the pool
-// that overflows, i.e. it would decline to fix the bug. Meanwhile a 2 MiB carve per
-// 240 KiB mapping wastes 88% and burns a kernel object per malloc.
+// SUBALLOCATOR, and it is the cheaper answer under either allocator. ⚠ THE DERIVATION BELOW IS
+// musl's: MMAP_THRESHOLD 0x38000 = 224 KiB (`cmpq $0x38001,%rbx` at malloc+0x51), every mapping
+// rounded up to a 16 KiB page, so the smallest mapping it could ask for was 240 KiB and a
+// threshold above 224 KiB would have declined to fix the bug, while a 2 MiB carve per 240 KiB
+// mapping wastes 88%. jemalloc asks in 2 MiB chunks instead, which only makes the suballocator
+// fit better: a 128 MiB carve-out holds 64 of them exactly.
 //
-// So: 128 MiB carve-outs, first-fit from an address-sorted block list per carve-out,
-// 16 KiB granularity (a multiple of which every carve base already is, since 2 MiB is a
-// multiple of 16 KiB - static_asserted rather than assumed, design point 7).
+// So: 128 MiB carve-outs, first-fit from an address-sorted block list per carve-out, 16 KiB
+// granularity (a multiple of which every carve base already is, since 2 MiB is a multiple of
+// 16 KiB - static_asserted rather than assumed, design point 7).
 //
 // ---------------------------------------------------------------- munmap and reuse
 //
-// musl always unmaps EXACTLY what it was given. malloc's free path recomputes the base
-// from the chunk header (`addq %rax,%rsi; subq %rax,%rdi; jmp __munmap` at free+0x20)
-// and realloc's does the same, so an unmap is always (exact base, exact length) of a
-// mapping this file handed out. Blocks are freed on that exact match and coalesced with
-// both neighbours; a partial or unaligned unmap inside a carve-out is a case that cannot
-// happen, so it is reported loudly and the block is LEAKED rather than guessed at.
-// Handing an address back on a guess is the one outcome worse than losing it.
+// The allocator unmaps EXACTLY what it was given, so an unmap is always (exact base, exact length)
+// of a mapping this file handed out. ⚠ FOR musl THAT WAS READ OFF THE FREE PATH
+// (`addq %rax,%rsi; subq %rax,%rdi; jmp __munmap` at free+0x20); for jemalloc it is the contract
+// patch 0004 states and the hook enforces. Blocks are freed on that exact match and coalesced with
+// both neighbours; a partial or unaligned unmap inside a carve-out is a case that cannot happen,
+// so it is reported loudly and the block is LEAKED rather than guessed at. Handing an address back
+// on a guess is the one outcome worse than losing it.
 //
-// A recycled block is ZEROED before it is handed back, and that is a correctness
-// requirement rather than hygiene. musl's calloc skips clearing entirely for a mapped
-// chunk - `testb $0x1,-0x8(%rbx); je` at calloc+0x5f tests C_INUSE, which is 0 exactly
-// for mmapped chunks, and that branch returns the pointer without going near mal0_clear -
-// because a real MAP_ANON mapping arrives zero filled from the kernel. Hand back a dirty
-// block and calloc() returns garbage at a call site that has no way to notice. The zeroing
-// is unconditional: no pinned source says whether sceKernelAllocateDirectMemory returns
-// zeroed pages, and that is not a question to settle by assuming the convenient answer.
+// A block is ZEROED before it is handed out, and that is a correctness requirement rather than
+// hygiene: an allocator is entitled to assume a fresh anonymous mapping is zero filled, and both
+// clients have been (musl's calloc skipped clearing for a mapped chunk entirely; jemalloc's
+// arena_run_split_large_helper has a "the run is untouched, and therefore zeroed" branch). The
+// zeroing is unconditional because no pinned source says whether
+// sceKernelAllocateDirectMemory returns zeroed pages.
 //
-// `__mremap` needs nothing: madvise.lo's neighbour mremap.lo is a hard stub that sets
-// errno 78 (ENOSYS) and returns -1 unconditionally, so realloc of a mapped chunk always
-// degrades to malloc + memcpy + __munmap, which this file already handles.
+// ⚠ AND THAT ZEROING IS NOT WHAT MAKES calloc CORRECT ON A RUN jemalloc REUSES. It covers only a
+// chunk freshly handed out. A run jemalloc already owns, dirties and reuses never comes back here,
+// and is zeroed only because __orbsdk_pages_owned REFUSES the decommit, which sends jemalloc down
+// its purge branch instead of stamping the run CHUNK_MAP_DECOMMITTED. Reporting success for a
+// decommit is exactly what made calloc stop zeroing in ORB-63; patch 0004 carries the full reading.
 //
-// `__madvise` DOES need something. musl's __bin_chunk releases the interior of a large
-// freed span with `__madvise(a, b-a, 4)` - MADV_DONTNEED, oracle
-// `freebsd9/sys_sys_mman.h:123` - at __bin_chunk+0x651..0x675. On a direct-memory
-// mapping that call has no defined meaning in any pinned source: the pages are physical
-// by construction and cannot be reclaimed by advice. It is a no-op INSIDE our carve-outs
-// (returning success, which is what musl expects and does not check) and forwarded
-// everywhere else, rather than left to find out what Sony's kernel does to a physically
-// backed mapping that has just been told nobody needs it.
+// ⚠ OBSOLETE: __mremap and __madvise. Neither is hooked any more. musl's realloc of a mapped chunk
+// degraded to malloc + memcpy + __munmap because mremap.lo was an ENOSYS stub, and __bin_chunk
+// released the interior of a freed span with `__madvise(a, b-a, MADV_DONTNEED)`, which this file
+// answered as a no-op inside a carve-out because direct-memory pages are physical and cannot be
+// reclaimed by advice. That reasoning now lives in __orbsdk_pages_owned's answer to pages_purge:
+// the pages stay, so they stay unzeroed.
 //
 // ------------------------------------------------- coexistence with the GNM allocator
 //
@@ -137,10 +106,11 @@
 // reservation grows on demand instead of being taken up front, and the reason the cap is
 // stated against a measured free figure rather than against the pool total.
 //
-// Carve-outs are never released. musl never returns heap-expansion mappings, so the
-// first carve-out can never become empty anyway, and releasing a later one would buy
-// direct memory that nothing measured is short of while adding an unmap/release path
-// that, if it were ever wrong, would hand out an address whose pages are no longer ours.
+// Carve-outs are never released. An allocator that retains its arenas - musl never returned
+// heap-expansion mappings, and jemalloc keeps its chunks - means the first carve-out can never
+// become empty anyway, and releasing a later one would buy direct memory that nothing measured is
+// short of while adding an unmap/release path that, if it were ever wrong, would hand out an
+// address whose pages are no longer ours.
 //
 // ------------------------------------------------------------------ thread safety
 //
@@ -153,16 +123,18 @@
 // cannot be the lock that malloc's mmap sits behind.
 //
 // For the same reason nothing on any path here allocates: no std::vector, no std::string,
-// fixed-capacity arrays in .bss. `orbis_log` is safe to call from inside it - it formats
-// into a 512-byte stack buffer and musl's vsnprintf/vfprintf reference no allocator
-// (only vasprintf.lo does).
+// fixed-capacity arrays in .bss. `orbis_log` is safe to call from inside it - it formats into a
+// 512-byte stack buffer and the C library's vsnprintf/vfprintf reference no allocator. ⚠ That last
+// clause was verified against musl's archive (only vasprintf.lo pulled one in) and has NOT been
+// re-verified against FreeBSD's libc; ORB-19.
 //
 // ------------------------------------------------------------------ turning it off
 //
-// ORBIS_MMAP_DIRECT=0 at build time (build.sh --define ORBIS_MMAP_DIRECT=0) restores the
-// pre-2026-08-04 behaviour EXACTLY, and exactly is meant
-// literally: the disabled path is `return mmap(...)`, which is the one instruction
-// musl's `__mmap` was executing before this file existed.
+// -DORBIS_MMAP_DIRECT=0 at build time leaves the pool out: every hook compiles to `return nullptr`
+// or `return 0`, which is the answer that tells jemalloc to use its own mmap path, so the
+// allocator is served from flexible memory exactly as an unpatched libc would be. ⚠ NOT
+// `return mmap(...)` any more, and there is no `build.sh --define` to set it with - that was the
+// predecessor kit's driver. Pass it in CFLAGS.
 #pragma once
 
 #include <cstddef>

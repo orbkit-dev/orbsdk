@@ -7,7 +7,8 @@
 #   usage: runtime/crt/build.sh <outdir> [-DKNOB ...]
 #
 # Writes <outdir>/crt1.o (executables) and <outdir>/crtlib.o (modules). Extra -D options select a
-# probe variant of crt1 (see crt1.c). Called by scripts/build-runtimes.sh and tests/g1-smoke/build.sh.
+# probe variant of crt1 (see crt1.c). Called by scripts/build-sysroot.sh, which is its only caller;
+# tests/g1-smoke/build.sh uses the crt objects from the sysroot and only runs check-elf.sh.
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"

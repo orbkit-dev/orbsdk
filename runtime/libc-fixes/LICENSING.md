@@ -1,5 +1,15 @@
 # LICENSING — what the SDK bundle redistributes, and what is still not known about it
 
+> ⚠ **HISTORICAL, like the `NOTICE.md` it argues for — see the block at the top of that file.**
+> This is orbis-porting-kit's licence audit of the OpenOrbis tarball, carried into orbsdk with the
+> kit's sources in ORB-39. The measurements in it are good and are why it is kept; the obligations it
+> tracks are the predecessor bundle's.
+>
+> **§5.3 is closed.** It called the missing source for `create-fself`, `create-gp4` and `readoelf`
+> "the only open GPL §6 obligation in the bundle". ORB-26 ended it by replacing all three with
+> `tools/orbis-elf.py` and not shipping them, which is a better answer than the written offer §5.3
+> asks for, because it needs nothing maintained. See decision-7 (superseded) and decision-23.
+
 `NOTICE.md` is the **generated** answer: a table of components, terms and pinned upstreams
 that `scripts/release/sdk-licenses.sh verify` refuses to let go stale. This file is the
 **argument behind it** — what was measured, on what, and where the measurement ran out. It is

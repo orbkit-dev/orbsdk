@@ -145,9 +145,11 @@ const unsigned PS4_LOG_CAP_BYTES = 8u*1024u*1024u;
 // src/orbis_paths.cpp interposes open() to anchor relative paths, and that interposer CALLS
 // orbis_log() - so a sink reaching it could be re-entered from inside itself. `_open` is the
 // libkernel import the interposer delegates to, so it is the same descriptor with none of the
-// cycle, and it takes the flag values the SDK's <fcntl.h> spells (which is what orbis_paths.cpp
+// cycle, and it takes the flag values the sysroot's <fcntl.h> spells (which is what orbis_paths.cpp
 // already hands it, and what RetroArch's frontend_orbis_capture_stderr opened a /data file with on
-// hardware). write() is musl's and is interposed by nobody. Rotation uses sceKernelRename directly:
+// hardware; they were the SDK's musl values when this was written, and FreeBSD's agree on the
+// bits used here). write() is the C library's and is interposed by nobody. Rotation uses
+// sceKernelRename directly:
 // rename() is interposed too, and both ends here are absolute anyway.
 extern "C" int     _open(const char* path, int flags, int mode);
 extern "C" int32_t sceKernelRename(const char* from, const char* to);

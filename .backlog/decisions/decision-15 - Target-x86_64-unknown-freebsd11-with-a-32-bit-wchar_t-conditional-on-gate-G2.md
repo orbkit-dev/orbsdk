@@ -42,6 +42,15 @@ people's ports link against a width, not when the flag changes. No binary cache 
 against this SDK are published before G2 is resolved; until then, reversing this is a rebuild, not a
 migration.
 
+That clause now hangs on the cache alone: G2 *is* resolved (decision-22), so the remaining protection
+is simply that nothing has been published yet. ORB-14 and ORB-23 are the tasks that spend it — the
+vcpkg triplet and the nightly binary cache — and after either of them this is a migration.
+
+⚠ **The title still reads "conditional on gate G2" and is wrong.** It is left alone because the id is
+the citation contract — `plan.md`, doc-7 and decision-22 all cite `decision-15`, and nothing cites the
+filename — and `backlog decision` has no command to change a title. Read the Decision, not the title.
+`abi/orbis_abi.h` repeats the stale phrase in a comment.
+
 ## Consequences
 
 - Compiler and headers agree: both say FreeBSD 11, and both are before the ino64 change that
@@ -52,11 +61,14 @@ migration.
 - The driver stays boring: `ld.lld`, `--sysroot`, `.init_array`, no Sony layout to impersonate.
 - `__ORBIS__` is not predefined by this triple and is defined explicitly, as before. `__SCE__` is not
   defined at all, deliberately: code keyed on it assumes Sony's toolchain.
-- The SDK's own libc.a stays 16-bit inside until the C library is ours, so `orbis_wchar32.c` and the
-  `libc16_*.o` objects stay necessary until Phase 2 — as they were under the previous triple.
-- The predecessor repositories keep `x86_64-pc-freebsd12-elf` until they merge in (ORB-22). One triple
-  per program still holds, because nothing links orbsdk objects into a predecessor build or the other
-  way round except through the prebuilt overlay and kit runtime, which are C and do not use `wchar_t`
-  across the boundary.
+- **The cost this decision accepted, and paid:** the SDK's own libc.a was 16-bit inside, so
+  `orbis_wchar32.c` with its width table, the `libc16_*.o` objects and the `tools/check-wchar-link.sh`
+  that guarded the link were all necessary until Phase 2 replaced the libc. ORB-58 deleted every one of
+  them — FreeBSD's libc is 32-bit throughout and the sysroot has no `usr/lib/libc16/`. Recorded because
+  the bill was paid rather than waived.
+- One triple per program still holds. The predecessor repositories kept `x86_64-pc-freebsd12-elf`, which
+  was safe because nothing linked orbsdk objects into a predecessor build or the other way round except
+  through the prebuilt overlay and kit runtime, which are C and do not use `wchar_t` across the
+  boundary. ORB-22 is done and both are archived (ORB-42.5), so there is no second triple in the org.
 - Separately and not decided here: nothing builds for the PS4's Jaguar CPU (`-march=btver2`). doc-7
   records it as a measurement to make, not an assumption.

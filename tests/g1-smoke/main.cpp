@@ -2,11 +2,12 @@
  * SPDX-License-Identifier: BSD-2-Clause
  *
  * Gate G1 on hardware: does a C++ runtime we built ourselves behave where the SDK's prebuilt one
- * did not? Four questions, each one the reason a piece of machinery exists in the predecessor
- * overlay. See ORB-1.
+ * did not? It began as four questions, each one the reason a piece of machinery existed in the
+ * predecessor overlay (see ORB-1), and has grown well past that as later tasks added probes; the
+ * numbered blocks below are the current list and are the thing to count, not the four.
  *
- * This REPORTS rather than asserts. One run has to answer all four, because each round trip to the
- * console costs a person getting up. A test that stops at the first failure would answer one.
+ * This REPORTS rather than asserts. One run has to answer all of them, because each round trip to
+ * the console costs a person getting up. A test that stops at the first failure would answer one.
  *
  * Output goes to stdout, which this console routes to klog, and nowhere else. klog is the one
  * stream that also carries the kernel's own crash reports, so a result file on /data would show
@@ -51,13 +52,15 @@
 /* The layout this binary is compiled with must be the kernel's, or a passing file_size proves
  * nothing: it could be the overlay's interposer reading the raw buffer. These are the offsets in
  * abi/orbis_abi.h under [KERNEL], and they fail the compile rather than the run. */
-static_assert(sizeof(mode_t) == 2, "mode_t is not 16-bit: sysroot/headers/bits/alltypes.h is not in effect");
+static_assert(sizeof(mode_t) == 2, "mode_t is not 16-bit: the sysroot's sys/_types.h is not in effect");
 static_assert(offsetof(struct stat, st_nlink) == 0x0a, "st_nlink is not where the kernel writes it");
 static_assert(offsetof(struct stat, st_size) == 0x48, "st_size is not where the kernel writes it");
 
 
-/* Kernel entry points, called directly: the overlay still interposes clock_gettime, mmap and
- * pthread_create, so measuring through those would measure the overlay. */
+/* Kernel entry points, called directly. liborbis-compat interposes clock_gettime and
+ * pthread_create (verified 2026-09-23), so measuring through those would measure the interposer
+ * rather than the kernel. It does NOT interpose mmap - that one is taken raw because this probe
+ * wants the kernel's own flag values, not <sys/mman.h>'s. */
 extern "C" {
 int32_t  sceKernelClockGettime(int32_t clockId, struct timespec* tp);
 uint64_t sceKernelGetProcessTimeCounter(void);
@@ -66,8 +69,9 @@ int32_t  sceKernelMmap(void* addr, size_t len, int prot, int flags, int fd, off_
 int32_t  sceKernelMunmap(void* addr, size_t len);
 int32_t  sceKernelMprotect(const void* addr, size_t len, int prot);
 int32_t  sceKernelUsleep(uint32_t usec);
-/* libkernel's sigaltstack, under a name the overlay's sigaltstack macro does not touch. libc.a has no
- * static sigaltstack, so this resolves to the kernel's own, which takes FreeBSD's stack_t. */
+/* libkernel's sigaltstack. libc.a defines only _sigaltstack and nothing defines the plain name, so
+ * this resolves to the kernel's own, which takes FreeBSD's stack_t. (It used to dodge an overlay
+ * sigaltstack macro as well; no such macro exists in the sysroot any more.) */
 int orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
 }
 
@@ -113,9 +117,11 @@ T twice(T v) {
   return v * 2;
 }
 
-/* 2. std::condition_variable::wait_for. The prebuilt libc++ compares the pthread return against
- *    Linux's ETIMEDOUT 110; this kernel returns FreeBSD's 60, so every timeout threw instead of
- *    returning cv_status::timeout. orbis-compat rebuilds condition_variable to fix it. */
+/* 2. std::condition_variable::wait_for. The SDK's prebuilt libc++ 11 compared the pthread return
+ *    against Linux's ETIMEDOUT 110; this kernel returns FreeBSD's 60, so every timeout threw
+ *    instead of returning cv_status::timeout, and orbis-compat rebuilt condition_variable to fix
+ *    it. The sysroot's libc++ 22 is built from source against these headers and compares against
+ *    60 itself, so this is now a regression test rather than a workaround's witness (ORB-39). */
 void check_condition_variable() {
   std::mutex m;
   std::condition_variable cv;
@@ -207,9 +213,11 @@ void check_nlink() {
 }
 #endif
 
-/* 6. The stat family beyond stat(). The predecessor's stat interposer also provided the only working
- *    lstat and fstatat (libc.a stubs both to ENOSYS) and anchored relative paths for stat the way
- *    orbis_paths.o anchors them for open. Removing it without replacing those broke OpenGothic's load
+/* 6. The stat family beyond stat(). The predecessor's stat interposer anchored relative paths for
+ *    stat the way orbis_paths.o anchors them for open, and supplied lstat. ⚠ THE TWO ARE NOT IN THE
+ *    SAME STATE NOW, and the line below used to say they were: lstat is libkernel's, overridden by
+ *    liborbis-compat's orbis_paths.o (a real function in the linked image), while fstatat is the
+ *    ENOSYS stub - syscalls.tab marks it `enosys` and nothing overrides it. Verified 2026-09-23. Removing it without replacing those broke OpenGothic's load
  *    menu while every check above passed, because every check above used absolute paths through
  *    stat. These are the paths it missed. See doc-6. */
 void check_stat_family() {
@@ -227,9 +235,13 @@ void check_stat_family() {
 
   struct stat ls{};
   int rl = ::lstat("/data/orbsdk-g1-probe.bin", &ls);
-  say("lstat       rc %d errno %d size %lld   <- want rc 0, size 4096 (ENOSYS=78 means libc.a's stub)",
+  say("lstat       rc %d errno %d size %lld   <- want rc 0, size 4096 (orbis_paths.o's override)",
       rl, rl ? errno : 0, (long long)ls.st_size);
 
+  // ⚠ THE "want rc 0" BELOW IS NOT REACHABLE AND IS LEFT AS-IS ON PURPOSE. fstatat is `enosys` in
+  // syscalls.tab and disassembles to `jmp __orbsdk_enosys` in the linked image, so this can only
+  // print rc -1 errno 78. Whether the probe should assert that instead, or fstatat should get an
+  // override beside lstat's, is ORB-67 - changing the expectation here would decide it silently.
   struct stat fa{};
   int rf = ::fstatat(AT_FDCWD, rel, &fa, 0);
   say("fstatat     AT_FDCWD rel rc %d errno %d size %lld   <- want rc 0, size 100",
@@ -343,8 +355,9 @@ void measure_predecessor_numbers() {
   if (rl == 0 && q) sceKernelMunmap(q, 65536);
 
   // --- page granularity, by behaviour: what mprotect accepts ----------------------------------
-  // musl's getpagesize is a compile-time constant from its own headers, not a measurement, so the
-  // kernel is asked through what it refuses.
+  // getpagesize() is a compile-time constant out of the headers, not a measurement - true of musl
+  // then and of the sysroot's PAGE_SIZE now - so the kernel is asked through what it refuses.
+  // ORB-31 is where the answer was written down.
   if (rb == 0 && p) {
     char* c = static_cast<char*>(p);
     int m4  = sceKernelMprotect(c + 4096,  4096,  1);
@@ -355,9 +368,11 @@ void measure_predecessor_numbers() {
   }
 }
 
-/* 4. The four pthread attribute types musl declares smaller than Sony writes. A thread that starts
- *    and returns proves the sizes are at least not fatal; the default stack is the measured 64 KiB
- *    policy the overlay raises. */
+/* 4. The four pthread attribute types. musl declared them smaller than Sony writes, which is what
+ *    this was built to catch. ⚠ UNDER FreeBSD's HEADERS THEY ARE OPAQUE POINTERS, so the `>= 8`
+ *    below is true by construction and no longer a defect probe - cmake/orbsdk/package.cmake
+ *    asserts exactly that. What the check still earns is the thread that starts and returns, and
+ *    the default stack against the 64 KiB floor orbis_thread.cpp raises (ORB-44). */
 void check_threads() {
   say("sizes       mutexattr %zu condattr %zu barrierattr %zu spinlock %zu   <- want >= 8",
       sizeof(pthread_mutexattr_t), sizeof(pthread_condattr_t), sizeof(pthread_barrierattr_t),
@@ -399,8 +414,10 @@ void page_granularity_last() {
 
 } // namespace
 
-// libc++'s wide streams go through fputwc, fgetwc and ungetwc. The SDK's are 16-bit (ORB-42.2); the
-// sysroot's are orbis_wchar32.c's. A character outside the BMP, through a FILE in memory.
+// libc++'s wide streams go through fputwc, fgetwc and ungetwc. The SDK's were 16-bit (ORB-42.2);
+// the sysroot's are FreeBSD's own, on the 32-bit wchar_t decision-15 fixed - there is no
+// orbis_wchar32.c in this tree and there has not been since ORB-58. A character outside the BMP,
+// through a FILE in memory.
 static void check_wide_stdio() {
   char buf[64] = {};
   std::FILE* f = fmemopen(buf, sizeof buf, "w+");
@@ -476,13 +493,15 @@ struct TlsProbe {
 };
 TlsProbe g_probe;
 
+// The body both probe threads run: wait on its own slot, call the module's function, report.
+// ⚠ IT IS THE ENTRY FOR BOTH THE `pre` AND THE `post` THREAD, so nothing about WHEN a thread was
+// started belongs here - the two callers are the ones that differ, and each says so at its
+// pthread_create. It answers once per round rather than once because a module loaded, unloaded and
+// loaded again is what a frontend does to a core - RetroArch loads one three times in one run, once
+// to read its info and twice for real - and a DTV slot reused after an unload is a different
+// question from one grown for the first time.
 void *tls_probe_thread(void *arg) {
   TlsProbe::Slot &me = *static_cast<TlsProbe::Slot *>(arg);
-  // ⚠ STARTED BEFORE ANY LOAD AND KEPT ALIVE ACROSS ALL OF THEM, so this thread's DTV predates every
-  // module in the run. It answers once per round rather than once, because a module loaded, unloaded
-  // and loaded again is what a frontend does to a core - RetroArch loads one three times in one run,
-  // once to read its info and twice for real - and a DTV slot that is reused after an unload is a
-  // different question from one that is grown for the first time.
   for (;;) {
     while (me.go == 0) usleep(1000);
     if (me.go == 2) return nullptr;
@@ -494,7 +513,8 @@ void *tls_probe_thread(void *arg) {
 }  // namespace
 
 static void check_module_tls() {
-  // ⚠ THE THREAD STARTS FIRST, BEFORE ANY LOAD, AND THAT ORDER IS THE WHOLE POINT.
+  // ⚠ THE THREAD STARTS FIRST, BEFORE ANY LOAD, AND THAT ORDER IS THE WHOLE POINT: kept alive
+  // across every load below, so this thread's DTV predates every module in the run.
   pthread_t pre{};
   if (pthread_create(&pre, nullptr, tls_probe_thread, &g_probe.pre) != 0) {
     say("module.tls  pthread_create failed before the load");

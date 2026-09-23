@@ -151,16 +151,18 @@ const char* anchorPath(const char* path, char* buf, size_t bufSize) {
 
 // ---------------------------------------------------------------- the open interposer
 //
-// The mechanism is ps4/gapi-suite's, proven on this console, and its reasoning is repeated
-// here in short because this is a second copy of it rather than a shared one: OpenOrbis'
-// musl is statically linked and reaches the kernel through exactly one path for a path-based
-// open -
+// The C library is statically linked and reaches the kernel through one path for a path-based
+// open, so replacing that one name anchors every relative path a program can open -
 //
-//   Tempest RFile/WFile -> fopen (libc.a fopen.lo) -> open (libc.a open.lo) -> _open
+//   Tempest RFile/WFile -> fopen -> open -> _open
 //
-// - and a strong definition in a translation unit the linker takes FIRST means open.lo is
-// never pulled in, because nothing is left undefined for it to resolve. So this IS the
-// title's open, and it delegates to `_open`, the same libkernel import open.lo itself calls.
+// ⚠ AND IT IS -Wl,-u THAT PUTS THIS DEFINITION FIRST, NOT TRANSLATION-UNIT ORDER. The original
+// argument was that a strong definition in a TU the linker takes first leaves nothing undefined for
+// libc's open.lo to resolve, which was true when this lived in the program's own objects. It is an
+// archive member now, so the forcing is -Wl,-u,open in orbis-exe.cfg and orbis-module.cfg
+// (scripts/build-sysroot.sh's OVERRIDE list, decision-20), which puts the name in the undefined set
+// before any archive is read and so extracts this member first. Either way this IS the program's
+// open.
 // ⚠ sceKernelOpen, NOT `_open`, AND THAT IS NOW FORCED. `_open` used to be a separate libkernel
 // import and this function delegated to it, which kept the errno contract exact. It is a jump to
 // `open` since ORB-59 — 23 members of FreeBSD's libc call the underscore spelling internally, fopen
@@ -174,8 +176,9 @@ extern "C" int32_t sceKernelOpen(const char* path, int32_t flags, uint16_t mode)
 static int sceFailure(int32_t rc);
 
 extern "C" int open(const char* path, int flags, ...) {
-  // musl reads the mode argument only when the flags say one was pushed. Mirrored rather than
-  // always-read: va_arg on an argument the caller did not pass is undefined.
+  // The mode argument is read only when the flags say one was pushed - which is what musl did and
+  // what FreeBSD's open() does too. Mirrored rather than always-read: va_arg on an argument the
+  // caller did not pass is undefined.
   int  mode      = 0;
   bool wantsMode = (flags & O_CREAT)!=0;
 #ifdef O_TMPFILE
@@ -196,17 +199,21 @@ extern "C" int open(const char* path, int flags, ...) {
   const int fd = int(rc);
 
 #ifdef O_CLOEXEC
-  // open.lo does this too, and it is cheap insurance against being a subtly different open()
-  // than the one this binary would otherwise have had.
+  // Set explicitly rather than left to the open call, because sceKernelOpen is not documented to
+  // honour O_CLOEXEC and nothing here has measured whether it does. musl's open.lo did the same
+  // fcntl after its syscall, so this is the behaviour the binary had before; it is cheap insurance
+  // against being a subtly different open() from the one the program expects.
   if(fd>=0 && (flags & O_CLOEXEC)!=0)
     ::fcntl(fd,F_SETFD,FD_CLOEXEC);
 #endif
   return fd;
   }
 
-// Defined for exactly one reason: `open64` is a weak alias inside open.lo. Leaving it
-// undefined would make the linker pull that member in to satisfy it, and open.lo's strong
-// `open` would then collide with the one above.
+// ⚠ THE HAZARD THIS WAS WRITTEN AGAINST NO LONGER EXISTS. Under musl, `open64` was a weak alias
+// inside open.lo, so leaving it undefined pulled that member in and its strong `open` collided with
+// the one above. FreeBSD's libc defines no open64 at all (ORB-64), so nothing would be pulled. The
+// alias is kept because -Wl,-u,open64 is still in the OVERRIDE list and because a port written
+// against glibc's LFS names still calls it; both are cheap. ORB-19 decides whether either stays.
 extern "C" int open64(const char* path, int flags, ...) __attribute__((alias("open")));
 
 // ---------------------------------------------------------------- unlink and rename
@@ -256,9 +263,14 @@ extern "C" int rename(const char* from, const char* to) {
   return rc!=0 ? sceFailure(rc) : 0;
   }
 
-// ⚠ DECIDED BY stat, NOT BY unlink's errno. musl asks for EISDIR, which is Linux's answer to
-// unlink(directory); a FreeBSD-derived kernel answers EPERM, so even a correct errno would never
-// reach rmdir. Interposed here so libc.a's remove.lo is never extracted.
+// ⚠ DECIDED BY stat, NOT BY unlink's errno, AND THE ORIGINAL REASON IS SPENT. musl's remove() asked
+// for EISDIR, which is Linux's answer to unlink(directory); this kernel answers EPERM, so even a
+// correct errno never reached rmdir. FreeBSD's remove() does not make that mistake - it lstat()s
+// first and calls rmdir or unlink accordingly (lib/libc/stdio/remove.c).
+//
+// What keeps this override load-bearing is the OTHER half, which the comment never said: `rmdir` is
+// NOT interposed, so FreeBSD's remove() would hand it a relative path the kernel refuses (doc-6).
+// Anchoring the rmdir leg is the job; being decided by stat is how, not why. ORB-19.
 extern "C" int remove(const char* path) {
   struct stat st;
   if(stat(path,&st)!=0)

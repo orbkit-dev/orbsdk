@@ -5,9 +5,9 @@ title: >-
   out
 type: specification
 created_date: '2026-09-22 14:34'
+updated_date: '2026-09-23 09:51'
 ---
-
-ORB-18, decision-3, decision-4. The sysroot's headers and orbsdk's C library both come from FreeBSD 11. This document covers where they come from, how the file lists are made, and what is left out and why.
+ORB-18, decision-3, decision-4. The sysroot's headers and orbsdk's C library both come from FreeBSD 11. Where they come from, how the file lists are made, and what is left out and why.
 
 ## The pinned source
 
@@ -17,20 +17,19 @@ ORB-18, decision-3, decision-4. The sysroot's headers and orbsdk's C library bot
 
 ## The manifests
 
-`tools/freebsd-extract.py` runs **bmake** on FreeBSD's own `include/Makefile`, `lib/msun/Makefile` and `lib/libc/Makefile`, with the `share/mk` from the same commit. It writes two committed files:
+`tools/freebsd-extract.py` runs **bmake** on FreeBSD's own `include/Makefile`, `lib/msun/Makefile` and `lib/libc/Makefile`, with the `share/mk` from the same commit. It writes three committed files:
 
 | file | what it lists |
 |---|---|
 | `sysroot/freebsd-headers.txt` | `<sysroot path> <FreeBSD path>`, one header per line. `@<path>` marks a link, as `include/Makefile` installs `errno.h` → `sys/errno.h` |
 | `runtime/libc/sources.txt` | the FreeBSD files `libc.a` is built from, and a header counting what was left out |
+| `runtime/libc/msun-sources.txt` | the same for `libm.a` (ORB-57) |
 
-The lists are therefore FreeBSD's own, not a hand copy. bmake is a maintainer tool (`brew install bmake`). The build reads only the manifests. `--check` regenerates both and fails if either differs from what is committed. `tests/libc/check.sh` runs it and skips the step when bmake is absent.
+The lists are therefore FreeBSD's own, not a hand copy. bmake is a maintainer tool (`brew install bmake`), passed `WITHOUT_NIS`, `WITHOUT_HESIOD`, `WITHOUT_NS_CACHING`, `WITHOUT_SYMVER` and `WITHOUT_TESTS`. The build reads only the manifests. `--check` regenerates all three and fails if any differs from what is committed. `tests/libc/check.sh` runs it and skips the step when bmake is absent.
 
 Two traps the tool avoids:
 - `src.opts.mk` reads `WITHOUT_<X>`. An `MK_<X>=no` on the command line is silently ignored.
 - Some libc sources are generated under another name: `gdtoa_*.c` link to `contrib/gdtoa`, `cancelpoints_sem*.c` to `gen/sem*.c`, `C99_Exit.c` to `stdlib/_Exit.c`, and `subr_acl_nfs4.c` is a copy of `sys/kern/`. The manifest names the original, and meson compiles it.
-
-Options passed to bmake: `WITHOUT_NIS`, `WITHOUT_HESIOD`, `WITHOUT_NS_CACHING`, `WITHOUT_SYMVER`, `WITHOUT_TESTS`.
 
 ## The headers
 
@@ -46,35 +45,23 @@ Each patch cites the measurement behind it. `abi/check.sh` reverses each patch o
 | 0002 `pthread.h` PTHREAD_STACK_MIN 16384 | the kernel refuses smaller stacks (ORB-44) |
 | 0003 `sys/errno.h` ENODATA 9919 | Linux/XSR code needs the name; 9919 is libc++'s own fallback value (ORB-47) |
 | 0004 `math.h` INFINITY/NAN only if undefined | clang's `<float.h>` defines them too; the redefinition warning breaks `-Werror` |
+| 0005 `sys/cdefs.h` `_Alignof` not a macro in C++ | FreeBSD defines `_Alignof(x)` as a function-like macro, and clang has an `_Alignof` of its own in C++. libc++'s C++03 branch defines `_LIBCPP_ALIGNOF(...)` as `_Alignof(__VA_ARGS__)` and calls it with a template-id, so the comma inside the template argument list splits the macro's arguments and `<type_traits>` fails to compile at `-std=c++98`. One of the four defects only a console-era rebuild found (decision-22), and the cause of seven of ORB-60's regressed libretro cores |
 
-Header layers after ORB-18, highest first (doc-10):
-1. `sysroot/headers`: orbsdk's own headers (`orbis_*.h`, `ps4_app.h`, `execinfo.h`, the IME Dialog correction).
-2. liborbis.
-3. FreeBSD.
-4. The SDK's non-libc directories: `orbis/`, `EGL`, `GLES2`, `KHR`, `SDL2`, `freetype`, `stb`, `ft2build.h`.
+FreeBSD is the third of the sysroot's four header layers, under orbsdk's own and liborbis's and above the SDK's non-libc directories; doc-10 has the layers and the trap in merging them.
 
 Every correction written for musl that FreeBSD already gets right was deleted: `bits/alltypes.h`, `signal.h`, `limits.h`, the `sys/` fillers, `xlocale.h`, `pthread_np.h`, `malloc_np.h`, `math.h`.
 
-Three header-level interposers were deleted as well. They could not coexist with a libc that defines the real functions:
-- the `sysctl`/`sysctlbyname` inline stubs in `sys/sysctl.h`;
-- the `#define sysconf orbis_sysconf` in `unistd.h`.
+The two header-level interposers were deleted as well — they could not coexist with a libc that defines the real functions: the `sysctl`/`sysctlbyname` inline stubs in `sys/sysctl.h`, and the `#define sysconf orbis_sysconf` in `unistd.h`. They reported six CPUs where musl said one. That policy has to come back inside the libc (ORB-19).
 
-They reported six CPUs where musl said one. That policy has to come back inside the libc (ORB-19).
-
-`sys/umtx.h`, orbsdk's own `_umtx_op` for Mesa, became `orbis_umtx.h` and nothing includes it. Mesa now reaches libkernel's `_umtx_op` through FreeBSD's `sys/umtx.h`. The A/B between the two is ORB-35, and Mesa's build is ORB-58.
+A third was renamed rather than deleted: `sys/umtx.h`, orbsdk's own `_umtx_op` for Mesa, became `orbis_umtx.h` and nothing includes it. Mesa now reaches libkernel's `_umtx_op` through FreeBSD's `sys/umtx.h`. The A/B between the two is ORB-35, and Mesa's build is ORB-58.
 
 ## The libc build
 
 `runtime/libc/meson.build` reads `sources.txt` and builds `libc.a` through `orbis-clang` with the shipped cross file. It compiles against the sysroot's headers, so `build-sysroot.sh` runs first. `scripts/build-libc.sh` writes `build/libc/libc.a`.
 
-Flags come from `lib/libc/Makefile` for amd64:
-- `-DINET6 -D__DBINTERFACE_PRIVATE -D_ACL_PRIVATE -DPOSIX_MISTAKE`;
-- `-fexceptions` (its CANCELPOINTS_CFLAGS);
-- its `-Wno-*` list, plus two warnings that clang 22 turns on and FreeBSD's clang 10 did not.
+Flags are `lib/libc/Makefile`'s for amd64 — the `-D` list, `-fexceptions` (its CANCELPOINTS_CFLAGS), its `-Wno-*` list plus two warnings clang 22 turns on and FreeBSD's clang 10 did not — and the per-file exceptions it asks for (`-fno-strict-aliasing` for gdtoa, `-fwrapv` for `localtime.c`, `-DYY_BUF_SIZE=1024` for the name-service lexer). yacc/lex (`-p/-P _nsyy`) run at build time.
 
-Per-file flags: `-fno-strict-aliasing` for gdtoa, `-fwrapv` for `localtime.c`, `-DYY_BUF_SIZE=1024` for the name-service lexer. yacc/lex (`-p/-P _nsyy`) run at build time.
-
-Include paths:
+Three include-path facts that are not FreeBSD's:
 - `lib/libc/Makefile`'s `-I${SRCTOP}/include` is left out, because the public headers are the sysroot's, patched.
 - The msun and libutil directories go in with `-idirafter`, so that `lib/msun/src/math.h` does not shadow the patched one.
 - `runtime/libc/include` holds empty `rpc/rpc.h` and `rpcsvc/yp*.h`. FreeBSD includes them unconditionally and uses them only under `#ifdef YP`. The `rpc.h` stand-in includes `<sys/un.h>`, because `getaddrinfo.c` relies on the real one doing so.
@@ -85,16 +72,19 @@ Left out of `lib/libc`:
 |---|---|
 | `sys`, `amd64/sys`, `x86/sys` and the 386 generated syscall stubs | the syscall bottom; libkernel's exports replace it (ORB-56) |
 | `rpc`, `xdr`, `yp`, `net/rcmd.c`, `net/rcmdsh.c` | SunRPC, NIS, rsh |
+| `net/sctp_sys_calls.c` | SCTP; libkernel exports none of its syscalls |
 | `gmon` | profiling |
 
-`nls` was on that list until ORB-58 and is now built: libc++'s `messages` facet references `catopen`,
+The files left out because a definition here would shadow libkernel's — the pthread and `dl*` stubs, `tls.c`, `errno.c`, `stack_protector*.c` and the rest — are doc-21's list.
+
+`nls` was in that table until ORB-58 and is now built: libc++'s `messages` facet references `catopen`,
 `catgets` and `catclose`, which are `nls/msgcat.c`.
 
 `libm` is FreeBSD's `lib/msun`, from `msun-sources.txt` (the same tool, the same bmake), with msun's own `-I` list and `-ffp-exception-behavior=maytrap`.
 
 `libstdthreads` is FreeBSD's `lib/libstdthreads` — five files, C11 `<threads.h>` over pthreads — added in ORB-58 and listed in `runtime/libc/meson.build` rather than through a manifest, because there is nothing to compute. Its `threads.h` ships beside the library rather than in `include/`, so `scripts/build-sysroot.sh` copies that one header by hand. decision-20 says why the platform has to provide it: without it, two libraries in one program each grow a private copy and the link fails on duplicate `mtx_init`.
 
-Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no errors, and two clean builds byte-identical. `scripts/build-sysroot.sh` takes `libc.a`, `libm.a` and `libstdthreads.a` from `build/libc`, and since ORB-58 the order is build-sysroot (headers and the crt), build-libc, build-runtimes, build-sysroot again — see doc-10 for why it is a cycle. The SDK's musl `libc.a`, `libm.a` and its other C libraries are gone; `libpthread.a`, `libdl.a` and `librt.a` are empty archives, because those functions are libkernel's or the libc's and `-lpthread` still has to link.
+Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no errors, and two clean builds byte-identical. Re-counted from the manifests on 2026-09-23 (`grep -c '^[^#]'`): unchanged. `scripts/build-sysroot.sh` takes `libc.a`, `libm.a` and `libstdthreads.a` from `build/libc`, and since ORB-58 the order is build-sysroot (headers and the crt), build-libc, build-runtimes, build-sysroot again — see doc-10 for why it is a cycle. The SDK's musl `libc.a`, `libm.a` and its other C libraries are gone; `libpthread.a`, `libdl.a` and `librt.a` are empty archives, because those functions are libkernel's or the libc's and `-lpthread` still has to link.
 
 ## Patches to the pinned source
 
@@ -103,17 +93,26 @@ Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no e
 | patch | why |
 |---|---|
 | 0001 `stdlib/exit.c` | `__isthreaded` starts at 1 (doc-21) |
-| 0002 jemalloc's generated `jemalloc_internal_defs.h` | `LG_PAGE` 14 and no `vm.overcommit` sysctl (decision-19) |
+| 0002 jemalloc's generated `jemalloc_internal_defs.h` | `LG_PAGE` 14 and no `vm.overcommit` sysctl (decision-19). ⚠ Read the patch's own header: the `#undef` of the sysctl macro does **not** change `os_overcommits`, which `pages_boot()` leaves false either way; `LG_PAGE` was the fix |
+| 0003 `gen/opendir.c` | **every `opendir` on this console failed with EPERM and no program could list a directory**, because `opendir` asks `statfs` whether it is on a union mount and treats an unanswerable question as a failure of the whole call. There are no union mounts here. Measured with `tests/g1-smoke` on 2026-09-22 (`dir iter 0 entries, error Operation not permitted`); one of decision-22's four console-only defects, and doc-21 draws the general lesson |
+| 0004 `src/pages.c`, jemalloc's page source | three weak hooks — `__orbsdk_pages_map`, `__orbsdk_pages_unmap`, `__orbsdk_pages_owned` — so a program can serve jemalloc's chunks out of **direct memory**, the larger of the two budgets and one `mmap(MAP_ANON)` cannot reach. A weak reference nothing defines reads as 0, so a libc linked without a provider takes exactly the path it took before. `runtime/libc-fixes/src/orbis_mmap.cpp` is the provider, and doc-11 has why the hooks were needed at all. ⚠ The commit hook **must refuse a decommit**: reporting success for one is what stopped `calloc` zeroing (ORB-63) |
 
-A patched **source** is compiled from a copy in the build tree. A patched **header** needs more: jemalloc's headers include each other by bare name (`#include "jemalloc_internal_defs.h"`), which the compiler resolves next to the including file, so a patched file alone on the include path is never reached — and the build looks correct while nothing changed. `patches/stage-headers.sh` therefore copies the whole `contrib/jemalloc/include` tree at configure time and patches the copy. The mistake cost four console runs on 2026-09-22; the tell was `arena_maxrun` printing `0x1f3000`, which is `chunksize - map_bias * 4 KiB`.
+⚠ **A patched header needs more than a patched source.** A patched source is compiled from a copy in the build tree, and that is all. But jemalloc's headers include each other by bare name (`#include "jemalloc_internal_defs.h"`), which the compiler resolves next to the including file, so a patched file alone on the include path is never reached — and the build looks correct while nothing changed. `patches/stage-headers.sh` therefore copies the whole `contrib/jemalloc/include` tree at configure time and patches the copy. The mistake cost four console runs on 2026-09-22; the tell was `arena_maxrun` printing `0x1f3000`, which is `chunksize - map_bias * 4 KiB`.
 
 `-Djemalloc_debug=true` (`scripts/build-libc.sh --jemalloc-debug`) builds a second archive in `build/libc-debug` without `MALLOC_PRODUCTION`, so jemalloc's assertions are on, and applies `patches/debug/*.patch`, which report every point where the allocator gives up. `tests/libc/hello/build.sh --jemalloc-debug` links against it. That pair is what found the page size.
 
-## What the libc still needs from outside
+## History: what the libc needed from outside at the end of ORB-18
 
-162 symbols are referenced and not defined:
-- **Syscalls (ORB-56):** the `_`-prefixed and `__sys_` wrappers; `__error`, `__libc_interposing`, `__libc_sigaction` and related; `_umtx_op`, `sysarch`, `amd64_set_fsbase`; `.cerror`, `syscall`, `vfork`, `getcontext`/`setcontext`; the ksem, acl and mac calls; `__getcwd`, `__sysctl`, `fstatat`, `pipe2`.
-- **From libkernel (ORB-56):** `environ` and `__progname`, which it exports.
-- **Allocator (ORB-57):** `malloc`, `calloc`, `realloc`, `free`, `posix_memalign`, `__je_bootstrap_*`.
-- **Blocks runtime:** `_Block_copy`, for the `*_b` sort variants.
-- **Linker-defined:** `_DYNAMIC`.
+⚠ **A snapshot from when only the headers and the top half existed. Every line of it is now
+supplied** — ORB-56 built the syscall bottom out of libkernel's exports (doc-21), ORB-57 brought in
+jemalloc, and `tests/libc/check.sh` now links the whole archive with `--no-undefined` against the
+import stubs. Kept because it is the measurement that scoped those two tasks, and because the shape of
+the list — how much of a libc is syscalls and how little is anything else — is the argument decision-4
+rests on.
+
+162 symbols were referenced and not defined, and all but a handful were syscalls (ORB-56): the
+`_`-prefixed and `__sys_` wrappers, the `__libc_interposing`/`__libc_sigaction` seam, `_umtx_op`,
+`sysarch`, `amd64_set_fsbase`, `.cerror`, `getcontext`/`setcontext`, and the ksem, acl and mac calls.
+The handful: `environ` and `__progname`, which libkernel exports; the allocator entry points ORB-57
+brought in (`malloc`, `calloc`, `realloc`, `free`, `posix_memalign`, `__je_bootstrap_*`); `_Block_copy`,
+for the `*_b` sort variants; and the linker's own `_DYNAMIC`.

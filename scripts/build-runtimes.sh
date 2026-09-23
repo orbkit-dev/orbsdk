@@ -220,8 +220,11 @@ done
 ver="$(sed -n 's/^#[[:space:]]*define[[:space:]]*_LIBCPP_VERSION[[:space:]]*\([0-9][0-9]*\).*/\1/p' \
         "${PREFIX}/include/c++/v1/__config" | head -1)"
 [[ -n ${ver} ]] || die "cannot read _LIBCPP_VERSION from the installed __config"
-# The SDK's is 11000. Anything we build is higher, and the check exists so that a stale install
-# directory cannot pass for a fresh build.
+# The SDK's is 11000, in libc++ 11's major*1000 scheme; libc++ 16 and later use major*10000, so the
+# pinned 22.1.8 reports 220108. The threshold below is 110000 rather than 11000 because it has to
+# exclude both schemes' pre-16 values, and the check exists so that a stale install directory cannot
+# pass for a fresh build. ⚠ A libc++ 12-15 build would fail this too; that is deliberate, since the
+# sysroot is only ever built with the pinned LLVM.
 (( ver > 110000 )) || die "installed libc++ reports _LIBCPP_VERSION ${ver}; that is the SDK's, not ours"
 
 # --- libc-fixes: what the C library still does not do (ORB-39, ORB-58) ----------------------------
@@ -270,8 +273,9 @@ done
 
 # --- liborbis: the platform library, linked by name (ORB-40) -------------------------------------
 #
-# The kit's runtime and the overlay's orbis_env, orbis_log and orbis_sysconf. The
-# libc-fixes members above call into it by name, so -lorbis resolves them without --whole-archive.
+# The kit's runtime and the overlay's orbis_env, orbis_log and orbis_sysconf, plus orbsdk's own
+# orbis_arc4random and orbis_bigheap. The libc-fixes members above call into it by name, so -lorbis
+# resolves them by ordinary archive extraction.
 LO="${ORBSDK_ROOT}/runtime/liborbis"
 LOO="${BUILD}/liborbis"; rm -rf "${LOO}"; mkdir -p "${LOO}"
 lo_objs=()
@@ -290,10 +294,12 @@ done
 rm -f "${PREFIX}/lib/liborbis.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
 [[ ${#lo_objs[@]} == 9 ]] || die "liborbis: ${#lo_objs[@]} members, expected 9"
-# No libatomic here: a generic __atomic_* call from a whole-archive member breaks every link.
+# No libatomic here: a generic __atomic_* call from a force-loaded member breaks every link, because
+# nothing on the link line provides libatomic. (It said "whole-archive" while the overlay was taken
+# whole; the forcing is -Wl,-u per name since ORB-57, and the hazard is unchanged.)
 ! "${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | grep -q ' __atomic_' \
   || die "liborbis-compat.a calls a libatomic __atomic_* function; no executable links"
-# Every orbis_* name the whole-archive members leave undefined must be defined here.
+# Every orbis_* name the force-loaded libc-fixes members leave undefined must be defined here.
 lo_def="$("${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis.a" | awk 'NF==3{print $3}' | sort -u)"
 for s in $("${ORBSDK_LLVM_BIN}/llvm-nm" -u "${PREFIX}/lib/liborbis-compat.a" | awk '$1=="U"{print $2}' | grep -E '^(orbis_|_ZN5orbis)' | sort -u); do
   "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${PREFIX}/lib/liborbis-compat.a" | awk 'NF==3{print $3}' | grep -qxF "${s}" && continue

@@ -3,8 +3,15 @@
 # SPDX-License-Identifier: MIT
 """Generate the 512x512 sce_sys/icon0.png a PS4 package shows on the home menu.
 
-    tools/gen-icon0.py --out <path> [--title-id TMPS10001]
+    tools/gen-icon0.py --out <path> [--title-id TMPS10000]
     tools/gen-icon0.py --out <path> --source <title.png>
+
+The title id seeds the tile's colour through crc32, so two ids give two different icons; the
+default is TMPS10000. ⚠ --source HAS NO CALLER IN THIS TREE: cmake/orbsdk/package.cmake either
+takes a ready-made PNG through orbis_create_pkg(ICON ...), which never runs this script, or calls
+it with --out and --title-id only, and no CMakeLists.txt passes ICON. Roughly half this file is
+therefore unreachable; ORB-64 recorded it rather than deleting it, because a port that ships its
+own artwork is the case it was written for.
 
 Standard library only, so a package build needs nothing beyond python3. Without --source the icon is
 a two-tone tile whose hue comes from the title id. With --source the title's own PNG (8-bit,

@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: MIT
 // See include/orbis_boot.h.
 //
-// ⚠ MOVED VERBATIM from OpenGothic ps4/og_ps4_boot.cpp on 2026-08-19, except for three renames a
-// move out of an engine cannot avoid: ps4_log -> orbis_log, ps4_log_fatal -> orbis_log_fatal, and
-// ps4_idle_forever -> orbis_fatal_action. The comments are the originals and say what they measured.
+// Provenance: it began as OpenGothic's ps4/og_ps4_boot.cpp, moved here on 2026-08-19 with three
+// renames a move out of an engine cannot avoid (ps4_log -> orbis_log, ps4_log_fatal ->
+// orbis_log_fatal, ps4_idle_forever -> orbis_fatal_action), and moved again out of
+// orbis-compat/src/ on 2026-09-20. ⚠ IT IS NO LONGER THAT FILE. The signal handler was rewritten
+// by ORB-63 (the mcontext self-calibration, the stack scan) and ORB-64 (si_addr is rip here, and a
+// dangling `if` that skipped the fatal action), and the investigation diagnostics were stripped by
+// ORB-51. Where a comment below quotes a measurement it says when it was taken; do not read any of
+// them as the engine's originals.
 //
-// ⚠ AND IT MOVED A SECOND TIME, out of orbis-compat/src/ into this roof on 2026-09-20, byte for
-// byte. It defines one name, orbis::installCrashHandlers, and no
+// It defines one name, orbis::installCrashHandlers, and no
 // libc or libc++ name, so the only way into it is a program that calls it: OpenGothic's
 // main.cpp, RetroArch's ps4/orbis_crash_handlers.cpp and sonic3air's copy of the same four lines
 // all do. It was force-loaded into every other image as well, where nothing called it.
@@ -79,13 +83,19 @@ static const char* signalName(int sig) {
   return "?";
   }
 
-// siginfo, not just the number. The FAULTING ADDRESS is what separates the three things this
-// project can plausibly die of, and the bare signal number separates none of them:
+// siginfo, not just the number, because the bare signal number separates nothing.
 //
-//   si_addr just below a thread's stack        a stack overflow
-//   si_addr at the instruction pointer         an illegal instruction - a CPU this binary was
-//                                              compiled for does not have
-//   si_addr anywhere else                      an ordinary bad pointer
+// ⚠ BUT si_addr IS rip ON THIS KERNEL, NOT THE FAULTING DATA ADDRESS - measured 2026-09-23, and the
+// calibration below says so again where it matters. A triage table used to stand here reading
+// "si_addr just below a thread's stack means a stack overflow / at the instruction pointer means an
+// illegal instruction / anywhere else means a bad pointer". On this kernel every row collapses into
+// the second one, because si_addr always equals rip. Reading it the other way is what cost the
+// second console run in ORB-63.
+//
+// So: rip comes from si_addr or equivalently from mc_rip, and THE FAULTING DATA ADDRESS, IF ANY, IS
+// mc_addr - which was 0 in the crash that found this, because nothing recorded one for a #GP. What
+// separates a stack overflow from a bad pointer here is mc_addr against the thread's stack bounds,
+// and trapno: 9 is T_PROTFLT, a non-canonical or protected address, where 12 is a page fault.
 //
 // The console's own klog reported this crash as `App Crash reason=0x4` with
 // `[gpudump] This is NOT Gpu crash`, and OUR handler printed nothing at all - so the first
@@ -97,8 +107,9 @@ static const char* signalName(int sig) {
 // which this handler suppresses, because a process that survives its SIGSEGV is never dumped. The
 // band it landed in was then argued from carve-out banners printed minutes earlier in the log.
 // sceKernelVirtualQuery answers the whole question in one call, at the moment of the fault, and
-// distinguishes the two things that band contains and a banner cannot tell apart: musl's heap and
-// the GPU's buffers, both direct memory, both 0x2xxxxxxxx.
+// distinguishes the two things that band contains and a banner cannot tell apart: the allocator's
+// chunks (jemalloc's, through orbis_mmap's carve-outs since ORB-59) and the GPU's buffers, both
+// direct memory, both 0x2xxxxxxxx.
 //
 // ⚠ AND prot IS THE HALF THAT SETTLES ARGUMENTS. Whether rip's page is executable decides between
 // "the CPU ran code here" and "the fetch itself faulted", which are different bugs; that had to be
@@ -149,7 +160,8 @@ static void describeAddress(const char* what, const void* p) {
                 name[0] ? ", name " : "", name[0] ? name : "");
 
   // And which carve-out, if it is one of ours. The kernel calls every one of them "direct"; only
-  // this file's own table knows which are musl's heap - and whether the block is still live.
+  // orbis_mmap.cpp's table knows which are the allocator's heap - and whether the block is still
+  // live. (The table is that file's, not this one's; this only asks it.)
   orbis::MmapDirectSpan span;
   if(orbis::mmapDirectDescribe(p,span)) {
     if(span.blockFound)
@@ -231,13 +243,13 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
   // page cannot be a valid pointer, and on this platform a page is 16 KiB.
   const bool info_is_pointer = (reinterpret_cast<uintptr_t>(info) >= 0x4000u);
   if(info_is_pointer)
-    orbis_log_fatal("fatal: signal %d - %s, si_code %d, fault address %p",
+    orbis_log_fatal("fatal: signal %d - %s, si_code %d, si_addr %p (this kernel puts rip here, not the fault)",
                   sig,signalName(sig),info->si_code,info->si_addr);
   else
     orbis_log_fatal("fatal: signal %d - %s, and NO siginfo: the second argument was %p, which is "
                   "too small to be a pointer. The kernel called this handler with FreeBSD's "
                   "original (sig, code, scp) signature, so SA_SIGINFO did not reach it - check the "
-                  "SA_* values in orbis-compat/include/signal.h against this SDK's bits/signal.h",
+                  "SA_* values in the sysroot's sys/signal.h against the kernel's (ORB-34)",
                   sig,signalName(sig),(void*)info);
   // ⚠ THE THIRD ARGUMENT CARRIES THE FAULTING INSTRUCTION AND WAS BEING THROWN AWAY, WHICH COSTS
   // A DIAGNOSIS EVERY TIME THE HANDLER ACTUALLY WORKS. Once this handler catches a signal the
@@ -245,12 +257,12 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
   // The very first crash it caught (a null dereference in swanstation) could be described as
   // "si_code 1, address 0" and located no further than that.
   //
-  // ⚠ AND THE LAYOUT CANNOT BE TAKEN FROM THE SDK's HEADERS. Code compiled here has already
-  // failed on `no member named 'mc_rip' in 'mcontext_t'` - the SDK ships musl's ucontext while the
-  // kernel passes FreeBSD's - so the offset of rip is not something to look up, it is something to
-  // measure. Hence a raw dump: the words are printed and whichever one lands inside a loaded
-  // module's text range IS the instruction pointer. Replace this with a named field the moment
-  // that offset is known and written down.
+  // ⚠ AND THE LAYOUT IS NOT SIMPLY THE HEADER's, EVEN NOW THAT THE HEADER IS FreeBSD's. The
+  // mcontext fields are exactly where <sys/ucontext.h> says (verified 2026-09-23; see the note at
+  // the end of this function), but the kernel's ucontext prologue is eight words where FreeBSD 11's
+  // is two, so a compiled-in offsetof would land six words short of rip. Hence the raw dump as the
+  // fallback, and the selector search as the primary: the words are printed and whichever one lands
+  // inside a loaded module's text range IS the instruction pointer.
   // ⚠ THE REGISTERS GO OUT BEFORE THE BACKTRACE, BECAUSE A REPORT CAN BE CUT OFF MID-WAY.
   // flycast installs a SIGSEGV handler of its own for its fastmem rewrites; on 2026-09-20 both
   // handlers ran, flycast's ended the process, and this report stopped after the backtrace's first
@@ -364,14 +376,17 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
     }
   }
 
-  // ⚠ A BACKTRACE, BECAUSE THE CONTEXT DUMP DID NOT CONTAIN THE INSTRUCTION POINTER.
-  // Thirty-two words of the third argument were printed on hardware and not one of them fell
-  // inside the faulting module's .text - rip sits further in than that, and its offset cannot be
-  // taken from this SDK's headers because they describe musl's mcontext while the kernel passes
-  // FreeBSD's. Frame pointers are a shorter road to the same answer: the return addresses ARE in
-  // the module, so subtracting the base gives a function name.
+  // ⚠ A BACKTRACE, AND IT IS THE WEAKEST OF THE THREE THINGS ABOVE - KEPT ONLY AS A CROSS-CHECK.
+  // It was added when the context dump did not yet contain the instruction pointer: thirty-two raw
+  // words of the third argument were printed on hardware and none fell inside the faulting module's
+  // .text, so a frame-pointer walk looked like the shorter road to a function name. Both halves of
+  // that have since gone: the calibration above finds mc_rip and prints it by name (ORB-63), and
+  // every image here is built -fomit-frame-pointer, so this walk returns exactly ONE frame - the
+  // handler's own - as measured on a SIGBUS in ralloc_free on 2026-09-23. The stack scan above it
+  // is the real caller chain; this stays because it costs nothing and a run where it returns more
+  // than one frame would be worth knowing about.
   //
-  // ⚠ AND THE MODULE BASE IS NOT IN THIS DUMP EITHER, BY DESIGN - the kernel writes no crash dump
+  // ⚠ AND THE MODULE BASE IS NOT IN THIS DUMP, BY DESIGN - the kernel writes no crash dump
   // once this handler survives the signal. libretro-common/dynamic/dylib.c prints each core's
   // retro_run address at load for exactly this purpose; subtract its address in the .elf.
   {
@@ -392,27 +407,37 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
       orbis_log_fatal("fatal: backtrace returned %d frames", n);
   }
 
-  // ⚠ THE FIELDS ARE NAMED NOW, AND THE OFFSET IS FOUND AT RUN TIME RATHER THAN COMPILED IN.
+  // ⚠ WHY THE MCONTEXT IS STILL FOUND AT RUN TIME, NOW THAT THE HEADERS ARE FreeBSD's.
   //
-  // The layout cannot come from this SDK's headers: they describe musl's mcontext while the
-  // kernel passes FreeBSD's, and code compiled here has already failed on `no member named
-  // 'mc_rip' in 'mcontext_t'`. It also cannot be a constant measured once, because the only
-  // measurement available was a raw dump read by hand - and reading sixteen lines of hex to find
-  // rip cost three separate diagnoses on 2026-08-30 alone.
+  // The original reason was that the SDK shipped musl's ucontext while the kernel passes FreeBSD's,
+  // so code here failed to compile on `no member named 'mc_rip' in 'mcontext_t'`. ⚠ THAT REASON IS
+  // GONE SINCE ORB-58 and the field offsets are no longer the unknown. Measured 2026-09-23 against
+  // the assembled sysroot: <sys/ucontext.h> compiles with mc_rip, and every constant in the enum
+  // above is exactly the header's word offset within mcontext_t - mc_trapno 16, mc_addr 17,
+  // mc_rip 20, mc_cs 21, mc_rsp 23, mc_ss 24, all six agreeing.
   //
-  // So the handler calibrates itself against something it can recognise. On FreeBSD/amd64 a user
-  // thread's selectors are fixed: mc_cs is 0x43 and mc_ss is 0x3b, and in the mcontext they sit
-  // exactly three words apart. Finding that pair fixes the base of every other field. Measured on
-  // hardware 2026-08-30: mc_ss landed at ctx[32], which puts the mcontext at ctx[8] and mc_rip at
-  // ctx[28] - the same offset that had been read out of a raw dump by eye, now derived instead.
+  // What does NOT agree is the PREFIX. FreeBSD 11's ucontext_t puts uc_mcontext at word 2 (after a
+  // 16-byte sigset_t); the hardware measurement of 2026-08-30 found mc_ss at ctx[32], which with
+  // mc_ss at +24 puts the mcontext at ctx[8] and mc_rip at ctx[28]. So the kernel hands this
+  // handler something with an eight-word prologue rather than two, and a compiled-in
+  // offsetof(ucontext_t, uc_mcontext.mc_rip) would read six words short of rip. The selector search
+  // is what bridges that, and it is the reason to keep it: mc_cs is 0x43 and mc_ss is 0x3b for any
+  // user thread and they sit three words apart, so finding the pair fixes the base whatever the
+  // prologue turns out to be.
   //
-  // ⚠ AND IT IS CHECKED AGAINST A SECOND, INDEPENDENT ANCHOR BEFORE ANYTHING IS PRINTED UNDER A
-  // FIELD NAME. siginfo already carries the faulting address, so mc_addr must equal si_addr. A
-  // named line that is confidently wrong is worse than the hex it replaced: this port has spent
-  // whole cycles on addresses that turned out to be a different frame than the one claimed. If
-  // either check fails, the raw dump is printed and says why.
-  if (uctx != nullptr)
-
+  // ⚠ SO THE ENUM COULD BE static_assert-ed AGAINST THE HEADER AND IS NOT. Doing that would turn a
+  // future header change into a build failure instead of a wrong field name in a crash report,
+  // which is the right shape - but it is a code change with a console run behind it, so it is a
+  // task and not this comment. ORB-64 records it.
+  //
+  // The calibration and its two anchors are implemented above, where the mcontext is read; this
+  // block used to describe them here and had drifted from the code by the time ORB-63 read it.
+  //
+  // ⚠ AND THE DANGLING `if (uctx != nullptr)` THAT USED TO SIT HERE IS GONE, because it was a
+  // defect and not a comment. It had an empty line for a body, so `orbis_fatal_action("signal")`
+  // became the body and was skipped for any signal that arrived without a ucontext - while
+  // `_Exit(2)` ran regardless. A process dying without its fatal action is exactly the silence this
+  // whole file exists to prevent. Both run unconditionally now.
   orbis_fatal_action("signal");
   _Exit(2);
   }

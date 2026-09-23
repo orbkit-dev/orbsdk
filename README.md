@@ -10,9 +10,16 @@ that is somebody else's package manager with a four-line triplet.
 It replaces an arrangement of three repositories joined by eight environment variables, in which the
 ABI of a PS4 program was agreed by nobody and reconciled at the link line by interposition.
 
-**Status: nothing is built yet.** This repository currently holds the plan, the decisions behind it
-and the evidence they rest on. The first piece of work is gate G1 (ORB-1): build libc++, libc++abi and
-libunwind from LLVM source and link a real port against them.
+**Status: it builds, it installs, and things run on hardware.** Both gates are closed. Gate G1 built
+libc++, libc++abi and libunwind from a pinned LLVM into the sysroot; gate G2 chose FreeBSD 11-stable's
+`lib/libc` over libkernel's exports and closed on it (decision-22), so the C library, the C++ runtime,
+the crt, the import stubs and the post-link tools are all orbsdk's own. The SDK is one reproducible
+archive that installs with `install.sh` and needs one environment variable.
+
+What runs on the console today: `tests/libc/hello`, the `tests/g1-smoke` program with two loadable
+modules, `examples/`, OpenGothic, sonic3air, and RetroArch with a libretro core entering `retro_run`.
+
+`plan.md` is the work and where it stands. The phases and the open front are there, not here.
 
 ## Where to start
 

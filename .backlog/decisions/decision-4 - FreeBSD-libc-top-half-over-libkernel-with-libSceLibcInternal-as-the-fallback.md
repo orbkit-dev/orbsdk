@@ -5,6 +5,15 @@ date: '2026-09-20 21:12'
 status: accepted
 ---
 
+## ⚠ The title's fallback is spent; the choice is not
+
+The C library **is** the FreeBSD 11-stable `lib/libc` top half over libkernel (option C.1), and that
+half of this decision is in force and now irreversible. The fallback named in the title — option C.2, a
+shim over Sony's `libSceLibcInternal` — was **not taken**: gate G2 closed on C.1 on 2026-09-22, one day
+to a booting hello and two to a playable game against the 2–4 month estimate below. A reader who came
+here looking for "switch to C.2 if it stalls" wants [[decision-22]], which also enumerates the
+Dinkumware gaps a shim would have had to fill, as the record of what was declined.
+
 ## Context
 
 libkernel exports 150 bare `pthread_*` names beside 133 `scePthread*` ones, plus `__error`,
@@ -35,7 +44,7 @@ The C library is the FreeBSD 11-stable `lib/libc` top half over libkernel's expo
 
 If the build-system extraction stalls for three months on tedium rather than a technical obstacle,
 switch to option C.2, a shim over `libSceLibcInternal`. The sysroot layout does not change; only the
-libc package does. That is gate G2 (ORB-20).
+libc package does. That is gate G2 (ORB-20) — closed on C.1; see the note at the top.
 
 ## Consequences
 
@@ -48,9 +57,13 @@ libc package does. That is gate G2 (ORB-20).
 - Interposers die natively rather than being deleted: the direct-memory allocator page source, cwd
   tracking, resolver init over `sceNetGetDnsInfo`, klog and `/data` stdio via `funopen`, timers over
   `ktimer_*`, `clock_gettime` over the process counter, the raised default thread stack (ORB-19).
-- The cost is real and has no precedent: roughly 1000 files, bmake `.include` lists to meson, and
-  nobody has meson-ified FreeBSD libc standalone. Estimate 2–4 months to a booting hello.
+- The cost was expected to be real and without precedent: roughly 1000 files, bmake `.include` lists to
+  meson, and nobody has meson-ified FreeBSD libc standalone. **Estimate 2–4 months to a booting hello.**
+  Kept as written, because the gap between it and the day it took is what [[decision-22]] weighs.
 - **This decision becomes irreversible once ports are published against it**, because the C ABI of
   `FILE`, `locale_t` and `jmp_buf` sizes leaks into every static library in the binary cache. It is
-  therefore taken again, for real, after C.1 bring-up reaches hello-world (ORB-20).
-- If [[decision-14]] lands on 16-bit `wchar_t`, C.2 becomes the natural choice and this is revisited.
+  therefore taken again, for real, after C.1 bring-up reaches hello-world (ORB-20) — which is
+  [[decision-22]].
+- If the triple decision had landed on 16-bit `wchar_t`, C.2 would have become the natural choice and
+  this would be revisited. It landed on 32-bit ([[decision-15]], ORB-17, doc-7) and [[decision-22]] made
+  that unconditional, so this condition is spent in the same direction as the fallback.

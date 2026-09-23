@@ -9,8 +9,13 @@ through its own pages_map, so that pool became unreachable when the C library ch
 These hooks put it back. A weak reference nothing defines reads as 0, so a libc with no such program
 in the link takes exactly the path it took before: the patch adds no behaviour of its own. The
 provider is runtime/libc-fixes/src/orbis_mmap.cpp, and what it must guarantee — a chunk-aligned
-answer, an exact unmap, commit and purge as no-ops — is in the comment at the end of that file.
-ORB-59.
+answer, an exact unmap, commit as a no-op and DECOMMIT REFUSED — is in the comment at the end of that
+file and in the WARNING on pages_commit_impl below. ORB-59, ORB-63.
+
+⚠ The WARNING below is about thirty-five lines of prose in a C comment, which CLAUDE.md says is a
+document with a pointer rather than a comment. ORB-68 moves it and reduces this to the rule; it is
+left here until then because a maintainer editing these hooks must not have to go looking for why
+reporting a successful decommit is forbidden. Do not shorten it before ORB-68 lands.
 
 --- a/contrib/jemalloc/src/pages.c
 +++ b/contrib/jemalloc/src/pages.c

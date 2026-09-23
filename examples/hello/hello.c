@@ -92,10 +92,14 @@ int main(void)
     sceKernelDebugOutText(0, "orbis-sdk bundle: hello\n");
     ps4_log("hello: the log you are reading is the file; klog got the line above");
 
-    /* backtrace(3): in the overlay's archive, declared by a header musl does not have. It is
-     * referenced by nothing in a normal program, which is precisely why the archive must be
-     * linked with --whole-archive - and calling it here does NOT test that, because a call
-     * creates the reference. The gate's llvm-nm check on the linked image is what tests it. */
+    /* backtrace(3): in liborbis-compat.a, declared by sysroot/headers/execinfo.h, which neither
+     * FreeBSD's base libc nor musl ships. Calling it here proves it links and runs; it does NOT
+     * prove it would be present in a program that never mentions it, because this call is itself
+     * the reference that pulls the member in. Nothing currently checks that case - no archive is
+     * taken whole any more (ORB-57), backtrace is not in the -u OVERRIDE list, and the gate has no
+     * llvm-nm check on the linked image, although this comment claimed one until ORB-64. In
+     * practice orbis_thread.o references orbis_unwind_collect and pulls orbis_backtrace.o in with
+     * it, which is an accident of the call graph rather than a guarantee. */
     n = (size_t)backtrace(frames, 8);
     ps4_log("backtrace: %zu frames", n);
 

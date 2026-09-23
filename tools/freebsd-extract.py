@@ -12,7 +12,7 @@ Writes three manifests, all committed:
 
 bmake evaluates include/Makefile and lib/libc/Makefile the way a FreeBSD buildworld would, so the
 lists are FreeBSD's rather than a transcription. bmake is needed only here: the build reads the
-manifests. --check regenerates both and fails if either differs from what is committed.
+manifests. --check regenerates all three and fails if any differs from what is committed.
 
 Exit codes: 0 ok · 1 failed (or --check found a difference) · 2 usage · 4 incomplete
 """
@@ -121,7 +121,10 @@ def headers(fb):
 
 # --- the libc ------------------------------------------------------------------------------------
 
-# lib/libc's source directories that ORB-18 builds. Left out, each for a reason:
+# lib/libc's source directories that ORB-18 builds, for the walk below. ⚠ NOT THE WHOLE BUILD LIST:
+# contrib/jemalloc/src is built and is absent from here, because it arrives through RENAMED instead
+# (a Makefile SRCS entry jemalloc_*.c is mapped back to it), and several directories below
+# contribute nothing to the current manifest. Left out of the walk, each for a reason:
 #   sys, amd64/sys, x86/sys   the syscall bottom, replaced by libkernel exports (ORB-56)
 #   rpc, xdr, yp              SunRPC and NIS
 #   gmon                      profiling
@@ -167,6 +170,8 @@ EXCLUDED = {
     "lib/libc/gen/errno.c": "the legacy errno variable; errno is libkernel's __error()",
     "lib/libc/gen/getlogin.c": "getlogin; the libc's calls the getlogin(2) syscall",
     "lib/libc/secure/stack_protector.c": "__stack_chk_guard and __stack_chk_fail; libkernel sets up the guard",
+    # Unreachable in practice: this file is only added under MK_SYMVER=yes and MAKEVARS sets
+    # WITHOUT_SYMVER, so the walk never offers it. Kept so the list reads completely.
     "lib/libc/secure/stack_protector_compat.c": "__stack_chk_fail_local; with the guard",
     "lib/libc/gen/semctl.c": "SysV semaphores; libkernel exports no __semctl",
     "lib/libc/gen/ttyslot.c": "ttyslot; no terminals",

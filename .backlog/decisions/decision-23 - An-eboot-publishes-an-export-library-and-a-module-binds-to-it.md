@@ -6,12 +6,9 @@ status: accepted
 ---
 ## Context
 
-Every `.prx` orbsdk builds links a private copy of the C library. That is why a module's
-thread-locals land in the executable's static TLS block (ORB-62): a minimal module has 153 `%fs:`
-relative accesses and no TLS relocations at all, so its locals are local-exec, harmless when the two
-layouts coincide and fatal when they do not — RetroArch's frontend has `PT_TLS` 0x2370 and a core has
-less, and `_ThreadRuneLocale` reads back as 0x1c1. It is also why a module has a heap of its own, which
-decision-19 says it should not.
+Every `.prx` orbsdk builds links a private copy of the C library. That is why a module's thread-locals
+landed in the executable's static TLS block ([[decision-24]] is the record of that and of its repair),
+and why a module has a heap of its own, which [[decision-19]] says it should not.
 
 The repair everybody wants is the obvious one: let the module import the host's `malloc`, `locale` and
 `stdio` instead of linking them. That was blocked on a fact measured with the predecessor SDK's
@@ -46,12 +43,12 @@ Measured on the console on 2026-09-23, package
 hostexport  bound 3/3 (function and object); add(40,2)=0x5a5a2a datum=0xbadf00d; unload rc 0x0
 ```
 
-Three answers in one run. The eboot with `DT_SCE_EXPORT_LIB` loads and every other line of the smoke
+Three answers in one run. The eboot with `DT_SCE_EXPORT_LIB` loads, and every other line of the smoke
 test is unchanged. The loader binds a module's import to the executable's export. And it does so for
-**both** relocation kinds, which are separate code in any loader: on the host, `g1probe.oelf` reaches
-the function through `r_info` type 7 `R_X86_64_JUMP_SLOT` in jmprel at 0xc8018 and the object through
-type 6 `R_X86_64_GLOB_DAT` in rela at 0xc4008, so the magic numbers coming back prove the PLT patch
-and the GOT patch both happened.
+**both** relocation kinds, which are separate code in any loader: `g1probe.oelf` reaches the function
+through type 7 `R_X86_64_JUMP_SLOT` in jmprel at 0xc8018 and the object through type 6
+`R_X86_64_GLOB_DAT` in rela at 0xc4008, so the magic numbers coming back prove both the PLT patch and
+the GOT patch happened.
 
 Three parts of the mechanism, each chosen against an alternative:
 
@@ -75,10 +72,9 @@ Three parts of the mechanism, each chosen against an alternative:
    `tests/orbis-elf/check.sh`.
 
 The stub a consumer links against comes from `orbis-nids.py stubs`, the same generator that makes the
-509 Sony ones, so both sides' NIDs are computed from one list of names by one piece of code. The
-library is named `libg1smokehost` and not `g1smokehost` because the generator writes `<library>.so`,
-which is what `DT_SONAME` and `DT_NEEDED` carry and what `-l` prefixes — the same shape as every
-library in `nids/`, with no special case anywhere.
+509 Sony ones, so both sides' NIDs come from one list of names through one piece of code. The library is
+named `libg1smokehost`, not `g1smokehost`, because the generator writes `<library>.so` — what
+`DT_SONAME` and `DT_NEEDED` carry and what `-l` prefixes — so there is no special case anywhere.
 
 ## Consequences
 

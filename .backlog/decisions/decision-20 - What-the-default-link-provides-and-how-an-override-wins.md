@@ -56,11 +56,17 @@ definition of ours, which is a duplicate symbol at every link. Today both such m
 - A port needs no link-line change for maths or C11 threads, and no port defines `mtx_init` itself.
 - The overrides are a list a reader can count, with a reason each. ORB-19 deletes them one at a time
   by measuring whether this libc still needs them; each deletion is one line here and one file.
+- ⚠ **Forcing by name means a wrong name is a silent no-op.** `-u` on a symbol nothing defines does not
+  fail the link, so an override can be dead for months. `orbis_abort_report.c` defined `abort_message`
+  while libc++abi 22 calls `__abort_message`, with two underscores, and every libc++abi diagnosis went
+  to fd 2, which goes nowhere on this kernel (ORB-64). Both spellings are in the list now. A new
+  override is worth checking against `llvm-nm` on the archive that is supposed to call it.
 - An override of a name whose libc member defines more than that name is refused at build time, with
   the sibling names printed. The repair is to rename ours or to drop the override, not to add
   `--allow-multiple-definition`, which would pick a definition silently.
-- `--whole-archive` is gone from the default link. `cmake/orbsdk.cmake` still reads
-  `ORBSDK_SYSROOT_WHOLE_ARCHIVE`, which is empty; it stays as the interface.
+- `--whole-archive` is gone from the default link. `scripts/build-sysroot.sh` still emits
+  `ORBSDK_SYSROOT_WHOLE_ARCHIVE` into `orbsdk-config.cmake` and nothing reads it any more; it stays as
+  the interface.
 - Three libraries are now built from FreeBSD source rather than one: `libc.a`, `libm.a`,
   `libstdthreads.a`. `libstdthreads` is 11 KiB and its `<threads.h>` ships beside it rather than in
   `include/`, so `scripts/build-sysroot.sh` copies that one header by hand.

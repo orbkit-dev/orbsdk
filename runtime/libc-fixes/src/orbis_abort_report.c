@@ -112,7 +112,36 @@ void orbis_report(const char *tag, const char *fmt, ...)
 
 /* libc++abi's. Reached by std::terminate, an uncaught exception, __cxa_pure_virtual, a failed
  * dynamic_cast and every other place the C++ runtime gives up. The format string carries the
- * whole diagnosis - "terminating with uncaught exception of type std::bad_alloc", and so on. */
+ * whole diagnosis - "terminating with uncaught exception of type std::bad_alloc", and so on.
+ *
+ * ⚠ THE NAME HAS TWO LEADING UNDERSCORES, AND FOR A WHILE THIS FILE SPELLED IT WITH NONE, SO NONE
+ * OF THE ABOVE WAS TRUE. libc++abi 22 calls and defines `__abort_message`; `abort_message` without
+ * them is a name nothing in the runtime references. Measured 2026-09-23: `llvm-nm -u` over
+ * libc++abi.a gives seven undefined `__abort_message` and zero `abort_message`, and
+ * abort_message.cpp.o defines `T __abort_message`. So the override was dead and every libc++abi
+ * diagnosis went to __stderrp - fd 2, which goes nowhere on this kernel - for as long as it was
+ * misspelled. The comment above it asserted the opposite the whole time, which is why a wrong
+ * comment is worse than none: it is what stopped anybody checking.
+ *
+ * Overriding it is safe by the rule decision-20 states: abort_message.cpp.o defines this one symbol
+ * and nothing else, so a definition reaching the linker first means that member is never pulled and
+ * there is no duplicate. scripts/build-runtimes.sh checks that invariant.
+ *
+ * The undecorated spelling is kept as a forwarder because it costs nothing and some third-party
+ * code calls it by that name. */
+void __abort_message(const char *format, ...)
+{
+   char    msg[960];
+   va_list ap;
+
+   va_start(ap, format);
+   vsnprintf(msg, sizeof(msg), format, ap);
+   va_end(ap);
+
+   orbis_report("libc++abi", "%s", msg);
+   abort();
+}
+
 void abort_message(const char *format, ...)
 {
    char    msg[960];

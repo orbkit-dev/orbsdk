@@ -1,7 +1,9 @@
 /* Copyright (c) 2026 Mikołaj Mikołajczyk
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * Linker script for PlayStation 4 executables and PRX modules, for ld.lld with -pie.
+ * Linker script for PlayStation 4 executables and PRX modules, for ld.lld: -pie for an executable
+ * and -shared -Bsymbolic for a module (ORB-62, decision-24). The layout below is the same for both;
+ * only the link mode and the crt object differ.
  * Written from the ELF gABI and the facts in doc-9, not derived from any other script. ORB-4.
  *
  * The segments come from lld's own rules for section flags (with --no-rosegment): text, then
@@ -56,7 +58,8 @@ SECTIONS
 
   /* --- RELRO: written by relocation, then read-only ----------------------------------------- */
   . = ALIGN(0x4000);
-  /* First in the segment: create-fself ends the text segment where .data.rel.ro begins (doc-9). */
+  /* First in the segment: the post-link step ends the text segment where .data.rel.ro begins
+     (doc-9; tools/orbis-elf.py since ORB-26, create-fself before it). */
   .data.rel.ro : { *(.data.rel.ro.local .data.rel.ro.local.*) *(.data.rel.ro .data.rel.ro.*) }
   .preinit_array :
   {
@@ -86,13 +89,15 @@ SECTIONS
   .tdata : ALIGN(32) { *(.tdata .tdata.*) }
   .tbss  : { *(.tbss .tbss.*) *(.tcommon) }
   .dynamic : { *(.dynamic) }
+  /* Page-aligned for the same reason as .got.plt below: the two sit either side of the RELRO
+     boundary the post-link step looks for, and a segment edge has to land on a 16 KiB page. */
   .got : ALIGN(0x4000) { *(.got) *(.igot) }
 
   /* --- read-write data ---------------------------------------------------------------------- */
-  /* create-fself ends the RELRO segment after .got.plt and starts the data segment at
+  /* orbis-elf ends the RELRO segment after .got.plt and starts the data segment at
    * .data.sce_process_param, so both begin on a page (doc-9). */
   .got.plt : ALIGN(0x4000) { *(.got.plt) *(.igot.plt) }
-  /* create-fself finds these by name: the process parameters of an executable, the module
+  /* orbis-elf finds these by name: the process parameters of an executable, the module
    * parameters of a PRX. The names must survive into the output. An image has one of them, and it
    * begins the data segment on a page. */
   .data.sce_process_param : ALIGN(0x4000) { KEEP(*(.data.sce_process_param)) }

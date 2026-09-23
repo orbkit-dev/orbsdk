@@ -1,12 +1,13 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-// See include/unistd.h for why this exists.
+// sysconf(_SC_NPROCESSORS_*) over the kernel's sysctl, for code that asks how many cores it has.
 #include <sys/types.h>   // FreeBSD's sysctl.h needs u_int from here; musl's did not (ORB-58)
 #include <sys/sysctl.h>
 
-// ⚠ THE MACRO FROM OUR OWN unistd.h MUST NOT REACH THE FORWARDING CALL BELOW, or this function
-// calls itself. Undefined here and the real symbol declared by hand, which is the one place in
-// the overlay that wants libc's sysconf rather than ours.
+// ⚠ THE #undef BELOW IS DEAD AND IS KEPT AS A GUARD, NOT AS A FIX. The overlay once shipped a
+// unistd.h that #defined sysconf, and without this the forwarding call would have recursed.
+// There is no such header and no such macro anywhere in the tree now (ORB-64), so the #undef
+// does nothing - it costs a line and would catch the mistake coming back.
 #include <unistd.h>
 #undef sysconf
 

@@ -2,8 +2,31 @@
 id: decision-18
 title: Defects that exist only in the SDK's musl are left for the libc replacement
 date: '2026-09-22 10:19'
-status: accepted
+status: superseded
 ---
+
+## ⚠ Superseded by [[decision-22]] and ORB-58, 2026-09-23
+
+**Its whole subject was "defer the musl-only defects until the C library is ours". The C library is
+ours.** ORB-58 moved the runtimes, liborbis, the portlibs and every product onto FreeBSD 11's libc, and
+decision-22 closed gate G2 on it. The Context's first sentence — that orbsdk still links the SDK's musl
+`libc.a` — has been false since 2026-09-22, and every defect listed below as deferred was either fixed by
+the replacement or is an open task in its own right. The two lists are kept as the record of what was
+weighed: which defects were musl's and which are the platform's.
+
+Read [[decision-22]] for what the C library is now, and doc-20 for what was extracted.
+
+⚠ **And it should not have been a decision at all, which is worth saying where it can be learned from.**
+Measured against the bar now in `CLAUDE.md` under "What earns a decision record": there was no
+alternative anyone would plausibly have taken — the alternative to deferring a musl-only defect was
+fixing a library about to be deleted — no cost was paid for choosing, and the condition that "reversed"
+it was simply the work landing. Two of the three parts are missing. This was the **order of the work**,
+which belongs in `plan.md`, and **what a task is waiting for**, which belongs in the task.
+
+What it did have, and the reason the file stays rather than being removed: the two lists below, which
+sort the defects into musl's and the platform's. That is a measurement, and a measurement belongs in a
+`backlog doc`. It survived here for one day before being superseded, so nothing was lost — but the next
+"we will do X later" should be a task note, not a decision.
 
 ## Context
 

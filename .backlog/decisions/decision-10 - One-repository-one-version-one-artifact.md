@@ -28,6 +28,10 @@ One repository, one version number, one artifact: a relocatable
 
 `orbis-compat` and `orbis-porting-kit` merge in and are archived (ORB-22).
 
+**Done.** ORB-22 completed 2026-09-21..22 (ORB-39..42) and both predecessors are archived (ORB-42.5).
+`scripts/package-sdk.sh` writes `build/dist/orbsdk-<version>-<host>.tar.zst` (ORB-16); the CI half of
+that is ORB-52 and is still open ([[decision-14]]).
+
 ## Consequences
 
 - Content-hash pairing, `BUNDLE.txt` with `gate=`/`pairing=`, the two-mode setup action and the
@@ -40,3 +44,6 @@ One repository, one version number, one artifact: a relocatable
   sysroots. The existing byte-comparison discipline from `verify-sdk-bundle.sh` carries over even
   though the script does not.
 - Product forks stay separate repositories. They are products, not parts of the SDK.
+- **What would reverse this**: a part of the SDK acquiring a genuinely independent lifecycle again — the
+  condition that made the three-way split right in the first place. Owning the libc removed it, and
+  nothing in the plan puts it back.

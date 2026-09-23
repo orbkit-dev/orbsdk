@@ -1,10 +1,14 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-/* backtrace(3), which this SDK does not ship although the platform can do it.
+/* backtrace(3), which neither FreeBSD's base libc nor the SDK's musl ships, although the platform
+ * can do it.
  *
- * musl has no execinfo.h by design, so code written against glibc or FreeBSD fails to compile
+ * FreeBSD keeps backtrace(3) in libexecinfo, a separate port, and there is no execinfo.h in the
+ * pinned source at all; musl had none by design. So code written against glibc fails to compile
  * here - and the crash handlers that would have used it are exactly what this port keeps needing.
- * The unwinder itself is present: libc++.a defines _Unwind_Backtrace, and the build already
+ * The unwinder itself is present: libunwind.a defines _Unwind_Backtrace (NOT libc++.a, which
+ * defines none of the _Unwind_* names - checked with llvm-nm over all three, ORB-64), the
+ * implementation is runtime/libc-fixes/src/orbis_backtrace.c, and the build already
  * compiles with -funwind-tables.
  *
  * ⚠ Addresses only. There is no symbolisation on this console; resolve them against the ELF.

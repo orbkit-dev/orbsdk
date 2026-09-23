@@ -38,4 +38,7 @@ from them and checks the prefix against them. Mesa is a portlib like the others.
   does not link it.
 - A portlib installed by hand, without `orbis-portlib build`, has no stamp, and `orbis-portlib check`
   fails on it.
-- No binary packages and no package server (decision-14, local first).
+- No binary packages and no package server ([[decision-14]], local first).
+- **What would reverse this**: [[decision-6]] landing. vcpkg owns its own installed trees and its own
+  staleness rules, so `build/portlibs`, the recipes and the stamp become a triplet plus a binary cache
+  (ORB-14, ORB-23). Until then this prefix is the catalogue.

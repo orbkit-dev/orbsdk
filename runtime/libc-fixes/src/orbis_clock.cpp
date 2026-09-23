@@ -85,8 +85,11 @@ int realtimeNow(struct timespec* ts) {
 
 } // namespace
 
-// Overrides libkernel.so's export for every reference inside this executable - the same
-// mechanism orbis_stat.cpp uses against `stat` and orbis_mmap.cpp against `mmap`. libc++ is
+// Overrides libkernel.so's export for every reference inside this executable, forced with
+// -Wl,-u,clock_gettime (scripts/build-sysroot.sh's OVERRIDE list, decision-20) - the same
+// mechanism orbis_paths.cpp uses against `stat` and `open`. (It used to cite orbis_stat.cpp and
+// orbis_mmap.cpp: the first no longer exists, its work having moved into orbis_paths.cpp, and the
+// second no longer interposes `mmap` at all since ORB-59.) libc++ is
 // linked statically here, so its steady_clock and high_resolution_clock resolve to this.
 extern "C" int clock_gettime(clockid_t id, struct timespec* ts) {
   if(ts==nullptr) {

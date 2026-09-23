@@ -38,7 +38,8 @@ sysroot), `orbis-cmake`, a `CMAKE_SYSTEM_NAME Orbis` Platform module holding `or
 - The RetroArch diff is the measurement that proves or disproves this decision (ORB-15), and it is
   what makes the stanza upstreamable (ORB-30).
 - All four platform macros stay defined, because names here are read by tools nobody in this
-  organisation wrote. New code uses `__ORBIS__`.
+  organisation wrote. New code uses `__ORBIS__`. ⚠ Which four is contested: the unreserved `-DORBIS`
+  means something else in libretro (ORB-72). That is a question about one name, not about the rule.
 - Depends on knowing exactly what clang's FreeBSD driver already adds, so the config file neither
   duplicates nor fights it (ORB-8, measured 2026-09-20). The driver adds `--eh-frame-hdr`,
   `--hash-style=both`, `-dynamic-linker`, the crt objects from `<sysroot>/usr/lib` and
@@ -48,3 +49,6 @@ sysroot), `orbis-cmake`, a `CMAKE_SYSTEM_NAME Orbis` Platform module holding `or
   ⚠ An earlier version of this entry said `-fuse-init-array` must be explicit because the driver
   defaults to `.ctors` below FreeBSD 12. Measured at LLVM 22.1.8 that is not true — `freebsd11`
   and `freebsd12` both emit `.init_array`. The flag is kept for explicitness, not necessity.
+- **What would reverse this**: clang dropping config files, or a consumer that cannot be made to invoke
+  a driver at all. Neither is in sight; a build system that only reads a CMake toolchain file is served
+  by `orbis-cmake`, not by moving the flags back.

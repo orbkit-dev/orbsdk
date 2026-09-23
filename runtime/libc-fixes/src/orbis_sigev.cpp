@@ -1,6 +1,7 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-// SIGEV_THREAD, delivered by a thread of ours. See include/orbis_timer.h and PLAN.md §9.
+// SIGEV_THREAD, delivered by a thread of ours. See sysroot/headers/orbis_timer.h. (It cited
+// "PLAN.md §9"; plan.md has sections 1-8 and never had a §9.)
 //
 // ⚠ WHY: timer_create with SIGEV_THREAD NEVER RETURNS on this kernel - measured twice on
 // 2026-08-19, the second time with our own pthread_create interposer disabled so the platform could
@@ -14,17 +15,24 @@
 // ---------------------------------------------------------------- why all five, and why ktimer_*
 //
 // Once the handle a caller holds is ours, the other four calls have to understand it - so all five
-// are interposed. And interposing timer_create makes musl's own unreachable, so the pass-through for
-// ordinary timers goes to ktimer_*, which libkernel exports (ktimer_create at 0xd730) and which is
-// what musl's wrappers call anyway.
+// are interposed. The pass-through for ordinary timers goes to ktimer_*, which libkernel exports
+// (ktimer_create at 0xd730).
 //
-// ⚠ THE PASS-THROUGH USES musl's OWN HANDLE ENCODING, which is the one thing here that had to be
-// read out of a disassembly rather than a header. musl's timer_settime decodes:
+// ⚠ THE ORIGINAL REASON FOR ktimer_* IS SPENT AND THE CHOICE IS NOW THE ONLY ONE. It was that
+// interposing timer_create made musl's own wrapper unreachable, and ktimer_* was what that wrapper
+// called anyway. The sysroot's libc.a defines no timer_create or timer_settime at all (ORB-64), so
+// there is no wrapper to shadow and libkernel's ktimer_* is the only route to a kernel timer.
+//
+// ⚠ THE PASS-THROUGH HANDLE ENCODING WAS READ OUT OF musl's DISASSEMBLY, which is the one thing here
+// that came from a disassembly rather than a header. musl's timer_settime decoded:
 //
 //     testq %rdi,%rdi ; jns <plain> ; movl 0xa0(%rdi,%rdi),%edi ; andl $0x7fffffff,%edi
 //
 // - a non-thread timer_t IS the kernel id, sign bit clear. Ours are pointers into a static table,
-// which the range check below distinguishes without guessing, and which never reach musl anyway.
+// which the range check below distinguishes without guessing. ⚠ WITH musl GONE THIS ENCODING IS NO
+// LONGER INHERITED FROM ANYTHING - it is this file's own convention, kept because the five
+// interposers agree on it and a caller's timer_t must stay valid across them. Nothing outside this
+// file reads it. ORB-19.
 #include <orbis_env.h>
 #include <orbis_timer.h>
 

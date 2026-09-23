@@ -44,3 +44,7 @@ Mesa stays a permanent fork. Plan the rebase cost in rather than planning to esc
   stops leaking into every consumer even though the fork remains.
 - SDL and RetroArch are the opposite case and are still worth upstreaming (ORB-29, ORB-30): both
   projects already carry console backends and platform stanzas, so the shape is one they accept.
+- **What would reverse this**: not Mesa's review getting faster, but the driver replacement shrinking —
+  if `ac_orbis_drm.c` ever became a backend behind an upstream interface rather than a whole-file
+  replacement, the generalisable pieces (`detect_os.h`, `futex.h`, `MESA_SYSTEM_HAS_KMS_DRM`) would
+  arrive with the context that motivates them, and upstreaming those would be worth the review cost.

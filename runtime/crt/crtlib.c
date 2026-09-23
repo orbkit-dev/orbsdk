@@ -9,7 +9,8 @@
  */
 #include <stdint.h>
 
-/* .data.sce_module_param, which create-fself turns into the module-param segment. */
+/* .data.sce_module_param, which the post-link step turns into PT_SCE_MODULEPARAM (tools/orbis-elf.py
+ * since ORB-26; create-fself before it, byte-identically). */
 struct orbsdk_module_param {
 	uint64_t size;
 	uint32_t magic;
@@ -19,7 +20,10 @@ struct orbsdk_module_param {
 __attribute__((section(".data.sce_module_param"), aligned(16), used))
 static struct orbsdk_module_param _sceModuleParam = {
 	.size = sizeof _sceModuleParam,
-	.magic = 0x3c13f4bf,
+	.magic = 0x3c13f4bf,            /* a u32, with the u32 version behind it; read off working
+	                                   modules, doc-22 section 6. tools/orbis-elf.py and
+	                                   runtime/crt/check-elf.sh both hard-code the byte pattern,
+	                                   so a change here has to move all three. */
 	.version = 1,
 	.sdk_version = 0x01000051,      /* measured in a working module */
 };

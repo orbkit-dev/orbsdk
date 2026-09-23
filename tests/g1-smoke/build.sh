@@ -3,9 +3,10 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# The link line is what is under test, so it is written here rather than inherited from the kit's
-# CMake toolchain file. One difference from that file and only one: the C++ runtime is ours, from
-# scripts/build-runtimes.sh, instead of the prebuilt libc++ 11 in the SDK.
+# ⚠ THE LINK LINE IS NO LONGER WRITTEN HERE - see the note at the exe link below. It is read from
+# the sysroot's pkg-config files, so this test links exactly what every orbsdk program links and
+# cannot drift from it. (It was written out by hand while the overlay needed --whole-archive and the
+# kit's CMake toolchain file was the alternative; both are gone, ORB-41 and ORB-58.)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,7 +52,8 @@ CXXFLAGS=("--target=${TRIPLE}" --sysroot="${SR}" -std=c++20 -O2 -fPIC -funwind-t
 # ⚠ THE LINK IS NOT WRITTEN HERE ANY MORE. It was, while the overlay needed --whole-archive and the
 # renamed libc16 objects had to be named one by one; both went with musl (ORB-58). What is left is
 # exactly the link every orbsdk program gets, so the test reads it from the sysroot rather than
-# keeping a second copy that can drift — orbsdk.pc, the same file the module half below uses.
+# keeping a second copy that can drift — orbsdk.pc here, and orbsdk-module.pc for the module half
+# below, which is a SEPARATE generated file with its own link (-shared -Bsymbolic, crtlib.o).
 PC=(env PKG_CONFIG_LIBDIR="${SR}/usr/lib/pkgconfig" PKG_CONFIG_SYSROOT_DIR= pkg-config)
 read -r -a EXELIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs orbsdk)"
 VARIANT="the sysroot's link"
@@ -121,9 +123,28 @@ read -r -a MODLIBS <<<"--target=${TRIPLE} --sysroot=${SR} $("${PC[@]}" --libs or
 "${ORBSDK_LLVM_BIN}/clang" "${MODCFLAGS[@]}" -c "${HERE}/module/g1mod.c" -o "${OUT}/g1mod.o" || die "module compile failed"
 "${ORBSDK_LLVM_BIN}/clang++" "${MODCFLAGS[@]}" -std=c++17 -include orbis_prefix.h -c "${HERE}/module/g1modxx.cpp" -o "${OUT}/g1modxx.o" \
   || die "module compile failed"
-"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1mod.o" "${OUT}/g1modxx.o" "${MODLIBS[@]}" -o "${OUT}/g1mod.elf" 2>&1 \
-  | grep -v 'cannot find entry symbol _start' || true
-[[ -s ${OUT}/g1mod.elf ]] || die "module link failed"
+# ⚠ THE grep IS NEEDED AND THE PIPELINE AROUND IT HIDES REAL FAILURES. lld warns `cannot find entry
+# symbol _start; not setting start address` on every module link, because orbis.ld has ENTRY(_start)
+# and crtlib.o has no _start - correct for a shared object, and noise. But piping into grep makes the
+# pipeline's status grep's and `|| true` discards even that, so a link that failed for any OTHER
+# reason used to be silent - and `[[ -s ]]` was the only detector left, which was no detector at all:
+# OUT is never emptied, so the previous run's g1mod.elf passed the size test and this script went on
+# to package and deploy A STALE MODULE UNDER A FRESH BUILD NAME. On a console where a person installs
+# every package by hand, that is the worst failure this script can have.
+#
+# So the link writes its diagnostics to a file, the exit status is the script's own, and the stale
+# output is removed before the link rather than trusted after it. ORB-65.
+link_module() {  # $1: output .elf, rest: the link line
+  local out="$1"; shift
+  rm -f "${out}"
+  if ! "$@" -o "${out}" 2> "${out}.log"; then
+    grep -v 'cannot find entry symbol _start' "${out}.log" >&2 || true
+    die "module link failed: $(basename "${out}")"
+  fi
+  grep -v 'cannot find entry symbol _start' "${out}.log" >&2 || true
+}
+link_module "${OUT}/g1mod.elf" "${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1mod.o" "${OUT}/g1modxx.o" "${MODLIBS[@]}"
+[[ -s ${OUT}/g1mod.elf ]] || die "module link produced no g1mod.elf"
 "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${OUT}/g1mod.elf" || die "the module breaks the crt contract (ORB-36)"
 "${FSELF}" build "${OUT}/g1mod.elf" --oelf "${OUT}/g1mod.oelf" --prx "${OUT}/g1mod.prx" \
     --paid 0x3800000000000011 >/dev/null || die "orbis-elf --prx failed"
@@ -135,8 +156,8 @@ printf 'ok       module g1mod.prx %s\n' "$(du -h "${OUT}/g1mod.prx" | cut -f1)"
 # and not the constructor, libc++, DT_INIT and unload checks g1mod already covers.
 "${ORBSDK_LLVM_BIN}/clang" "${MODCFLAGS[@]}" -c "${HERE}/module/g1probe.c" -o "${OUT}/g1probe.o" \
   || die "g1probe compile failed"
-"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1probe.o" -L"${OUT}/hoststub" -lg1smokehost "${MODLIBS[@]}" \
-  -o "${OUT}/g1probe.elf" 2>&1 | grep -v 'cannot find entry symbol _start' || true
+link_module "${OUT}/g1probe.elf" "${ORBSDK_LLVM_BIN}/clang++" "${OUT}/g1probe.o" \
+  -L"${OUT}/hoststub" -lg1smokehost "${MODLIBS[@]}"
 [[ -s ${OUT}/g1probe.elf ]] || die "g1probe link failed"
 "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${OUT}/g1probe.elf" || die "g1probe breaks the crt contract (ORB-36)"
 # Two databases: nids/ for libkernel and the eboot's own for libg1smokehost. A library nids/ already
@@ -165,7 +186,8 @@ printf 'ok       pkg %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -
 
 (( DEPLOY )) || { printf 'not deploying; pass --deploy\n'; exit 0; }
 
-# The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
+# The console file must say which build it is. deploy.sh appends the date, so what lands is
+# <what>-<title-id>-<tag>-<HHMM>-<YYYYMMDD>.pkg. See doc-4.
 TAG_SLUG="$(printf '%s' "${TAG:-${LABEL:-build}}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
 "${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "g1smoke-${TITLE_ID}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" \
   || die "deploy failed"

@@ -1,7 +1,24 @@
-/* RetroArch - A frontend for libretro.
+/* Copyright © 2026 Mikołaj Mikołajczyk
+ * SPDX-License-Identifier: MIT
  *
  * __cxa_guard_acquire / __cxa_guard_release / __cxa_guard_abort - the C++ runtime's
  * function-local-static guards, replacing libc++abi's on this platform.
+ *
+ * ⚠ THE CAUSE THIS FILE EXISTS FOR IS GONE, AND THE FILE IS NOT. Everything below the next
+ * paragraph is the measurement against the PREDECESSOR SDK's prebuilt libc++ 11. Since ORB-39 the
+ * C++ runtime is built from source against this sysroot, and the defect cannot occur in it:
+ * SYS_gettid is defined nowhere under sysroot/usr/include, so libc++abi 22's cxa_guard_impl.h takes
+ * its mutex/condvar arm instead of the thread-id arm, and the freshly built
+ * libc++abi.a(cxa_guard.cpp.o) references no `syscall` at all - its only undefined names are
+ * pthread_mutex_lock/unlock and pthread_cond_wait/broadcast, which is the same synchronisation this
+ * file reimplements below. Measured 2026-09-23 (ORB-64).
+ *
+ * So this override is now dead weight that reads as load-bearing. ⚠ DELETING IT IS ORB-19's CALL,
+ * NOT A COMMENT FIX: it costs a console run to show that C++ statics still serialise correctly
+ * without it, and ORB-19 is the task that measures each of these members against this libc. Until
+ * then the code stays and this paragraph is why.
+ *
+ * ---------------------------------------------------------------- the original measurement, musl-era
  *
  * ⚠ THIS IS A CORRECTION, NOT A HACK, AND THE NEXT PERSON TO FIND A HAND-WRITTEN
  * __cxa_guard_acquire IN A GAME CONSOLE PORT IS RIGHT TO BE SUSPICIOUS. So: the measurement.
@@ -46,14 +63,15 @@
  * same function-local static - the ordinary case guard variables exist to serialise - the
  * second one aborts instead of waiting.
  *
- * ⚠ AND FIXING THE SDK HEADER WOULD NOT HELP, WHICH IS THE WHOLE REASON THIS FILE EXISTS.
- * libc++.a is shipped PREBUILT. `#define SYS_gettid __NR_getpid` was read when Sony's libc++
- * was compiled and the syscall number is baked into cxa_guard.cpp.o; deleting the line today
- * changes nothing until somebody rebuilds libc++ from source. Overriding the three entry
- * points is the only fix available from this repository.
+ * ⚠ AND FIXING THE SDK HEADER WOULD NOT HAVE HELPED, WHICH WAS THE REASON THIS FILE WAS WRITTEN.
+ * That SDK's libc++.a was shipped PREBUILT: `#define SYS_gettid __NR_getpid` was read when it was
+ * compiled and the syscall number was baked into its cxa_guard.cpp.o, so deleting the line changed
+ * nothing without a rebuild from source. Overriding the three entry points was the only fix
+ * available. Rebuilding from source is exactly what ORB-39 then did, which is why the paragraph at
+ * the top of this file supersedes this one.
  *
- * ⚠ SO IT IS CAUGHT BY DEFINITION ORDER, exactly as ps4/orbis_abort_report.c catches abort()
- * and __assert_fail - read that file for the mechanism in full. The precondition it warns
+ * ⚠ SO IT WAS CAUGHT BY DEFINITION ORDER, as orbis_abort_report.c catches abort() and
+ * __assert_fail - read that file for the mechanism in full. The precondition it warns
  * about ("overriding a symbol whose member defined anything else would be a different and much
  * worse idea") was checked before this was written:
  *
@@ -61,8 +79,8 @@
  *                                 T __cxa_guard_abort    ... and nothing else strong
  *
  * Three strong symbols, all three defined here, so that member is never pulled and there is no
- * duplicate. The core support archive and the frontend's own object list both sit ahead of
- * -lc++ on their link lines.
+ * duplicate. In orbsdk the ordering argument is gone: the three names are forced with -Wl,-u in
+ * orbis-exe.cfg, so this archive is read before libc++abi either way (decision-20).
  *
  * ⚠ ONLY THE IDENTITY IS CHANGED. THE LOCKING IS libc++abi's, DELIBERATELY.
  *
@@ -91,6 +109,12 @@
  * function. If %fs:0 read the same on every thread, __lockfile's owner check would be broken
  * and stdio would have been corrupting itself process-wide long before this. The console
  * wrote the file, so %fs:0 is a real per-thread pointer here.
+ *
+ * ⚠ THAT PROOF IS MUSL'S AND MUSL IS GONE (ORB-58). %fs:0 being a distinct per-thread address is a
+ * property of the kernel's thread pointer, not of the C library, so the conclusion is very likely
+ * unchanged - but the evidence above is a disassembly of a libc that is no longer in the link, and
+ * FreeBSD's stdio locks through pthread rather than a TCB word. Re-proving it needs a console run,
+ * which is ORB-19's business along with the rest of this file. Stated so nobody cites it as current.
  *
  * The alternatives were all worse:
  *
@@ -221,11 +245,12 @@ int  __cxa_guard_acquire(uint64_t *guard);
 void __cxa_guard_release(uint64_t *guard);
 void __cxa_guard_abort(uint64_t *guard);
 
-/* ⚠ NOT THROUGH orbis_report(). That lives in ps4/orbis_abort_report.c, which the CORE support
- * archive carries and the frontend does not, and a weak reference to it would come back as
- * `Failed to build FSELF: missing library for symbol` on whichever image lacked it. klog is
- * the channel orbis_report reaches first and the one it calls synchronous and reliable, so
- * this writes there directly and stays linkable in both images.
+/* ⚠ NOT THROUGH orbis_report(), AND THE ORIGINAL REASON NO LONGER APPLIES. It was that
+ * orbis_abort_report.c lived in the CORE support archive and not in the frontend's, so a reference
+ * to it came back as `Failed to build FSELF: missing library for symbol` on whichever image lacked
+ * it. Both files are members of liborbis-compat.a now (ORB-39), so either would link. What still
+ * holds is the cheaper half: klog is the channel orbis_report reaches first and the one it calls
+ * synchronous and reliable, so writing there directly costs nothing and adds no dependency.
  *
  * The guard's address is printed with the address of a function from this file beside it, for
  * the same reason abort() in orbis_abort_report.c prints two: a module lands wherever the

@@ -227,9 +227,11 @@ size_t orbis::threadStackFloor() {
 // project before it was relied on here - the link succeeds, and the caller's call lands on this
 // function rather than on libkernel.so:0xda78.
 //
-// ⚠ IT MUST BE PULLED IN BY --whole-archive. Nothing REFERENCES it: every caller already has
+// ⚠ IT MUST BE FORCED INTO THE LINK, BECAUSE NOTHING REFERENCES IT. Every caller already has
 // pthread_create resolved from libkernel unless this object is in the link, and an archive member
-// nobody references is an archive member the linker drops.
+// nobody references is an archive member the linker drops. The forcing is -Wl,-u,pthread_create in
+// orbis-exe.cfg and orbis-module.cfg (scripts/build-sysroot.sh's OVERRIDE list, decision-20), not
+// --whole-archive: no archive has been taken whole since the musl overlay left (ORB-57).
 // A libc whose locks are real from the first instruction is the C library's business, not this
 // file's: FreeBSD's libc takes its locks while __isthreaded is non-zero, and orbsdk's libc sets that
 // at startup because every thread here starts through libkernel and never through the libc

@@ -3,17 +3,13 @@ id: doc-21
 title: 'The libc''s syscall bottom: libkernel''s exports, thunks and ENOSYS'
 type: specification
 created_date: '2026-09-22 14:53'
+updated_date: '2026-09-23 09:51'
 ---
-
-ORB-56, decision-4, decision-9. This document explains how the FreeBSD libc (doc-20) reaches the kernel on a console where the `syscall` instruction may only be issued from libkernel's own text.
+ORB-56, decision-4, decision-9. How the FreeBSD libc (doc-20) reaches the kernel on a console where the `syscall` instruction may only be issued from libkernel's own text.
 
 ## The shape
 
-libkernel is FreeBSD's libc bottom half fused with libthr. In a FreeBSD build that bottom half is:
-- `lib/libc/sys`, 386 stubs generated from `syscalls.master`, each defining `__sys_s` (strong) and `_s` and `s` (weak);
-- about 46 C wrappers that call through `__libc_interposing[]`, a table libthr overwrites with its cancellation-aware versions.
-
-orbsdk builds none of that. Instead:
+libkernel is FreeBSD's libc bottom half fused with libthr. In a FreeBSD build that bottom half is `lib/libc/sys` — 386 stubs generated from `syscalls.master`, each defining `__sys_s` (strong) and `_s` and `s` (weak) — plus about 46 C wrappers that call through `__libc_interposing[]`, a table libthr overwrites with its cancellation-aware versions. orbsdk builds none of it. Instead:
 
 | piece | where |
 |---|---|
@@ -24,17 +20,34 @@ orbsdk builds none of that. Instead:
 | the ENOSYS body | `runtime/libc/src/orbis_enosys.c` |
 | rtld entry points libkernel does not export | `runtime/libc/src/orbis_rtld.c` |
 | `__isthreaded` starts at 1 | `runtime/libc/patches/0001-isthreaded-from-the-start.patch` |
+| `opendir` does not ask `statfs` whether it is on a union mount | `runtime/libc/patches/0003-opendir-without-statfs.patch` |
+
+## ⚠ The trap: a name that resolves is not a name that works
+
+That last row is the cost of the `enosys` column below, and it is the shape to expect again.
+`fstatfs` is a thunk onto libkernel's `_fstatfs`, which answers EPERM, and `opendir` treats an
+unanswerable union-mount question as a failure of the whole call — so **no program on this console
+could list a directory** until ORB-58 patched it. Nothing in the table or in the host checks could
+have predicted it: the symbol resolved, the archive linked, and only a console run showed `dir iter 0
+entries, error Operation not permitted`. A name being `enosys`, or a thunk to something that refuses,
+is not a gap in the libc's *link*; it is a gap in what the libc can *do*, and the two are found by
+different means. doc-20's patch table has the rest.
 
 ## The table
 
-Each name gets one of four kinds:
+Each name gets one of four kinds. Re-measured 2026-09-23 with
+`awk '!/^#/ && NF {print $2}' runtime/libc/sys/syscalls.tab | sort | uniq -c`:
 
-| kind | meaning | count on 2026-09-22 |
+| kind | meaning | count |
 |---|---|---|
 | `libc` | the libc defines it itself | 1 |
-| `libkernel` | libkernel exports this exact name; the import stub from `nids/` resolves it | 180 |
-| `thunk T` | libkernel exports another spelling `T`; the generated `jmp T@PLT` goes there | 293 |
+| `libkernel` | libkernel exports this exact name; the import stub from `nids/` resolves it | 179 |
+| `thunk T` | libkernel exports another spelling `T`; the generated `jmp T@PLT` goes there | 294 |
 | `enosys` | libkernel exports no spelling of it; it sets `errno = ENOSYS` and returns -1 | 729 |
+
+1203 in all. The split was 180/293 until ORB-59 moved `_open` out of the `libkernel` column and made
+it a thunk to `open`: 23 libc members call `_open` internally, `fopen` among them, so the anchored
+`open` was being bypassed and `fopen` could not open a file `stat` had just found.
 
 Spellings are tried in this order: the name itself, then `_s`, then `__sys_s`, then `s`. `_pthread_x` goes to `pthread_x`, and `__libc_x` to `x`, then `_x`.
 
@@ -46,12 +59,16 @@ Exports are read from `nids/libkernel.yaml`, i.e. `libkernel.sprx`. **`libkernel
 
 ## What the libc calls that is `enosys`
 
-47 names the libc actually references:
-- **ACLs and MAC:** `__acl_*`, `__mac_*`.
+45 `enosys` names are left undefined by the built archive (2026-09-23,
+`comm -12` of the table's `enosys` column against `llvm-nm -u build/sysroot/usr/lib/libc.a`):
+
+- **ACLs and MAC:** `__acl_*`, `___acl_*`, `__mac_*` — 22 of the 45.
 - **Directories and files:** `__getcwd` (`getcwd` then falls back to walking `..`; cwd tracking is ORB-19), `fstatat`, `readlink` (`realpath`, ORB-49), `fchdir`, `pathconf`, `statfs`, `getfsstat`, `umask`.
 - **Processes:** `fork`, `vfork` (so `popen`, `system` and `posix_spawn` fail cleanly), `setsid`, `setpgid`, `wait6`.
 - **Newer calls with an older fallback or none:** `pipe2`, `accept4`, `ppoll`, `clock_nanosleep`, `aio_suspend`.
-- **Other:** `__sys_thr_kill` and `__sys_thr_self` (only `gen/raise.c`, which is not built); `cap_getmode`, `clock_getcpuclockid2`, `__semctl`.
+- **Other:** `__sysctl`, `syscall`, `utrace`, `cap_getmode`, `clock_getcpuclockid2`.
+
+Two more are referenced only by libc files that are not built: `__sys_thr_kill` and `__sys_thr_self` (`gen/raise.c`), and `__semctl` (`gen/semctl.c`).
 
 ## libc files left out because they would shadow libkernel
 
@@ -90,5 +107,9 @@ libthr sets `__isthreaded` at the first `pthread_create`. libkernel's `pthread_c
   - regenerates the table (`--check`); the generator fails if the libc leaves any name undefined that is neither libkernel's nor the allocator's;
   - adds a `syscall` object and an `environ` object to copies of the archive and requires `check-archive.sh` to refuse each;
   - links the whole archive against the import stubs with `--no-undefined`. The only undefined names are `malloc`, `calloc`, `realloc`, `free` and `posix_memalign` (ORB-57).
+- `tests/libc-fixes/check.sh` disassembles `open` in a linked program and fails if it calls `_open`, which after ORB-59 would be a jump straight back to `open`: every `fopen` recursing until the stack ends. A stale archive beside a fresh table is enough to reintroduce it.
 
-Nothing here has run on the console yet; that is ORB-57's hello.
+On the console since ORB-57's hello, 2026-09-22 (`libchello-ORBS00010-orb57final-2029`): 15 checks
+passed, and `tests/g1-smoke` has exercised the bottom half on every run since. What ENOSYS costs in
+practice is visible there too — `fstatat` still returns errno 78, because 63 of these names are
+exported only by `libkernel_sys.sprx`.

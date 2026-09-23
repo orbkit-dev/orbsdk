@@ -17,7 +17,7 @@ The estimate was 2–4 months to a booting hello. What it actually took, all on 
 | step | what was reached |
 |---|---|
 | ORB-18 | 763 installed headers and 704 libc sources from FreeBSD's own Makefiles; two clean builds byte-identical |
-| ORB-56 | 1022 syscall entries over libkernel's exports; the whole archive links with nothing undefined |
+| ORB-56 | 1203 syscall and libthr-seam names routed onto libkernel's exports; the whole archive links with nothing undefined |
 | ORB-57 | `tests/libc/hello` on the console: 15 checks, jemalloc across 8 threads, the page size from both sides |
 | ORB-58 | the C++ runtime, liborbis, the portlibs and the products; OpenGothic loads a world and is playable |
 | ORB-59 | jemalloc's pages out of direct memory, which is what a world load needs |
@@ -25,27 +25,28 @@ The estimate was 2–4 months to a booting hello. What it actually took, all on 
 One day to hello, two to a playable game. The gate's three-month clock started the same morning and
 never got near its bound, so the schedule half of G2 does not fire.
 
-What C.1 turned out to be worth, beyond not stalling — each of these was a defect in the predecessor
-SDK that the new libc removed rather than worked around:
+What C.1 turned out to be worth, beyond not stalling — each of these was a predecessor-SDK defect the
+new libc **removed** rather than worked around:
 
 - the kernel's own `struct stat`, signals, `rusage`, `kevent`, `sockaddr` and `sigaction` layouts, with
-  no translation layer anywhere (decision-16, doc-6): the stat interposer is deleted.
-- a 32-bit `wchar_t` that C and C++ agree on, so the 16-bit wide-character replacements and the
-  renamed `libc16` members are deleted.
-- jemalloc instead of musl's oldmalloc, with the console's page size and overcommit compiled in
-  (decision-19), and its pages reachable from direct memory (ORB-59).
-- `libm`, `libstdthreads` and the message catalogues, which musl either lacked or hid (decision-20).
-- `realpath`, `glob`, `opendir` and `getcwd` answering correctly — `getcwd` now returns `/` where it
+  no translation layer anywhere, so the stat interposer is deleted (decision-16, doc-6);
+- a 32-bit `wchar_t` that C and C++ agree on, so the wide-character replacements and the renamed
+  `libc16` members are deleted (decision-15);
+- jemalloc instead of musl's oldmalloc, the console's page size and overcommit compiled in, its pages
+  out of direct memory (decision-19, ORB-59);
+- `libm`, `libstdthreads` and the message catalogues, which musl either lacked or hid (decision-20);
+- `realpath`, `glob`, `opendir` and `getcwd` answering correctly — `getcwd` returns `/` where it
   answered EPERM, which was ORB-49's defect and is the C library's own doing.
 
 What it cost, stated so that a future reader can weigh it: four defects that only a console run found
 (`opendir` on a `statfs` libkernel does not export; libkernel's `lstat` answering EPERM; the libc's
 internal `_open` bypassing the path anchoring, so `fopen` could not open what `stat` had just found;
 and FreeBSD's `<sys/cdefs.h>` making `_Alignof` a function-like macro, which breaks libc++'s
-`<type_traits>` in C++03), plus three follow-ups that are open rather than hidden: ORB-60 (the
+`<type_traits>` in C++03), plus three follow-ups that were left open rather than hidden: ORB-60 (the
 libretro cores the FreeBSD headers broke), ORB-61 (what the default locale encodes — FreeBSD's C
 locale is single-byte where musl's was UTF-8), ORB-62 (a module's thread-locals must not be
-local-exec).
+local-exec). Two of the three are closed: ORB-60 landed nine core patches and ORB-62 became
+[[decision-24]]. **ORB-61 is still open**, and it is the one that changes what programs see.
 
 ## Decision
 

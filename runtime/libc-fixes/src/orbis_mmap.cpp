@@ -15,20 +15,21 @@
 #include <cstdint>
 #include <cstring>
 
-// The three musl-internal names. Declared here rather than pulled from a header because
-// no header declares them: they are libc.a's own linkage between the allocator and the
-// kernel, and og_ps4_mmap.h explains why intercepting them - and not `mmap` - is what
-// leaves ZenKit's archive mapping untouched by construction.
-// The hooks jemalloc's patched pages.c calls; see the end of this file.
+// The hooks jemalloc's patched pages.c calls (runtime/libc/patches/0004-jemalloc-page-hooks.patch);
+// the contract they must keep is in the comment at the end of this file. Declared here because no
+// header declares them: they are weak references inside the C library, so a build without this file
+// linked takes pages.c's ordinary mmap path instead. ORB-59.
 extern "C" void* __orbsdk_pages_map(size_t len, int commit);
 extern "C" int   __orbsdk_pages_unmap(void* addr, size_t len);
 extern "C" int   __orbsdk_pages_owned(const void* addr);
 
 namespace {
 
-// 16 KiB. musl rounds every mapping to this and this is what it calls PAGE_SIZE:
-// `addq $0x400f,%rbx; andq $-0x4000,%rbx` at malloc+0x5a, and the identical pair in
-// __expand_heap. Not the 4 KiB a Linux intuition supplies.
+// 16 KiB, the kernel's page (ORB-31; abi/orbis_abi.h ORBIS_ABI_PAGE_SIZE). Not the 4 KiB a Linux
+// intuition supplies. It is also what jemalloc is compiled for - LG_PAGE 14, patched into
+// jemalloc_internal_defs.h by runtime/libc/patches/0002 - so a chunk it asks for is a whole number
+// of these. (It was measured off musl's `addq $0x400f,%rbx; andq $-0x4000,%rbx` at malloc+0x5a,
+// before ORB-31 asked the kernel directly; the value did not move.)
 constexpr uint64_t Page = 0x4000;
 
 // The direct-memory quantum, used as both the length round-up and the alignment, exactly
@@ -37,17 +38,19 @@ constexpr uint64_t DirectAlign = 0x200000;
 
 // Design point 7, verified rather than assumed: a 2 MiB-aligned base is a 16 KiB-aligned
 // base, so an offset that is a multiple of Page is an address that is page aligned and
-// musl never sees an unaligned mapping.
-static_assert(DirectAlign%Page==0,"direct-memory alignment no longer covers musl's page");
+// jemalloc never sees an unaligned chunk.
+static_assert(DirectAlign%Page==0,"direct-memory alignment no longer covers the kernel's page");
 
 constexpr uint64_t CarveBytes = 128ull*1024*1024;
 constexpr uint32_t MaxCarves  = 12;
 constexpr uint64_t DirectCap  = uint64_t(MaxCarves)*CarveBytes;
 
-// 128 MiB / 240 KiB (the smallest mapping musl can ask for) is 546 live blocks, and a
-// free block can only exist between two used ones, so 1536 is a factor of ~1.4 above the
-// worst case a carve-out can reach. Running out is not fatal - the next carve-out is
-// tried and then the flexible pool, both loudly.
+// The bound was derived against musl, whose smallest mapping was 240 KiB: 128 MiB / 240 KiB is 546
+// live blocks, a free block can only exist between two used ones, and 1536 is ~1.4x that worst case.
+// ⚠ THE CLIENT IS NOW jemalloc AND THE MARGIN GREW RATHER THAN SHRANK: its smallest request is a
+// 2 MiB chunk, so a 128 MiB carve-out holds 64 of them and 1536 is ~24x the worst case (ORB-59,
+// ORB-64). Kept at 1536 because the array costs nothing and a future hook client may ask smaller.
+// Running out is not fatal - the next carve-out is tried and then the flexible pool, both loudly.
 constexpr uint32_t MaxBlocks = 1536;
 
 // What a fallback mapping asks the kernel for: PROT_READ|PROT_WRITE == 3 and
@@ -84,7 +87,8 @@ std::atomic<uint64_t> liveBytes{0};
 std::atomic<uint32_t> fallbackLogged{0};
 std::atomic<uint32_t> failLogged{0};
 
-// The last pool refused too: musl's malloc returns null after this, and nothing else says so. ORB-50.
+// The last pool refused too: jemalloc's malloc returns null after this, and nothing else says so.
+// ORB-50 found the same silence under musl.
 void* mapFlexible(size_t len) {
   void* const p = mmap(nullptr,len,OwnedProt,OwnedFlags,-1,0);
   if(p==MAP_FAILED && failLogged.fetch_add(1,std::memory_order_relaxed)<LogCap) {
@@ -97,8 +101,10 @@ void* mapFlexible(size_t len) {
   }
 std::atomic<uint32_t> anomalyLogged{0};
 
-// A pthread mutex cannot be used here - see og_ps4_mmap.h, "thread safety". Nothing in
-// this lock or behind it reaches an allocator.
+// ⚠ A pthread MUTEX CANNOT BE USED HERE. This lock is taken on the allocator's own path, and
+// pthread_create is interposed in orbis_thread.cpp while pthread_mutex_lock can allocate, so a
+// mutex here can re-enter the allocator that is calling us. Nothing in this lock or behind it
+// reaches an allocator. (og_ps4_mmap.h, cited here until ORB-58, no longer exists.)
 std::atomic<int> lockFlag{0};
 
 void lockAcq() {
@@ -220,11 +226,11 @@ bool addCarveLocked(uint64_t need) {
     return false;
     }
 
-  // Verified, not assumed. musl hands the base straight to its chunk arithmetic, so a
+  // Verified, not assumed. jemalloc hands the base straight to its chunk arithmetic, so a
   // base that is not page aligned would corrupt the heap silently rather than fail.
   if((reinterpret_cast<uintptr_t>(va) & (Page-1))!=0) {
     orbis_log("mem mmap-direct: sceKernelMapDirectMemory returned %p, which is NOT %llu-byte "
-            "aligned - refusing to hand musl a base its page arithmetic cannot use",
+            "aligned - refusing to hand the allocator a base its page arithmetic cannot use",
             va,(unsigned long long)Page);
     sceKernelMunmap(va,size_t(len));
     sceKernelReleaseDirectMemory(phys,size_t(len));
@@ -367,12 +373,20 @@ void* mapOwned(size_t len, uint64_t align) {
       }
     }
   if(out!=nullptr) {
-    // NOT optional, and not defensive. musl is entitled to assume MAP_ANON memory is
-    // zero filled, and it DOES: calloc returns a mapped chunk without clearing it at all.
-    // `testb $0x1,-0x8(%rbx); je` at calloc+0x5f tests the chunk's C_INUSE bit, which is
-    // 0 exactly for mmapped chunks, and that branch skips the mal0_clear that every other
-    // chunk goes through. A recycled block handed back dirty would therefore make
-    // calloc() return garbage, silently, at a call site with no way to notice.
+    // NOT optional, and not defensive. An allocator is entitled to assume a fresh anonymous
+    // mapping is zero filled, and both this file's clients have: musl's calloc returned a mapped
+    // chunk without clearing it at all (`testb $0x1,-0x8(%rbx); je` at calloc+0x5f tests the
+    // C_INUSE bit, 0 exactly for mmapped chunks, and that branch skipped mal0_clear), and
+    // jemalloc's arena_run_split_large_helper takes its "the run is untouched, and therefore
+    // zeroed" branch on the same premise. A recycled block handed back dirty makes calloc()
+    // return garbage, silently, at a call site with no way to notice.
+    //
+    // ⚠ AND THIS IS NOT WHAT MAKES calloc CORRECT ON A REUSED RUN - do not read it as the whole
+    // guarantee and delete the other half. This memset only covers a chunk freshly handed to
+    // jemalloc. A run jemalloc already owns, dirtied and then reuses never comes back here, and is
+    // zeroed only because __orbsdk_pages_owned refuses the decommit, which sends jemalloc down the
+    // purge branch that keeps the pages marked unzeroed. That was ORB-63; the reasoning is in
+    // runtime/libc/patches/0004-jemalloc-page-hooks.patch.
     //
     // Unconditional rather than only for recycled blocks: no pinned source says whether
     // sceKernelAllocateDirectMemory hands back zeroed pages, and this is not a question

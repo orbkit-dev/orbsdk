@@ -39,5 +39,10 @@ every SDK build compiles.
   compiler macro and the header set matters more than the kernel's true age, and `__ORBIS__` is the
   honest platform predicate. See [[decision-5]].
 - A drifting header fails the build rather than a user (ORB-3, ORB-9).
+  ⚠ **Ten of the twelve, not twelve.** `abi/orbis_abi.h` asserts `stat`, `sigaction`, `stack_t`,
+  `sigset_t`, `timespec`, `timeval`, `sockaddr`, `rusage`, `iovec` and `pollfd`. `struct dirent` has no
+  assertion at all, and `struct kevent` has only the size constant `ORBIS_ABI_KEVENT_SIZE = 32` with
+  nothing checking it — and `dirent` is one of the two structs ino64 reshaped, which is the whole reason
+  for the pin. Closing that is code, not prose.
 - Upgrading past FreeBSD 11 is not a maintenance task to be done later. It would reintroduce ino64.
   This pin is permanent for as long as the console is.

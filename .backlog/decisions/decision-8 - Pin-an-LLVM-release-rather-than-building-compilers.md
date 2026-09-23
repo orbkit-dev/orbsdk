@@ -54,9 +54,8 @@ major" as equivalent. An earlier version of this decision allowed that; it is wi
   That crosses into building a compiler, so it is deliberately not the starting position. It becomes
   attractive at the same moment a binary cache exists (ORB-23), since that is the same hosting.
 - Host tool discovery stops being "whatever `find_program` returns" and becomes a version check with a
-  remedy message (`orbis-doctor`, ORB-24).
-- LLVM upgrades become a deliberate, dated act with a runtimes rebuild behind them, not something that
-  happens because somebody ran `brew upgrade`.
+  remedy message (`orbis-doctor`, ORB-24). An upgrade is a deliberate, dated act with a runtimes rebuild
+  behind it, not something that happens because somebody ran `brew upgrade`.
 - The SDK tarball itself still does not contain LLVM. The installer fetches it alongside. That keeps
   the artifact that carries *our* work small and separately versioned from the compiler that builds it.
 - Windows hosts are covered by the same assets (`clang+llvm-*-pc-windows-msvc`), whenever Windows

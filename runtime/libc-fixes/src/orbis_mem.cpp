@@ -120,9 +120,11 @@ void* allocPlain(size_t n) {
   }
 
 void* allocAligned(size_t n, size_t align) {
-  // posix_memalign, not aligned_alloc: it is what libc++'s own operator new uses on this
-  // toolchain (`U posix_memalign` in libc++.a's stdlib_new_delete.cpp.o), so the pointers
-  // this hands out are freed by exactly the routine that already frees libc++'s.
+  // posix_memalign, and the point is that the pointers this hands out are freed by exactly the
+  // routine that already frees the C++ runtime's. ⚠ THE EVIDENCE USED TO BE STATED BACKWARDS: it
+  // said libc++.a's stdlib_new_delete.cpp.o has `U posix_memalign`. That object is in libc++ABI.a,
+  // and its undefined list is malloc, free and aligned_alloc (ORB-64). Either call is safe here
+  // because jemalloc frees both, which is the property that actually matters.
   void* p = nullptr;
   if(align<sizeof(void*))
     align = sizeof(void*);
@@ -139,10 +141,15 @@ void orbis::memCensus(const char* where) {
 
 // ------------------------------------------------------------ replaceable allocation
 //
-// libc++ ships these as WEAK symbols (`W _Znwm` in stdlib_new_delete.cpp.o), so a strong
-// definition in a source of the executable simply wins - the same linker rule the stat
-// interposition rests on, and the reason this file has to be a source of the target and
-// not a library member. The matching `operator delete`s are deliberately NOT replaced:
+// libc++abi ships these as WEAK symbols (`W _Znwm` in its stdlib_new_delete.cpp.o), so a strong
+// definition reached first simply wins. ⚠ THIS FILE IS AN ARCHIVE MEMBER AND THAT IS FINE - the
+// comment used to say it had to be a source of the target instead. It is a member of
+// liborbis-compat.a, which sits ahead of -lc++abi on the link line (scripts/build-sysroot.sh), so a
+// program's own undefined `operator new` pulls THIS member first and libc++abi's weak definition is
+// never reached. Verified with -Wl,--why-extract on tests/g1-smoke: main.o pulls orbis_mem.o for
+// `operator new(unsigned long)`, and the linked image's _Znwm is ours (ORB-64). What it does depend
+// on is that link order; -u would make it independent of it, as the other overrides are.
+// The matching `operator delete`s are deliberately NOT replaced:
 // libc++'s call free(), and everything below produces free-able pointers.
 //
 // Why replace them at all, when libc++'s own version already throws std::bad_alloc: it

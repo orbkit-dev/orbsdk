@@ -25,9 +25,12 @@
 #include <unistd.h>
 
 extern "C" {
-/* libkernel's entry points. libc.a defines none of these names except where noted. */
+/* libkernel's entry points. libc.a defines none of these names - verified 2026-09-23 (ORB-64) with
+   llvm-nm over the sysroot's libc.a and against runtime/libc/sys/syscalls.tab, which marks every one
+   of them `libkernel`. The underscore spellings below are libkernel's own, taken directly so this
+   file measures the kernel's structs and not an interposer's view of them. */
 int     orbsdk_raw_sigaction(int sig, const void* act, void* oact) __asm__("_sigaction");
-int     orbsdk_raw_sigprocmask(int how, const void* set, void* oset) __asm__("_sigprocmask"); /* libc.a has sigprocmask */
+int     orbsdk_raw_sigprocmask(int how, const void* set, void* oset) __asm__("_sigprocmask");
 int     orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
 int     orbsdk_raw_getrusage(int who, void* ru) __asm__("getrusage");
 int     orbsdk_raw_kqueue(void) __asm__("kqueue");
@@ -40,8 +43,10 @@ int     orbsdk_raw_getsockname(int s, void* addr, uint32_t* len) __asm__("getsoc
 int     orbsdk_raw_umtx_op(void* obj, int op, unsigned long val, void* uaddr, void* uaddr2) __asm__("_umtx_op");
 int     orbsdk_raw_kill(int pid, int sig) __asm__("kill");
 int     orbsdk_raw_getpid(void) __asm__("getpid");
-int     orbsdk_raw_fcntl(int fd, int cmd, long arg) __asm__("_fcntl"); /* libc.a has fcntl */
-int32_t sceKernelOpen(const char* path, int flags, int mode); /* libc.a has open, over Linux flags */
+int     orbsdk_raw_fcntl(int fd, int cmd, long arg) __asm__("_fcntl");
+/* The raw entry. The `open` a program links is liborbis-compat's orbis_paths.o, which anchors a
+   relative path and passes FreeBSD flags through; this probe wants neither. */
+int32_t sceKernelOpen(const char* path, int flags, int mode);
 int     orbsdk_raw_ftruncate(int fd, int64_t len) __asm__("ftruncate");
 int32_t sceKernelMmap(void* addr, size_t len, int prot, int flags, int fd, int64_t off, void** res);
 int32_t sceKernelGettimeofday(void* tv);
@@ -476,13 +481,23 @@ void on_bus(int s) {
 
 } // namespace
 
-/* musl's abort: raise(6); block all; reset 6 to default; raise(6); sigprocmask(1, {6}) meaning
- * Linux UNBLOCK; hlt. A SIGABRT handler that returns gets past the first raise, so the crash report
- * says whether the final unblock worked: 6 if it did, 10 or 11 from the hlt if `how` was read as
- * FreeBSD's BLOCK. */
+/* ⚠ THIS PROBE WAS WRITTEN FOR musl's abort AND NOTHING IT LOOKED FOR EXISTS ANY MORE (ORB-64).
+ * musl's was: raise(6); block all; reset 6 to default; raise(6); sigprocmask(1, {6}) read as Linux
+ * UNBLOCK; hlt - so a SIGABRT handler that returned got past the first raise, and signal 10 or 11
+ * in the crash report meant the hlt had been reached because `how` was read as FreeBSD's BLOCK.
+ *
+ * What runs now is liborbis-compat's abort (runtime/libc-fixes/src/orbis_abort_report.c, forced
+ * with -Wl,-u,abort): it reports through klog, then raise(SIGABRT) and _Exit(134). There is no
+ * second raise, no sigprocmask and no hlt, so the 10/11 outcome this probe reads for cannot occur
+ * and signal 6 says nothing about a mask. FreeBSD's own abort.c underneath it uses
+ * __libc_sigprocmask(SIG_SETMASK, ...) and also never executes a hlt.
+ *
+ * It is left in because reaching abort() at all, and seeing the report line come out, is still
+ * worth one line of a console run - but the expectation below is stale and is NOT evidence of a
+ * mask bug either way. ORB-67 decides what this probe should assert. */
 void abort_probe_last() {
   int r = install(6, on_any);
-  say("s.abort     SIGABRT handler that returns installed rc %d; calling libc.a abort(). Crash report signal 6 = unblock worked, 10/11 = hlt reached", r);
+  say("s.abort     SIGABRT handler that returns installed rc %d; calling abort() (liborbis-compat's). Expect the abort report line, then signal 6", r);
   abort();
 }
 

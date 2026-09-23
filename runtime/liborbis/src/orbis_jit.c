@@ -5,7 +5,8 @@
  * reason: it defines seven orbis_jit_* names and no libc name (llvm-nm -g --defined-only: 7 / 0),
  * so nothing can reach it except a program that writes one of those names down - which is the
  * definition of a runtime library and the opposite of the overlay, whose members are reached by
- * the LINKER, unnamed, under --whole-archive. Every consumer force-loaded this arena into every
+ * the LINKER, unnamed - at the time under --whole-archive, and by -Wl,-u since ORB-57. Either way
+ * every consumer force-loaded this arena into every
  * image, including the CTS, Mesa and both examples, none of which recompile anything.
  *
  * ⚠ IT STILL CALLS THE OVERLAY AND NEVER THE REVERSE: orbis_env_get for the knobs and
@@ -138,11 +139,18 @@ static const char *orbis_jit_err(int32_t rc)
  * load/construct/unload cycles in 82 ms, measured 2026-09-01. A failure is still loud; success says
  * it once per arena and then stops.
  *
- * ⚠ AND orbis_env_get, NOT getenv. This file ends up inside a .prx, every .prx links its own musl
- * `environ`, and setenv() in the eboot is invisible to it - so a knob read with getenv cannot be
- * set on a console at all, and looks exactly like a knob with no effect. The predecessor this file
- * replaces reads ORBIS_EXEC_MEM_VERBOSE with getenv and has therefore never once been switched on.
- * scripts/check-env-knobs.sh exists for that mistake and would reject this file if it repeated it. */
+ * ⚠ AND orbis_env_get, NOT getenv. This file ends up inside a .prx, and a knob read with getenv
+ * there cannot be set on a console at all - it looks exactly like a knob with no effect. The
+ * predecessor this file replaces reads ORBIS_EXEC_MEM_VERBOSE with getenv and has therefore never
+ * once been switched on. runtime/libc-fixes/test/check-env-knobs.sh exists for that mistake and
+ * would reject this file if it repeated it.
+ *
+ * ⚠ THE MECHANISM HAS CHANGED AND THE CONCLUSION HAS NOT. It used to be that every .prx linked its
+ * own musl `environ`, so the eboot's and the module's were different objects. musl is gone
+ * (ORB-58) and `environ` is libkernel's now - runtime/libc/check-archive.sh refuses a libc.a that
+ * defines it - so whether a module and the eboot now share one is a CONSOLE question nobody has
+ * asked. orbis_env_get keeps its own table either way, so this file does not depend on the answer;
+ * do not cite the musl reason as current. */
 static int s_verbose = -1;
 
 static int orbis_jit_should_log(void)
@@ -238,8 +246,9 @@ static void orbis_jit_record(int ok)
 
 /* The address this module's rel32 displacements are measured from. It is the address of a function
  * in THIS object, and that is exact rather than approximate: orbis_jit.o is an archive member of
- * liborbis-compat.a, pulled into whichever module references it, so a core that calls this file is
- * the module this file is in. */
+ * liborbis.a (it moved out of the overlay in ORB-40; see the note at the top of this file), pulled
+ * into whichever module references it, so a core that calls this file is the module this file is
+ * in. */
 static uintptr_t orbis_jit_anchor(void)
 {
    return (uintptr_t)(void *)&orbis_jit_alloc;

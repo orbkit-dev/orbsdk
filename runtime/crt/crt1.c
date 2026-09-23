@@ -11,7 +11,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* --- process parameters: .data.sce_process_param, which create-fself makes PT_SCE_PROCPARAM --- */
+/* --- process parameters: .data.sce_process_param, which the post-link step makes PT_SCE_PROCPARAM
+   (tools/orbis-elf.py since ORB-26; create-fself before it, byte-identically) --- */
 
 /* Sony's libc refuses to start without it (PRX_RUNTIME_ERROR, measured); the malloc/new replace
  * table slots may be null (measured). */

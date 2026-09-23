@@ -3,8 +3,9 @@
  *
  * A triangle on the television, from the bundle, in one file.
  *
- * WHAT THIS IS FOR. hello/ proves the bundle's LAYOUT: corrected headers, the overlay archive under
- * --whole-archive, the linker script, crt1.o, and create-fself turning the result into an eboot. It
+ * WHAT THIS IS FOR. hello/ proves the bundle's LAYOUT: corrected headers, liborbis-compat.a, the
+ * linker script, crt1.o, and orbis-elf turning the result into an eboot (ORB-26; it was
+ * create-fself under --whole-archive when this was written). It
  * deliberately touches no Mesa. This one is the other half - the workflow a person actually came
  * here for. It answers, in one run and with no engine, whether RADV comes up on this console and
  * whether a frame reaches the screen.

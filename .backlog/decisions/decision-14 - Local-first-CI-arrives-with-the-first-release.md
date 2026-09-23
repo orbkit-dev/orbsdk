@@ -11,16 +11,21 @@ The plan leans on CI in several places: a build on every push, an ABI header com
 nightly ports matrix, byte-comparison of two builds, a console runner. All of that is right
 eventually and premature now.
 
-Nothing here has been built yet. Gate G1 has not run. The target triple is undecided. There is one
-developer, on one machine, with a console on the same desk. Under those conditions a CI pipeline is
-not a safety net — it is a second build system to keep working, configured against inputs that are
-still changing, paid for on every push in attention rather than money.
+**As of 2026-09-20, when this was written:** nothing here had been built yet, gate G1 had not run, and
+the target triple was undecided. There was one developer, on one machine, with a console on the same
+desk. Under those conditions a CI pipeline is not a safety net — it is a second build system to keep
+working, configured against inputs that are still changing, paid for on every push in attention rather
+than money.
 
-The predecessor repositories show both sides of this. Their CI is genuinely good: negative controls
-that corrupt a header and require a specific error message, mutation tests, exact exit codes. It is
-also 1576 lines in one repository, with cache keys hand-synced across two others and pins carried as
-literal SHAs in an env block — an amount of machinery that only pays back once the thing it builds is
-stable enough to regress.
+⚠ **That paragraph is a snapshot of 2026-09-20 and was read as current for three days**, including by
+README.md, which repeated "nothing is built yet" on the front page long after both gates had closed. A
+Context section states the world at the date in the frontmatter and at no other date; the condition that
+expires *this* decision is in the Decision below.
+
+The predecessor repositories show both sides. Their CI is genuinely good — negative controls that
+corrupt a header and require a specific error message, mutation tests, exact exit codes — and it is also
+1576 lines in one repository, with cache keys hand-synced across two others and pins as literal SHAs in
+an env block. That much machinery only pays back once the thing it builds is stable enough to regress.
 
 ## Decision
 
@@ -39,8 +44,11 @@ The repository is **private** until then.
   where it runs.
 - Acceptance criteria that say "in every CI job" mean "in the local build now, and in CI when CI
   exists". ORB-3 is the one affected today.
-- ORB-16 is where this decision expires: shipping a versioned artifact with a setup action is exactly
-  the point at which somebody else consumes the build and CI starts earning its keep.
+- **Where this expires: ORB-52** — building and publishing the artifact in CI with a setup action, which
+  is the point at which somebody else consumes the build. ⚠ This clause used to name ORB-16, and ORB-16
+  is **done**: the versioned `orbsdk-<version>-<host>.tar.zst` exists and is built by
+  `scripts/package-sdk.sh` locally. ORB-52 was split out of it on 2026-09-22 and carries the CI half, so
+  packaging an artifact did not by itself expire this decision. There is still no `.github/` in the tree.
 - Reproducibility is still a requirement, it is just checked by hand until then: two builds of the
   same pinned inputs must produce the same sysroot.
 - Private also means the licensing work is not urgent in the way it would be for a public repository.

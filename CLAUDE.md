@@ -86,6 +86,43 @@ Rule: a document is written when a **decision** is made, not when code is writte
 pointer (`/* see decision-6 */`), never the reasoning. This is what replaces the 405 `⚠` markers in the
 repositories this one supersedes.
 
+### What earns a decision record
+
+**Name all three, or it is not a decision.** Writing one feels like diligence, which is why the count
+only ever goes up: after 25 of them, nine had no stated reversal condition at all, and two turned out to
+be conventions with no alternative behind them.
+
+1. **An alternative that was actually available.** Not "we could have not done this" — a second way that
+   someone would plausibly have taken.
+2. **A cost paid for choosing.** If the choice cost nothing, there was no contest, and a record of an
+   uncontested choice is a rule dressed up as a decision.
+3. **A condition that would reverse it.** If nothing could reverse it, it is a fact; if only a recount
+   or a taste could, it is a convention.
+
+Where the rest goes: a rule with no alternative is a line in **this file**; a measurement is a
+**`backlog doc`**; the order of the work is **`plan.md`**; what a task is waiting for is the **task**.
+
+⚠ A superseded decision stays as a file with a pointer at what replaced it — `decision-7` and
+`decision-18` are the shape. Removing one is `rm` and frees its id, which breaks every citation by
+number.
+
+### Where a document goes
+
+A directory under `.backlog/docs/` names a **subject**, and it matches the word the source tree already
+uses for it — `runtime/` means `runtime/crt`, `runtime/libc`, `runtime/libc-fixes`, `runtime/liborbis`.
+
+- **A status is never a directory.** It goes in the document's first line, where the same edit that
+  changes the fact changes the statement. A `decisions-pending/` directory once held a question that had
+  been settled two days earlier, because nothing updates a path.
+- **No directory for a single document.** One subject, one directory, from two documents up.
+- **One document at the root**, and only because this file names it: `doc-4`, the console guide.
+- **Cite a document by id, never by path.** That is what keeps a move free — one
+  `backlog doc update <id> -p <dir>` and nothing follows it. Anything hard-coding `.backlog/docs/<dir>/`
+  breaks the next layout change and should be refused in review.
+
+A **tag** is cheaper than a directory and worth trying first: `clean-room` collects doc-9, doc-18, doc-19
+and doc-22 across three subjects, which no tree can do. See doc-23 for the layout as it stands.
+
 ### Documentation does not live in source files
 
 **Hard rule. Prose documentation goes to `backlog doc`, not into the code.**

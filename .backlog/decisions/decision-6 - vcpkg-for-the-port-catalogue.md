@@ -38,9 +38,15 @@ Binary cache: a read-only HTTP provider against a bucket we already run.
 
 ## Consequences
 
-- The three `.recipe` files and `orbis-portlib.sh` are retired. The knowledge in them is not lost: the
-  `upstream:` versus `fork:` distinction, `exit:` routes and `upstream-status:` map one-to-one onto an
-  overlay port directory, and the weekly dry-apply job keeps running against the patches there.
+⚠ **Not executed yet.** ORB-14 (the triplet and the first overlay ports) is open, and it was deliberately
+held until gate G2 resolved, because a binary cache built against an unsettled C ABI is worse than none
+([[decision-22]]). Until then the recipes and `tools/orbis-portlib.sh` are the catalogue, rebuilt inside
+orbsdk by ORB-46 and load-bearing for the sysroot ABI stamp ([[decision-17]]).
+
+- The `.recipe` files and `orbis-portlib.sh` are retired **when this lands**, not before. The knowledge
+  in them is not lost: the `upstream:` versus `fork:` distinction, `exit:` routes and `upstream-status:`
+  map one-to-one onto an overlay port directory, and the weekly dry-apply job keeps running against the
+  patches there.
 - Microsoft CI-test nothing on the Xbox triplet and roughly 1100 ports fail there. The answer is not
   to chase 2500 ports but to build a curated list nightly from an empty cache, so rot is found by a
   job rather than by a user mid-port (ORB-23).

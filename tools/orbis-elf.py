@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: BSD-2-Clause
-"""Sony ELF post-processing: a linked -pie ELF to an .oelf and a fake-signed SELF, a dumper for
-either, and the .gp4 project file PkgTool.Core builds a package from. ORB-26; see doc-22 for the
-measured shapes this was written from and for the clean room it was written in.
+"""Sony ELF post-processing: a linked ET_DYN image - a -pie executable or a -shared module - to an
+.oelf and a fake-signed SELF, a dumper for either, and the .gp4 project file PkgTool.Core builds a
+package from. ORB-26; see doc-22 for the measured shapes this was written from and for the clean
+room it was written in.
 
 Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage
 
@@ -81,8 +82,11 @@ DT_FLAGS = 30
 DF_TEXTREL = 0x4
 
 # ⚠ 0x6100002b carries DT_PLTREL's value (7) and 0x6100002d carries DT_PLTRELSZ's (the byte count),
-# which is the opposite of what the numbering suggests. 0x6100002d held 0xd38 in g1smoke.oelf and
-# 0x870 in g1mod.oelf, exactly their inputs' DT_PLTRELSZ, while 0x6100002b held 7, which is DT_RELA.
+# which is the opposite of what the numbering suggests. In doc-22 section 2's reference images
+# 0x6100002d held 0xd38 and 0x870, exactly their inputs' DT_PLTRELSZ, while 0x6100002b held 7,
+# which is DT_RELA. ⚠ THOSE ARE THE REFERENCE IMAGES' NUMBERS, NOT TODAY'S BUILD: the files now
+# called g1smoke.oelf and g1mod.oelf hold 0xd20 and 0x888 (ORB-64). The identification is what
+# matters and it has not moved.
 # Named after what they were measured to hold; doc-22 section 9 records the correction.
 DT_SCE_FINGERPRINT = 0x61000007
 DT_SCE_ORIGINAL_FILENAME = 0x61000009
@@ -149,8 +153,9 @@ BRAND = b"ORBSDK-ORB26".ljust(0x18, b"\0")
 # written: a wrong magic here means the image was linked without orbsdk's crt and the loader would
 # refuse it far later, on the console.
 PROCPARAM_MAGIC = b"ORBI"
-# A u32 at +8, with a u32 version behind it; doc-22 reads the pair as one u64 and gets
-# 0x013cf4bf, which is the same bytes seen wrong (runtime/crt/crtlib.c has the struct).
+# A u32 at +8, with a u32 version behind it - the same reading as doc-22 section 6 and as
+# runtime/crt/crtlib.c's struct. (An earlier draft read the pair as one u64; doc-22 section 9
+# records that correction.)
 MODULEPARAM_MAGIC = 0x3C13F4BF
 DEFAULT_SDK_VERSION = 0x01000051
 
@@ -185,6 +190,11 @@ def sce_id(v):
 
 # --- a plain reader for the ELF the linker wrote --------------------------------------------------
 
+# ⚠ UNUSED, AND THE RULE IT DESCRIBES IS NOT THE ONE THAT SHIPPED. Nothing in tools/, tests/,
+# scripts/ or cmake/ reads STT_TLS or Sym.stype (ORB-64). What decides whether a symbol is
+# exported is whether a relocation names it - see pick_exports - not its type, so the TLS case
+# needs no special handling. Both are kept because a dumper reading st_info by name is the
+# obvious next use for them; delete them together if that never arrives.
 STT_TLS = 6   # a TLS symbol's st_value is its offset in the block, so 0 is valid
 
 
@@ -422,8 +432,14 @@ def build_symbols(elf, imports, exports, module_name, lib_name, is_module, origi
     """The SCE symbol table: the imports named `<nid>#<libid>#<modid>`, then the exports named
     against the image's own library 0 and module 0, then — for a module — the two entry-point names.
 
-    Index 1 is a LOCAL/SECTION placeholder with no name. Every relocation's symbol index is the
-    input .dynsym index plus one because of it, so it cannot be dropped."""
+    Index 1 is a LOCAL/SECTION placeholder with no name and cannot be dropped: `index[0] = 1` maps
+    the input's null symbol onto it.
+
+    ⚠ AN OUTPUT INDEX IS A POSITION IN THIS TABLE, NOT THE INPUT INDEX PLUS ONE. `index` is filled
+    below as `index[s.idx] = len(syms)` while only UNDEFINED imported symbols are appended, so the
+    two coincide only when the input .dynsym happens to list nothing but imports, contiguously from
+    1 - true of the g1smoke executable, false of any module that also exports. Measured on
+    g1mod.elf: 1441 of 1558 mapped indices are not idx+1 (ORB-64)."""
     st = Strtab()
     for m in imports.modules:
         st.add(m["name"] + ".prx")
@@ -668,7 +684,7 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
         die(f"{elf.path}: no DT_PLTGOT")
     if len(text) != 3:
         die(f"{elf.path}: {len(text)} PT_LOAD segments, expected 3 (text, relro, data) from "
-            f"sysroot/orbis.ld; see doc-9")
+            f"sysroot/ldscripts/orbis.ld; see doc-9")
 
     # PT_SCE_RELRO swallows the page the GOT sits on, and the data segment starts after it. That
     # page is writable in the input and read-only here: the loader write-protects PT_SCE_RELRO after
@@ -678,7 +694,7 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
     load_text, load_relro, load_data = text
     if load_relro.vaddr != relro.vaddr or load_relro.filesz != relro.filesz:
         die(f"{elf.path}: the second PT_LOAD is not PT_GNU_RELRO's range; the link is not "
-            f"sysroot/orbis.ld's")
+            f"sysroot/ldscripts/orbis.ld's")
     if not load_data.vaddr <= pltgot < load_data.vaddr + load_data.filesz:
         die(f"{elf.path}: DT_PLTGOT 0x{pltgot:x} is not in the data segment")
     shift = relro_end - load_data.vaddr
@@ -810,6 +826,11 @@ def make_self(oelf, paid):
         # Every entry starts on 16. Only one boundary in the two reference images needed the padding
         # — g1mod.prx's last block table, eight bytes after a 0x34b8 data segment — which is exactly
         # the kind of thing that is invisible until a byte comparison fails.
+        # props, both spellings measured (doc-22 sections 3 and 9): a BLOCK TABLE entry is
+        # (id << 20) | 0x10004 and a DATA entry is (program header index << 20) | 0x2804, where
+        # 0x4 means signed and 0x800 blocked. A block table's id is the table index of the data
+        # entry it serves, which is why it is 2k+1 while the data entry carries the phdr index.
+        # tests/orbis-elf/check.sh asserts both masks.
         for payload, props, size in ((b"\0" * table, ((2 * k + 1) << 20) | 0x10004, table),
                                      (oelf[p.offset:p.offset + p.filesz],
                                       (pi << 20) | 0x2804, p.filesz)):
@@ -820,6 +841,11 @@ def make_self(oelf, paid):
             blobs.append(payload)
             cur += size
 
+    # The SELF header, field by field, read off console-verified images (doc-22 section 3):
+    # +0x04 version 0, +0x05 mode 1, +0x06 endian 1, +0x07 attributes 0x12, +0x08 key_type 0x101,
+    # +0x10 the total file size, +0x1a flags 0x22. Every one of them is constant across the
+    # reference images; tests/orbis-elf/check.sh calls them "what the console-verified images carry"
+    # and would catch a change.
     out = bytearray(header_size + meta_size)
     struct.pack_into("<IBBBBIHH", out, 0, SELF_MAGIC, 0, 1, 1, 0x12, 0x101, header_size, meta_size)
     struct.pack_into("<Q", out, 0x10, cur)
@@ -831,9 +857,10 @@ def make_self(oelf, paid):
     out[x + 32:x + 64] = hashlib.sha256(oelf).digest()
     struct.pack_into("<I", out, x + 64, 3)
     # The whole metadata area is zero but for this one word, in the last of its num_entries+1 blocks
-    # of 0x50. Both reference images have eight entries, so "0x50*num_entries + 0x30" and
-    # "meta_size - 0x120" cannot be told apart; an image with a different segment count would say
-    # which, and there is none yet.
+    # of 0x50. ⚠ "0x50*num_entries + 0x30" AND "meta_size - 0x120" ARE THE SAME EXPRESSION, not two
+    # candidates waiting on a counter-example: meta_size is 0x50*(num_entries+1) + 0x100, so the
+    # second reduces to the first for every num_entries. Only a different meta_size formula could
+    # tell them apart, and the form below is the one that says what it means (ORB-64).
     struct.pack_into("<I", out, header_size + 0x50 * num_entries + 0x30, 0x00010000)
     for pad, b in zip(pads, blobs):
         out += pad + b

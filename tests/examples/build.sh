@@ -38,7 +38,8 @@ WORK="${ORBSDK_WORK}/orbsdk-examples"
 
 mkdir -p "${WORK}"
 
-# The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
+# The console file must say which build it is. deploy.sh appends the date, so what lands is
+# <what>-<title-id>-<tag>-<HHMM>-<YYYYMMDD>.pkg. See doc-4.
 TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
 build() {
   local name="$1" title_id="$2"; shift 2

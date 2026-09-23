@@ -2,8 +2,28 @@
 id: decision-7
 title: Keep the OpenOrbis post-link tools
 date: '2026-09-20 21:12'
-status: accepted
+status: superseded
 ---
+
+## ⚠ Superseded for the three Go tools, 2026-09-23
+
+**`tools/orbis-elf.py` replaces `create-fself`, `create-gp4` and `readoelf`** (ORB-26, doc-22,
+[[decision-23]]): it writes an `.oelf` and a fake-signed SELF byte-identical to what `create-fself`
+wrote, emits the `.gp4`, and dumps an image. `scripts/package-sdk.sh` skips the three Go binaries by
+name and deletes the wrapper, so no GPL-3.0 object ships and the redistribution obligation this decision
+was written to answer ends by the files not travelling.
+
+One wrapper survives in a checkout and nowhere else: `toolchain/orbis-create-fself`, because
+`tests/orbis-elf/check.sh` byte-compares `orbis-elf`'s output against `create-fself`'s, and that
+comparison is the only guard against `orbis-elf` drifting from the shapes doc-22 measured.
+
+⚠ And replacing them stopped being optional, which is the part this decision got **wrong** rather than
+merely out of date. `create-fself` published an export library for a `.prx` and none for an eboot, so
+nothing a module imported could bind to the program that loaded it — and since ORB-62 a module is linked
+`-shared`, which `create-fself` cannot post-process at all ([[decision-24]]).
+
+What stands: `PkgTool.Core` stays — it is LibOrbisPkg, LGPL-3.0, correctly noticed upstream, and orbsdk
+runs it rather than linking it. So does the reasoning below about GPL not reaching a tool's output.
 
 ## Context
 

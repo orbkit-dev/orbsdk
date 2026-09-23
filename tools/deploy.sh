@@ -2,13 +2,15 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Put a .pkg on the console over FTP and verify it by reading back. See doc-4 and doc-12.
+# Put a .pkg on the console over FTP and verify its size from the console's listing. See doc-4 and
+# doc-12. (The .pkg itself is never read back - only --also files small enough to compare are.)
 #
 #   tools/deploy.sh --pkg <file> --name <short> [--host <ip>] [--also <file>:<remote>]...
 #
 #   --pkg    the package; it lands at /data/pkg/<name>-YYYYMMDD.pkg, the only place the console installs from
 #   --name   what the package is; name the build exactly (<what>-<title>-<tag>-<HHMM>)
-#   --also   an extra file, as <local>:<remote>, verified byte for byte when under 1 MiB
+#   --also   an extra file, as <local>:<remote>; verified byte for byte when under 1 MiB AND not a
+#            SELF, by size otherwise - GoldHEN's FTP decrypts a SELF on the way back (see below)
 #   --host   console address (default: scripts/env.sh's ORBSDK_CONSOLE)
 set -euo pipefail
 # shellcheck source=../scripts/env.sh

@@ -23,13 +23,17 @@ stat layout translation are removed. What was `sysroot/headers-narrow` becomes p
 
 ## Consequences
 
-- The overlay's `orbis_stat.o` (layout translation) is gone from every orbsdk link. Its other two
-  jobs, lstat/fstatat and path anchoring, stay in `liborbsdk-transitional.a` (doc-6).
+- The overlay's `orbis_stat.o` (layout translation) is gone from every orbsdk link. Of its other two
+  jobs, `lstat`/`fstatat` became the FreeBSD libc's over libkernel and **path anchoring** survives, in
+  `runtime/libc-fixes/src/orbis_paths.cpp` inside `liborbis-compat.a` (doc-6, [[decision-20]]).
+  ⚠ This bullet used to name `liborbsdk-transitional.a`, which ORB-58 deleted along with the rest of
+  the musl-era translation layer; there is no such archive.
 - The members of the SDK's `libc.a` that were compiled with the wide layout and read stat fields
-  themselves (realpath, glob, nftw, fdopendir, ttyname_r, tmpnam and others) stay wrong until the libc
-  is replaced (ORB-18). This was already true of every narrow build; it is now true of all of them.
+  themselves (realpath, glob, nftw, fdopendir, ttyname_r, tmpnam and others) were wrong in every build,
+  narrow and wide alike, and stayed that way until the libc was replaced. ORB-18 replaced it, so that
+  cost is paid ([[decision-22]]).
 - `abi/check.sh` loses the wide sysroot as a negative control. The header pass keeps its negative
   controls: without the `mode_t` correction it fails on `mode_t`, and without `signal.h` it fails on
   the signal numbers.
-- Reversible by reintroducing the split, but nothing should: a header that disagrees with the kernel
+- **Reversible by reintroducing the split, and nothing should**: a header that disagrees with the kernel
   needs a translation layer in every consumer.

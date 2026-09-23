@@ -77,10 +77,16 @@ build_one() {
     err "$name: the sysroot ABI changed and the recipe has no build-dir: to remove"
     return 1
   fi
+  # Dropped BEFORE the build, so a build that fails partway cannot leave the previous stamp behind
+  # looking like a current one. It is rewritten only after every recipe line has succeeded.
   rm -f "$STAMPS/$name.abi"
   while IFS= read -r line; do
     [[ -n $line ]] || continue
     printf '   %s\n' "$line"
+    # ⚠ THE ONE ESCAPE FROM THE STALE-ABI CHECK, and it has to be here: cmake/orbsdk.cmake raises a
+    # FATAL_ERROR when a portlib's stamp does not match the sysroot, which is exactly the state a
+    # portlib is in WHILE it is being rebuilt onto a new sysroot. Set only for the recipe's own
+    # commands, never exported.
     ORBSDK_PORTLIBS_UNCHECKED=1 bash -c "set -euo pipefail; $line" </dev/null || { err "$name: $line"; return 1; }
   done < <(rlist "$f" build)
   mkdir -p "$STAMPS"

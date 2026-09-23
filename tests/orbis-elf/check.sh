@@ -7,8 +7,9 @@
 #
 # Why this file is longer than the tool deserves: a console run costs the user's time, and an oelf is
 # a container where one wrong offset produces an image that loads and then fails somewhere else. Each
-# check that can pass is also shown to fail — the parameter block, the export list, the gp4 rootdir —
-# because a structural assertion nobody has seen fail is an assertion nobody has read.
+# check that can pass is also shown to fail — the parameter block, an --export of a symbol nothing
+# defines, and an ET_EXEC input — because a structural assertion nobody has seen fail is an
+# assertion nobody has read. (The .gp4 section has positive assertions only; it has no control.)
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
@@ -169,7 +170,9 @@ for kind, elf, oelf, want_type in (("executable", "exe.elf", "exe.oelf", 0xFE10)
     words = struct.unpack_from(f"<{nb + nc}I", o, h + 8)
     ck(words == (1, 0) + tuple(range(2, nsym)) + (0,), "the hash chain is not the linear one")
 
-    # every symbol is <nid>#<lib>#<mod>, 11 + 1 + n + 1 + n characters
+    # every symbol THAT CARRIES A NID is <nid>#<lib>#<mod>, 11 + 1 + n + 1 + n characters. Indices 0
+    # and 1 have empty names, and a module deliberately carries plain module_start/module_stop, so
+    # the loop below counts only names containing '#'.
     sb = dl[2] + t[0x61000035]
     named = 0
     for k in range(nsym):

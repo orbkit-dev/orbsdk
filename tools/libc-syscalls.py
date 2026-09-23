@@ -20,7 +20,7 @@ the libc defines is read off build/libc's objects, so run scripts/build-libc.sh 
 regenerates the table and fails if it differs. It also fails if the libc leaves any other name
 undefined that libkernel does not export.
 
-Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
+Exit codes: 0 ok · 1 failed (including "no libc objects", which sys.exit reports as 1) · 2 usage
 """
 import argparse
 import glob
@@ -61,6 +61,9 @@ def libc_symbols(build, llvm):
         f = ln.split()
         if len(f) == 2 and f[0] == "U":   # a weak reference (w) may stay undefined: it reads as 0
             undefined.add(f[1])
+        # isupper() keeps GLOBAL definitions only: llvm-nm spells a local symbol with a lowercase
+        # letter (t, d, b) and a global with the uppercase one, and a local definition in one
+        # object says nothing about whether the name is resolved for the archive as a whole.
         elif len(f) == 3 and f[1] not in ("U", "w") and f[1].isupper():
             defined.add(f[2])
     return defined, undefined - defined
@@ -130,6 +133,10 @@ def table():
             decide(n, b, [b, "_" + b])
         elif n.startswith("_") and n[1:] in ex:
             decide(n, n[1:], [n[1:]])
+    # __orbsdk_* is excluded because those are this repository's own runtime names - the page hooks
+    # and the ENOSYS landing pad - which the libc references weakly and liborbis-compat defines.
+    # They are not syscalls and libkernel does not export them, so without this every run reports
+    # them as unresolved.
     left = sorted(n for n in undefined if n not in rows and n not in ex and not n.startswith("__orbsdk_"))
     return rows, left
 

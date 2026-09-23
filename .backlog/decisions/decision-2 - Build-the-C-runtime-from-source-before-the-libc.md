@@ -28,6 +28,11 @@ prevents us from doing the same.
 Build libc++, libc++abi and libunwind from LLVM source at a pinned release, against headers we
 control, and do it **before** any libc work.
 
+**Gate G1 passed** (ORB-1). The sysroot's C++ runtime is built from the `llvm.lock` source tarball,
+currently LLVM 22.1.8, and all four pieces of machinery below are gone — including OpenGothic's
+`ps4/cxx20shim/`, deleted rather than switched off. The condition this decision carried ("if it fails,
+stop and diagnose before Phase 1") is discharged; Phase 1 ran and closed on [[decision-22]].
+
 ## Consequences
 
 - Four pieces of machinery are deleted at once: the `stat` interposers, the `condition_variable`
@@ -37,7 +42,7 @@ control, and do it **before** any libc work.
 - The overlay stops being "corrections by interposition" and becomes "a header set plus a libc++
   build" — which is the shape a sysroot already has. The later libc swap then replaces one package
   inside a layout that exists, rather than inventing the layout.
-- This is deliberately the cheapest possible test of [[decision-1]]: it costs about a week and
-  requires no libc decision. It is gate G1 (ORB-1). If it fails, stop and diagnose before Phase 1.
+- This is deliberately the cheapest possible test of [[decision-1]]: estimated at about a week, and it
+  requires no libc decision. That is why it is gate G1 and why it goes first.
 - Requires [[decision-8]], since "a pinned release" is only meaningful if the compiler version is
   pinned too.

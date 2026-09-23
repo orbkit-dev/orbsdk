@@ -38,7 +38,9 @@ Stop correcting somebody else's toolchain by interposition.
 ## Consequences
 
 - This is the parent decision. [[decision-2]], [[decision-3]], [[decision-4]], [[decision-5]],
-  [[decision-8]], [[decision-9]] and [[decision-10]] are all consequences of it.
+  [[decision-8]], [[decision-9]] and [[decision-10]] are all consequences of it. It is executed: both
+  gates closed by 2026-09-22 and the sysroot is orbsdk's own headers, libc, libm, libstdthreads, C++
+  runtime, crt and import stubs ([[decision-22]]).
 - The overlay disappears as a concept. What survives is the measurement corpus and the platform
   runtime, which becomes a library linked by name.
 - The work is larger than continuing to patch. The project accepts that; the time budget is decades,
