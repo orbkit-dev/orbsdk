@@ -83,12 +83,26 @@ done
 # orbsdk_verify() checks libc facts only.
 #
 # The rule that replaces the list: the sysroot carries what the platform is, and a portlib carries
-# what a program chooses. Sony's API (orbis/) and the two SDK libraries no portlib replaces
-# (freetype, stb) are the platform. SDL and GL are a choice, and a choice has one source.
-# tools/orbis-portlib.sh check enforces it for every future portlib. See ORB-74, decision-26, doc-10.
+# what a program chooses. Sony's API (orbis/) is the platform. SDL and GL are a choice, and a choice
+# has one source. tools/orbis-portlib.sh check enforces it for every future portlib. See ORB-74,
+# decision-26, doc-10.
+#
+# ⚠ FREETYPE WAS ON THIS LIST AND WAS CALLED THE PLATFORM, and it is not: a font library is a choice
+# by exactly the rule above. It is ports/freetype.recipe now, with its licence staged the way SDL2's
+# and zlib's are (ORB-89, decision-28). What made the answer measurable rather than a preference:
+# there is no libSceFreeType.sprx on the console, libSceFont does not depend on FreeType at all, and
+# Sony's headers are 2.5.1 from 2013 — so the system copy buys nothing a current build does not.
+#
+# ⚠ AND THE SHADOW CHECK WOULD NOT HAVE CAUGHT THE OVERLAP. FreeType installs under
+# include/freetype2/, so the prefix's freetype2/ft2build.h and the sysroot's ft2build.h are different
+# paths and check_shadow compares paths. `#include <ft2build.h>` would still have reached 2.5.1 while
+# -I...//freetype2 offered 2.14 — the SDL2 trap with no test watching. The headers had to go for the
+# rule's sake, not because something failed.
+#
+# stb stays: it is header-only, no portlib replaces it, and it ships its own licence terms inline.
 SDKINC="${ORBSDK_BUILD}/sdk-include"
 rm -rf "${SDKINC}"; mkdir -p "${SDKINC}"
-for d in orbis freetype stb ft2build.h; do
+for d in orbis stb; do
   [[ -e ${ORBSDK_SDK}/include/${d} ]] || die "the SDK has no include/${d}"
   cp -R "${ORBSDK_SDK}/include/${d}" "${SDKINC}/"
 done
@@ -178,8 +192,16 @@ for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${OUT}/usr/lib/lib${
 # with it; no port in this tree or in the forks references either. ORB-74.
 # The import stubs, generated from orbsdk's NID database (nids/). ORB-12. Not the module libc's
 # library libc: -lc is orbsdk's libc.a, and a libc.so beside it would be found first.
+#
+# ⚠ AND NOT libfreetype EITHER, for the same reason one step further out: FreeType is a portlib now
+# (ORB-89, decision-28) and its archive is portlibs/lib/libfreetype.a, so a libfreetype.so here would
+# take -lfreetype from it exactly as libc.so would take -lc. Two different implementations of the same
+# FT_* names — Sony's module exports 44 of them, the portlib defines all of them — decided by the
+# order of the link line. The NID data stays in nids/libfreetype.yaml: it is a measurement, and
+# excluding the stub is a statement about what the sysroot offers, not about what was measured.
+# libSceFreeType is untouched; -lSceFreeType collides with nothing.
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --out "${OUT}/usr/lib" \
-  --llvm-bin "${ORBSDK_LLVM_BIN}" --exclude libc || die "import stub generation failed"
+  --llvm-bin "${ORBSDK_LLVM_BIN}" --exclude libc --exclude libfreetype || die "import stub generation failed"
 for a in "${OUT}"/usr/lib/*.a; do
   [[ ! -e ${a%.a}.so ]] || die "$(basename "${a%.a}").so would take -l$(basename "${a%.a}" | sed 's/^lib//') from $(basename "${a}")"
 done
@@ -415,16 +437,18 @@ OO_VER="$(grep -m1 -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "${ORBSDK_SDK}/CHANGELOG.md" 2>
 # ⚠ THREE PROJECTS, THREE LICENCES, and until 2026-09-23 this file put them in one row and called all of
 # it GPL-3.0 — a false licence statement against our own interest, since it extended the OpenOrbis
 # toolchain's terms over headers that are the FreeType project's and stb's. Only include/orbis is
-# GPL-3.0 here (ORB-79.2 removes it). The FreeType version is read out of the header rather than written
-# down, because a wrong version in a licence notice names the wrong grant.
+# GPL-3.0 here (ORB-79.2 removes it).
+#
+# ⚠ AND THE FREETYPE ROW IS GONE BECAUSE THE HEADERS ARE: they were the one obligation this notice
+# stated honestly and could not meet, since their licence requires a LICENSE.TXT that neither tree
+# carries. FreeType is ports/freetype.recipe now and stages all three licence files itself, so the
+# obligation is met by construction rather than by a row admitting it is not (ORB-89, decision-28).
 #
 # ⚠ AND THE SDK'S OWN VERSION IS TWO ANSWERS, so the notice carries both rather than choosing. Its
 # CHANGELOG's newest entry is v0.5.2, dated December 2021, and the tree has no version file; orbsdk was
 # built against the toolchain-llvm-18.tar.gz release, which this project records as v0.5.4
 # (runtime/libc-fixes/NOTICE.md, abi/measure/openorbis-v0.5.4-filelist.txt). Printing only the CHANGELOG
 # value would name a grant two releases older than the files actually here. See ORB-66.
-FT_VER="$(awk '/^#define FREETYPE_MAJOR/{a=$3} /^#define FREETYPE_MINOR/{b=$3} /^#define FREETYPE_PATCH/{c=$3} END{if (a != "") printf "%s.%s.%s", a, b, c; else printf "unknown"}' "${ORBSDK_SDK}/include/freetype/freetype.h" 2>/dev/null)"
-[[ -n ${FT_VER} ]] || FT_VER=unknown
 cat > "${OUT}/NOTICE.md" <<NOTICE
 # Where this sysroot comes from
 
@@ -436,7 +460,6 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, second layer | orbsdk runtime/liborbis/include | MIT |
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
 | usr/include/orbis | the OpenOrbis PS4 Toolchain, include/orbis — release toolchain-llvm-18.tar.gz, recorded by orbsdk as v0.5.4; the tree's own CHANGELOG stops at ${OO_VER} | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
-| usr/include/freetype, ft2build.h | FreeType ${FT_VER}, as redistributed in that toolchain's include/ | the FreeType Project License. ⚠ Its headers require LICENSE.TXT to travel with them and that file is in neither tree; see ORB-66 |
 | usr/include/stb | stb, as redistributed in that toolchain's include/ | public domain, or MIT at the user's option — each file states its own terms inline |
 | usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
 | usr/lib/libc.a, libm.a, libstdthreads.a | FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc) | BSD (each file's own header) |

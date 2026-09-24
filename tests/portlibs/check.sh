@@ -44,3 +44,50 @@ grep -q 'the sysroot answers include/stdio.h first' "${W}/shadow.log" \
 grep -q -- '-lc resolves in the sysroot too' "${W}/shadow.log" \
   || die "an archive whose -l name the sysroot also answers was not reported"
 printf 'ok       a path the sysroot also answers fails the check, and the real prefix has none\n'
+
+# 4. FreeType is consumable, both routes, and the sysroot answers for none of it. ORB-89, decision-28.
+#
+# ⚠ SECTIONS 1-3 WOULD ALL PASS ON A PORTLIB NOTHING CAN LINK. They check the prefix against the
+# recipe and against the sysroot; none of them compiles anything. FreeType is the case that showed why
+# that is not enough: find_package(freetype CONFIG REQUIRED) configures cleanly and then fails at
+# generate time, because upstream's exported config names ZLIB::ZLIB without a find_dependency(ZLIB)
+# to define it. A consumer has to find zlib first, and only a build says so.
+mkdir -p "${W}/ft"
+cat > "${W}/ft/main.c" <<'EOF'
+#include <ft2build.h>
+#include FT_FREETYPE_H
+int main(void) {
+  FT_Library lib;
+  if (FT_Init_FreeType(&lib)) return 1;
+  return FT_Done_FreeType(lib);
+}
+EOF
+# The CMake route. ZLIB first, for the reason above; ports/freetype.recipe states it too.
+cat > "${W}/ft/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.16)
+project(ft_probe C)
+find_package(ZLIB CONFIG REQUIRED)
+find_package(freetype CONFIG REQUIRED)
+add_executable(ft_probe main.c)
+target_link_libraries(ft_probe PRIVATE freetype)
+EOF
+cmake -G Ninja -S "${W}/ft" -B "${W}/ft/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" >"${W}/ft.log" 2>&1 \
+  && cmake --build "${W}/ft/b" >>"${W}/ft.log" 2>&1 \
+  || { tail -6 "${W}/ft.log" >&2; die "find_package(freetype) does not build a program"; }
+# The pkg-config route, which is what a configure script uses; freetype2.pc's Requires pulls zlib in.
+"${ORBSDK_BIN}/orbis-clang" "${W}/ft/main.c" $("${ORBSDK_BIN}/orbis-pkg-config" --cflags --libs freetype2) \
+  -o "${W}/ft/pc-probe" >>"${W}/ft.log" 2>&1 || { tail -6 "${W}/ft.log" >&2; die "pkg-config freetype2 does not build a program"; }
+# Both must be complete: an unresolved inflate means zlib did not come along.
+for p in "${W}/ft/b/ft_probe" "${W}/ft/pc-probe"; do
+  [[ -s ${p} ]] || die "$(basename "${p}") was not produced"
+  ! "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${p}" | grep -q inflate \
+    || die "$(basename "${p}") leaves inflate undefined; zlib did not travel with freetype"
+done
+# ⚠ And the sysroot must hold none of it: the headers were in usr/include/freetype and ft2build.h, and
+# the import stub libfreetype.so would have taken -lfreetype from the portlib's archive. The shadow
+# check in section 3 could not have caught the header half, because FreeType installs under
+# include/freetype2/ and that is a different path from the sysroot's.
+for stale in usr/include/ft2build.h usr/include/freetype usr/lib/libfreetype.so; do
+  [[ ! -e ${ORBSDK_SYSROOT}/${stale} ]] || die "${stale} is back in the sysroot; FreeType is a portlib (decision-28)"
+done
+printf 'ok       freetype builds through find_package and through pkg-config, and the sysroot has none of it\n'

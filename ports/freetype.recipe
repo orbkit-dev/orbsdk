@@ -1,0 +1,53 @@
+# FreeType, built from an upstream release. A font library is a choice, so it is a portlib and not
+# the sysroot — decision-26, decision-28, doc-13.
+upstream: https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz
+ref: VER-2-14-3
+upstream-sha256: 36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
+# No fork and no patches: FreeType builds on this sysroot unmodified. The tarball is fetched and
+# verified by the build script, which holds the same version and hash.
+patches: none
+source: $ORBSDK_CACHE/src/freetype-2.14.3
+
+# gzip-compressed font files. zlib is required rather than discovered, so a missing portlib fails the
+# configure instead of silently dropping the feature.
+depends: zlib
+build: $ORBSDK_ROOT/ports/freetype.sh
+
+# Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
+# against (ORB-58).
+build-dir: $ORBSDK_WORK/orbsdk-freetype
+
+version: 2.14.3
+# ⚠ NO version-from, and the reason is a real trap: freetype2.pc's `Version:' field is the libtool
+# triple (current.revision.age), not the release, so no file in the prefix states 2.14.3 in the form
+# this check reads. ports/freetype.sh checks it instead, against the INSTALLED
+# include/freetype2/freetype/freetype.h, which is the stronger place to ask.
+
+# The package file is lib/cmake/freetype/freetype-config.cmake and it exports the `freetype' target
+# rather than variables, so freetype_DIR is what there is to resolve: it proves the package a
+# consumer finds is this prefix's.
+#
+# ⚠ A CMAKE CONSUMER MUST CALL find_package(ZLIB) FIRST, and the failure is at generate time with a
+# message about a missing target, not about zlib. Upstream's exported config names
+# `$<LINK_ONLY:ZLIB::ZLIB>` in the target's INTERFACE_LINK_LIBRARIES and contains no
+# find_dependency(ZLIB) to define it, so find_package(freetype CONFIG REQUIRED) alone configures and
+# then fails when something links the target. Measured here, not read off upstream's tracker.
+# pkg-config has no such gap: freetype2.pc carries `Requires: zlib` and orbis-pkg-config resolves it.
+# tests/portlibs/check.sh builds both routes.
+find-package: freetype
+resolves: freetype_DIR
+
+provides: lib/libfreetype.a
+provides: lib/cmake/freetype/freetype-config.cmake
+provides: lib/cmake/freetype/freetype-config-version.cmake
+provides: lib/pkgconfig/freetype2.pc
+provides: include/freetype2/ft2build.h
+provides: include/freetype2/freetype/freetype.h
+provides: include/freetype2/freetype/config/ftoption.h
+# ⚠ THE THREE FILES THIS PORTLIB EXISTS FOR (ORB-89). FreeType's own `cmake --install' stages no
+# licence text — its CMakeLists names LICENSE.TXT only as a CPack resource — so ports/freetype.sh
+# copies them and these lines are what fails if a future version moves them. All three, because
+# FreeType is dual-licensed: LICENSE.TXT states the choice, FTL.TXT and GPLv2.TXT are the two arms.
+provides: share/licenses/freetype/LICENSE.TXT
+provides: share/licenses/freetype/FTL.TXT
+provides: share/licenses/freetype/GPLv2.TXT

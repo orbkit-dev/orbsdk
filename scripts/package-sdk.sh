@@ -44,7 +44,9 @@ mkdir -p "${STAGE}/share/orbsdk/runtime" "${STAGE}/share/orbsdk/tools" "${STAGE}
 # --- the build products ------------------------------------------------------------------------
 cp -R "${ORBSDK_SYSROOT}" "${STAGE}/sysroot"
 cp -R "${ORBSDK_BIN}" "${STAGE}/bin"
-# The portlibs built on this sysroot (decision-17): Mesa, SDL2, zlib. ORBSDK_PORTLIBS still overrides.
+# The portlibs built on this sysroot (decision-17): Mesa, SDL2, zlib, FreeType. ORBSDK_PORTLIBS still
+# overrides. Each carries its own licence under share/licenses, which is how FreeType's obligation is met
+# in the shipped archive (ORB-89, decision-28).
 [[ -d ${ORBSDK_PORTLIBS}/lib ]] || incomplete "no portlibs; run tools/orbis-portlib.sh build --all"
 cp -R "${ORBSDK_PORTLIBS}" "${STAGE}/portlibs"
 rm "${STAGE}/bin/llvm"; ln -s ../llvm "${STAGE}/bin/llvm"   # install.sh puts the LLVM at <root>/llvm

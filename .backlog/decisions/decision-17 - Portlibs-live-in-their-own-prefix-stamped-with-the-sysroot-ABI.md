@@ -64,3 +64,26 @@ missed one.
 **What to expect instead**: any documentation cleanup that touches a header in the sysroot costs a full
 `tools/orbis-portlib.sh build --all`, including Mesa. Budget for it, and do not read the Ninja message as
 the cause.
+
+## ⚠ And the other edge of the same rule: the stamp says nothing about libraries
+
+Measured 2026-09-24 in ORB-89. Removing the `libfreetype.so` import stub took the sysroot from 509 import
+libraries to 508 and the stamp **did not move** — it stayed `02c7405814c77052`, because "every header by path
+and content" is exactly what it hashes and `usr/lib` is not in it.
+
+So the stamp is conservative in one direction only. A header change nobody cares about invalidates every
+portlib; a **library** change that decides which archive `-lfoo` resolves to is invisible to it. A portlib
+built while a sysroot stub answered its `-l` name keeps a stamp that looks current after the stub is gone,
+and nothing says so.
+
+Nothing was wrong in ORB-89 — the headers moved in the same change, which moved the stamp and forced the full
+rebuild anyway — and that is luck, not design. What covers the gap today is
+`tools/orbis-portlib.sh check`'s shadow rule, which compares `-l` names against the sysroot on every check
+rather than trusting a hash.
+
+**Widening the stamp to include `usr/lib` is affordable, and that was the open question.** The objection was
+that the import stubs are regenerated on every sysroot build, so unstable output would move the stamp every
+run and force a Mesa rebuild each time. Measured instead of assumed: two consecutive `build-sysroot.sh` runs
+give byte-identical `usr/lib` trees (`f0e2fdd9be0f11c2` both times, 527 files). So the fix costs a hash over
+`usr/lib` and no spurious rebuilds. It is not done here because ORB-89 was a licence task and widening the
+stamp invalidates every portlib on the commit that does it — it wants its own task.

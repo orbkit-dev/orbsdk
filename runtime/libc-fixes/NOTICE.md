@@ -35,7 +35,9 @@ the only way to know which is to check each one.
   layers it stages, and shipped inside the archive. That is the authority, not this file and not doc-27.
 - **What `scripts/package-sdk.sh` deliberately leaves out**, and why the GPL-3.0 obligation ends by the
   objects not being there: the comment above its `libexec/openorbis` block, and ORB-26.
-- ⚠ **The one live obligation**: FreeType's headers ship without the LICENSE.TXT their licence requires, in
-  neither tree and not in the predecessor's either. `build/sysroot/NOTICE.md` says so in its own FreeType
-  row. Tracked as its own task, because the fix is a decision about whether orbsdk offers FreeType at all
-  and not a line in a ledger.
+- ⚠ **There is no live obligation any more.** FreeType's headers used to ship in the sysroot without the
+  LICENSE.TXT their licence requires — in neither tree and not in the predecessor's either. They are gone:
+  FreeType is `ports/freetype.recipe`, built from a current release, and `ports/freetype.sh` stages
+  LICENSE.TXT, FTL.TXT and GPLv2.TXT into `portlibs/share/licenses/freetype/`, which the recipe's
+  `provides:` lines check. ⚠ FreeType's own `cmake --install` stages no licence text at all, so that
+  copying is not decoration. ORB-89, decision-28.
