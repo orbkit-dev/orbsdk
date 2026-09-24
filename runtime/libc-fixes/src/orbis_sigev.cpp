@@ -1,7 +1,7 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-// SIGEV_THREAD, delivered by a thread of ours. See sysroot/headers/orbis_timer.h. (It cited
-// "PLAN.md §9"; plan.md has sections 1-8 and never had a §9.)
+// SIGEV_THREAD, delivered by a thread of ours. The measurements, the two black screens they cost, and
+// why all five timer calls are interposed: doc-24.
 //
 // ⚠ WHY: timer_create with SIGEV_THREAD NEVER RETURNS on this kernel - measured twice on
 // 2026-08-19, the second time with our own pthread_create interposer disabled so the platform could
@@ -34,7 +34,6 @@
 // interposers agree on it and a caller's timer_t must stay valid across them. Nothing outside this
 // file reads it. ORB-19.
 #include <orbis_env.h>
-#include <orbis_timer.h>
 
 #include <errno.h>
 #include <pthread.h>
