@@ -1,0 +1,5 @@
+A_B	Integer	4	1
+AB	Integer	4	1
+Ab	Integer	4	1
+aB	Integer	4	1
+B	Integer	4	1

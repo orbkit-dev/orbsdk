@@ -1,0 +1,2 @@
+refuse
+# PkgTool.Core printed "Error: value does not fit in the maximum size given", exited 0, and wrote an SFO WITHOUT the entry. A UTF-8 value needs its byte length plus one NUL to fit in maxsize.

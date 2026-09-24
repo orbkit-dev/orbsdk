@@ -1,0 +1,4 @@
+AAA	Utf8	5	hi
+BBB	Integer	4	7
+CCC	Utf8	3	x
+DDD	Integer	4	9

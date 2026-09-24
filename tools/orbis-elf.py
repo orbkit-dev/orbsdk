@@ -15,6 +15,7 @@ Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage
                      [--original-filename NAME]
   orbis-elf.py dump <file>...            SCE tags, module and library tables, symbols
   orbis-elf.py gp4 --out <pkg.gp4> --content-id <id> --file <path>...
+  orbis-elf.py sfo --out <param.sfo> -- [KEY Utf8|Integer MAXSIZE VALUE]...
 """
 
 import argparse
@@ -1152,6 +1153,99 @@ def cmd_gp4(a):
     return 0
 
 
+# --- sfo: sce_sys/param.sfo --------------------------------------------------------------------------
+# The layout and every rule below were measured off PkgTool.Core's output; doc-28. Where that tool
+# stored a wrong value and exited 0, this refuses instead (doc-28 section 4).
+
+SFO_MAGIC = b"\0PSF"
+SFO_VERSION = 0x00000101
+SFO_FMT = {"Utf8": 0x0204, "Integer": 0x0404}
+SFO_KEY = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
+
+
+def sfo_int(text):
+    """A signed 32-bit value, decimal or 0x hex; anything else, or out of range, is None."""
+    s = text
+    if s[:2] in ("0x", "0X"):
+        digits, base = s[2:], 16
+    else:
+        digits, base = (s[1:] if s[:1] == "-" else s), 10
+    ok = "0123456789abcdefABCDEF" if base == 16 else "0123456789"
+    if not digits or any(c not in ok for c in digits):
+        return None
+    v = int(s, 0 if base == 16 else 10)
+    # Hex above 0x7fffffff is refused rather than wrapped to a negative: unmeasured (doc-28 section 7).
+    return v if -0x80000000 <= v <= 0x7FFFFFFF else None
+
+
+def sfo_entries(words):
+    """KEY TYPE MAXSIZE VALUE groups to {key: (fmt, length, maxsize, data)}; the last set wins."""
+    if len(words) % 4:
+        die(f"sfo takes KEY TYPE MAXSIZE VALUE in groups of four; got {len(words)} words")
+    out = {}
+    for i in range(0, len(words), 4):
+        key, typ, maxs, val = words[i:i + 4]
+        what = f"sfo entry {key!r}"
+        if not key or any(c not in SFO_KEY for c in key):
+            die(f"{what}: a key is letters, digits and _ only")
+        if typ not in SFO_FMT:
+            die(f"{what}: type {typ!r} is neither Utf8 nor Integer")
+        if not maxs.isdigit() or not maxs.isascii() or int(maxs) == 0:
+            die(f"{what}: maxsize {maxs!r} is not a positive decimal number")
+        size = int(maxs)
+        if typ == "Integer":
+            if size != 4:
+                die(f"{what}: an Integer's maxsize is 4, not {size}")
+            v = sfo_int(val)
+            if v is None:
+                die(f"{what}: {val!r} is not a signed 32-bit integer (decimal, or 0x hex up to "
+                    f"0x7fffffff)")
+            out[key] = (SFO_FMT[typ], 4, 4, struct.pack("<i", v))
+        else:
+            # The bytes the caller passed, whatever the locale made of them.
+            raw = os.fsencode(val)
+            try:
+                raw.decode("utf-8")
+            except UnicodeDecodeError:
+                die(f"{what}: the value is not valid UTF-8")
+            if len(raw) + 1 > size:
+                die(f"{what}: {len(raw)} bytes plus the NUL do not fit in maxsize {size}")
+            out[key] = (SFO_FMT[typ], len(raw) + 1, size, raw + b"\0" * (size - len(raw)))
+    return out
+
+
+def sfo_bytes(entries):
+    keys = sorted(entries, key=lambda k: k.encode("ascii"))   # ordinal, doc-28 section 3
+    index, keytab, data = [], b"", b""
+    for k in keys:
+        fmt, length, size, blob = entries[k]
+        index.append(struct.pack("<HHIII", len(keytab), fmt, length, size, len(data)))
+        keytab += k.encode("ascii") + b"\0"
+        data += blob
+    if len(keytab) > 0xFFFF:
+        die("sfo: the key table does not fit a 16-bit offset")
+    key_off = 20 + 16 * len(keys)
+    data_off = align(key_off + len(keytab), 4)
+    head = SFO_MAGIC + struct.pack("<IIII", SFO_VERSION, key_off, data_off, len(keys))
+    return head + b"".join(index) + keytab.ljust(data_off - key_off, b"\0") + data
+
+
+def cmd_sfo(a):
+    words = a.entries[1:] if a.entries[:1] == ["--"] else a.entries
+    blob = sfo_bytes(sfo_entries(words))
+    # Nothing is written until every entry is accepted, and then all at once.
+    tmp = f"{a.out}.tmp{os.getpid()}"
+    try:
+        with open(tmp, "wb") as f:
+            f.write(blob)
+        os.replace(tmp, a.out)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    print(f"sfo      {a.out} ({len(words) // 4} set, {len(blob)} bytes)")
+    return 0
+
+
 # --- the command line ----------------------------------------------------------------------------
 
 def default_nids():
@@ -1216,6 +1310,13 @@ def main():
     g.add_argument("--app-type", default="full")
     g.add_argument("--timestamp", help="volume_ts (default: now), for a reproducible .gp4")
     g.set_defaults(fn=cmd_gp4)
+
+    s = sub.add_parser("sfo", help="sce_sys/param.sfo (was PkgTool.Core sfo_new + sfo_setentry)")
+    s.add_argument("--out", required=True)
+    # REMAINDER, so a value that starts with '-' (a title, an Integer's -1) is never read as an option.
+    s.add_argument("entries", nargs=argparse.REMAINDER, metavar="-- KEY TYPE MAXSIZE VALUE ...",
+                   help="one group per entry; TYPE is Utf8 or Integer; a key set twice keeps the last")
+    s.set_defaults(fn=cmd_sfo)
 
     a = p.parse_args()
     if getattr(a, "nids", None) == []:

@@ -1,0 +1,2 @@
+refuse
+# SYSTEM_VER 4294967295 is outside a signed 32-bit integer. PkgTool.Core exited 0 and stored 0x00000000 -- silently.

@@ -3,7 +3,7 @@ id: doc-12
 title: 'Packaging, deploy and the program API'
 type: guide
 created_date: '2026-09-21 17:03'
-updated_date: '2026-09-23 14:19'
+updated_date: '2026-09-24 15:23'
 ---
 ORB-41. What a program on orbsdk uses to build, package and reach the console, and the facts behind each
 tool. The tools came from orbis-porting-kit at 88508eb; their long comments were moved here.
@@ -42,9 +42,10 @@ member of the SDK's `libc.a` — ORB-58 deleted both the members and the check, 
 
 ## make-pkg
 
-The recipe is the OpenOrbis sample's: `PkgTool.Core sfo_new` and `sfo_setentry` write
-`sce_sys/param.sfo`, `orbis-elf gp4` writes `pkg.gp4` (`create-gp4` until ORB-26), and
-`PkgTool.Core pkg_build` makes the package. The content id is
+`orbis-elf sfo` writes `sce_sys/param.sfo` (`PkgTool.Core sfo_new` and `sfo_setentry` until
+ORB-79.3.1, doc-28), `orbis-elf gp4` writes `pkg.gp4` (`create-gp4` until ORB-26), and
+`PkgTool.Core pkg_build` makes the package. Unlike `PkgTool.Core`, `orbis-elf sfo` refuses a title of
+128 bytes or more instead of writing a `param.sfo` without one. The content id is
 `IV0000-<TITLE_ID>_00-<label padded with 0 to 16>`. orbsdk's own `libc.prx` and `libSceFios2.prx` go into
 `sce_module/`, built by `runtime/sce-module/build.sh` and staged in the sysroot (ORB-79.4). They were the
 OpenOrbis toolchain's until 2026-09-23, and were the last of its binaries inside a shipped package.

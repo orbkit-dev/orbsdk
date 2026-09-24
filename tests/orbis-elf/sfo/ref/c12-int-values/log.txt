@@ -1,0 +1,3 @@
+ATTRIBUTE : Integer(4/4) = 0x12345678
+SYSTEM_VER : Integer(4/4) = 0x00000000
+APP_TYPE : Integer(4/4) = 0x00000000

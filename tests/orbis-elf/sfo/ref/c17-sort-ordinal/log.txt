@@ -1,0 +1,5 @@
+A_B : Integer(4/4) = 0x00000001
+AB : Integer(4/4) = 0x00000001
+Ab : Integer(4/4) = 0x00000001
+aB : Integer(4/4) = 0x00000001
+B : Integer(4/4) = 0x00000001

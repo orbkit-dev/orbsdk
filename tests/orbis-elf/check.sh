@@ -360,6 +360,9 @@ assert not (dirs - need), f"the rootdir declares directories no file needs: {sor
 print("ok       the .gp4 declares exactly the directories its files live in, nested (doc-12)")
 PY
 
+# --- 8b. param.sfo against PkgTool.Core's frozen output; runs on its own without a build (doc-28) ---
+"${ORBSDK_ROOT}/tests/orbis-elf/sfo/check.sh" || die "orbis-elf sfo"
+
 # --- 9. the export probe: an executable publishes, a module imports, and the two agree -------------
 # ORB-26 AC6's host half. The console decides whether the loader binds; the host can still decide
 # whether the two sides are talking about the same symbol at all, which is the failure a console run

@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Build a fake-signed .pkg from an eboot.bin, with the SDK's PkgTool.Core and orbis-elf's .gp4.
-# See doc-12; the .gp4 half was create-gp4 until ORB-26.
+# Build a fake-signed .pkg from an eboot.bin: orbis-elf writes the .gp4 and param.sfo, the SDK's
+# PkgTool.Core only runs pkg_build. See doc-12; the .gp4 was create-gp4 until ORB-26, param.sfo was
+# PkgTool.Core's until ORB-79.3.1 (doc-28).
 #
 #   tools/make-pkg.sh --eboot <eboot.bin> --out-dir <dir> --title-id AAAA00000 --title "..." \
 #       [--version 01.00] [--content-label LABEL] [--icon <png>] [--sdk <path>] [--extra <src>:<path>]...
@@ -221,19 +222,19 @@ for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
   GP4_FILES+=("$targ")
 done
 
-SFO="$STAGE/sce_sys/param.sfo"
-"$PKGTOOL" sfo_new "$SFO" > /dev/null
-sfo_set() { "$PKGTOOL" sfo_setentry "$SFO" "$1" --type "$2" --maxsize "$3" --value "$4" > /dev/null; }
-sfo_set APP_TYPE           Integer 4   1
-sfo_set APP_VER            Utf8    8   "$VERSION"
-sfo_set ATTRIBUTE          Integer 4   0
-sfo_set CATEGORY           Utf8    4   gd
-sfo_set CONTENT_ID         Utf8    48  "$CONTENT_ID"
-sfo_set DOWNLOAD_DATA_SIZE Integer 4   0
-sfo_set SYSTEM_VER         Integer 4   0
-sfo_set TITLE              Utf8    128 "$TITLE"
-sfo_set TITLE_ID           Utf8    12  "$TITLE_ID"
-sfo_set VERSION            Utf8    8   "$VERSION"
+# orbis-elf refuses a value that does not fit, where PkgTool.Core dropped the entry and exited 0 (doc-28).
+python3 "$ORBIS_ELF" sfo --out "$STAGE/sce_sys/param.sfo" -- \
+  APP_TYPE           Integer 4   1                \
+  APP_VER            Utf8    8   "$VERSION"       \
+  ATTRIBUTE          Integer 4   0                \
+  CATEGORY           Utf8    4   gd               \
+  CONTENT_ID         Utf8    48  "$CONTENT_ID"    \
+  DOWNLOAD_DATA_SIZE Integer 4   0                \
+  SYSTEM_VER         Integer 4   0                \
+  TITLE              Utf8    128 "$TITLE"         \
+  TITLE_ID           Utf8    12  "$TITLE_ID"      \
+  VERSION            Utf8    8   "$VERSION"       \
+  > /dev/null || die "param.sfo refused; see the message above"
 
 # orig_path is recorded as given and PkgTool.Core resolves it against the .gp4's directory, so both
 # run with the stage as cwd. orbis-elf declares every ancestor directory of every file in <rootdir>,
