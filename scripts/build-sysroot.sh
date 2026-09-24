@@ -100,12 +100,28 @@ done
 # rule's sake, not because something failed.
 #
 # stb stays: it is header-only, no portlib replaces it, and it ships its own licence terms inline.
+#
+# ⚠ AND orbis/ IS NO LONGER A DIRECTORY COPY. `cp -R orbis` staged 189 headers of which 161 were
+# reached by nothing in this tree or in any product fork — they were hashed into the ABI stamp and
+# shipped anyway. sysroot/orbis-headers.txt lists the 28 that are reached: 13 included by name and 15
+# pulled in by those 13. It is a tracked manifest for the same reason freebsd-headers.txt is one, so
+# the set is reviewable in git instead of implied by a copy. ORB-92, and it is the surface ORB-79.2
+# has to replace.
 SDKINC="${ORBSDK_BUILD}/sdk-include"
 rm -rf "${SDKINC}"; mkdir -p "${SDKINC}"
-for d in orbis stb; do
-  [[ -e ${ORBSDK_SDK}/include/${d} ]] || die "the SDK has no include/${d}"
-  cp -R "${ORBSDK_SDK}/include/${d}" "${SDKINC}/"
-done
+[[ -e ${ORBSDK_SDK}/include/stb ]] || die "the SDK has no include/stb"
+cp -R "${ORBSDK_SDK}/include/stb" "${SDKINC}/"
+orbis_n=0
+while read -r h; do
+  [[ -z ${h} || ${h} == \#* ]] && continue
+  [[ -f ${ORBSDK_SDK}/include/${h} ]] || die "sysroot/orbis-headers.txt lists ${h} and the SDK has no include/${h}"
+  mkdir -p "${SDKINC}/$(dirname "${h}")"
+  cp "${ORBSDK_SDK}/include/${h}" "${SDKINC}/${h}"
+  orbis_n=$((orbis_n+1))
+done < "${ORBSDK_ROOT}/sysroot/orbis-headers.txt"
+(( orbis_n )) || die "sysroot/orbis-headers.txt lists no header"
+ORBIS_AVAILABLE="$(find "${ORBSDK_SDK}/include/orbis" -name '*.h' | wc -l | tr -d ' ')"
+printf 'orbis    %s of %s headers from the SDK (sysroot/orbis-headers.txt; ORB-92)\n' "${orbis_n}" "${ORBIS_AVAILABLE}"
 
 LAYERS=()
 LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${FBINC}" "${SDKINC}")
@@ -459,7 +475,7 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, highest layer | orbsdk sysroot/headers (orbsdk's own headers) | orbsdk (MIT / BSD-2-Clause) |
 | usr/include, second layer | orbsdk runtime/liborbis/include | MIT |
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
-| usr/include/orbis | the OpenOrbis PS4 Toolchain, include/orbis — release toolchain-llvm-18.tar.gz, recorded by orbsdk as v0.5.4; the tree's own CHANGELOG stops at ${OO_VER} | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
+| usr/include/orbis | the OpenOrbis PS4 Toolchain, include/orbis — release toolchain-llvm-18.tar.gz, recorded by orbsdk as v0.5.4; the tree's own CHANGELOG stops at ${OO_VER}. ⚠ A SUBSET: ${orbis_n} of that tree's ${ORBIS_AVAILABLE} headers, listed in orbsdk's sysroot/orbis-headers.txt — 13 are included by name and 15 are reached only from those 13 (ORB-92). ORB-79.2 replaces them | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
 | usr/include/stb | stb, as redistributed in that toolchain's include/ | public domain, or MIT at the user's option — each file states its own terms inline |
 | usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
 | usr/lib/libc.a, libm.a, libstdthreads.a | FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc) | BSD (each file's own header) |
