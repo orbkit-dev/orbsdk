@@ -60,13 +60,42 @@ VARIANT="the sysroot's link"
 
 [[ -n ${LABEL} ]] && VARIANT="${LABEL}; ${VARIANT}"
 
+# --- the provenance stamp, computed BEFORE the compile so the program can carry it (ORB-91) --------
+#
+# ⚠ THIS USED TO BE COMPUTED AT DEPLOY TIME, two hundred lines below, and that is why attributing a
+# console run to a build was archaeology: the klog named neither the commit nor the package, so a later
+# session had to bracket run times against commit times and match probe sets. It worked once and it is
+# not a method — two runs from one commit are indistinguishable by it.
+#
+# So the name's identifying part is made here, once, and used twice: compiled into the program and
+# handed to deploy.sh below.
+#
+# ⚠⚠ NO CLOCK READING GOES INTO THE COMPILE. Not the time, not the date, not an epoch. ORB-37 requires
+# g1smoke.elf and eboot.bin built from the installed SDK to be byte-identical to the same program built
+# from this checkout, and tests/sdk/check.sh:107 cmp's exactly those files — so a compiled-in HHMM
+# fails that test whenever the two sequential builds happen to cross a minute, which is an intermittent
+# failure and the worst kind. The commit is safe because it is a property of the tree, not of when the
+# build ran: two builds of one tree produce the same string.
+#
+# The HHMM and the date therefore live only in the console FILENAME, where they distinguish uploads.
+# Two deploys of one binary get two filenames and one stamp, which is right: attribution wants the
+# build, not the upload.
+PKG_STEM="g1smoke-${TITLE_ID}-$(printf '%s' "${TAG:-${LABEL:-build}}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')"
+# ⚠ --dirty is not decoration. A research branch is usually dirty, and a stamp naming a clean commit
+# that is not what ran is worse than no stamp: it would make a wrong attribution confident instead of
+# absent. An installed SDK is not a git checkout, so a failure here is "unknown", never fatal.
+COMMIT="$(git -C "${ORBSDK_ROOT}" describe --always --dirty 2>/dev/null || echo unknown)"
+
 printf 'llvm     %s\n' "${ORBSDK_LLVM_VERSION}"
 printf 'variant  %s\n' "${VARIANT}"
 printf 'title    %s\n' "${TITLE_ID}"
+printf 'commit   %s\n' "${COMMIT}"
+printf 'package  %s (the console file adds -HHMM-YYYYMMDD.pkg at deploy)\n' "${PKG_STEM}"
 printf 'runtimes %s\n' "${ORBSDK_SYSROOT}/usr/lib"
 printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
 
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" -DG1_VARIANT="\"${VARIANT}\"" \
+  -DG1_COMMIT="\"${COMMIT}\"" -DG1_PKG_NAME="\"${PKG_STEM}\"" -DG1_TITLE_ID="\"${TITLE_ID}\"" \
   -c "${HERE}/main.cpp" -o "${OUT}/main.o" || die "compile failed"
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
   -c "${HERE}/measure_structs.cpp" -o "${OUT}/measure_structs.o" || die "compile failed"
@@ -198,8 +227,10 @@ printf 'ok       pkg %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -
 
 (( DEPLOY )) || { printf 'not deploying; pass --deploy\n'; exit 0; }
 
-# The console file must say which build it is. deploy.sh appends the date, so what lands is
-# <what>-<title-id>-<tag>-<HHMM>-<YYYYMMDD>.pkg. See doc-4.
-TAG_SLUG="$(printf '%s' "${TAG:-${LABEL:-build}}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
-"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "g1smoke-${TITLE_ID}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" \
+# The console file must say which build it is, and so must the log the run writes. ⚠ PKG_STEM is the
+# string the program was compiled with — not a second copy of the expression, which would drift, and
+# the point of ORB-91 is that the stamp and the filename cannot disagree. Only the minute is added
+# here, for the reason stated where PKG_STEM is built; deploy.sh then appends the date, so what lands
+# is <PKG_STEM>-<HHMM>-<YYYYMMDD>.pkg. See doc-4.
+"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "${PKG_STEM}-$(date '+%H%M')" --host "${ORBSDK_CONSOLE}" \
   || die "deploy failed"

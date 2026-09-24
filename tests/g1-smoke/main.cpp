@@ -91,6 +91,19 @@ static int g_crt_ctor_runs = 0;
 __attribute__((constructor)) static void crt_ctor_probe() { ++g_crt_ctor_runs; }
 extern "C" void* sceKernelGetProcParam(void);
 extern "C" int32_t sceKernelAvailableFlexibleMemorySize(size_t*);
+/* ORB-91: the firmware, read rather than written down. Declared here like every other sce call in
+ * this file rather than by including <orbis/libkernel.h>, which is the predecessor's header (ORB-79.2).
+ * ⚠ THE LAYOUT IS THE PREDECESSOR'S CLAIM AND IS NOT MEASURED: Size at 0, a 0x1C string at 8, a
+ * packed uint32 after it, 0x28 total. Size is an in-parameter, so a wrong sizeof here is a wrong
+ * argument. The stamp therefore reports the return code and how much of the buffer was actually
+ * written, and says UNKNOWN rather than printing a version it cannot vouch for. */
+struct OrbsdkSwVersion {
+  size_t   size;
+  char     text[0x1C];
+  uint32_t value;
+};
+static_assert(sizeof(OrbsdkSwVersion) == 0x28, "the predecessor header claims 0x28");
+extern "C" int32_t sceKernelGetSystemSwVersion(OrbsdkSwVersion*);
 extern "C" const char* __progname;
 extern "C" const long* __orbsdk_entry_ap;  /* runtime/crt/crt1.c: the block the loader passed in %rdi */
 void sigbus_probe_last();
@@ -110,6 +123,57 @@ void say(const char* fmt, ...) {
   if (n > (int)sizeof(buf) - 1) n = sizeof(buf) - 1;
   buf[n] = '\n';
   (void)!write(1, buf, (size_t)n + 1);
+}
+
+/* ORB-91: which build wrote this log. Printed before anything else, because a log that cannot be
+ * attributed is worth much less than it looks.
+ *
+ * ⚠ THIS EXISTS BECAUSE ATTRIBUTION WAS ONCE DONE BY ARCHAEOLOGY. Three console runs in one raw klog
+ * had to be tied to builds by bracketing run times against commit times and matching each commit's
+ * probe set against what the run printed. It happened to work, and it is not a method: two runs from
+ * one commit, or two commits whose probes did not change, are indistinguishable by it.
+ *
+ * ⚠ AND THE ORDER INSIDE IS LOAD-BEARING. The compile-time line goes out FIRST and cannot fail; the
+ * firmware needs a call into libkernel. Any sce call can end a run instantly with
+ * PRX_NOT_RESOLVED_FUNCTION, which is a proxied exception no signal handler catches, so a run that
+ * died on the firmware read still leaves its commit and package in the log. Reversing these two lines
+ * would throw away exactly the information this function is for. */
+void stamp_provenance() {
+#ifndef G1_COMMIT
+#  define G1_COMMIT "unknown"
+#endif
+#ifndef G1_PKG_NAME
+#  define G1_PKG_NAME "unknown"
+#endif
+#ifndef G1_TITLE_ID
+#  define G1_TITLE_ID "unknown"
+#endif
+  say("stamp    commit %s   package %s   title %s", G1_COMMIT, G1_PKG_NAME, G1_TITLE_ID);
+
+  /* The buffer is pre-filled so the report can say how much was written rather than assuming the
+   * predecessor's 0x28 is right. `size` is an in-parameter: Sony's convention is that the caller
+   * states the size it can accept. */
+  OrbsdkSwVersion v;
+  memset(&v, 0xAA, sizeof v);
+  v.size = sizeof v;
+  const int32_t rc = sceKernelGetSystemSwVersion(&v);
+  if (rc != 0) {
+    say("stamp    firmware UNKNOWN: sceKernelGetSystemSwVersion rc 0x%08x"
+        "   <- the version is not reported rather than guessed", rc);
+    return;
+  }
+  size_t untouched = 0;
+  for (size_t i = 0; i < sizeof v; ++i)
+    if (reinterpret_cast<const unsigned char*>(&v)[i] == 0xAA) ++untouched;
+  /* The string may not be terminated if the layout claim is wrong, so it is bounded and copied out. */
+  char text[sizeof v.text + 1];
+  memcpy(text, v.text, sizeof v.text);
+  text[sizeof v.text] = '\0';
+  for (char& c : text)
+    if (c != '\0' && (c < 0x20 || c > 0x7e)) c = '.';
+  say("stamp    firmware %s (0x%08x), rc 0   <- %zu of %zu bytes still 0xAA;"
+      " the 0x28 layout is the predecessor's claim, not a measurement",
+      text, v.value, untouched, sizeof v);
 }
 
 /* 1. C++20. libc++ 11's <concepts> is a synopsis-only stub, which is the whole reason OpenGothic
@@ -1041,8 +1105,11 @@ int main(int argc, char** argv) {
 #ifndef G1_VARIANT
 #  define G1_VARIANT "overlay complete"
 #endif
-  /* The variant is compiled in so a klog pasted out of context still says which build produced it. */
+  /* The variant is compiled in so a klog pasted out of context still says which build produced it.
+   * ⚠ It was not enough: a variant is a human label and two builds share one. ORB-91's stamp follows
+   * immediately and carries the commit, the package name and the firmware. */
   say("orbsdk G1 smoke, libc++ %d, variant: %s", _LIBCPP_VERSION, G1_VARIANT);
+  stamp_provenance();
   check_crt(argc, argv, flex_at_main);
   say("concepts    compiled; twice(21) = %d   <- want 42", twice(21));
 
