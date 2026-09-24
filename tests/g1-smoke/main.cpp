@@ -77,6 +77,7 @@ int orbsdk_raw_sigaltstack(const void* ss, void* old) __asm__("sigaltstack");
 }
 
 void measure_kernel_structs(); /* measure_structs.cpp */
+void measure_sce_structs();    /* measure_sce.cpp, ORB-88 */
 
 /* ORB-4 criterion 5: a constructor with a priority lands in .init_array.N, which the linker script
  * must collect before the unprioritised ones. g_order records who ran first. */
@@ -1070,6 +1071,11 @@ int main(int argc, char** argv) {
   check_threads();
   measure_predecessor_numbers();
   measure_kernel_structs();
+  // ⚠ AFTER the kernel structures and BEFORE check_signal_fix, deliberately: its last probe hands a
+  // Sce function a buffer that runs into a PROT_NONE page, and on this console a fault ends the
+  // process (doc-4). Everything above it has already printed by then, and check_signal_fix installs
+  // handlers of its own that this must not be running inside. ORB-88.
+  measure_sce_structs();
   check_signal_fix();
 
   say("done");

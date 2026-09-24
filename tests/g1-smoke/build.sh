@@ -70,12 +70,16 @@ printf 'sysroot  %s\n' "${ORBSDK_SYSROOT}"
   -c "${HERE}/main.cpp" -o "${OUT}/main.o" || die "compile failed"
 "${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
   -c "${HERE}/measure_structs.cpp" -o "${OUT}/measure_structs.o" || die "compile failed"
+# ORB-88: the same 0xAA technique pointed at Sony's own structures rather than the kernel's.
+"${ORBSDK_LLVM_BIN}/clang++" "${CXXFLAGS[@]}" "${DEFINES[@]}" \
+  -c "${HERE}/measure_sce.cpp" -o "${OUT}/measure_sce.o" || die "compile failed"
 # hostexports.c is what the eboot publishes to g1probe.prx (ORB-26 AC6). It goes on the link line as
 # an object file so lld cannot drop symbols nothing in the program references.
 "${ORBSDK_LLVM_BIN}/clang" "${CXXFLAGS[@]/-std=c++20/-std=c11}" "${DEFINES[@]}" \
   -c "${HERE}/hostexports.c" -o "${OUT}/hostexports.o" || die "compile failed"
 
-"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/main.o" "${OUT}/measure_structs.o" "${OUT}/hostexports.o" "${EXELIBS[@]}" \
+"${ORBSDK_LLVM_BIN}/clang++" "${OUT}/main.o" "${OUT}/measure_structs.o" "${OUT}/measure_sce.o" "${OUT}/hostexports.o" "${EXELIBS[@]}" \
+  -lScePad -lSceUserService -lSceVideoOut -lSceKeyboard -lSceSysmodule -lSceImeDialog \
   -Wl,--why-extract="${OUT}/why-extract.txt" -o "${OUT}/g1smoke.elf" || die "link failed"
 
 # ⚠ Prove our libc++ is the one that got linked, not the SDK's. A link that silently resolved
