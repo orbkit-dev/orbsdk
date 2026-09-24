@@ -110,7 +110,6 @@ function(orbis_create_pkg target)
     --title    "${ARG_TITLE}"
     --version  "${ARG_VERSION}"
     --content-label "${ARG_CONTENT_LABEL}"
-    --sdk      "${ORBSDK_OPENORBIS}"
     --icon     "${_icon}")
   foreach(_extra IN LISTS ARG_EXTRA_FILES)
     list(APPEND _args --extra "${_extra}")

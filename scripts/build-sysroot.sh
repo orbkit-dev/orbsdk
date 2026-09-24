@@ -328,10 +328,10 @@ rm -rf "${BIN}"; mkdir -p "${BIN}" "$(dirname "${OUT}")/share/orbsdk"
 cp "${ORBSDK_ROOT}"/toolchain/{orbis-clang,orbis-pkg-config,orbis-cmake,orbis-create-fself,orbis-elf,orbis.ini} "${BIN}/"
 ln -s orbis-clang "${BIN}/orbis-clang++"
 ln -s "$(dirname "${ORBSDK_LLVM_BIN}")" "${BIN}/llvm"
-# A checkout's OpenOrbis tools, where an installed root has a pruned copy: PkgTool.Core and the two
-# .prx modules a package ships, which tools/make-pkg.sh needs (scripts/package-sdk.sh). ⚠ NOT
-# create-fself - orbis-elf replaced it (ORB-26), and orbis-create-fself above is copied here only so
-# tests/orbis-elf/check.sh can byte-compare against it; package-sdk.sh deletes it from the archive.
+# The predecessor SDK, linked into a checkout's build for ONE reader: orbis-create-fself above, the
+# reference side of tests/orbis-elf/check.sh's byte comparison against create-fself (ORB-26). ⚠ Nothing
+# builds or packages through it any more — PkgTool.Core is built from orbsdk's LibOrbisPkg fork into
+# libexec/liborbispkg beside this link (ORB-79.3.2) — and no installed root has it.
 mkdir -p "$(dirname "${OUT}")/libexec"; rm -f "$(dirname "${OUT}")/libexec/openorbis"
 ln -s "${ORBSDK_SDK}" "$(dirname "${OUT}")/libexec/openorbis"
 # llvm-ar and llvm-objcopy take their mode from the name they are called by.

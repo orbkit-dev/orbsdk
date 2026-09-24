@@ -3,7 +3,7 @@ id: doc-17
 title: 'The SDK artifact: an installed root in one archive'
 type: guide
 created_date: '2026-09-22 11:56'
-updated_date: '2026-09-23 09:52'
+updated_date: '2026-09-24 16:37'
 ---
 ORB-16. `scripts/package-sdk.sh` turns a built checkout into `build/dist/orbsdk-<VERSION>-<host>.tar.zst`,
 and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks both.
@@ -19,17 +19,18 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
                               tools/{orbis-elf.py,orbis-nids.py,nids/,make-pkg.sh,gen-icon0.py,
                               deploy.sh,logs.sh}, nids/, scripts/env.sh,
                               llvm.lock, freebsd.lock, VERSION, LICENSE, .orbsdk-installed
-      libexec/openorbis/      PkgTool.Core and the two .prx modules a package carries, with LICENSE
-                              (GPL-3.0) and a generated NOTICE. ⚠ create-fself, create-gp4 and readoelf
-                              are deliberately absent since ORB-26; tools/orbis-elf.py replaces all
-                              three, so no GPL-3.0 object ships without its source. `bin/orbis-elf`
-                              travels, `bin/orbis-create-fself` is deleted from the archive (doc-18)
+      libexec/liborbispkg/    PkgTool.Core built from orbsdk's LibOrbisPkg fork, with its LGPL-3.0
+                              LICENSE.txt and a NOTICE naming the fork and commit as the source
+                              (ORB-79.3.2). ⚠ Nothing in the archive comes from the predecessor SDK's
+                              tree any more: create-fself, create-gp4 and readoelf went in ORB-26, the
+                              two .prx modules in ORB-79.4, PkgTool.Core's copy in ORB-79.3.2.
+                              `bin/orbis-create-fself` is deleted from the archive (doc-18)
       portlibs/               Mesa, SDL2 and zlib built on this sysroot (decision-17)
       llvm/                   after install.sh: the pinned release
 
 `share/orbsdk/.orbsdk-installed` is how `scripts/env.sh` and `cmake/orbsdk.cmake` know they are in an
-installed root rather than a checkout: the build directory is the root itself, the OpenOrbis tools are
-`libexec/openorbis`, and the LLVM is `llvm/`. `sysroot/NOTICE.md` says where each part of the sysroot
+installed root rather than a checkout: the build directory is the root itself, PkgTool.Core is
+`libexec/liborbispkg`, and the LLVM is `llvm/`. `sysroot/NOTICE.md` says where each part of the sysroot
 comes from.
 
 ⚠ No `__pycache__` travels. A `.pyc` records the absolute path of the `.py` it was compiled from, so
@@ -73,8 +74,10 @@ including the developer's home directory; `orbis-elf` reduces it to the input's 
 its two deliberate differences from the tool it replaced (doc-22 section 9). The leak is gone from the
 artifact with it.
 
-⚠ `PkgTool.Core` writes a different `.pkg` on every run from the same `eboot.bin`, so a `.pkg` is never
-compared.
+⚠ Two `make-pkg.sh` runs over the same `eboot.bin` give two different `.pkg` files, so a `.pkg` is never
+compared. **The tool is not the cause**: `pkg_build` is deterministic — two runs over one `.gp4` and one
+stage differ in 0 bytes (measured in ORB-79.3.2). The difference is the `.gp4`'s `volume_ts`, which
+`orbis-elf gp4` sets to the time of the run, and which changes about 1,455 bytes of the package.
 
 ## Not done yet
 

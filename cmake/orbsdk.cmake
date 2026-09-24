@@ -57,16 +57,16 @@ if(NOT EXISTS "${ORBSDK_BIN}/orbis-clang")
   message(FATAL_ERROR "orbsdk: no orbis-clang in ${ORBSDK_BIN}; run scripts/build-sysroot.sh")
 endif()
 set(ORBSDK_LLVM_BIN "${ORBSDK_BIN}/llvm/bin")
-# OpenOrbis's packaging tools and the two modules a package ships: <root>/libexec/openorbis, a link to
-# the SDK in a checkout's build and a copy in an installed root.
-set(ORBSDK_OPENORBIS "${ORBSDK_BUILD}/libexec/openorbis")
-# Its tools sit under a host subdirectory, which tools/make-pkg.sh resolves the same way. Exported so
-# that a port calling PkgTool.Core itself does not re-derive the host name (ORB-58).
-if(CMAKE_HOST_APPLE)
-  set(ORBSDK_OPENORBIS_BIN "${ORBSDK_OPENORBIS}/bin/macos")
-else()
-  set(ORBSDK_OPENORBIS_BIN "${ORBSDK_OPENORBIS}/bin/linux")
-endif()
+# PkgTool.Core, built from orbsdk's LibOrbisPkg fork (scripts/build-pkgtool.sh, ORB-79.3.2), at the same
+# path in a checkout's build and an installed root. Exported so a port calling it itself does not
+# re-derive the path.
+set(ORBSDK_PKGTOOL "${ORBSDK_BUILD}/libexec/liborbispkg/PkgTool.Core")
+# ⚠ DEPRECATED ALIASES, kept only because sonic3air's orbsdk branch still finds PkgTool.Core through
+# ORBSDK_OPENORBIS_BIN and passes ORBSDK_OPENORBIS as make-pkg.sh --sdk. Both name the directory
+# PkgTool.Core is in now; neither points at anything from the predecessor SDK. Remove with that fork's
+# migration to ORBSDK_PKGTOOL.
+get_filename_component(ORBSDK_OPENORBIS_BIN "${ORBSDK_PKGTOOL}" DIRECTORY)
+set(ORBSDK_OPENORBIS "${ORBSDK_OPENORBIS_BIN}")
 set(CMAKE_C_COMPILER   "${ORBSDK_BIN}/orbis-clang")
 set(CMAKE_CXX_COMPILER "${ORBSDK_BIN}/orbis-clang++")
 set(CMAKE_ASM_COMPILER "${ORBSDK_BIN}/orbis-clang")

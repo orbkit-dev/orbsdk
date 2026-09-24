@@ -6,13 +6,14 @@
 #
 # ORBIS_SDK names an installed SDK (an unpacked orbsdk-<version>-<host>, doc-17). When it is set,
 # or when this file is itself <root>/share/orbsdk/scripts/env.sh, every build product comes from
-# that root: its sysroot, bin/, portlibs/, libexec/openorbis and llvm/. ORB-37.
+# that root: its sysroot, bin/, portlibs/, libexec/liborbispkg and llvm/. ORB-37.
 #
 #   ORBSDK_ROOT        this checkout
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
 #   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
 #   ORBSDK_MESA_SRC    mesa-ps4 checkout                override: ORBIS_MESA_SRC
 #   ORBSDK_SDL2_SRC    SDL2 checkout (orbis-2.32)       override: ORBIS_SDL2_DIR
+#   ORBSDK_LIBORBISPKG_SRC  LibOrbisPkg fork checkout   override: LIBORBISPKG_DIR
 #   ORBSDK_OPENGOTHIC  OpenGothic checkout              override: OPENGOTHIC_DIR
 #   ORBSDK_SONIC3AIR   sonic3air checkout               override: SONIC3AIR_DIR
 #   ORBSDK_RETROARCH   RetroArch checkout               override: RETROARCH_DIR
@@ -29,6 +30,7 @@
 #   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
 #   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
 #   ORBSDK_TOOLCHAIN   the CMake toolchain file: the installed root's, or this checkout's
+#   ORBSDK_PKGTOOL     PkgTool.Core, built from the LibOrbisPkg fork (scripts/build-pkgtool.sh)
 #   ORBSDK_FREEBSD_COMMIT  the 12-character commit from freebsd.lock, read once
 #
 # ⚠ THESE ARE SHELL VARIABLES, NOT ENVIRONMENT VARIABLES. Sourcing this file does not export any of
@@ -76,12 +78,15 @@ if [[ -n ${ORBIS_SDK:-} ]]; then
   ORBSDK_INSTALLED=1
   ORBIS_SDK="$(cd "${ORBIS_SDK}" && pwd)"
   ORBIS_BUILD="${ORBIS_SDK}"
+  # Deliberately a path inside the root that does not exist: an installed root carries nothing from
+  # the predecessor SDK (ORB-79.3.2), and defaulting would read a developer's ~/.local/opt/openorbis.
   OO_PS4_TOOLCHAIN="${ORBIS_SDK}/libexec/openorbis"
 fi
 
 ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps4}"
 ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
+ORBSDK_LIBORBISPKG_SRC="${LIBORBISPKG_DIR:-${ORBSDK_PORTS}/LibOrbisPkg}"
 ORBSDK_OPENGOTHIC="${OPENGOTHIC_DIR:-${ORBSDK_PORTS}/OpenGothic}"
 ORBSDK_SONIC3AIR="${SONIC3AIR_DIR:-${ORBSDK_PORTS}/sonic3air}"
 ORBSDK_RETROARCH="${RETROARCH_DIR:-${ORBSDK_PORTS}/RetroArch}"
@@ -124,6 +129,8 @@ ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"
 ORBSDK_BIN="${ORBSDK_BUILD}/bin"
 ORBSDK_MESA_BUILD="${ORBSDK_WORK}/orbsdk-mesa/build"
 ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS:-${ORBSDK_BUILD}/portlibs}"
+# An installed SDK carries it at the same relative path, so one line serves both.
+ORBSDK_PKGTOOL="${ORBSDK_BUILD}/libexec/liborbispkg/PkgTool.Core"
 ORBSDK_TOOLCHAIN="${ORBSDK_ROOT}/cmake/orbsdk.cmake"
 (( ORBSDK_INSTALLED )) && ORBSDK_TOOLCHAIN="${ORBIS_SDK}/share/orbsdk/cmake/orbsdk.cmake"
 

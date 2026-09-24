@@ -10,7 +10,7 @@
 #
 # The artifact is an installed root (doc-17): the sysroot, bin/ with orbis-clang and its config
 # files, share/orbsdk with the CMake integration, the program runtime sources and the tools, and
-# libexec/openorbis with the one OpenOrbis tool packaging still needs (PkgTool.Core; ORB-79.3). Not LLVM: install.sh inside the
+# libexec/liborbispkg with PkgTool.Core built from orbsdk's LibOrbisPkg fork (ORB-79.3.2). Not LLVM: install.sh inside the
 # artifact fetches the pinned release (llvm.lock). The same inputs give the same bytes: names are
 # sorted, owners and times are fixed.
 set -euo pipefail
@@ -24,14 +24,8 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 (( ! ORBSDK_INSTALLED )) || die "ORBIS_SDK is set or this is an installed SDK; package from a checkout"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 command -v zstd >/dev/null || incomplete "zstd is not on PATH"
-case "${ORBSDK_HOSTARCH}" in
-  macos-*) OO_HOST=macos ;;
-  linux-*) OO_HOST=linux ;;
-  *) incomplete "no package for host ${ORBSDK_HOSTARCH}" ;;
-esac
-# PkgTool.Core is the only thing left that comes from here (ORB-79.3 is replacing it), so that is what
-# the probe looks for — not src/modules/libc.prx, which orbsdk stopped taking in ORB-79.4.
-[[ -x ${ORBSDK_SDK}/bin/${OO_HOST}/PkgTool.Core ]] || incomplete "no OpenOrbis PkgTool.Core at ${ORBSDK_SDK}/bin/${OO_HOST}"
+[[ -x ${ORBSDK_PKGTOOL} && -f $(dirname "${ORBSDK_PKGTOOL}")/NOTICE ]] \
+  || incomplete "no PkgTool.Core at ${ORBSDK_PKGTOOL}; run scripts/build-pkgtool.sh"
 
 VERSION="$(tr -d '[:space:]' < "${ORBSDK_ROOT}/VERSION")"
 NAME="orbsdk-${VERSION}-${ORBSDK_HOSTARCH}"
@@ -39,7 +33,7 @@ DIST="${ORBSDK_BUILD}/dist"
 STAGE="${DIST}/${NAME}"
 rm -rf "${STAGE}" "${DIST}/${NAME}.tar.zst"
 mkdir -p "${STAGE}/share/orbsdk/runtime" "${STAGE}/share/orbsdk/tools" "${STAGE}/share/orbsdk/scripts" \
-         "${STAGE}/libexec/openorbis/bin"
+         "${STAGE}/libexec"
 
 # --- the build products ------------------------------------------------------------------------
 cp -R "${ORBSDK_SYSROOT}" "${STAGE}/sysroot"
@@ -77,41 +71,15 @@ cp "${ORBSDK_ROOT}/scripts/env.sh" "${S}/scripts/"
 cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"
 : > "${S}/.orbsdk-installed"
 
-# --- libexec/openorbis: PkgTool.Core, and nothing else -------------------------------------------
+# --- libexec/liborbispkg: PkgTool.Core, built by orbsdk ------------------------------------------
 #
-# ⚠ WHAT IS NO LONGER HERE, AND WHY THAT IS THE POINT OF ORB-26. create-fself, create-gp4 and
-# readoelf used to travel in this directory. They are GPL-3.0-only Go binaries whose source the
-# upstream tarball does not carry, so shipping them meant shipping an object without its source and
-# answering for it (the obligation was doc-27's "obligation 2"; build/sysroot/NOTICE.md is the authority
-# for what this archive actually redistributes). tools/orbis-elf.py does all three
-# jobs now, so the obligation ends by the files not being here - not by a written offer.
-#
-# ⚠ AND THE TWO .prx MODULES ARE NO LONGER HERE EITHER, since ORB-79.4. They were GPL-3.0 and were
-# copied into every .pkg unmodified, which made them the last OpenOrbis binaries inside something this
-# SDK ships to a console. runtime/sce-module/stub.c builds orbsdk's own, staged into the sysroot as
-# sce_module/, and a package built with them ran the whole G1 smoke test on hardware 2026-09-23.
-#
-# What remains is not GPL by accident: PkgTool.Core is LibOrbisPkg, LGPL-3.0, correctly noticed
-# upstream, and orbsdk runs it rather than linking it. Replacing it is ORB-79.3.
-mkdir -p "${STAGE}/libexec/openorbis/bin/${OO_HOST}"
-for f in "${ORBSDK_SDK}/bin/${OO_HOST}"/*; do
-  case "$(basename "${f}")" in
-    create-fself|create-fself-macos|create-gp4|readoelf) continue ;;
-  esac
-  cp -R "${f}" "${STAGE}/libexec/openorbis/bin/${OO_HOST}/"
-done
-cp "${ORBSDK_SDK}/LICENSE" "${STAGE}/libexec/openorbis/LICENSE"
-cat > "${STAGE}/libexec/openorbis/NOTICE" <<EOF
-Taken unmodified from the OpenOrbis PS4 Toolchain ($(grep -m1 -oE 'v[0-9]+\.[0-9]+\.[0-9]+' "${ORBSDK_SDK}/CHANGELOG.md")).
-
-bin/${OO_HOST}/ is LibOrbisPkg's PkgTool.Core and its libraries, LGPL-3.0-only; bin/${OO_HOST}/LICENSE.txt
-beside them is that grant. orbsdk runs it and links nothing from it (decision-7).
-
-Deliberately absent, each replaced rather than offered: create-fself, create-gp4 and readoelf, which
-tools/orbis-elf.py does the work of (ORB-26), and src/modules/libc.prx and libSceFios2.prx, the two
-GPL-3.0 modules a package used to carry, which runtime/sce-module now builds as orbsdk's own (ORB-79.4).
-So no GPL-3.0 object ships here at all.
-EOF
+# ⚠ THERE IS NO libexec/openorbis ANY MORE, and with it the last file this archive took from the
+# predecessor SDK's tree goes (ORB-79.3.2). create-fself, create-gp4 and readoelf went in ORB-26, the two
+# sce_module .prx in ORB-79.4, and PkgTool.Core now — which was never OpenOrbis's code: it is LibOrbisPkg,
+# LGPL-3.0, which that toolchain shipped unmodified. scripts/build-pkgtool.sh builds it from
+# git@github.com:orbis-ports/LibOrbisPkg.git at a pinned commit, and its NOTICE names that repository as
+# the corresponding source. orbsdk runs it and links nothing from it.
+cp -R "$(dirname "${ORBSDK_PKGTOOL}")" "${STAGE}/libexec/liborbispkg"
 
 cp "${ORBSDK_ROOT}/toolchain/install.sh" "${STAGE}/install.sh"
 

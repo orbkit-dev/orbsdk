@@ -3,7 +3,7 @@ id: doc-12
 title: 'Packaging, deploy and the program API'
 type: guide
 created_date: '2026-09-21 17:03'
-updated_date: '2026-09-24 15:23'
+updated_date: '2026-09-24 16:37'
 ---
 ORB-41. What a program on orbsdk uses to build, package and reach the console, and the facts behind each
 tool. The tools came from orbis-porting-kit at 88508eb; their long comments were moved here.
@@ -92,7 +92,8 @@ launch, and `--sce-module <file>` (repeatable) replaces the pair for anyone aski
 A module the program itself loads from `/app0` goes in with `--extra`, which is how g1-smoke ships
 `g1mod.prx` and `g1probe.prx`.
 
-- ⚠ **OpenSSL.** The Linux `PkgTool.Core` dlopens `libssl.so.1.1`, `.1.0.2`, `.1.0.0`, `.10` or `.so`, never `.so.3`. On a host with only OpenSSL 3 the build succeeds and `pkg_build` then dies with "No usable version of libssl was found". The macOS build uses Apple's crypto. The script uses `PS4_PKGTOOL_OPENSSL_LIB`, then a host directory holding a 1.x soname, then on Linux x86_64 downloads Ubuntu's `libssl1.1` .deb into `$ORBSDK_WORK/orbsdk-openssl11`. It sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`, because the tool has no ICU.
+- **Where `PkgTool.Core` comes from.** Since ORB-79.3.2, `scripts/build-pkgtool.sh` builds it from orbsdk's LibOrbisPkg fork (`orbis-ports/LibOrbisPkg`, branch `orbsdk`, pinned commit) natively for the host, into `libexec/liborbispkg/`. That fork is upstream v0.2 — the commit the predecessor's bundled binary was built from, byte-identical to it — with its target framework moved from `netcoreapp3.0` to `net10.0`, the first that has arm64 app hosts. A package it writes is byte-identical to one the v0.2 release binary writes from the same `.gp4` and files.
+- ⚠ **OpenSSL, historically.** The v0.2 Linux binary dlopened `libssl.so.1.1`, `.1.0.2`, `.1.0.0`, `.10` or `.so`, never `.so.3`, so `make-pkg.sh` used to hunt for a 1.x library and on Linux x86_64 unpack Ubuntu's `libssl1.1` .deb. That went with the `netcoreapp3.0` build; the net10.0 runtime takes the host's OpenSSL 3. Measured on macOS only, which never needed it. `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` is still set, so the tool needs no ICU.
 - ⚠ **The gp4 rootdir.** `PkgTool.Core` resolves every file against `<rootdir>`, and a file in a directory nobody declared fails with "Sequence contains no elements". `create-gp4` wrote a fixed rootdir (sce_sys with about, sce_module, assets with five children), so `make-pkg.sh` carried a `gp4_patch_rootdir` that rebuilt it from what create-gp4 declared plus every ancestor of each `--extra` file. `orbis-elf gp4` derives the rootdir from the file list instead, so it declares exactly the directories the files live in and nothing else, and `gp4_patch_rootdir` is gone (ORB-26).
 - `orig_path` is recorded as given and resolved against the `.gp4`'s own directory, so the tool runs inside the staging directory.
 
