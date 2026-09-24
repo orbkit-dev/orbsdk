@@ -11,5 +11,7 @@ The platform library a program calls by name. It is linked with `-lorbis`; nothi
 
 Both repositories are the maintainer's own and MIT-licensed; see `LICENSE`. The headers of the three
 orbis-compat members are in `sysroot/headers`: `orbis_env.h` and `orbis_log.h`. `orbis_sysconf.cpp`
-has no header of its own, and `sysroot/headers/orbis_timer.h` belongs to `runtime/libc-fixes`'
-`orbis_sigev.cpp`, not to anything here.
+was deleted outright in ORB-78, because the C library answers `_SC_NPROCESSORS_*` itself and correctly.
+
+⚠ `sysroot/headers/orbis_timer.h` used to be named here as belonging to `runtime/libc-fixes`'
+`orbis_sigev.cpp`. ORB-77 deleted it: it declared nothing and was 68 lines of prose, now doc-24.

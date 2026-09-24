@@ -42,3 +42,25 @@ from them and checks the prefix against them. Mesa is a portlib like the others.
 - **What would reverse this**: [[decision-6]] landing. vcpkg owns its own installed trees and its own
   staleness rules, so `build/portlibs`, the recipes and the stamp become a triplet plus a binary cache
   (ORB-14, ORB-23). Until then this prefix is the catalogue.
+
+## ⚠ A cost that surfaced on 2026-09-24, and it will surface again
+
+The stamp hashes **every header by path and content**. So moving a comment block out of a header — which is
+exactly what `CLAUDE.md` tells anyone to do with prose in source files — changes the stamp and invalidates
+every portlib.
+
+It happened twice in one change: ORB-77 deleted `sysroot/headers/orbis_timer.h` and trimmed 137 lines of
+prose out of `sysroot/headers/orbis_mmap.h`, and the stamp went `eadcfd6820fbd47c` → `3b4ca6eaae62f515` →
+`22d6c78163e86cb5`. `tests/sdk/check.sh` then failed, and ⚠ **the message it failed with was a red
+herring**: cmake reported *"unable to find a build program corresponding to Ninja"*, which is a downstream
+symptom of the toolchain file refusing at `orbsdk.cmake:131`. The real line was
+`portlibs built on another sysroot ABI`, and it was only visible by running the `env -i` command by hand.
+
+**This is not a defect and the design should not change.** Hashing after stripping comments would mean
+running a stripper over 3144 headers, and getting it wrong once — a `//` inside a string, a comment inside a
+macro — produces a stamp that misses a **real** change. A spurious rebuild is a much better failure than a
+missed one.
+
+**What to expect instead**: any documentation cleanup that touches a header in the sysroot costs a full
+`tools/orbis-portlib.sh build --all`, including Mesa. Budget for it, and do not read the Ninja message as
+the cause.

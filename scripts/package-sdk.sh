@@ -80,7 +80,8 @@ cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/VERS
 # ⚠ WHAT IS NO LONGER HERE, AND WHY THAT IS THE POINT OF ORB-26. create-fself, create-gp4 and
 # readoelf used to travel in this directory. They are GPL-3.0-only Go binaries whose source the
 # upstream tarball does not carry, so shipping them meant shipping an object without its source and
-# answering for it (runtime/libc-fixes/NOTICE.md, obligation 2). tools/orbis-elf.py does all three
+# answering for it (the obligation was doc-27's "obligation 2"; build/sysroot/NOTICE.md is the authority
+# for what this archive actually redistributes). tools/orbis-elf.py does all three
 # jobs now, so the obligation ends by the files not being here - not by a written offer.
 #
 # ⚠ AND THE TWO .prx MODULES ARE NO LONGER HERE EITHER, since ORB-79.4. They were GPL-3.0 and were
