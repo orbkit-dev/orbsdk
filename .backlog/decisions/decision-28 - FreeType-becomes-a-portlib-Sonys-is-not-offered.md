@@ -90,8 +90,9 @@ measured. `libSceFreeType` is untouched — `-lSceFreeType` collides with nothin
 ⚠ **Removing the stub did not move the ABI stamp.** The sysroot went from 509 import libraries to 508 and the
 stamp stayed `02c7405814c77052`, because decision-17's stamp hashes **headers only**. A portlib built while
 `-lfreetype` still resolved to the stub would therefore keep a stamp that looks current. Nothing is wrong
-today — the headers moved in the same change, so every portlib was rebuilt anyway — but the gap is real and
-belongs to decision-17, not here.
+today — the headers moved in the same change, so every portlib was rebuilt anyway — but the gap was real.
+Filed as ORB-90 and closed the same day: the stamp covers `usr/lib` too, and decision-17 carries the
+definition and the measurements.
 
 ⚠ **`find_package(freetype CONFIG REQUIRED)` alone does not work**, and the failure names a missing target
 rather than zlib: upstream's exported config puts `$<LINK_ONLY:ZLIB::ZLIB>` in the target's interface with no

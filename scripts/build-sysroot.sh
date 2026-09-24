@@ -468,17 +468,17 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
 NOTICE
 
-# The ABI stamp: a hash of every header, by path and content. Portlibs record it (decision-17).
-ABI="$(python3 - "${OUT}/usr/include" <<'PY'
-import hashlib, os, sys
-root, h = sys.argv[1], hashlib.sha256()
-for d, _, fs in sorted(os.walk(root)):
-    for f in sorted(fs):
-        p = os.path.join(d, f)
-        h.update(os.path.relpath(p, root).encode() + b"\0" + hashlib.sha256(open(p, "rb").read()).digest())
-print(h.hexdigest()[:16])
-PY
-)"
+# The ABI stamp: usr/include and usr/lib, by path and content. Portlibs record it (decision-17), and
+# scripts/abi-stamp.py is the one definition so that a test cannot drift from the build.
+#
+# ⚠ It covers usr/lib since ORB-90, and that half was missing for a reason worth remembering: the
+# headers-only stamp could not see which library a `-l` name resolves to. Dropping the libfreetype.so
+# stub in ORB-89 took usr/lib from 509 libraries to 508 and the stamp did not move.
+#
+# ⚠ So the stamp now differs between pass one and pass four of the cycle described at the top of this
+# file, because pass one runs before there is a libc.a to copy. That is honest rather than a
+# regression: a sysroot with no C library is not the one a portlib was built on.
+ABI="$(python3 "${ORBSDK_ROOT}/scripts/abi-stamp.py" "${OUT}")" || die "the ABI stamp could not be computed"
 printf 'set(ORBSDK_SYSROOT_ABI "%s")\n' "${ABI}" >> "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake"
 printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 : > "${OUT}/.orbsdk-sysroot"

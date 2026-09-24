@@ -91,3 +91,64 @@ for stale in usr/include/ft2build.h usr/include/freetype usr/lib/libfreetype.so;
   [[ ! -e ${ORBSDK_SYSROOT}/${stale} ]] || die "${stale} is back in the sysroot; FreeType is a portlib (decision-28)"
 done
 printf 'ok       freetype builds through find_package and through pkg-config, and the sysroot has none of it\n'
+
+# 5. What the stamp is a hash OF. decision-17, ORB-90.
+#
+# ⚠ SECTION 2 CHECKS THAT A STALE STAMP STOPS A BUILD; it says nothing about whether the stamp changes
+# when the sysroot does. Those are different questions, and the second one had a wrong answer for
+# months: the stamp hashed usr/include only, so removing an import stub — which decides what a `-l`
+# name resolves to — left it unchanged. ORB-89 hit exactly that, 509 libraries to 508 with the stamp
+# standing still.
+STAMP="${ORBSDK_ROOT}/scripts/abi-stamp.py"
+[[ -f ${STAMP} ]] || die "no scripts/abi-stamp.py"
+# The real sysroot first: the build must have recorded what the tool computes, or the two have drifted.
+real="$(python3 "${STAMP}" "${ORBSDK_SYSROOT}")" || die "abi-stamp.py failed on the real sysroot"
+[[ ${real} == "$(cat "${ORBSDK_SYSROOT}/.orbsdk-abi")" ]] \
+  || die "the sysroot records $(cat "${ORBSDK_SYSROOT}/.orbsdk-abi") and abi-stamp.py computes ${real}"
+
+# Then a synthetic sysroot, because each case has to be produced on purpose and the real one is 63 MB.
+S="${W}/stamp"
+mkdir -p "${S}/usr/include/sys" "${S}/usr/lib/cmake/orbsdk"
+printf 'int f(void);\n' > "${S}/usr/include/a.h"
+printf '#define X 1\n'   > "${S}/usr/include/sys/b.h"
+: > "${S}/usr/lib/libfoo.a"
+printf 'set(ORBSDK_SYSROOT_WHOLE_ARCHIVE "")\n' > "${S}/usr/lib/cmake/orbsdk/orbsdk-config.cmake"
+st() { python3 "${STAMP}" "${S}"; }
+base="$(st)"
+[[ -n ${base} ]] || die "abi-stamp.py produced nothing for the synthetic sysroot"
+
+# die() exits, so reaching the end of this section is the pass.
+moves() { # moves <what> <command...>
+  local what="$1" now; shift
+  "$@" || die "${what}: the change itself failed"
+  now="$(st)"
+  [[ ${now} != "${base}" ]] || die "${what} did not move the stamp (${base})"
+}
+holds() { # holds <what> <command...>
+  local what="$1" now; shift
+  "$@" || die "${what}: the change itself failed"
+  now="$(st)"
+  [[ ${now} == "${base}" ]] || die "${what} moved the stamp (${base} -> ${now}) and must not"
+}
+
+# An import stub appearing is the ORB-90 case, and its removal must return the stamp to where it was —
+# otherwise the hash depends on history rather than on the tree.
+moves "an added import stub (usr/lib/libbar.so)" touch "${S}/usr/lib/libbar.so"
+holds "removing that stub again" rm "${S}/usr/lib/libbar.so"
+moves "an added archive (usr/lib/libbaz.a)" touch "${S}/usr/lib/libbaz.a"
+holds "removing that archive again" rm "${S}/usr/lib/libbaz.a"
+# Content, not just names: a stub that gains a symbol keeps its filename.
+moves "a changed library's content" bash -c "printf x > '${S}/usr/lib/libfoo.a'"
+holds "putting that content back" bash -c ": > '${S}/usr/lib/libfoo.a'"
+moves "a changed header" bash -c "printf 'int g(void);\n' >> '${S}/usr/include/a.h'"
+holds "putting the header back" bash -c "printf 'int f(void);\n' > '${S}/usr/include/a.h'"
+# ⚠ The tree's name is in the hash, so the same bytes at the same relative path in the OTHER tree is a
+# different sysroot. Without this a header moving into usr/lib would be invisible.
+moves "the same file moved from usr/include to usr/lib" bash -c "mv '${S}/usr/include/a.h' '${S}/usr/lib/a.h'"
+holds "moving it back" bash -c "mv '${S}/usr/lib/a.h' '${S}/usr/include/a.h'"
+# And the one documented exclusion, as a control: build-sysroot.sh appends the stamp to this file, so
+# hashing it would make the stamp an input to itself.
+holds "usr/lib/cmake/orbsdk/orbsdk-config.cmake changing" \
+  bash -c "printf 'set(ORBSDK_SYSROOT_ABI \"deadbeefdeadbeef\")\n' >> '${S}/usr/lib/cmake/orbsdk/orbsdk-config.cmake'"
+
+printf 'ok       the stamp covers both trees, by path and content, and excludes only its own record\n'

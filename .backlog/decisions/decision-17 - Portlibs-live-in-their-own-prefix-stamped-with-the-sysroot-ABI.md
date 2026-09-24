@@ -65,25 +65,46 @@ missed one.
 `tools/orbis-portlib.sh build --all`, including Mesa. Budget for it, and do not read the Ninja message as
 the cause.
 
-## ⚠ And the other edge of the same rule: the stamp says nothing about libraries
+## ⚠ The other edge of the same rule, found in ORB-89 and closed in ORB-90
 
-Measured 2026-09-24 in ORB-89. Removing the `libfreetype.so` import stub took the sysroot from 509 import
-libraries to 508 and the stamp **did not move** — it stayed `02c7405814c77052`, because "every header by path
-and content" is exactly what it hashes and `usr/lib` is not in it.
+**What the stamp is a hash of, from 2026-09-24: `usr/include` **and** `usr/lib`, by path and content.** Before
+that it was headers alone, and the definition below is the one that holds.
 
-So the stamp is conservative in one direction only. A header change nobody cares about invalidates every
-portlib; a **library** change that decides which archive `-lfoo` resolves to is invisible to it. A portlib
-built while a sysroot stub answered its `-l` name keeps a stamp that looks current after the stub is gone,
-and nothing says so.
+The gap was found by accident. Removing the `libfreetype.so` import stub took the sysroot from 509 import
+libraries to 508 and the stamp **did not move** — it stayed `02c7405814c77052`, because `usr/lib` was not in
+it. So the stamp was conservative in one direction only: a comment moved in a header invalidated every
+portlib, while a library change that decides which archive `-lfoo` resolves to was invisible. A portlib built
+while a sysroot stub answered its `-l` name kept a stamp that still looked current.
 
-Nothing was wrong in ORB-89 — the headers moved in the same change, which moved the stamp and forced the full
-rebuild anyway — and that is luck, not design. What covers the gap today is
-`tools/orbis-portlib.sh check`'s shadow rule, which compares `-l` names against the sysroot on every check
-rather than trusting a hash.
+⚠ Nothing was wrong in ORB-89, and that was **luck, not design**: the headers moved in the same change, which
+moved the stamp and forced the full rebuild anyway.
 
-**Widening the stamp to include `usr/lib` is affordable, and that was the open question.** The objection was
-that the import stubs are regenerated on every sysroot build, so unstable output would move the stamp every
-run and force a Mesa rebuild each time. Measured instead of assumed: two consecutive `build-sysroot.sh` runs
-give byte-identical `usr/lib` trees (`f0e2fdd9be0f11c2` both times, 527 files). So the fix costs a hash over
-`usr/lib` and no spurious rebuilds. It is not done here because ORB-89 was a licence task and widening the
-stamp invalidates every portlib on the commit that does it — it wants its own task.
+### The objection was cost, and it was measured rather than argued
+
+The import stubs are regenerated on every sysroot build, so unstable output would move the stamp on every run
+and rebuild Mesa for nothing. Three measurements, all 2026-09-24:
+
+| question | answer |
+|---|---|
+| are two consecutive `build-sysroot.sh` runs byte-identical in `usr/lib`? | **yes** — `f0e2fdd9be0f11c2` both times, 527 files |
+| do the archives embed anything per-run? | **no** — every member carries uid/gid `0/0` and timestamp `0`; `llvm-ar` is deterministic |
+| what does hashing the extra 34 MB cost? | **0.13 s** |
+
+So the objection did not hold, and the widening is in `scripts/abi-stamp.py` — its own file, so that the
+build and `tests/portlibs/check.sh` cannot drift apart. The stamp went `02c7405814c77052` →
+`393debbab2d58ffa`, and every portlib was rebuilt once, Mesa included.
+
+### Two consequences that are not obvious
+
+⚠ **`usr/lib/cmake/orbsdk/orbsdk-config.cmake` is excluded, and must be.** `build-sysroot.sh` appends
+`ORBSDK_SYSROOT_ABI` to that file, so hashing it would make the stamp an input to itself. Everything else in
+it is fixed text. `tests/portlibs/check.sh` keeps a control for the exclusion, because an exclusion nobody
+tests is a hole.
+
+⚠ **The stamp now differs between pass one and pass four of the build cycle** (doc-10), because pass one runs
+before there is a `libc.a` or `libc++.a` to copy. The headers-only stamp made those two look interchangeable
+and they never were: a sysroot with no C library is not the one a portlib was built on.
+
+**What still does not cover itself by hashing**: whether a `-l` name is answered by two trees at once. That is
+`tools/orbis-portlib.sh check`'s shadow rule, which compares names against the sysroot on every check. A hash
+can say the sysroot changed; only the shadow rule can say the change created an ambiguity.
