@@ -162,18 +162,21 @@ void stamp_provenance() {
         "   <- the version is not reported rather than guessed", rc);
     return;
   }
-  size_t untouched = 0;
-  for (size_t i = 0; i < sizeof v; ++i)
-    if (reinterpret_cast<const unsigned char*>(&v)[i] == 0xAA) ++untouched;
   /* The string may not be terminated if the layout claim is wrong, so it is bounded and copied out. */
   char text[sizeof v.text + 1];
   memcpy(text, v.text, sizeof v.text);
   text[sizeof v.text] = '\0';
   for (char& c : text)
     if (c != '\0' && (c < 0x20 || c > 0x7e)) c = '.';
-  say("stamp    firmware %s (0x%08x), rc 0   <- %zu of %zu bytes still 0xAA;"
-      " the 0x28 layout is the predecessor's claim, not a measurement",
-      text, v.value, untouched, sizeof v);
+  /* ⚠ THIS LINE USED TO PRINT A BYTE COUNT AND IT WAS READ AS A MEASUREMENT. It said how many of the
+   * 40 bytes were still 0xAA, which was zero, and that was reported as "the call writes all 40". It
+   * does not follow: `size` is set above, so bytes 0..7 read as not-0xAA whether the call touched them
+   * or not, and one fill cannot see a byte written with the fill value. The count is gone rather than
+   * corrected, because a number on an attribution line gets quoted as a measurement no matter what the
+   * comment beside it says. measure_sce.cpp's sce.swver, sce.swversz and sce.swverbig measure it, and
+   * ORB-93 records what they found. */
+  say("stamp    firmware %s (0x%08x), rc 0   <- reported, not measured; the extent and the layout are"
+      " sce.swver's job", text, v.value);
 }
 
 /* 1. C++20. libc++ 11's <concepts> is a synopsis-only stub, which is the whole reason OpenGothic

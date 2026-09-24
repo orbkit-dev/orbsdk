@@ -67,6 +67,7 @@ int32_t scePadSetVibration(int32_t handle, const void* param);
 int32_t sceImeDialogInit(const void* param, const void* extended);
 int32_t sceImeDialogTerm(void);
 int32_t sceImeDialogGetResult(void* result);
+int32_t sceKernelGetSystemSwVersion(void* version);
 }
 
 namespace {
@@ -106,10 +107,15 @@ struct Extent {
   size_t only_b;   /* written in the 0x55 run only      */
 };
 
-Extent extent_of(const unsigned char* a, const unsigned char* b, size_t n) {
+/* ⚠ `from` EXISTS FOR ONE CASE AND MUST NOT BE USED TO FLATTER A RESULT. A call whose first field is
+ * an IN parameter has bytes we wrote ourselves, and counting those as "written" would manufacture a
+ * clean write from offset 0 — which is exactly the claim that then gets recorded as the structure's
+ * size. Skipping them is honest; RENUMBERING the report so [8, L) reads as [0, L-8) is not, and the
+ * offsets below stay in the buffer's own coordinates for that reason. ORB-93. */
+Extent extent_of(const unsigned char* a, const unsigned char* b, size_t n, size_t from = 0) {
   Extent e{n, 0, 0, 0, 0, 0};
   bool   in_hole = false;
-  for (size_t i = 0; i < n; ++i) {
+  for (size_t i = from; i < n; ++i) {
     const bool wa = a[i] != FILL_A, wb = b[i] != FILL_B;
     if (wa && !wb) ++e.only_a;
     if (wb && !wa) ++e.only_b;
@@ -148,11 +154,12 @@ void report(const char* tag, const Extent& e, int32_t rc_a, int32_t rc_b, const 
 /* ⚠ THE OFFSETS, NOT JUST THE COUNT. A byte written in one run and not the other is what a timestamp
  * or a counter looks like, and a count of them cannot be followed up by anybody reading the log. This
  * prints where they are, bounded so one runaway target cannot flood klog. */
-void unstable_offsets(const char* tag, const unsigned char* a, const unsigned char* b, size_t n) {
+void unstable_offsets(const char* tag, const unsigned char* a, const unsigned char* b, size_t n,
+                      size_t from = 0) {
   char line[512];
   int  m = snprintf(line, sizeof(line), "sce.%-9s unstable at:", tag);
   int  shown = 0;
-  for (size_t i = 0; i < n && shown < 40; ++i) {
+  for (size_t i = from; i < n && shown < 40; ++i) {
     const bool wa = a[i] != FILL_A, wb = b[i] != FILL_B;
     if (wa != wb) {
       m += snprintf(line + m, sizeof(line) - (size_t)m, " %zu(%s)", i, wa ? "AAonly" : "55only");
@@ -176,16 +183,16 @@ void hexdump(const char* tag, const unsigned char* b, size_t n) {
  * its own setup reads the same as one without. */
 template <class Call>
 Extent two_fills(const char* tag, unsigned char* buf, Call&& call, const char* want,
-                 bool dump = false) {
+                 bool dump = false, size_t from = 0) {
   memset(buf, FILL_A, kBuf);
   const int32_t rc_a = call(buf);
   unsigned char snapshot[kBuf];
   memcpy(snapshot, buf, kBuf);
   memset(buf, FILL_B, kBuf);
   const int32_t rc_b = call(buf);
-  const Extent  e    = extent_of(snapshot, buf, kBuf);
+  const Extent  e    = extent_of(snapshot, buf, kBuf, from);
   report(tag, e, rc_a, rc_b, want);
-  if (e.only_a || e.only_b) unstable_offsets(tag, snapshot, buf, e.last);
+  if (e.only_a || e.only_b) unstable_offsets(tag, snapshot, buf, e.last, from);
   /* Bounded on purpose: klog costs roughly 10 ms a line on this console, so a 4096-byte dump per
    * target would spend a minute of the run on bytes nobody reads. The written extent is the fact; 128
    * bytes past its start is enough to see the shape. */
@@ -450,6 +457,56 @@ void measure_sce_structs() {
 
   two_fills("appinfo", buf, [](void* b) { return sceKernelGetAppInfo(getpid(), b); },
             "sceKernelGetAppInfo: extent is the size of what it fills for this process", true);
+
+  /* 3b. sceKernelGetSystemSwVersion, three tags, because one line cannot answer three questions.
+   *     ORB-93, and it exists to replace a claim that was wrong.
+   *
+   * ⚠ THE CLAIM IT REPLACES. main.cpp's provenance stamp prints how many of 40 bytes are still 0xAA
+   *    after this call, and on the first run that was zero, which was reported as "it writes all 40
+   *    bytes". It does not follow: the stamp sets the size field itself before calling, so bytes 0..7
+   *    read as not-0xAA whether the call touched them or not. Eight of the forty were our own writes,
+   *    and the stamp is a single fill besides. The stamp keeps doing its job — attribution — and the
+   *    measurement lives here, where it can say what it measured.
+   *
+   * ⚠ `size` IS AN IN PARAMETER, which is what forces three tags rather than one. "How far does it
+   *    write" and "does it write size back" cannot share a line: the first needs those bytes excluded
+   *    from the fill, the second needs them looked at. A flag on one record would let a consumer read
+   *    a write from 0 that nobody measured. */
+  {
+    constexpr size_t kDeclared = 0x28;   /* what the predecessor's header claims */
+    constexpr size_t kAsked    = 0x40;   /* deliberately larger than the claim */
+    auto put_size = [](void* b, uint64_t v) { memcpy(b, &v, sizeof v); };
+
+    /* swver: the extent, with the size field kept out of the fill and NOT renumbered. If the report
+     * says [8, L) then nothing measured the start, and that is the honest shape — a consumer that
+     * needs a structure size must not get one from here. */
+    two_fills(
+        "swver", buf,
+        [&](void* b) { put_size(b, kDeclared); return sceKernelGetSystemSwVersion(b); },
+        "sceKernelGetSystemSwVersion at size 0x28: bytes 0..7 are OURS and excluded, so a report of"
+        " [8, L) measures no start and is not a structure size",
+        /*dump=*/true, /*from=*/8);
+    uint64_t back = 0;
+    memcpy(&back, buf, sizeof back);
+    /* swversz: does it write the size field back? Asked as its own observation because the answer is
+     * one-sided — 0x28 read back means untouched OR written with the same value, and nothing here
+     * tells those apart. Only a value that differs from what went in proves a write. */
+    say("sce.%-9s size in 0x%llx, size out 0x%llx after the 0x55 run   <- %s", "swversz",
+        (unsigned long long)kDeclared, (unsigned long long)back,
+        back == kDeclared ? "unchanged: either untouched or written with the same value; this cannot"
+                            " tell those apart and records no write"
+                          : "DIFFERENT, so the call writes the size field back");
+
+    /* swverbig: asked for more than the header claims. If the extent still ends at 0x28 that is where
+     * the call stops; if it grows, 0x28 was only what it was told. ⚠ Either answer is a finding. A
+     * refusal is one too, and shows up as rc rather than as a shorter extent. */
+    two_fills(
+        "swverbig", buf,
+        [&](void* b) { put_size(b, kAsked); return sceKernelGetSystemSwVersion(b); },
+        "the same call told it has 0x40 bytes: an extent ending at 0x28 means the call stops there,"
+        " a larger one means 0x28 was only what it was asked for, and a nonzero rc means it refused",
+        /*dump=*/true, /*from=*/8);
+  }
 
   /* ⚠ A KNOWN-MAPPED ADDRESS, NOT AN ARBITRARY ONE: a query about an unmapped page would measure the
    * error path and report a smaller extent than the structure has. The probe's own buffer is mapped by
