@@ -29,8 +29,39 @@
 #   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
 #   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
 #   ORBSDK_TOOLCHAIN   the CMake toolchain file: the installed root's, or this checkout's
+#   ORBSDK_FREEBSD_COMMIT  the 12-character commit from freebsd.lock, read once
+#
+# ⚠ THESE ARE SHELL VARIABLES, NOT ENVIRONMENT VARIABLES. Sourcing this file does not export any of
+# them, so a child process sees none unless its caller passes them: tools/orbis-portlib.sh exports the
+# seven its recipe lines need, and tools/orbis-callsites.py takes --objdump because it cannot rely on
+# ORBSDK_LLVM_BIN being in its environment. That is deliberate — an exported ORBSDK_PORTLIBS is an
+# override, so exporting the lot would make every child's paths depend on who invoked it. A new caller
+# that needs one exports it by name, next to the command that needs it. ORB-83.
+#
+# ⚠ AND IT MUST BE SOURCED BY bash OR zsh. The file names its own directory, which no POSIX shell can
+# do; it refuses with a message rather than guessing, because the guess used to be silent and wrong.
 
-ORBSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# ⚠ THE PATH OF THIS FILE, which every other path in it derives from, and no shell answers portably:
+# bash has BASH_SOURCE, zsh has the %x prompt escape, and a POSIX shell cannot name the file it is
+# sourcing at all.
+#
+# Before ORB-83 this was `dirname "${BASH_SOURCE[0]}"` alone. Under zsh that variable does not exist,
+# so it expanded to nothing, `dirname ""` answered `.`, and ORBSDK_ROOT became the **parent** of this
+# checkout — every path in the file wrong by one level. What the user saw was not that: it was an awk
+# error about a missing llvm.lock, then an empty ORBSDK_LLVM_VERSION composing into
+# `~/.orbis/llvm//macos-arm64/bin`, and finally a host clang compiling for the wrong target. Three
+# times in one day, each time diagnosed as the wrong thing. The empty version was the symptom.
+if [ -n "${BASH_SOURCE:-}" ]; then
+  _orbsdk_self="${BASH_SOURCE[0]}"
+elif [ -n "${ZSH_VERSION:-}" ]; then
+  # Through eval because ${(%):-%x} is zsh syntax: bash cannot parse the line, only skip it.
+  eval '_orbsdk_self="${(%):-%x}"'
+else
+  printf 'scripts/env.sh: sourced by a shell that cannot name the file it is reading (not bash, not\nzsh), so every orbsdk path would be silently wrong. Source it from bash or zsh.\n' >&2
+  return 4 2>/dev/null || exit 4
+fi
+ORBSDK_ROOT="$(cd "$(dirname "${_orbsdk_self}")/.." && pwd)"
+unset _orbsdk_self
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
 
 # An installed SDK: this file inside one, or ORBIS_SDK naming one. It overrides, not defaults: an
@@ -60,7 +91,23 @@ ORBSDK_WORK="${ORBSDK_WORK:-${HOME}/.cache}"
 ORBSDK_CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"
 ORBSDK_CONSOLE="${ORBIS_CONSOLE:-192.168.50.231}"
 
-ORBSDK_LLVM_VERSION="$(awk -F': *' '/^version:/{print $2; exit}' "${ORBSDK_ROOT}/llvm.lock")"
+# ⚠ AN EMPTY VERSION MUST NOT COMPOSE INTO A PATH. `~/.orbis/llvm//macos-arm64/bin` is not a path that
+# fails to exist loudly: it is a path whose `clang` is not found, so a build falls back to the host's
+# and produces objects for the wrong target. A missing lock is a missing prerequisite, and the two
+# lock files sit beside this one in a checkout and in an installed root alike, so there is no case
+# where reading them may fail. ORB-83.
+_orbsdk_lock() { # _orbsdk_lock <file> <awk program> <what>
+  local v
+  [ -r "${ORBSDK_ROOT}/$1" ] || { printf 'scripts/env.sh: no %s at %s\n' "$1" "${ORBSDK_ROOT}/$1" >&2; return 4; }
+  v="$(awk -F': *' "$2" "${ORBSDK_ROOT}/$1")"
+  [ -n "${v}" ] || { printf 'scripts/env.sh: %s has no %s\n' "$1" "$3" >&2; return 4; }
+  printf '%s' "${v}"
+}
+ORBSDK_LLVM_VERSION="$(_orbsdk_lock llvm.lock '/^version:/{print $2; exit}' version)" \
+  || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
+ORBSDK_FREEBSD_COMMIT="$(_orbsdk_lock freebsd.lock '/^commit:/{print substr($2,1,12); exit}' commit)" \
+  || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
+unset -f _orbsdk_lock
 case "$(uname -s)/$(uname -m)" in
   Darwin/arm64)              ORBSDK_HOSTARCH=macos-arm64 ;;
   Linux/x86_64)              ORBSDK_HOSTARCH=linux-x64 ;;
@@ -68,7 +115,7 @@ case "$(uname -s)/$(uname -m)" in
   *)                         ORBSDK_HOSTARCH=unsupported ;;
 esac
 ORBSDK_LLVM="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}"
-ORBSDK_FREEBSD="${ORBSDK_CACHE}/src/freebsd-$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock")"
+ORBSDK_FREEBSD="${ORBSDK_CACHE}/src/freebsd-${ORBSDK_FREEBSD_COMMIT}"
 ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
 (( ORBSDK_INSTALLED )) && ORBSDK_LLVM_BIN="${ORBSDK_BUILD}/llvm/bin"
 
