@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# The CMake API for a program on orbsdk, included by cmake/Platform/Orbis.cmake. ORB-41; see doc-12.
+# The CMake API for a program on orbsdk, included by cmake/Platform/{Orbis,Prospero}.cmake. ORB-41; see doc-12.
 #
 #   orbsdk_verify()                 in the project, after project(): the headers are the sysroot's
 #   orbis_create_eboot(<target>)    <target> -> eboot.bin beside it (orbis-elf)
@@ -54,6 +54,9 @@ int main(void) { return 0; }
 endfunction()
 
 function(orbis_create_eboot target)
+  if(NOT ORBSDK_TARGET STREQUAL "orbis")
+    message(FATAL_ERROR "orbis_create_eboot(${target}): orbsdk writes images for orbis only, not ${ORBSDK_TARGET} (ORB-99)")
+  endif()
   add_custom_command(TARGET ${target} POST_BUILD
     # orbis-elf takes each import's library and module from orbsdk's NID database (ORB-26, ORB-12).
     COMMAND "${ORBSDK_BIN}/orbis-elf" build $<TARGET_FILE:${target}>
@@ -64,6 +67,9 @@ function(orbis_create_eboot target)
 endfunction()
 
 function(orbis_create_pkg target)
+  if(NOT ORBSDK_TARGET STREQUAL "orbis")
+    message(FATAL_ERROR "orbis_create_pkg(${target}): orbsdk writes packages for orbis only, not ${ORBSDK_TARGET}")
+  endif()
   if(NOT ORBIS_BUILD_PKG)
     return()
   endif()

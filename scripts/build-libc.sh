@@ -28,7 +28,8 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -x ${ORBSDK_BIN}/orbis-clang ]]         || incomplete "no orbis-clang; run scripts/build-sysroot.sh"
+[[ -x ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang ]] || incomplete "no ${ORBSDK_TARGET}-clang; run scripts/build-sysroot.sh"
+[[ -f ${ORBSDK_SYSROOT}/usr/lib/crt1.o ]]    || incomplete "meson checks the linker, and the ${ORBSDK_TARGET} sysroot has no crt1.o (ORB-100 for prospero)"
 command -v meson >/dev/null                || incomplete "meson is not installed"
 command -v ninja >/dev/null                || incomplete "ninja is not installed"
 
@@ -46,11 +47,11 @@ patch_stamp() { find "${ORBSDK_ROOT}/runtime/libc/patches" -type f | LC_ALL=C so
 WANT_PATCHES="$(patch_stamp)"
 if [[ -f ${OUT}/build.ninja && $(cat "${OUT}/.orbsdk-patches" 2>/dev/null) != "${WANT_PATCHES}" ]]; then
   printf 'patches  changed; reconfiguring %s\n' "${OUT}"
-  meson setup --reconfigure "${OUT}" "${ORBSDK_ROOT}/runtime/libc" --cross-file "${ORBSDK_BIN}/orbis.ini" \
+  meson setup --reconfigure "${OUT}" "${ORBSDK_ROOT}/runtime/libc" --cross-file "${ORBSDK_BIN}/${ORBSDK_TARGET}.ini" \
     "${MESON[@]}" >/dev/null || die "meson reconfigure failed; see ${OUT}/meson-logs"
 fi
 if [[ ! -f ${OUT}/build.ninja ]]; then
-  meson setup "${OUT}" "${ORBSDK_ROOT}/runtime/libc" --cross-file "${ORBSDK_BIN}/orbis.ini" \
+  meson setup "${OUT}" "${ORBSDK_ROOT}/runtime/libc" --cross-file "${ORBSDK_BIN}/${ORBSDK_TARGET}.ini" \
     "${MESON[@]}" >/dev/null || die "meson setup failed; see ${OUT}/meson-logs"
 fi
 printf '%s\n' "${WANT_PATCHES}" > "${OUT}/.orbsdk-patches"

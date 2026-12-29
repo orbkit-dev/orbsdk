@@ -22,6 +22,7 @@ die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 (( ! ORBSDK_INSTALLED )) || die "ORBIS_SDK is set or this is an installed SDK; package from a checkout"
+[[ ${ORBSDK_TARGET} == orbis ]] || incomplete "the ${ORBSDK_TARGET} SDK cannot be packaged until it can link a program (ORB-99, ORB-100)"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 command -v zstd >/dev/null || incomplete "zstd is not on PATH"
 [[ -x ${ORBSDK_PKGTOOL} && -f $(dirname "${ORBSDK_PKGTOOL}")/NOTICE ]] \

@@ -171,6 +171,10 @@ and does not resolve a path of its own. Each path has one override variable, lis
 env.sh; with none set, everything is found beside this checkout. `cmake/orbsdk.cmake`
 resolves the same defaults itself, so a CMake build needs no environment either. ORB-2.
 
+`ORBSDK_TARGET=orbis|prospero` picks the console, with `orbis` when it is unset (decision-29). Everything
+built for `prospero` is in `build/prospero/`. A script names the drivers `${ORBSDK_TARGET}-clang` and takes
+the target's macros from `ORBSDK_DEFS`. `tests/target/check.sh` checks that the two stay apart.
+
 ## Clean-room work
 
 Some tasks replace code whose licence this repository cannot carry: orbis-tls.ld (ORB-4), create-fself

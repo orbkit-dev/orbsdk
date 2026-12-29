@@ -8,6 +8,9 @@
 # or when this file is itself <root>/share/orbsdk/scripts/env.sh, every build product comes from
 # that root: its sysroot, bin/, portlibs/, libexec/liborbispkg and llvm/. ORB-37.
 #
+#   ORBSDK_TARGET      the console: orbis (PlayStation 4, the default) or prospero (PlayStation 5).
+#                      Prospero's build and work directories are prospero/ inside orbis's, so the two
+#                      share nothing that is built. decision-29
 #   ORBSDK_ROOT        this checkout
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
 #   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
@@ -26,7 +29,9 @@
 #
 #   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
 #   ORBSDK_SYSROOT     the assembled sysroot (scripts/build-sysroot.sh)
-#   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-sysroot.sh)
+#   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-sysroot.sh);
+#                      prospero-clang and so on for the other target
+#   ORBSDK_DEFS        the macros that name the target to a program (decision-30)
 #   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
 #   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
 #   ORBSDK_TOOLCHAIN   the CMake toolchain file: the installed root's, or this checkout's
@@ -66,6 +71,14 @@ ORBSDK_ROOT="$(cd "$(dirname "${_orbsdk_self}")/.." && pwd)"
 unset _orbsdk_self
 ORBSDK_PORTS="$(cd "${ORBSDK_ROOT}/.." && pwd)"
 
+ORBSDK_TARGET="${ORBSDK_TARGET:-orbis}"
+case "${ORBSDK_TARGET}" in
+  orbis)    ORBSDK_DEFS="-D__PS4__ -DPS4 -DORBIS -D__ORBIS__ -D__ORBSDK__" ;;
+  prospero) ORBSDK_DEFS="-D__PROSPERO__ -D__ORBSDK__" ;;
+  *) printf 'ORBSDK_TARGET=%s is not a target; use orbis or prospero\n' "${ORBSDK_TARGET}" >&2
+     return 2 2>/dev/null || exit 2 ;;
+esac
+
 # An installed SDK: this file inside one, or ORBIS_SDK naming one. It overrides, not defaults: an
 # installed root reads nothing from OO_PS4_TOOLCHAIN or ORBIS_BUILD.
 [[ -f ${ORBSDK_ROOT}/.orbsdk-installed ]] && ORBIS_SDK="$(cd "${ORBSDK_ROOT}/../.." && pwd)"
@@ -73,6 +86,10 @@ ORBSDK_INSTALLED=0
 if [[ -n ${ORBIS_SDK:-} ]]; then
   if [[ ! -f ${ORBIS_SDK}/share/orbsdk/.orbsdk-installed ]]; then
     printf 'ORBIS_SDK=%s is not an installed orbsdk\n' "${ORBIS_SDK}" >&2
+    return 4 2>/dev/null || exit 4
+  fi
+  if [[ ${ORBSDK_TARGET} != orbis ]]; then
+    printf 'ORBIS_SDK=%s is an SDK for orbis, and ORBSDK_TARGET is %s\n' "${ORBIS_SDK}" "${ORBSDK_TARGET}" >&2
     return 4 2>/dev/null || exit 4
   fi
   ORBSDK_INSTALLED=1
@@ -93,6 +110,11 @@ ORBSDK_RETROARCH="${RETROARCH_DIR:-${ORBSDK_PORTS}/RetroArch}"
 ORBSDK_VKGLCTS="${VKGLCTS_DIR:-${ORBSDK_PORTS}/VK-GL-CTS}"
 ORBSDK_BUILD="${ORBIS_BUILD:-${ORBSDK_ROOT}/build}"
 ORBSDK_WORK="${ORBSDK_WORK:-${HOME}/.cache}"
+# Not appended twice: a parent that exports ORBSDK_WORK passes a path that already has it.
+if [[ ${ORBSDK_TARGET} != orbis ]]; then
+  [[ ${ORBSDK_BUILD} == */"${ORBSDK_TARGET}" ]] || ORBSDK_BUILD="${ORBSDK_BUILD}/${ORBSDK_TARGET}"
+  [[ ${ORBSDK_WORK} == */"${ORBSDK_TARGET}" ]] || ORBSDK_WORK="${ORBSDK_WORK}/${ORBSDK_TARGET}"
+fi
 ORBSDK_CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"
 ORBSDK_CONSOLE="${ORBIS_CONSOLE:-192.168.50.231}"
 

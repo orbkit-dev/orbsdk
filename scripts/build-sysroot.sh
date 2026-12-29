@@ -38,10 +38,11 @@ done
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
+T="${ORBSDK_TARGET}"
 PREFIX="${ORBSDK_PREFIX}"
 OUT="${ORBSDK_SYSROOT}"
 
-[[ -d ${ORBSDK_SDK}/include ]]                       || incomplete "no SDK at ${ORBSDK_SDK}"
+[[ ${T} != orbis || -d ${ORBSDK_SDK}/include ]]     || incomplete "no SDK at ${ORBSDK_SDK}"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
 bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
 
@@ -109,6 +110,8 @@ done
 # has to replace.
 SDKINC="${ORBSDK_BUILD}/sdk-include"
 rm -rf "${SDKINC}"; mkdir -p "${SDKINC}"
+MISSING=(); orbis_n=0; ORBIS_AVAILABLE=0
+if [[ ${T} == orbis ]]; then
 [[ -e ${ORBSDK_SDK}/include/stb ]] || die "the SDK has no include/stb"
 cp -R "${ORBSDK_SDK}/include/stb" "${SDKINC}/"
 orbis_n=0
@@ -122,18 +125,21 @@ done < "${ORBSDK_ROOT}/sysroot/orbis-headers.txt"
 (( orbis_n )) || die "sysroot/orbis-headers.txt lists no header"
 ORBIS_AVAILABLE="$(find "${ORBSDK_SDK}/include/orbis" -name '*.h' | wc -l | tr -d ' ')"
 printf 'orbis    %s of %s headers from the SDK (sysroot/orbis-headers.txt; ORB-92)\n' "${orbis_n}" "${ORBIS_AVAILABLE}"
+LAYERS=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${FBINC}" "${SDKINC}")
+else
+  # No OpenOrbis header reaches this target (decision-32), and liborbis's own headers include them.
+  LAYERS=("${ORBSDK_ROOT}/sysroot/headers" "${FBINC}")
+  MISSING+=("declarations of Sony's API (ORB-98)")
+fi
 
-LAYERS=()
-LAYERS+=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${FBINC}" "${SDKINC}")
-
-python3 - "${OUT}/usr/include" "${LAYERS[@]}" <<'PY' || die "header merge failed"
+ORBSDK_TARGET="${T}" python3 - "${OUT}/usr/include" "${LAYERS[@]}" <<'PY' || die "header merge failed"
 import os, re, sys
 out, layers = sys.argv[1], sys.argv[2:]
 NEXT = re.compile(r'^[ \t]*#[ \t]*include_next[ \t]*<([^>]+)>[ \t]*(?://.*|/\*.*)?$')
 HEADER_EXT = ('.h', '.hpp', '.hh', '.inc', '.def', '')
 
 def skip(layer, rel):
-    return False
+    return os.environ["ORBSDK_TARGET"] != "orbis" and rel.startswith("orbis" + os.sep)
 
 def find(rel, start):
     for i in range(start, len(layers)):
@@ -183,7 +189,6 @@ if grep -rlE '^[[:space:]]*#[[:space:]]*include_next' "${OUT}/usr/include" >/dev
   die "an #include_next survived the merge: $(grep -rlE '^[[:space:]]*#[[:space:]]*include_next' "${OUT}/usr/include" | head -3)"
 fi
 # orbsdk's libc++ headers, where the FreeBSD driver looks for them under a sysroot.
-MISSING=()
 if [[ -d ${PREFIX}/include/c++/v1 ]]; then
   mkdir -p "${OUT}/usr/include/c++"
   cp -R "${PREFIX}/include/c++/v1" "${OUT}/usr/include/c++/v1"
@@ -216,8 +221,12 @@ for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${OUT}/usr/lib/lib${
 # order of the link line. The NID data stays in nids/libfreetype.yaml: it is a measurement, and
 # excluding the stub is a statement about what the sysroot offers, not about what was measured.
 # libSceFreeType is untouched; -lSceFreeType collides with nothing.
+if [[ ${T} == orbis ]]; then
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --out "${OUT}/usr/lib" \
   --llvm-bin "${ORBSDK_LLVM_BIN}" --exclude libc --exclude libfreetype || die "import stub generation failed"
+else
+  MISSING+=("import stubs (ORB-97)")
+fi
 for a in "${OUT}"/usr/lib/*.a; do
   [[ ! -e ${a%.a}.so ]] || die "$(basename "${a%.a}").so would take -l$(basename "${a%.a}" | sed 's/^lib//') from $(basename "${a}")"
 done
@@ -231,9 +240,13 @@ if [[ -s ${PREFIX}/lib/libc++.a ]]; then
 fi
 # The crt is freestanding — it needs the compiler and nothing from this sysroot — so it is built
 # here, where the first pass can already produce it (runtime/crt, ORB-36, doc-19).
+if [[ ${T} == orbis ]]; then
 bash "${ORBSDK_ROOT}/runtime/crt/build.sh" "${ORBSDK_BUILD}/crt" >/dev/null || die "the crt did not build"
 cp "${ORBSDK_BUILD}"/crt/*.o "${OUT}/usr/lib/"
 cp "${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" "${OUT}/usr/lib/ldscripts/"
+else
+  MISSING+=("crt and linker script (ORB-100)")
+fi
 # What the libc does not do and the platform still needs: liborbis (ORB-40) and the surviving
 # corrections (runtime/libc-fixes, ORB-19). The musl-era members of both are gone (ORB-58, doc-11).
 for a in liborbis.a liborbis-compat.a; do
@@ -291,8 +304,8 @@ includedir=\${prefix}/include
 Name: orbsdk
 Description: PlayStation 4 runtime: liborbis, orbsdk's C++ runtime, libc, libkernel
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
-Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
+Cflags: -fPIC -funwind-tables ${ORBSDK_DEFS}
 EOF
 # A loadable module (.prx): crtlib.o instead of crt1.o, and -shared instead of -pie; a module carries
 # its own copy of libc (ORB-42.3).
@@ -312,8 +325,8 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/orbis.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
-Cflags: -fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__
+Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
+Cflags: -fPIC -funwind-tables ${ORBSDK_DEFS}
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
 # orbsdk sysroot. Generated by scripts/build-sysroot.sh; see cmake/orbsdk.cmake.
@@ -325,17 +338,26 @@ EOF
 # $-prefixed options go after the inputs. Paths are relative to <CFGDIR>, so the root can move.
 BIN="$(dirname "${OUT}")/bin"
 rm -rf "${BIN}"; mkdir -p "${BIN}" "$(dirname "${OUT}")/share/orbsdk"
-cp "${ORBSDK_ROOT}"/toolchain/{orbis-clang,orbis-pkg-config,orbis-cmake,orbis-create-fself,orbis-elf,orbis.ini} "${BIN}/"
-ln -s orbis-clang "${BIN}/orbis-clang++"
+if [[ ${T} == orbis ]]; then
+  cp "${ORBSDK_ROOT}"/toolchain/{orbis-clang,orbis-pkg-config,orbis-cmake,orbis-create-fself,orbis-elf,orbis.ini} "${BIN}/"
+else
+  # The same drivers under this target's name. No orbis-elf: it writes the PS4's format only (ORB-99).
+  for f in orbis-clang orbis-pkg-config orbis-cmake orbis.ini; do
+    sed -e "s/orbis-/${T}-/g; s/orbis\.ini/${T}.ini/g; s/PlayStation 4/PlayStation 5/g" \
+        -e "s/-DCMAKE_TOOLCHAIN_FILE=/-DORBSDK_TARGET=${T} &/" "${ORBSDK_ROOT}/toolchain/${f}" > "${BIN}/${f/orbis/${T}}"
+  done
+  chmod +x "${BIN}/${T}-"*
+fi
+ln -s "${T}-clang" "${BIN}/${T}-clang++"
 ln -s "$(dirname "${ORBSDK_LLVM_BIN}")" "${BIN}/llvm"
 # The predecessor SDK, linked into a checkout's build for ONE reader: orbis-create-fself above, the
 # reference side of tests/orbis-elf/check.sh's byte comparison against create-fself (ORB-26). ⚠ Nothing
 # builds or packages through it any more — PkgTool.Core is built from orbsdk's LibOrbisPkg fork into
 # libexec/liborbispkg beside this link (ORB-79.3.2) — and no installed root has it.
 mkdir -p "$(dirname "${OUT}")/libexec"; rm -f "$(dirname "${OUT}")/libexec/openorbis"
-ln -s "${ORBSDK_SDK}" "$(dirname "${OUT}")/libexec/openorbis"
+[[ ${T} != orbis ]] || ln -s "${ORBSDK_SDK}" "$(dirname "${OUT}")/libexec/openorbis"
 # llvm-ar and llvm-objcopy take their mode from the name they are called by.
-for t in ar ranlib strip nm objcopy; do ln -s "llvm/bin/llvm-${t}" "${BIN}/orbis-${t}"; done
+for t in ar ranlib strip nm objcopy; do ln -s "llvm/bin/llvm-${t}" "${BIN}/${T}-${t}"; done
 rm -f "$(dirname "${OUT}")/share/orbsdk/cmake"; ln -s "${ORBSDK_ROOT}/cmake" "$(dirname "${OUT}")/share/orbsdk/cmake"
 # share/orbsdk/tools is where bin/orbis-elf looks, so one wrapper serves a checkout and an installed
 # root alike (ORB-26). The scripts inside resolve their own directory through realpath, so the
@@ -353,14 +375,14 @@ L='<CFGDIR>/../sysroot/usr/lib'
   # and dprintf() compiles with -D_BSD_SOURCE and fails with "call to undeclared function" without
   # it. A port that wants them asks with _WITH_GETLINE/_WITH_DPRINTF or _POSIX_C_SOURCE >= 200809,
   # which is what FreeBSD expects and what the macro is not.
-  echo "-fPIC -funwind-tables -D__PS4__ -DPS4 -DORBIS -D__ORBIS__"
+  echo "-fPIC -funwind-tables ${ORBSDK_DEFS}"
   echo "# .init_array is clang's default for this triple already (doc-3); stated, not load-bearing."
   echo "-fuse-init-array"
   echo "# Driver options, which a \$-option cannot carry. -nostdlib: the link below is complete."
   echo "-nostdlib -fuse-ld=lld"
-} > "${BIN}/orbis-common.cfg"
+} > "${BIN}/${T}-common.cfg"
 link_cfg() {  # $1: exe|module
-  echo "@orbis-common.cfg"
+  echo "@${T}-common.cfg"
   # ⚠ -pie FOR AN EXECUTABLE AND -shared FOR A MODULE, AND THIS IS NOT COSMETIC. It used to be
   # -pie in orbis-common.cfg for both, because orbis-clang takes -shared only as the flag that
   # SELECTS this config and removes it from the argv, so -shared never reached lld and every .prx
@@ -435,7 +457,7 @@ link_cfg() {  # $1: exe|module
   # thing it would have to do under -pie.
   if [[ $1 == exe ]]; then echo "-pie"; else echo "-shared"; echo "\$-Wl,-Bsymbolic" && echo "\$-Wl,--no-undefined"; fi
   echo "# The rest of the link, after the inputs."
-  echo "\$-Wl,-m,elf_x86_64 \$-Wl,--script=${L}/ldscripts/orbis.ld \$-Wl,-z,max-page-size=0x4000 \$-Wl,--eh-frame-hdr \$-Wl,--no-rosegment \$-L${L}"
+  echo "\$-Wl,-m,elf_x86_64 \$-Wl,--script=${L}/ldscripts/${T}.ld \$-Wl,-z,max-page-size=0x4000 \$-Wl,--eh-frame-hdr \$-Wl,--no-rosegment \$-L${L}"
   # A weak reference nothing provides (the libc's _Block_copy) reads as 0 rather than becoming an
   # import orbis-elf cannot place. doc-21, ORB-26.
   echo "\$-Wl,-z,nodynamic-undefined-weak"
@@ -444,8 +466,8 @@ link_cfg() {  # $1: exe|module
 }
 for k in exe module; do
   what="an executable"; [[ ${k} == module ]] && what="a loadable module (.prx)"
-  { echo "# orbsdk: ${what} link. Generated by scripts/build-sysroot.sh; ORB-13."; link_cfg "${k}"; } > "${BIN}/orbis-${k}.cfg"
-  printf '# orbsdk: C++. Generated by scripts/build-sysroot.sh; ORB-13.\n@orbis-%s.cfg\n-include orbis_prefix.h\n' "${k}" > "${BIN}/orbis-${k}++.cfg"
+  { echo "# orbsdk: ${what} link. Generated by scripts/build-sysroot.sh; ORB-13."; link_cfg "${k}"; } > "${BIN}/${T}-${k}.cfg"
+  printf '# orbsdk: C++. Generated by scripts/build-sysroot.sh; ORB-13.\n@%s-%s.cfg\n-include orbis_prefix.h\n' "${T}" "${k}" > "${BIN}/${T}-${k}++.cfg"
 done
 
 # --- provenance: what the sysroot takes from where (ORB-37) -----------------------------------------
@@ -483,6 +505,11 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/lib/crt1.o, crtlib.o | orbsdk runtime/crt (doc-19) | BSD-2-Clause |
 | usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
 NOTICE
+if [[ ${T} != orbis ]]; then
+  # Nothing here comes from OpenOrbis, from nids/ or from runtime/crt and liborbis yet.
+  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/(lib\*\.so|crt1|liborbis))/d' "${OUT}/NOTICE.md"
+  rm "${OUT}/NOTICE.md.bak"
+fi
 
 # The ABI stamp: usr/include and usr/lib, by path and content. Portlibs record it (decision-17), and
 # scripts/abi-stamp.py is the one definition so that a test cannot drift from the build.
@@ -507,13 +534,13 @@ printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 # and its own prerequisite check reads .orbsdk-sysroot, so running it earlier skips it every time with a
 # note that looks like a missing prerequisite rather than a script ordered wrong. Skipped rather than
 # fatal, like everything else here (doc-10's three passes).
-if ! bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" >/dev/null 2>&1; then
+if [[ ${T} == orbis ]] && ! bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" >/dev/null 2>&1; then
   MISSING+=("sce_module/libc.prx (runtime/sce-module/build.sh)")
 fi
 
 # --- prove the headers are the kernel's ---------------------------------------------------------------
 printf '#include <sys/types.h>\n#include <signal.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s");\n_Static_assert(SIGUSR1 == 30, "signal.h is not orbsdk'"'"'s");\n' > "${OUT}/.probe.c"
-"${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" -D__ORBIS__ -D__PS4__ \
+"${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" ${ORBSDK_DEFS} \
   -fsyntax-only "${OUT}/.probe.c" || die "the assembled sysroot does not have the kernel's struct stat and signals"
 rm -f "${OUT}/.probe.c"
 printf 'ok       %s: %s headers, %s libraries, ABI %s\n' "${OUT}" \
@@ -521,6 +548,7 @@ printf 'ok       %s: %s headers, %s libraries, ABI %s\n' "${OUT}" \
 # A pass of the cycle above, named so that the next step is obvious rather than a link error.
 for m in "${MISSING[@]:-}"; do
   [[ -n ${m} ]] || continue
-  printf 'note     this sysroot has no %s; run it, then this script again\n' "${m}"
+  if [[ ${m} == *"(ORB-"* ]]; then printf 'note     this sysroot has no %s; %s does not have it yet\n' "${m}" "${T}"
+  else printf 'note     this sysroot has no %s; run it, then this script again\n' "${m}"; fi
 done
 exit 0

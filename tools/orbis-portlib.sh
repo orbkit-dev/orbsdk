@@ -19,7 +19,7 @@ PREFIX="${ORBSDK_PORTLIBS}"
 STAMPS="${PREFIX}/share/orbsdk/portlibs"
 TOOLCHAIN="${ORBSDK_TOOLCHAIN}"
 # The build lines read these.
-export ORBSDK_ROOT ORBSDK_WORK ORBSDK_PORTLIBS ORBSDK_MESA_SRC ORBSDK_MESA_BUILD ORBSDK_SDL2_SRC ORBSDK_SYSROOT
+export ORBSDK_TARGET ORBSDK_ROOT ORBSDK_WORK ORBSDK_PORTLIBS ORBSDK_MESA_SRC ORBSDK_MESA_BUILD ORBSDK_SDL2_SRC ORBSDK_SYSROOT
 
 ok()  { printf '  ok       %s\n' "$*"; }
 err() { printf '  FAILED   %s\n' "$*" >&2; RC=1; }
@@ -66,7 +66,7 @@ build_one() {
   # because a full Mesa build is 20 minutes and an incremental one is seconds. ORB-58, decision-17.
   local bdir stamped
   bdir="$(rget "$f" build-dir)"
-  stamped="$(cat "$STAMPS/$name.abi" 2>/dev/null || true)"
+  stamped="$(head -1 "$STAMPS/$name.abi" 2>/dev/null || true)"
   if [[ -n $bdir ]]; then
     bdir="$(eval "printf '%s' \"$bdir\"")"
     if [[ -d $bdir && -n $stamped && $stamped != "$(abi)" ]]; then
@@ -92,7 +92,7 @@ build_one() {
   mkdir -p "$STAMPS"
   local n; while read -r n; do
     if [[ $n == "$name" || $(rget "$REG/$n.recipe" built-by) == "$name" ]]; then
-      abi > "$STAMPS/$n.abi"; ok "$n stamped with sysroot ABI $(abi)"; BUILT+="$n "
+      { abi; echo "target: ${ORBSDK_TARGET}"; } > "$STAMPS/$n.abi"; ok "$n stamped with sysroot ABI $(abi)"; BUILT+="$n "
     fi
   done < <(names)
 }
@@ -136,7 +136,7 @@ check_resolves() {
 }
 
 check_one() {
-  local name="$1" f p n=0 missing=0 want got vf src pin head stamp
+  local name="$1" f p n=0 missing=0 want got vf src pin head stamp tgt
   f="$(recipe "$name")"
   printf '== check %s\n' "$name"
   while read -r p; do
@@ -149,10 +149,13 @@ check_one() {
     got="$(sed -n 's/^Version:[[:space:]]*//p' "$PREFIX/$vf" 2>/dev/null | head -1)"
     [[ $got == "$want" ]] && ok "$name: version $got" || err "$name: the recipe says $want and $vf says '${got:-nothing}'"
   fi
-  stamp="$(cat "$STAMPS/$name.abi" 2>/dev/null || true)"
+  stamp="$(head -1 "$STAMPS/$name.abi" 2>/dev/null || true)"
   if [[ -z $stamp ]]; then err "$name: no ABI stamp; it was not installed by orbis-portlib build"
   elif [[ $stamp != "$(abi)" ]]; then err "$name: built on sysroot ABI $stamp, the sysroot is $(abi)"
   else ok "$name: built on this sysroot's ABI"; fi
+  # A stamp without a target is from before ORB-96, when there was one.
+  tgt="$(sed -n 's/^target: //p' "$STAMPS/$name.abi" 2>/dev/null || true)"
+  [[ ${tgt:-orbis} == "${ORBSDK_TARGET}" ]] || err "$name: built for ${tgt:-orbis}, and the target is ${ORBSDK_TARGET}"
   check_resolves "$name" "$f"
   # A moved checkout is information, not a failure: the recipe may have aged.
   pin="$(rget "$f" pin)"; src="$(eval printf '%s' "\"$(rget "$f" source)\"" 2>/dev/null || true)"

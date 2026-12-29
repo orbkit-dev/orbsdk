@@ -134,11 +134,12 @@ TRIPLE="x86_64-unknown-freebsd11"
 #
 # The macro is tested with `#if defined(...)` and libc++'s own `#define` sits inside a guard that is
 # false on this target, so passing it here selects the implementation with no redefinition.
+read -ra DEFS <<<"${ORBSDK_DEFS}"
 FLAGS=(
   "--target=${TRIPLE}"
   "--sysroot=${ORBSDK_SYSROOT}"
   "-fPIC" "-funwind-tables"
-  "-D__PS4__" "-DPS4" "-D__ORBIS__"
+  "${DEFS[@]}"
   "-DREMOVE_ALL_USE_DIRECTORY_ITERATOR"
 )
 CFLAGS="${FLAGS[*]}"
