@@ -9,6 +9,7 @@ Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage
   orbis-nids.py nid <name>...                       print each name's NID
   orbis-nids.py verify <ps4libdoc .json|dir>...     check the NID algorithm against name/NID pairs
   orbis-nids.py bootstrap --console <dir, holding system/common/lib/*.sprx as on the console> --ps4libdoc <dir> [--ps4libdoc-json <dir>]
+                          [--orbdata <dir>]
                           [--clang <orbis-clang> --include <sysroot/usr/include>] [--consumer <dir>]...
                           [--firmware <text>] [--source <text>] --out <nids/>
   orbis-nids.py stubs --db <nids/> --out <dir> --llvm-bin <dir> [--library <name>]... [--exclude <name>]...
@@ -23,6 +24,7 @@ import collections
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -81,7 +83,8 @@ def cmd_verify(a):
 # --- bootstrap -----------------------------------------------------------------------------------
 
 def _names(a):
-    """{nid: name} from ps4libdoc's known_names.txt and, if given, the names in a firmware branch."""
+    """{nid: name} from ps4libdoc's known_names.txt and, if given, the names in a firmware branch and
+    orbdata's function names."""
     names, collisions = {}, []
 
     def add(n):
@@ -98,14 +101,20 @@ def _names(a):
         for _, s in _ps4libdoc_symbols([a.ps4libdoc_json]):
             if s.get("name"):
                 add(s["name"])
+    if a.orbdata:
+        for p in sorted(glob.glob(os.path.join(a.orbdata, "names", "**", "*.yaml"), recursive=True)):
+            with open(p, encoding="utf-8") as f:
+                for n in re.findall(r'^- function: "([^"]+)"$', f.read(), re.M):
+                    add(n)
     return names, collisions
 
 
 def _modules(console):
-    """{module name: [(file, SceElf)], preferred file first} for the modules in system/common/lib,
-    the ones a program may load; system/priv/lib is the system's own."""
+    """{module name: [(file, SceElf)], preferred file first} for the modules in system/common/lib, and
+    system_ex/common_ex/lib on a PS5, the ones a program may load; system/priv/lib is the system's own."""
     by = collections.defaultdict(list)
-    for f in sorted(glob.glob(os.path.join(console, "system", "common", "lib", "*.sprx"))):
+    for f in sorted(glob.glob(os.path.join(console, "system", "common", "lib", "*.sprx"))
+                    + glob.glob(os.path.join(console, "system_ex", "common_ex", "lib", "*.sprx"))):
         try:
             e = SceElf(f)
         except (ValueError, KeyError, IndexError) as x:
@@ -113,15 +122,20 @@ def _modules(console):
             continue
         if e.module:
             by[e.module["name"]].append((f, e))
+    # A PS5 has two files for some modules: <name>.native.sprx, and <name>.sprx for PS4 programs, which
+    # has the PS4's exports and libSceGnmDriver under it. A PS5 program gets the first. doc-30.
+    files = {f for lst in by.values() for f, _ in lst}
+    by = {m: [(f, e) for f, e in lst if f[:-len(".sprx")] + ".native.sprx" not in files] for m, lst in by.items()}
+    by = {m: lst for m, lst in by.items() if lst}
     for m, lst in by.items():
         # The file named after the module first: libkernel.sprx, not libkernel_sys.sprx.
-        lst.sort(key=lambda fe: (os.path.basename(fe[0]) != m + ".sprx", fe[0]))
+        lst.sort(key=lambda fe: (os.path.basename(fe[0]) not in (m + ".sprx", m + ".native.sprx"), fe[0]))
     return by
 
 
 def cmd_bootstrap(a):
     names, collisions = _names(a)
-    print(f"names    {len(names)} distinct NIDs named by ps4libdoc; {len(collisions)} name collisions")
+    print(f"names    {len(names)} distinct NIDs named; {len(collisions)} name collisions")
     for c in collisions:
         print(f"collision {c}")
     sysroot_ar, consumer_ar = {}, {}
@@ -151,7 +165,7 @@ def cmd_bootstrap(a):
         # exports is taken from that file alone (libkernel from libkernel.sprx, not libkernel_sys);
         # any other library from every file that exports it (libSceJson2 from libSceJson2.sprx;
         # libSceFreeType from the five libSceFreeType*.sprx, none of which is libSceFreeType.sprx).
-        canonical = files[0][1] if os.path.basename(files[0][0]) == m + ".sprx" else None
+        canonical = files[0][1] if os.path.basename(files[0][0]) in (m + ".sprx", m + ".native.sprx") else None
         own = {s["lib"] for s in canonical.exports()} if canonical else set()
         libs, lib_file, lib_ver, seen = collections.defaultdict(list), collections.defaultdict(list), {}, set()
         exported = collections.Counter()
@@ -207,6 +221,10 @@ def cmd_bootstrap(a):
                   "Names from ps4libdoc (https://github.com/idc/ps4libdoc), intersected with the exports of",
                   f"{', '.join(rel(v) for v, _ in files)}",
                   f"read from a console on firmware {a.firmware}. Licence: nids/LICENSE; see nids/NOTICE.md."]
+        if a.orbdata:
+            header[1] = "Names from ps4libdoc (https://github.com/idc/ps4libdoc) and orbdata, intersected with the exports of"
+        if e.format == "ps5":
+            header[3] = f"read from a PlayStation 5 on firmware {a.firmware}. Licence: nids/LICENSE; see nids/NOTICE.md."
         db.write(os.path.join(a.out, m + ".yaml"), mod, header)
     print("database " + ", ".join(f"{k} {v}" for k, v in sorted(tot.items())))
     return 0
@@ -375,7 +393,7 @@ def main():
     s = sub.add_parser("verify"); s.add_argument("paths", nargs="+"); s.set_defaults(fn=cmd_verify)
     s = sub.add_parser("bootstrap")
     s.add_argument("--console", required=True); s.add_argument("--ps4libdoc", required=True)
-    s.add_argument("--ps4libdoc-json"); s.add_argument("--clang"); s.add_argument("--include")
+    s.add_argument("--ps4libdoc-json"); s.add_argument("--orbdata"); s.add_argument("--clang"); s.add_argument("--include")
     s.add_argument("--consumer", action="append", default=[]); s.add_argument("--firmware")
     s.add_argument("--source", default=""); s.add_argument("--out", required=True); s.set_defaults(fn=cmd_bootstrap)
     s = sub.add_parser("stubs"); s.add_argument("--db", required=True); s.add_argument("--out", required=True)

@@ -221,12 +221,9 @@ for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${OUT}/usr/lib/lib${
 # order of the link line. The NID data stays in nids/libfreetype.yaml: it is a measurement, and
 # excluding the stub is a statement about what the sysroot offers, not about what was measured.
 # libSceFreeType is untouched; -lSceFreeType collides with nothing.
-if [[ ${T} == orbis ]]; then
-python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids" --out "${OUT}/usr/lib" \
+NIDS="${ORBSDK_ROOT}/nids"; [[ ${T} == orbis ]] || NIDS+="/${T}"
+python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${NIDS}" --out "${OUT}/usr/lib" \
   --llvm-bin "${ORBSDK_LLVM_BIN}" --exclude libc --exclude libfreetype || die "import stub generation failed"
-else
-  MISSING+=("import stubs (ORB-97)")
-fi
 for a in "${OUT}"/usr/lib/*.a; do
   [[ ! -e ${a%.a}.so ]] || die "$(basename "${a%.a}").so would take -l$(basename "${a%.a}" | sed 's/^lib//') from $(basename "${a}")"
 done
@@ -506,8 +503,8 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
 NOTICE
 if [[ ${T} != orbis ]]; then
-  # Nothing here comes from OpenOrbis, from nids/ or from runtime/crt and liborbis yet.
-  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/(lib\*\.so|crt1|liborbis))/d' "${OUT}/NOTICE.md"
+  # Nothing here comes from OpenOrbis, or from runtime/crt and liborbis yet.
+  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/(crt1|liborbis))/d; s/nids\/ \(doc-18\)/nids\/prospero (doc-30)/' "${OUT}/NOTICE.md"
   rm "${OUT}/NOTICE.md.bak"
 fi
 

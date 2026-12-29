@@ -16,3 +16,15 @@ NID), and each file says so in its header. Thank you, idc and ps4libdoc's contri
 
 The NIDs themselves are computed (`tools/nids/nid.py`) and were checked against every named entry of
 ps4libdoc's 9.00 branch before being relied on.
+
+## nids/prospero
+
+The PlayStation 5's, in the same format and under the same licence; ORB-97, doc-30. It differs in two
+rows:
+
+| field | from |
+|---|---|
+| `module`, `library`, `nid`, `type`, `size`, `version`, `exported` | the export tables of the modules in `system/common/lib` and `system_ex/common_ex/lib` of a decrypted firmware 13.60 |
+| `name` | ps4libdoc as above, and orbdata, whose own names are under the Unlicense; the commit is in each file's `source` |
+
+`args` come only from the assembled sysroot's headers. No file of the firmware is in this repository.

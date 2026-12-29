@@ -17,7 +17,7 @@ docs/
   abi/         doc-2, doc-5, doc-7, doc-8              what the kernel's boundary looks like
   runtime/     doc-1, doc-6, doc-11, doc-19, doc-20, doc-21    orbsdk's own runtime code
   ports/       doc-13, doc-14                          third-party source and the patches on it
-  toolchain/   doc-3, doc-9, doc-10, doc-12, doc-15 .. doc-18, doc-22, doc-23   how a program is built
+  toolchain/   doc-3, doc-9, doc-10, doc-12, doc-15 .. doc-18, doc-22, doc-23, doc-30   how a program is built
 ```
 
 `ports/` holds two documents rather than three deliberately: the rule is no directory for a *single*

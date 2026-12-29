@@ -65,7 +65,7 @@ cp "${ORBSDK_ROOT}"/tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh,orbis-elf.
 # directory has been imported from at all decides what the archive contains.
 mkdir -p "${S}/tools/nids"
 cp "${ORBSDK_ROOT}"/tools/nids/*.py "${S}/tools/nids/"
-cp -R "${ORBSDK_ROOT}/nids" "${S}/nids"
+cp -R "${ORBSDK_ROOT}/nids" "${S}/nids"; rm -rf "${S}/nids/prospero"   # this archive is the PS4's
 cp "${ORBSDK_ROOT}/scripts/env.sh" "${S}/scripts/"
 # freebsd.lock travels too: env.sh reads the commit out of it to name the source cache, and an
 # installed root that has no copy makes awk complain on every source (ORB-58).

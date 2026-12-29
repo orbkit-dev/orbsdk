@@ -693,8 +693,8 @@ file and `package-sdk.sh`. Portlib stamps include the target.
 **5.2 — The PS5 link (ORB-97 to ORB-100).** The format writer waits for the module reader; the rest can
 proceed in parallel:
 
-- `nids/prospero/`, generated from the 13.60 dump. `tools/nids/sceelf.py` learns the PS5 format first;
-  it reads only `PT_SCE_DYNLIBDATA` today. The import stubs follow from the database.
+- `nids/prospero/`, generated from the 13.60 dump, and the import stubs made from it. Done; doc-30.
+  `libSceAgc` has no stub, because no source orbsdk may use names its functions.
 - `orbabi.lock` and its fetch script; `include/prospero` staged from it.
 - `orbis-elf --target prospero`: standard dynamic tags in a segment without permissions, tags
   `0x61000041`–`49`, `PT_GNU_RELRO`. This is clean-room work: the writer gets S12's tables and
