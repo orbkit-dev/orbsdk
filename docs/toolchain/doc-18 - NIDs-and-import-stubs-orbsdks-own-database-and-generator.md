@@ -10,7 +10,7 @@ is at the end.
 
 ## Outcome
 
-- `nids/`: one YAML file per system module (388 modules, 510 libraries, 39,237 named symbols),
+- `nids/`: one YAML file per system module (388 modules, 511 libraries, 39,253 named symbols),
   BSD-2-Clause (`nids/LICENSE`), provenance and ps4libdoc credit in `nids/NOTICE.md` and in every file's
   header.
 - `tools/orbis-nids.py`: computes NIDs, verifies the algorithm against ps4libdoc, builds the database,
@@ -36,7 +36,7 @@ file: "/system/common/lib/libSceMouse.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; modules from 192.168.50.231 over FTP on 2026-09-22"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
 libraries:
 - library: "libSceMouse"
   version: 1
@@ -48,7 +48,7 @@ libraries:
 
 Libraries taken from a variant file carry `file:`. Objects and TLS objects carry `size`.
 
-Totals: 388 modules, 510 libraries, 242,911 exports, 39,237 named (16 %; the unnamed are mostly WebKit,
+Totals: 388 modules, 511 libraries, 242,912 exports, 39,253 named (16 %; the unnamed are mostly WebKit,
 Mono and system-internal C++). For the libraries programs here use:
 
 | module | library | exported | named | functions with a count |
@@ -75,8 +75,9 @@ Every import of every test program is a named NID of its library in this databas
 
 | what | source | pinned at |
 |---|---|---|
+| symbol names, first source | [orbabi](https://github.com/orbkit-dev/orbabi), `include/orbis/*.names.h`; decision-34 | `orbabi.lock` |
 | symbol names | [ps4libdoc](https://github.com/idc/ps4libdoc) by idc: `known_names.txt` (branch `doc`) and every name in branch `9.00` | doc `8bff486`, 9.00 `a71315e` (both 2022-07-10) |
-| NIDs, libraries, modules, symbol types and sizes | the export tables of `/system/common/lib/*.sprx` on the console at 192.168.50.231 | firmware 11.00, fetched 2026-09-22 |
+| NIDs, libraries, modules, symbol types and sizes | the export tables of `/system/common/lib/*.sprx` on a console | firmware 11.00, fetched 2026-09-22 |
 | argument counts | C prototypes in `build/sysroot/usr/include` (clang `-ast-dump=json`, parsed as C) | sysroot ABI `9c79a29170b0b8a5` |
 | argument counts, second source | one-line `sce*` declarations in the PS4 code (paths matching `ps4` or `orbis`) of RetroArch `38da6be4e1`, OpenGothic `c547b31f`, Tempest `58b40b15`, sonic3air `91ad2f44`, SDL2 `1b154653c`, mesa-ps4 `12aa654213f`, VK-GL-CTS-orbsdk `0ababaf1a` (all on `orbsdk`) | |
 | SCE dynamic tags, PT_SCE_* | public descriptions (psdevwiki and similar), confirmed on the console's modules | |

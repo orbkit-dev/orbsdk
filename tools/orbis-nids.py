@@ -9,7 +9,7 @@ Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage
   orbis-nids.py nid <name>...                       print each name's NID
   orbis-nids.py verify <ps4libdoc .json|dir>...     check the NID algorithm against name/NID pairs
   orbis-nids.py bootstrap --console <dir, holding system/common/lib/*.sprx as on the console> --ps4libdoc <dir> [--ps4libdoc-json <dir>]
-                          [--orbdata <dir>]
+                          [--orbabi <its include/orbis or include/prospero>]
                           [--clang <orbis-clang> --include <sysroot/usr/include>] [--consumer <dir>]...
                           [--firmware <text>] [--source <text>] --out <nids/>
   orbis-nids.py stubs --db <nids/> --out <dir> --llvm-bin <dir> [--library <name>]... [--exclude <name>]...
@@ -82,9 +82,20 @@ def cmd_verify(a):
 
 # --- bootstrap -----------------------------------------------------------------------------------
 
+def orbabi_names(include):
+    """(module, nid, name) for every name in orbabi's <module>.names.h."""
+    files = sorted(glob.glob(os.path.join(include, "*.names.h")))
+    if not files:
+        die(f"no *.names.h in {include}")
+    for p in files:
+        with open(p, encoding="utf-8") as f:
+            for n, k in re.findall(r'^#define (?:ORBIS|PROSPERO)_NID_(\S+)\s+"([^"]{11})"', f.read(), re.M):
+                yield os.path.basename(p)[:-len(".names.h")], k, n
+
+
 def _names(a):
-    """{nid: name} from ps4libdoc's known_names.txt and, if given, the names in a firmware branch and
-    orbdata's function names."""
+    """{nid: name} from orbabi's name lists, if given, and then ps4libdoc's known_names.txt and the names
+    in a firmware branch. orbabi comes first, so its name stands where the two differ. decision-34"""
     names, collisions = {}, []
 
     def add(n):
@@ -93,6 +104,11 @@ def _names(a):
             collisions.append((k, names[k], n))
         else:
             names[k] = n
+    if a.orbabi:
+        for _, k, n in orbabi_names(a.orbabi):
+            if nid(n) != k:
+                die(f"orbabi names {k} {n}, which hashes to {nid(n)}")
+            add(n)
     with open(os.path.join(a.ps4libdoc, "known_names.txt"), encoding="utf-8-sig") as f:
         for line in f:
             if line.strip():
@@ -101,11 +117,6 @@ def _names(a):
         for _, s in _ps4libdoc_symbols([a.ps4libdoc_json]):
             if s.get("name"):
                 add(s["name"])
-    if a.orbdata:
-        for p in sorted(glob.glob(os.path.join(a.orbdata, "names", "**", "*.yaml"), recursive=True)):
-            with open(p, encoding="utf-8") as f:
-                for n in re.findall(r'^- function: "([^"]+)"$', f.read(), re.M):
-                    add(n)
     return names, collisions
 
 
@@ -221,8 +232,8 @@ def cmd_bootstrap(a):
                   "Names from ps4libdoc (https://github.com/idc/ps4libdoc), intersected with the exports of",
                   f"{', '.join(rel(v) for v, _ in files)}",
                   f"read from a console on firmware {a.firmware}. Licence: nids/LICENSE; see nids/NOTICE.md."]
-        if a.orbdata:
-            header[1] = "Names from ps4libdoc (https://github.com/idc/ps4libdoc) and orbdata, intersected with the exports of"
+        if a.orbabi:
+            header[1] = "Names from orbabi and ps4libdoc (credits: nids/NOTICE.md), intersected with the exports of"
         if e.format == "ps5":
             header[3] = f"read from a PlayStation 5 on firmware {a.firmware}. Licence: nids/LICENSE; see nids/NOTICE.md."
         db.write(os.path.join(a.out, m + ".yaml"), mod, header)
@@ -393,7 +404,7 @@ def main():
     s = sub.add_parser("verify"); s.add_argument("paths", nargs="+"); s.set_defaults(fn=cmd_verify)
     s = sub.add_parser("bootstrap")
     s.add_argument("--console", required=True); s.add_argument("--ps4libdoc", required=True)
-    s.add_argument("--ps4libdoc-json"); s.add_argument("--orbdata"); s.add_argument("--clang"); s.add_argument("--include")
+    s.add_argument("--ps4libdoc-json"); s.add_argument("--orbabi"); s.add_argument("--clang"); s.add_argument("--include")
     s.add_argument("--consumer", action="append", default=[]); s.add_argument("--firmware")
     s.add_argument("--source", default=""); s.add_argument("--out", required=True); s.set_defaults(fn=cmd_bootstrap)
     s = sub.add_parser("stubs"); s.add_argument("--db", required=True); s.add_argument("--out", required=True)

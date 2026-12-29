@@ -12,10 +12,10 @@
 #   --no-fetch   reuse the modules and ps4libdoc already under ${ORBSDK_WORK}/orbsdk-nids
 #   --firmware   the console's firmware, when the SDK version libkernel carries does not say it
 #
-#   ORBSDK_TARGET=prospero tools/orbis-nids-bootstrap.sh --dump <dir> --firmware <x.yy> --orbdata <dir> [--no-fetch]
+#   ORBSDK_TARGET=prospero tools/orbis-nids-bootstrap.sh --dump <dir> --firmware <x.yy> [--no-fetch]
 #
 #   rebuilds nids/prospero from a directory that holds system/common/lib and system_ex/common_ex/lib of a
-#   PS5, decrypted, and takes further names from an orbdata checkout. doc-30
+#   PS5, decrypted. Names come from the pinned orbabi first, then from ps4libdoc; decision-34, doc-30
 set -euo pipefail
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
@@ -25,14 +25,13 @@ PS4LIBDOC_URL="https://github.com/idc/ps4libdoc.git"
 PS4LIBDOC_DOC="8bff4863ac2f788149bbbf13a7eddc1222aec08b"
 PS4LIBDOC_900="a71315e7f36e312ae71e9e3a92982e9ffbfc725f"
 
-HOST="${ORBSDK_CONSOLE}"; PORT="${ORBIS_FTP_PORT:-2121}"; FETCH=1; FIRMWARE=(); DUMP=""; ORBDATA=""
+HOST="${ORBSDK_CONSOLE}"; PORT="${ORBIS_FTP_PORT:-2121}"; FETCH=1; FIRMWARE=(); DUMP=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --host) shift; HOST="${1:?}" ;;
     --no-fetch) FETCH=0 ;;
     --firmware) shift; FIRMWARE=(--firmware "${1:?}") ;;
     --dump) shift; DUMP="${1:?}" ;;
-    --orbdata) shift; ORBDATA="${1:?}" ;;
     -h|--help) sed -n '10,18p' "$0" >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -43,12 +42,13 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 [[ -x ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang ]] || incomplete "no ${ORBSDK_TARGET}-clang; run scripts/build-sysroot.sh"
 if [[ ${ORBSDK_TARGET} == prospero ]]; then
-  [[ -n ${DUMP} && -n ${ORBDATA} && ${#FIRMWARE[@]} -gt 0 ]] || { sed -n '15,18p' "$0" >&2; exit 2; }
+  [[ -n ${DUMP} && ${#FIRMWARE[@]} -gt 0 ]] || { sed -n '15,18p' "$0" >&2; exit 2; }
   [[ -d ${DUMP}/system/common/lib && -d ${DUMP}/system_ex/common_ex/lib ]] || incomplete "no PS5 modules in ${DUMP}"
-  [[ -d ${ORBDATA}/names ]] || incomplete "no orbdata at ${ORBDATA}"
 else
-  [[ -z ${DUMP}${ORBDATA} ]] || { sed -n '10,18p' "$0" >&2; exit 2; }
+  [[ -z ${DUMP} ]] || { sed -n '10,18p' "$0" >&2; exit 2; }
 fi
+bash "${ORBSDK_ROOT}/scripts/fetch-orbabi.sh" >/dev/null || incomplete "no pinned orbabi"
+ORBABI="${ORBSDK_ORBABI}/include/${ORBSDK_TARGET}"
 W="${ORBSDK_WORK}/orbsdk-nids"
 DOC="${W}/ps4libdoc"; MODS="${W}/console"
 mkdir -p "${W}"
@@ -79,9 +79,9 @@ fi
 if [[ ${ORBSDK_TARGET} == prospero ]]; then
   # No argument counts from the ports' sources: what they declare was written for the PS4.
   python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" bootstrap --console "${MODS}" \
-    --ps4libdoc "${DOC}" --ps4libdoc-json "${W}/ps4libdoc-9.00" --orbdata "${ORBDATA}" \
+    --ps4libdoc "${DOC}" --ps4libdoc-json "${W}/ps4libdoc-9.00" --orbabi "${ORBABI}" \
     --clang "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" --include "${ORBSDK_SYSROOT}/usr/include" "${FIRMWARE[@]}" \
-    --source "ps4libdoc doc@${PS4LIBDOC_DOC:0:7} and 9.00@${PS4LIBDOC_900:0:7}; orbdata@$(git -C "${ORBDATA}" rev-parse --short=7 HEAD); modules from a decrypted firmware ${FIRMWARE[1]}" \
+    --source "ps4libdoc doc@${PS4LIBDOC_DOC:0:7} and 9.00@${PS4LIBDOC_900:0:7}; orbabi@${ORBSDK_ORBABI_COMMIT:0:7}; modules from a decrypted firmware ${FIRMWARE[1]}" \
     --out "${ORBSDK_ROOT}/nids/prospero" || die "bootstrap failed"
   exit 0
 fi
@@ -91,7 +91,7 @@ for r in "${ORBSDK_RETROARCH}" "${ORBSDK_OPENGOTHIC}" "${ORBSDK_OPENGOTHIC}/lib/
   [[ -d ${r} ]] && CONSUMERS+=(--consumer "${r}")
 done
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" bootstrap --console "${MODS}" \
-  --ps4libdoc "${DOC}" --ps4libdoc-json "${W}/ps4libdoc-9.00" \
+  --ps4libdoc "${DOC}" --ps4libdoc-json "${W}/ps4libdoc-9.00" --orbabi "${ORBABI}" \
   --clang "${ORBSDK_BIN}/orbis-clang" --include "${ORBSDK_SYSROOT}/usr/include" "${CONSUMERS[@]}" "${FIRMWARE[@]}" \
-  --source "ps4libdoc doc@${PS4LIBDOC_DOC:0:7} and 9.00@${PS4LIBDOC_900:0:7}; modules from ${HOST} over FTP on $(date '+%Y-%m-%d')" \
+  --source "ps4libdoc doc@${PS4LIBDOC_DOC:0:7} and 9.00@${PS4LIBDOC_900:0:7}; orbabi@${ORBSDK_ORBABI_COMMIT:0:7}; modules from a console over FTP" \
   --out "${ORBSDK_ROOT}/nids" || die "bootstrap failed"

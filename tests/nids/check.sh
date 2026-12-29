@@ -86,6 +86,26 @@ assert n > 30000, f"only {n} symbols"
 EOF
 done
 
+# The names are the pinned orbabi's (decision-34): each is in the database, and none under another name. Two
+# lists are of files no program of that console loads; doc-30.
+for t in orbis prospero; do
+  d="${ORBSDK_ROOT}/nids"; [[ ${t} == orbis ]] || d+="/${t}"
+  inc="${ORBSDK_ORBABI}/include/${t}"
+  [[ -d ${inc} ]] || { printf 'INCOMPLETE  no pinned orbabi; run scripts/fetch-orbabi.sh\n' >&2; exit 4; }
+  python3 - "${d}" "${inc}" <<'EOF' && ok "${d##*/}: has every name of the pinned orbabi" || die "${d}: generate it again with tools/orbis-nids-bootstrap.sh"
+import glob, os, re, sys, db
+have = {s["nid"]: s["name"] for mod in db.read_all(sys.argv[1]).values() for lib in mod["libraries"] for s in lib["symbols"]}
+n = 0
+for p in glob.glob(sys.argv[2] + "/*.names.h"):
+    lib = os.path.basename(p)[:-len(".names.h")]
+    for name, k in re.findall(r'^#define (?:ORBIS|PROSPERO)_NID_(\S+)\s+"([^"]{11})"', open(p, encoding="utf-8").read(), re.M):
+        n += 1
+        assert have.get(k, name) == name, (lib, k, name, have[k])
+        assert k in have or lib in ("libkernel_sys", "libSceSaveData"), (lib, k, name)
+assert n > 4000, f"only {n} names"
+EOF
+done
+
 # 3. What the runtime takes from the PS4's libkernel, the PS5's stub has too. The archives are the PS4's
 # until the PS5's are built (ORB-100); the source they come from is the same.
 LIB="$(ORBSDK_TARGET=orbis bash -c '. "$0/scripts/env.sh" && printf %s "${ORBSDK_SYSROOT}"' "${ORBSDK_ROOT}")/usr/lib"

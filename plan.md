@@ -694,7 +694,7 @@ file and `package-sdk.sh`. Portlib stamps include the target.
 proceed in parallel:
 
 - `nids/prospero/`, generated from the 13.60 dump, and the import stubs made from it. Done; doc-30.
-  `libSceAgc` has no stub, because no source orbsdk may use names its functions.
+  `libSceAgc` and `libSceAgcDriver` have stubs since decision-34.
 - `orbabi.lock` and its fetch script; `include/prospero` staged from it. Done; the functions the runtime
   calls and orbabi does not declare yet are in `tests/orbabi/undeclared.txt`, none of 34 at `d440cfc`.
 - `orbis-elf --target prospero`: standard dynamic tags in a segment without permissions, tags

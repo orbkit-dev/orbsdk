@@ -47,26 +47,26 @@ That is a conclusion from the files, not from a running program. What it changes
 
 ## The database
 
-`nids/prospero/`: 387 modules, 514 libraries, 33,026 named symbols of 289,935 exported. It is made from
+`nids/prospero/`: 390 modules, 529 libraries, 34,347 named symbols of 290,617 exported. It is made from
 `system/common/lib` and `system_ex/common_ex/lib`, and `tools/orbis-nids.py` reads both.
 
-Names come from ps4libdoc, at the commits doc-18 pins, and from orbdata's `names/`. A name is kept only
-where a module exports its NID. Two further sources are not used, for their terms: `sce_symbols` has no
-licence, and `ps5rs` is GPL-2.0-only.
+Names come from the pinned orbabi, which has them from ps4libdoc and `ps5rs`, and then from ps4libdoc at the
+commits doc-18 pins. See decision-34. A name is kept only where a module exports its NID. `sce_symbols` is not
+used, because it has no licence.
 
 | library | exported | named |
 |---|---|---|
-| libkernel | 1284 | 1015 |
-| libScePosix | 197 | 195 |
-| libSceVideoOut | 226 | 108 |
-| libScePad | 212 | 150 |
-| libSceAudioOut | 77 | 43 |
-| libSceAgc | 249 | 0 |
-| libSceAgcDriver | 119 | 0 |
+| libkernel | 1284 | 1178 |
+| libScePosix | 197 | 197 |
+| libSceVideoOut | 226 | 191 |
+| libScePad | 212 | 189 |
+| libSceAudioOut | 77 | 70 |
+| libSceAgc | 249 | 226 |
+| libSceAgcDriver | 119 | 115 |
 
-**There is no stub for `libSceAgc` and `libSceAgcDriver`.** Neither source names one function of them, and
-a library without a named export gets no entry. A program that needs them needs another source of names
-first.
+A library without a named export gets no entry. Two of orbabi's lists do not reach the database whole.
+`libkernel_sys` is the system's own and no program loads it. `libSceSaveData` is the file for PS4 programs, and a
+PS5 program gets `libSceSaveData_native`.
 
 Argument counts come only from the sysroot's headers. The ports' sources, which the PS4 database also
 reads, declare the PS4's functions.
@@ -75,14 +75,14 @@ To make it again:
 
 ```sh
 ORBSDK_TARGET=prospero scripts/build-sysroot.sh
-ORBSDK_TARGET=prospero tools/orbis-nids-bootstrap.sh --dump <dir> --firmware 13.60 --orbdata <dir>
+ORBSDK_TARGET=prospero tools/orbis-nids-bootstrap.sh --dump <dir> --firmware 13.60 --no-fetch
 ```
 
 `<dir>` after `--dump` holds a decrypted firmware. It stays outside the repository.
 
 ## The stubs
 
-`scripts/build-sysroot.sh` makes 514 import libraries for `prospero`. The runtime archives take 227
+`scripts/build-sysroot.sh` makes 529 import libraries for `prospero`. The runtime archives take 227
 names from the PS4's libkernel, and the PS5's stubs have all of them. That was measured with the PS4's
 archives, because the PS5's are not built yet (ORB-100). `tests/nids/check.sh` repeats it, and
 checks the reader on images it makes itself; `--dump <dir>` adds a real firmware.
