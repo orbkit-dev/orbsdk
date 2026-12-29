@@ -36,7 +36,7 @@ that installs on a console able to run homebrew.
   release.
 - **A real C library.** FreeBSD 11's libc and libm on top of the console's own libkernel, with FreeBSD's
   headers.
-- **Graphics.** Vulkan (RADV) and OpenGL ES through a [Mesa port](https://github.com/orbis-ports/mesa-ps4),
+- **Graphics.** Vulkan (RADV) and OpenGL ES through a [Mesa port](https://github.com/orbkit-dev/mesa-ps),
   and SDL2 on top of it.
 - **From source to package.** `orbis_create_pkg()` in CMake links, converts and packages your program.
 - **An ABI that is measured.** Structure layouts are read off a console and checked by the compiler in
@@ -148,7 +148,7 @@ branch. [`scripts/env.sh`](scripts/env.sh) lists where each is expected and the 
 
 | Fork | Of | Why |
 |---|---|---|
-| [mesa-ps4](https://github.com/orbis-ports/mesa-ps4) | [Mesa](https://gitlab.freedesktop.org/mesa/mesa) | the console's GPU interface; a permanent fork ([decision-13](docs/decisions/decision-13%20-%20Mesa-stays-a-permanent-fork.md)) |
+| [mesa-ps](https://github.com/orbkit-dev/mesa-ps) | [Mesa](https://gitlab.freedesktop.org/mesa/mesa) | the console's GPU interface; a permanent fork ([decision-13](docs/decisions/decision-13%20-%20Mesa-stays-a-permanent-fork.md)) |
 | [SDL2](https://github.com/orbkit-dev/SDL2) | [SDL](https://github.com/libsdl-org/SDL) 2.32.10 | video, audio and input for the console |
 | [LibOrbisPkg](https://github.com/orbis-ports/LibOrbisPkg) | [LibOrbisPkg](https://github.com/maxton/LibOrbisPkg) 0.2 | two lines, to build with .NET 10 |
 

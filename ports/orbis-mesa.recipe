@@ -1,4 +1,5 @@
 # Mesa for the PS4: EGL, GLES, gallium (zink) and RADV. See doc-13.
+targets: orbis
 upstream: https://gitlab.freedesktop.org/mesa/mesa.git
 ref: main
 fork: git@github.com:orbis-ports/mesa-ps4.git branch orbsdk (from orbis, 52 commits on top of ac2f18a914963e, upstream main 2026-08-04)

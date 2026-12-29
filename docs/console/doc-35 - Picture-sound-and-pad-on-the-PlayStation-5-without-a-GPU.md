@@ -17,8 +17,8 @@ Sound and pad take the calls the PlayStation 4 takes. The picture does not.
 
 The functions are `sceVideoOutSetBufferAttribute2` and `sceVideoOutRegisterBuffers2`. Twelve files of the
 console's system import the second, and one imports the older `sceVideoOutRegisterBuffers`, which was not tried in
-a way that says anything about it. Neither new function is in orbabi or in `nids/prospero` yet; the test adds the
-names to a copy of the database. Their arguments were read from `libSceVideoOut` and its callers.
+a way that says anything about it. Both are named in `nids/prospero`, and orbabi does
+not declare them yet. Their arguments were read from `libSceVideoOut` and its callers.
 
     void    sceVideoOutSetBufferAttribute2(attribute, u64 format, u32 tiling, u32 width, u32 height,
                                            u64 option, u32 at_0x30, u64 at_0x28)
@@ -30,7 +30,7 @@ buffer is 0x20 bytes: the pixels' address, the address of compression data or nu
 | argument | value | answer |
 |---|---|---|
 | format | `0x8000000022000000`, bytes R G B A | accepted, colours right |
-| format | `0x8000000000000000`, taken to be B G R A | accepted; nobody was asked about its colours |
+| format | `0x8000000000000000`, bytes B G R A | accepted, colours right |
 | tiling | 0 | accepted; the layout of section 2 |
 | tiling | 1, linear on the PlayStation 4 | `0x80290007` |
 | size | 1920 x 1080 | accepted, picture right |
@@ -79,5 +79,14 @@ asked, so set it. Closing gives the port back: it opened four times in one proce
 
 `scePadOpen(user, 0, 0)` wants the user who is logged in. `scePadReadState` writes 120 bytes and
 `scePadGetControllerInformation` 28. Buttons, sticks and triggers are where `OrbisPadData` has them, with the same
-bits: every button was pressed but L3, R3 and the ones the system keeps. Bit 31 appeared once; it is not a button.
+bits; the ones the system keeps were not looked at. Bit 31 appeared once; it is not a button.
 Motion, touch positions, vibration and the light were not looked at.
+
+## 5. SDL2
+
+The fork's PlayStation 5 driver is `src/video/prospero`: one full-screen 1080p window whose framebuffer is converted
+to the screen's layout for each frame, and so the software renderer. Sound and pad are the PlayStation 4's drivers
+over `src/core/prospero/SDL_prospero_sce.h`. `examples/sdl2` ran on 2026-12-29 at 60 frames a second, with sound and
+the pad, and ended by returning from `main`. The same source ran on the PlayStation 4 the same day, there through
+OpenGL ES. An application that insists on `SDL_RENDERER_ACCELERATED` gets no
+renderer, because there is none. Losing focus and the system's events are not reported.

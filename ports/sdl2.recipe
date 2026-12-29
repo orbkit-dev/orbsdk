@@ -2,12 +2,12 @@
 upstream: https://github.com/libsdl-org/SDL.git
 ref: release-2.32.10
 fork: git@github.com:orbkit-dev/SDL2.git branch orbsdk (from orbis-2.32, based on release-2.32.10, 5d249570393f)
-pin: 1b154653c2dac37cc7105474dbc5717146423652
+pin: f47fa0383fe02030f86e33a74114253732b4a864
 patches: fork - 39 lines across ten upstream files; the rest is new files. See SDL2/orbis/CMakeLists.txt
 source: $ORBSDK_SDL2_SRC
 
-# The video backend compiles against OrbisMesa's EGL headers.
-depends: orbis-mesa
+# The PlayStation 4's video backend compiles against OrbisMesa's EGL headers; the PlayStation 5's draws with the CPU.
+depends-orbis: orbis-mesa
 build: cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" -DCMAKE_TOOLCHAIN_FILE="$ORBSDK_ROOT/cmake/orbsdk.cmake" -DCMAKE_BUILD_TYPE=Release
 build: cmake --build "$ORBSDK_WORK/orbsdk-sdl2"
 build: cmake --install "$ORBSDK_WORK/orbsdk-sdl2"

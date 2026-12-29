@@ -18,7 +18,7 @@ libraries:
 - library: "libSceVideoOut"
   version: 1
   exported: 226
-  named: 108
+  named: 110
   symbols:
   - {"name": "sceVideoOutAddBuffer", "nid": "4iy9hG9Du1s", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutAddBuffer4k2kPrivilege", "nid": "twrSaoZ9cJs", "type": "function", "args": "unknown"}
@@ -94,10 +94,12 @@ libraries:
   - {"name": "sceVideoOutRazorRemoveCallback", "nid": "zUDW7kIFclI", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRegisterBufferAttribute", "nid": "EJQifjOp8s4", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRegisterBuffers", "nid": "w3BY+tAEiQY", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutRegisterBuffers2", "nid": "rKBUtgRrtbk", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRegisterStereoBuffers", "nid": "lCTCOogRbk0", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRemoveBuffer", "nid": "H8teLntGkWs", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetBlankAfterResume", "nid": "zILy8t+5bPo", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetBufferAttribute", "nid": "i6-sR91Wt-4", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutSetBufferAttribute2", "nid": "PjS5uASwcV8", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetDisplayEventPosition", "nid": "18NPivA-byc", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetFlipRate", "nid": "CBiu4mCE1DA", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetGamutMetadata_", "nid": "emayD9LHYsc", "type": "function", "args": "unknown"}

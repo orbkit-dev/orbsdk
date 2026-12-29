@@ -1,5 +1,6 @@
 # FreeType, built from an upstream release. A font library is a choice, so it is a portlib and not
 # the sysroot — decision-26, decision-28, doc-13.
+targets: orbis
 upstream: https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz
 ref: VER-2-14-3
 upstream-sha256: 36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f

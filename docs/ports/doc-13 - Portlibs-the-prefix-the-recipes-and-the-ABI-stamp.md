@@ -43,6 +43,8 @@ Why headers only: a static portlib's objects depend on the layouts and constants
 | `source:` | the checkout, as an `env.sh` variable |
 | `build-dir:` | the out-of-tree build directory, wiped by `scripts/stale-build.sh` when the sysroot's ABI stamp moves (doc-10) |
 | `depends:` | portlibs to build first |
+| `depends-orbis:`, `depends-prospero:` | the same, for one console |
+| `targets:` | the consoles it is built for; without the line, both |
 | `build:` | shell lines, run in order with `set -euo pipefail` and the `ORBSDK_*` paths exported |
 | `built-by:` | another recipe's build installs this one (zlib, by orbis-mesa) |
 | `version:`, `version-from:` | what the prefix must report, and the `.pc` it is read from |
@@ -63,7 +65,7 @@ Why headers only: a static portlib's objects depend on the layouts and constants
 
 - **orbis-mesa**: `ports/orbis-mesa.sh` runs meson in `$ORBSDK_MESA_BUILD` with mesa-ps4's own options and a cross file generated from the sysroot (the same compile and link line as `cmake/orbsdk.cmake`). ⚠ A changed cross file wipes the meson build, because `--reconfigure` keeps the old link arguments. It then runs mesa-ps4's `build-support/orbis/portlib`, a CMake project that compiles nothing and installs the archives, Mesa's own EGL, GLES and Vulkan headers (the SDK's `include/` has PIGLET's, a different GL stack), and the `OrbisMesa` and `ZLIB` packages. `OrbisMesa::GL` and `OrbisMesa::Vulkan` add `--allow-multiple-definition`; `runtime/vkloader` uses the package's variables instead and links RADV `--whole-archive` without it.
 - **zlib**: Mesa's meson wrap (zlib 1.3.1 with wrapdb's `meson.build`, which installs the checked-in `zconf.h`). One `lib/libz.a`, installed once by the Mesa package and named by both `OrbisMesa` and `ZLIB`.
-- **sdl2**: `SDL2/orbis`, the `orbis-2.32` fork's CMake project (2.32.10), with the audio (sceAudioOut), joystick (libScePad) and EGL video backends. It finds Mesa's EGL headers through `find_package(OrbisMesa)` in the prefix.
+- **sdl2**: `SDL2/orbis`, the `orbis-2.32` fork's CMake project (2.32.10), with the audio (sceAudioOut), joystick (libScePad) and EGL video backends. It finds Mesa's EGL headers through `find_package(OrbisMesa)` in the prefix. On the PlayStation 5 the video backend draws with the CPU and needs no Mesa (doc-35).
 
 ## Not here
 

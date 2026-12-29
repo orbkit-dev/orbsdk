@@ -29,7 +29,9 @@ TMPROOT="$(mktemp -d)"; trap 'rm -rf "$TMPROOT"' EXIT
 rget()  { sed -n "s/[[:space:]]*#.*//; s/^$2:[[:space:]]*//p" "$1" | sed '/^[[:space:]]*$/d' | head -1; }
 rlist() { sed -n "s/^$2:[[:space:]]*//p" "$1" | sed 's/[[:space:]]#.*//; /^[[:space:]]*$/d'; }
 recipe() { local f="$REG/$1.recipe"; [[ -f $f ]] || { echo "no recipe ports/$1.recipe" >&2; exit 2; }; printf '%s\n' "$f"; }
-names() { (cd "$REG" && ls ./*.recipe 2>/dev/null | sed 's|^\./||; s|\.recipe$||') | LC_ALL=C sort; }
+# A recipe with a targets: line is only for those consoles.
+for_target() { local t; t="$(rget "$REG/$1.recipe" targets)"; [[ -z $t || " $t " == *" ${ORBSDK_TARGET} "* ]]; }
+names() { local n; while read -r n; do if for_target "$n"; then printf '%s\n' "$n"; fi; done < <((cd "$REG" && ls ./*.recipe 2>/dev/null | sed 's|^\./||; s|\.recipe$||') | LC_ALL=C sort); }
 abi() {
   [[ -s ${ORBSDK_SYSROOT}/.orbsdk-abi ]] || { echo "no sysroot ABI stamp; run scripts/build-sysroot.sh" >&2; exit 4; }
   cat "${ORBSDK_SYSROOT}/.orbsdk-abi"
@@ -54,9 +56,10 @@ build_one() {
   local name="$1" f owner dep line
   [[ $BUILT == *" $name "* ]] && return 0
   f="$(recipe "$name")"
+  for_target "$name" || { err "$name is not built for ${ORBSDK_TARGET}"; return 1; }
   owner="$(rget "$f" built-by)"
   if [[ -n $owner ]]; then build_one "$owner" || return 1; BUILT+="$name "; return 0; fi
-  local deps; deps="$(rlist "$f" depends)"
+  local deps; deps="$(rlist "$f" depends; rlist "$f" "depends-${ORBSDK_TARGET}")"
   for dep in $deps; do build_one "$dep" || return 1; done
   printf '== build %s\n' "$name"
   # ⚠ A BUILD DIRECTORY THAT SURVIVES A SYSROOT CHANGE IS A PORTLIB COMPILED AGAINST THE OLD HEADERS.

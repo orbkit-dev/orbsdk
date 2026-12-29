@@ -21,9 +21,10 @@ W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 mkdir -p "${W}/prefix/share/orbsdk/portlibs" "${W}/src"
 printf 'cmake_minimum_required(VERSION 3.16)\nproject(stamp_probe C)\n' > "${W}/src/CMakeLists.txt"
 probe() { rm -rf "${W}/b"; cmake -S "${W}/src" -B "${W}/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" -DORBSDK_PORTLIBS="${W}/prefix" >"${W}/log" 2>&1; }
-cp "${ORBSDK_SYSROOT}/.orbsdk-abi" "${W}/prefix/share/orbsdk/portlibs/probe.abi"
+stamp() { printf '%s\ntarget: %s\n' "$1" "${ORBSDK_TARGET}" > "${W}/prefix/share/orbsdk/portlibs/probe.abi"; }
+stamp "$(head -1 "${ORBSDK_SYSROOT}/.orbsdk-abi")"
 probe || { tail -5 "${W}/log" >&2; die "a portlib with this sysroot's ABI stops the configure"; }
-printf '0000000000000000\n' > "${W}/prefix/share/orbsdk/portlibs/probe.abi"
+stamp 0000000000000000
 if probe; then die "a portlib stamped with another ABI does not stop the configure"; fi
 grep -q 'portlibs built on another sysroot ABI' "${W}/log" || die "the configure failed, but not on the stamp: $(grep -m1 'CMake Error' "${W}/log")"
 printf 'ok       a stale stamp stops the configure, and a current one does not\n'
@@ -52,6 +53,7 @@ printf 'ok       a path the sysroot also answers fails the check, and the real p
 # that is not enough: find_package(freetype CONFIG REQUIRED) configures cleanly and then fails at
 # generate time, because upstream's exported config names ZLIB::ZLIB without a find_dependency(ZLIB)
 # to define it. A consumer has to find zlib first, and only a build says so.
+if [[ ${ORBSDK_TARGET} == orbis ]]; then   # FreeType is built for the PlayStation 4 only
 mkdir -p "${W}/ft"
 cat > "${W}/ft/main.c" <<'EOF'
 #include <ft2build.h>
@@ -91,6 +93,7 @@ for stale in usr/include/ft2build.h usr/include/freetype usr/lib/libfreetype.so;
   [[ ! -e ${ORBSDK_SYSROOT}/${stale} ]] || die "${stale} is back in the sysroot; FreeType is a portlib (decision-28)"
 done
 printf 'ok       freetype builds through find_package and through pkg-config, and the sysroot has none of it\n'
+fi
 
 # 5. What the stamp is a hash OF. decision-17, ORB-90.
 #

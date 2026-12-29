@@ -720,7 +720,7 @@ measurement differs.
 software rendering through VideoOut, audio, pad and the IME dialog. Each function this needs is first
 declared in orbdata; the list goes there as a set, `orbsdk-prospero.list`.
 Picture, sound and pad work without a GPU since 2026-12-29 (doc-35); the picture has to be written in the GPU's tile layout.
-*Done when* one existing SDL2 example runs from one source on both consoles.
+*Done when* one SDL2 example runs from one source on both consoles. Done on 2026-12-29 with `examples/sdl2`.
 
 **5.5 — Graphics.** A separate project, not a phase to estimate now. The PS5 GPU is a different
 generation from the PS4's, so mesa-ps4's kernel-interface replacement needs a second backend. It starts with P5 and with
