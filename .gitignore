@@ -1,15 +1,5 @@
-# Backlog.md. Task state is scaffolding while the project has no external users, so it stays local
-# until the history is worth carrying; decisions and documents are tracked from the start, because an
-# untracked decision does not survive a lost laptop. See decision-12.
-#
-# Listed per directory on purpose: git cannot re-include a path under an ignored parent, so ignoring
-# `.backlog/` wholesale would take `decisions/` and `docs/` with it.
-.backlog/tasks/
-.backlog/drafts/
-.backlog/archive/
-.backlog/completed/
-.backlog/milestones/
-.backlog/.locks/
+# What the move to beads left behind: the old Backlog.md task files, local only. See decision-33.
+.backlog/
 
 # Build output. The repositories this one replaces leaked .o files, .elf/.oelf products and 38 run
 # logs into their trees; this is the moment that costs nothing to prevent.
@@ -53,3 +43,13 @@ compile_commands.json
 
 # Python bytecode from running the tools
 __pycache__/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# Serena (an editor agent) keeps its per-project state here.
+.serena/

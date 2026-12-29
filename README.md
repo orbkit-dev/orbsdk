@@ -26,14 +26,14 @@ modules, `examples/`, OpenGothic, sonic3air, and RetroArch with a libretro core 
 | you want | read |
 |---|---|
 | Why any of this, and in what order | `plan.md` |
-| A decision, its context and what would reverse it | `.backlog/decisions/` |
+| A decision, its context and what would reverse it | `docs/decisions/` |
 | The full argument this plan was extracted from | `docs/review-2026-09-20.md` |
 | What the predecessor repositories actually contained | `docs/survey-2026-09-20.md` |
 | Raw measured data behind the decisions | `abi/measure/` |
 | How work is done here | `CLAUDE.md` |
 
-Tasks are tracked with [Backlog.md](https://github.com/MrLesk/Backlog.md) under `.backlog/`. Task
-state is deliberately local for now; decisions and documents are tracked in git. See decision-12.
+Tasks are tracked with [beads](https://github.com/gastownhall/beads). Decisions and
+documents are tracked in git. See decision-33.
 
 ## Licence
 

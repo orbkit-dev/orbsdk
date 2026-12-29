@@ -91,7 +91,7 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-9 | Threads stay libkernel's, with FreeBSD types. No wrapper except the measured default-stack-size policy. | accepted |
 | decision-10 | One repository, one version, one artifact. `orbis-compat` and `orbis-porting-kit` merge in. The split was right while the two had different lifecycles; owning the libc ends that. | accepted, executing since 2026-09-21 (ORB-22, split into ORB-39..42) |
 | decision-11 | Feature branches squashed to `main`; worktrees for parallel work. | accepted |
-| decision-12 | Backlog.md for tasks; `.backlog/` task state untracked until the project matures, decisions tracked from the start. | accepted |
+| decision-12 | Backlog.md for tasks; `.backlog/` task state untracked until the project matures, decisions tracked from the start. | **superseded** by decision-33 |
 | decision-13 | Mesa stays a permanent fork. Plan the rebase cost in rather than planning to escape it. | accepted |
 | decision-14 | Local first. No GitHub Actions until the first release needs them; repository private until then. | accepted |
 | decision-15 | Target `x86_64-unknown-freebsd11`, 32-bit `wchar_t`. Was conditional on gate G2; unconditional since decision-22 closed it. See doc-7. | accepted |
@@ -111,8 +111,9 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-30 | A PS5 build defines `__PROSPERO__` and no PS4 macro; `__ORBSDK__` is defined on both. | accepted |
 | decision-31 | The PS5 deliverable is an installed native title; a payload is only a probe. | accepted, conditional on gate G3 |
 | decision-32 | Sony's declarations come from orbabi, pinned, for both targets. | accepted |
+| decision-33 | Tasks live in beads, not in commits; decisions and documents are markdown under `docs/`. | accepted |
 
-The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
+The decision records themselves live in `docs/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
 
 ⚠ **This table stopped at decision-17 until 2026-09-23, so decisions 18 through 24 existed only as
@@ -227,9 +228,9 @@ second contributor could not reconstruct from anything else.
 
 ## 4. Phases
 
-Progress is tracked in the backlog (milestones m-0 to m-5), not here. As of 2026-09-23 **Phases 0, 1
+Progress is tracked in beads (one epic per phase), not here. As of 2026-09-23 **Phases 0, 1
 and 2 are complete** — both gates are closed, the libc is FreeBSD's and the products run on the console
-— and Phase 3, the port catalogue, is what is left. `backlog task list --plain` is the live state.
+— and Phase 3, the port catalogue, is what is left. `bd list` is the live state.
 
 ⚠ **The boxes below said otherwise until 2026-09-23, and they said it beside prose that contradicted
 them**: four of Phase 0's five were unticked while the paragraph above them called the phase complete,
@@ -500,7 +501,7 @@ everything until the libc is ours.
 
 ## 8. Next
 
-See the backlog: `backlog task list --plain`, which is the live state. This paragraph is a summary and
+See the backlog: `bd list`, which is the live state. This paragraph is a summary and
 goes stale in days; it is dated for that reason.
 
 **As of 2026-09-23.** Phase 2 is closed. The C library is FreeBSD 11-stable's over libkernel (ORB-18,
@@ -616,7 +617,7 @@ Open, most consequential first:
   ABI is published.
 
 ⚠ Two earlier versions of this paragraph named an open front that was already done — ORB-50/18/20, then
-ORB-60. It is a summary of a live list and it goes stale in days; `backlog task list --plain` is the
+ORB-60. It is a summary of a live list and it goes stale in days; `bd list` is the
 answer, and this paragraph is dated for exactly that reason.
 
 ---

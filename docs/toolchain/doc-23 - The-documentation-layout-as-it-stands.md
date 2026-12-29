@@ -12,7 +12,7 @@ measurement that made it cheap to change.
 ## The tree, 2026-09-23
 
 ```
-.backlog/docs/
+docs/
   doc-4                                   the console guide, and the only document at the root
   abi/         doc-2, doc-5, doc-7, doc-8              what the kernel's boundary looks like
   runtime/     doc-1, doc-6, doc-11, doc-19, doc-20, doc-21    orbsdk's own runtime code
@@ -24,8 +24,8 @@ measurement that made it cheap to change.
 document, and third-party source plus the patches on it is one subject — the fastest-growing one, since
 ORB-60 added ten patches over nine cores in a day.
 
-`docs/` at the repository root is not part of this tree. It holds two dated documents from 2026-09-20,
-the founding architecture review and the survey of the predecessor: no ids, not `backlog doc` material,
+`docs/` also holds `decisions/`, `drafts/` and two dated documents from 2026-09-20,
+the founding architecture review and the survey of the predecessor: no ids,
 dated rather than maintained. The date in the filename is the statement that they are history.
 
 ## What it replaced, and why each part of it was wrong
@@ -56,7 +56,9 @@ them independently measured the same thing:
 grep of the whole tree for `docs/console`, `docs/toolchain`, `docs/abi`, `docs/runtime`, `docs/runtimes`
 and `docs/decisions-pending` returns **zero** path references.
 
-So each move cost one `backlog doc update <id> -p <dir>` and nothing had to follow it. That is a property
+The tree was under `.backlog/docs/` until 2026-12-29 and moved here whole (decision-33).
+
+So each move cost one command and nothing had to follow it. That is a property
 rather than an accident, and `CLAUDE.md` states the rule that preserves it.
 
 ## If `toolchain/` gets too big

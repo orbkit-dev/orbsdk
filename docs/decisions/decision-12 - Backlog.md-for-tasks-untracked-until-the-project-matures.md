@@ -2,8 +2,11 @@
 id: decision-12
 title: 'Backlog.md for tasks, untracked until the project matures'
 date: '2026-09-20 21:12'
-status: accepted
+status: superseded
 ---
+
+> **Superseded by decision-33** (2026-12-29): tasks are in beads. The churn argument below still holds and
+> is one of the reasons.
 
 ## Context
 

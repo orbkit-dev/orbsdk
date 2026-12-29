@@ -1,6 +1,6 @@
 # Measured evidence
 
-Raw data behind the decisions in `.backlog/decisions/` and the phases in `plan.md`. Nothing here is a
+Raw data behind the decisions in `docs/decisions/` and the phases in `plan.md`. Nothing here is a
 build input. It is kept so that a claim can be checked without repeating the work that produced it.
 
 | file | what it is | supports |

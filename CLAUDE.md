@@ -46,29 +46,33 @@ decision by id (`See decision-6.`). Reasoning belongs in a decision record, not 
 
 ## Task tracking
 
-Backlog.md, with `backlog_directory: .backlog`. Tasks carry the prefix `ORB`; milestones are the
-phases from `plan.md`.
+Beads (`bd`, prefix `orb`), since 2026-12-29: embedded Dolt, no server, no JSONL export, no bd git hooks.
+The database lives in the main checkout's `.beads/` and is gitignored; only
+`.beads/{.gitignore,README.md,config.yaml,metadata.json}` are tracked. See decision-33.
 
-**Task state is gitignored for now** — `tasks/`, `drafts/`, `archive/`, `completed/`, `milestones/`.
-It is scaffolding while the project has no external users and gets committed once the history is
-worth carrying. **Decisions, documents and `config.yml` are tracked from the start**, because an
-untracked decision does not survive a lost laptop and no agent on another machine can read it. See
-decision-12.
+- **Pick work** with `bd ready --exclude-type epic`, read it with `bd show <id>`, search with
+  `bd search "<words>"`. Claim it (`bd update <id> --claim`) before writing code.
+- **One epic per phase or theme, every task under one**: `orb-p2`, `orb-p3` and `orb-p4` are the open
+  phases of `plan.md`, `orb-measure` the M-numbers, `orb-ps5` the PlayStation 5, `orb-misc` the rest.
+  `bd create "<title>" --parent <epic> --no-inherit-labels`; without a parent a task gets a hash for an
+  id. A long description goes through `--body-file`.
+- A task says why it exists, and its `--acceptance` says what is true when it is done, testably.
+- Blocking: `bd dep add <blocked> <blocker>`. Work found along the way gets
+  `--deps discovered-from:<id>`. ⚠ Never make a parent depend on its own children: the parent-child link
+  already says it, and a blocked parent blocks them.
+- ⚠ `--notes` replaces the notes. Use `--append-notes`.
+- A commit says `Refs: orb-N`. Close the task after the squashed commit is on `main`:
+  `bd close <id> --reason "<sha>: <what landed>"`.
+- **Only the session in the main checkout runs `bd`.** An agent in a worktree reports to it.
+- ⚠ A bd setup command may commit by itself (`bd init` did). Compare `git rev-parse HEAD` before and
+  after one, and never let it move `main`.
+- After each batch of changes, `bd dolt push --no-adopt`. It goes to `origin` as `refs/dolt/data`, so every
+  task is as public as the repository. ⚠ **Before the repository is made public, review the database and
+  its history**: editing a task leaves the old text in the history. No console identifiers, addresses or
+  local paths in a task.
 
-When task state does get committed: the state transition rides along with the commit that does the
-work. Never a commit whose only content is a task-status change.
-
-Work through the CLI, not by editing files under `.backlog/` — the guidelines at the end of this file
-say so, and they are right about metadata, ids and filenames. Two gaps where the filesystem is the
-only route, both verified against the CLI rather than assumed:
-
-- `backlog decision create` takes a title and a status but no body, so the Context / Decision /
-  Consequences sections are written into the created file afterwards. Create through the CLI, then
-  fill.
-- `backlog task edit --dep` **replaces** the whole dependency list; it does not add one. Pass every
-  dependency in one call (`--dep ORB-11,ORB-16`).
-- Neither `backlog doc` nor `backlog decision` has a delete command. Removing one is `rm` on the
-  file. Ids are derived from what exists, so the next create reuses the freed number.
+The Backlog.md tasks kept their numbers: `ORB-79.2` in the code, the documents and the log is
+`orb-79.2`, with `backlog:ORB-79.2` as its external reference.
 
 ## Where knowledge lives
 
@@ -76,11 +80,12 @@ only route, both verified against the CLI rather than assumed:
 |---|---|---|
 | working rules | this file | every session, always |
 | diagnosis, phases, measurements | `plan.md` | read at the start of planning work |
-| decisions, with context and consequences | `.backlog/decisions/` (tracked) | cited by id from code and `plan.md` |
+| decisions, with context and consequences | `docs/decisions/` | cited by id from code and `plan.md` |
 | facts measured on hardware | `abi/orbis_abi.h` as `static_assert`, `ABI.md` generated from it | the compiler, every build |
 | rules that break the build silently | `.claude/skills/` | loaded on demand when the task matches |
 | narrative record of investigations | `ps4-mesa-docs` (separate repo) | on request only; not a build input |
-| task state | `.backlog/` (local until mature) | the agent working the task |
+| how a component works, and what was measured | `docs/<subject>/doc-N` | cited by id |
+| task state | beads, `.beads/` and `refs/dolt/data` | the session working the task |
 
 Rule: a document is written when a **decision** is made, not when code is written. Code carries a
 pointer (`/* see decision-6 */`), never the reasoning. This is what replaces the 405 `⚠` markers in the
@@ -100,7 +105,7 @@ be conventions with no alternative behind them.
    or a taste could, it is a convention.
 
 Where the rest goes: a rule with no alternative is a line in **this file**; a measurement is a
-**`backlog doc`**; the order of the work is **`plan.md`**; what a task is waiting for is the **task**.
+**document**; the order of the work is **`plan.md`**; what a task is waiting for is the **task**.
 
 ⚠ A superseded decision stays as a file with a pointer at what replaced it — `decision-7` and
 `decision-18` are the shape. Removing one is `rm` and frees its id, which breaks every citation by
@@ -108,7 +113,7 @@ number.
 
 ### Where a document goes
 
-A directory under `.backlog/docs/` names a **subject**, and it matches the word the source tree already
+A directory under `docs/` names a **subject**, and it matches the word the source tree already
 uses for it — `runtime/` means `runtime/crt`, `runtime/libc`, `runtime/libc-fixes`, `runtime/liborbis`.
 
 - **A status is never a directory.** It goes in the document's first line, where the same edit that
@@ -117,7 +122,7 @@ uses for it — `runtime/` means `runtime/crt`, `runtime/libc`, `runtime/libc-fi
 - **No directory for a single document.** One subject, one directory, from two documents up.
 - **One document at the root**, and only because this file names it: `doc-4`, the console guide.
 - **Cite a document by id, never by path.** That is what keeps a move free — one
-  `backlog doc update <id> -p <dir>` and nothing follows it. Anything hard-coding `.backlog/docs/<dir>/`
+  `git mv` and nothing follows it. Anything hard-coding `docs/<dir>/`
   breaks the next layout change and should be refused in review.
 
 A **tag** is cheaper than a directory and worth trying first: `clean-room` collects doc-9, doc-18, doc-19
@@ -125,10 +130,13 @@ and doc-22 across three subjects, which no tree can do. See doc-23 for the layou
 
 ### Documentation does not live in source files
 
-**Hard rule. Prose documentation goes to `backlog doc`, not into the code.**
+**Hard rule. Prose documentation goes to a document under `docs/`, not into the code.**
+
+A document is `docs/<subject>/doc-N - <Title>.md`, a decision is `docs/decisions/decision-N - <Title>.md`.
+Both are written by hand, with the frontmatter of the ones beside them. N is one above the highest in use:
 
 ```sh
-backlog doc create "Why the link line is ordered this way" -p toolchain -t guide
+find docs -name 'doc-*.md' -o -name 'decision-*.md' | grep -oE '(doc|decision)-[0-9]+' | sort -t- -k1,1 -k2,2n -u
 ```
 
 Then the source file carries a pointer to it and nothing else:
@@ -212,27 +220,3 @@ Each product fork gets a branch named **`orbsdk`**, cut from its current PS4 bra
 
 Repositories this one absorbs — `orbis-compat`, `orbis-porting-kit` — are not forks and get no orbsdk
 branch; their workarounds are removed when they merge in (ORB-22).
-
-<!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.52.0 -->
-<CRITICAL_INSTRUCTION>
-
-## Backlog.md Workflow
-
-This project uses Backlog.md for task and project management.
-
-**At the beginning of each conversation in this project, run `backlog instructions overview` before answering or taking action. Re-read it only if you have not read it yet in the current conversation.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Before task lifecycle actions, read the matching detailed guide:
-- `backlog instructions task-creation` before creating or splitting tasks
-- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
-- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
-<!-- BACKLOG.MD GUIDELINES END -->
