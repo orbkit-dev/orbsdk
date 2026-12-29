@@ -67,9 +67,9 @@ mkdir -p "${S}/tools/nids"
 cp "${ORBSDK_ROOT}"/tools/nids/*.py "${S}/tools/nids/"
 cp -R "${ORBSDK_ROOT}/nids" "${S}/nids"; rm -rf "${S}/nids/prospero"   # this archive is the PS4's
 cp "${ORBSDK_ROOT}/scripts/env.sh" "${S}/scripts/"
-# freebsd.lock travels too: env.sh reads the commit out of it to name the source cache, and an
+# freebsd.lock and orbabi.lock travel too: env.sh reads the commits out of them, and an
 # installed root that has no copy makes awk complain on every source (ORB-58).
-cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"
+cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/orbabi.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"
 : > "${S}/.orbsdk-installed"
 
 # --- libexec/liborbispkg: PkgTool.Core, built by orbsdk ------------------------------------------

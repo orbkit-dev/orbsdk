@@ -1,0 +1,13 @@
+# The declarations of Sony's API: headers generated from measurements of the console's own modules.
+# See decision-32. A missing or wrong declaration is fixed in orbdata, and this pin is moved.
+#
+# scripts/fetch-orbabi.sh refuses a checkout whose HEAD is anything else.
+
+commit: 14169e73b0afa94c8dc6454e30fe18f5a4374927
+committed: 2026-12-17
+pinned: 2026-12-29
+source: https://github.com/orbkit-dev/orbabi.git
+
+# What scripts/fetch-orbabi.sh checks out. The manual pages and the site are never downloaded.
+[paths]
+path: /include/

@@ -1,0 +1,27 @@
+# Functions the runtime calls that orbabi 14169e73b0af does not declare for the PS5.
+# Written by tests/orbabi/check.sh --update. A declaration is added in orbdata, never here (decision-32).
+sceImeDialogForceClose
+sceImeDialogGetResult
+sceImeDialogGetStatus
+sceImeDialogInit
+sceImeDialogTerm
+sceKernelAllocateDirectMemory
+sceKernelClose
+sceKernelDebugOutText
+sceKernelGettimeofday
+sceKernelMapDirectMemory
+sceKernelMapNamedDirectMemory
+sceKernelMprotect
+sceKernelMunmap
+sceKernelOpen
+sceKernelRead
+sceKernelReleaseDirectMemory
+sceKernelRename
+sceKernelRmdir
+sceKernelStat
+sceKernelUnlink
+sceKernelVirtualQuery
+scePthreadCreate
+sceRandomGetRandomNumber
+sceUserServiceGetInitialUser
+sceUserServiceInitialize

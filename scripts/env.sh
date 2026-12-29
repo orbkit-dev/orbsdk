@@ -25,6 +25,7 @@
 #   ORBSDK_WORK        per-product build directories    override: ORBSDK_WORK
 #   ORBSDK_LLVM_BIN    the pinned LLVM (llvm.lock)      override: ORBIS_CACHE (holds llvm/)
 #   ORBSDK_FREEBSD     the pinned FreeBSD source (freebsd.lock), under ORBIS_CACHE
+#   ORBSDK_ORBABI      the pinned declarations of Sony's API (orbabi.lock), under ORBIS_CACHE
 #   ORBSDK_CONSOLE     the console's address            override: ORBIS_CONSOLE
 #
 #   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
@@ -37,6 +38,7 @@
 #   ORBSDK_TOOLCHAIN   the CMake toolchain file: the installed root's, or this checkout's
 #   ORBSDK_PKGTOOL     PkgTool.Core, built from the LibOrbisPkg fork (scripts/build-pkgtool.sh)
 #   ORBSDK_FREEBSD_COMMIT  the 12-character commit from freebsd.lock, read once
+#   ORBSDK_ORBABI_COMMIT   the same from orbabi.lock
 #
 # ⚠ THESE ARE SHELL VARIABLES, NOT ENVIRONMENT VARIABLES. Sourcing this file does not export any of
 # them, so a child process sees none unless its caller passes them: tools/orbis-portlib.sh exports the
@@ -134,6 +136,8 @@ ORBSDK_LLVM_VERSION="$(_orbsdk_lock llvm.lock '/^version:/{print $2; exit}' vers
   || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
 ORBSDK_FREEBSD_COMMIT="$(_orbsdk_lock freebsd.lock '/^commit:/{print substr($2,1,12); exit}' commit)" \
   || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
+ORBSDK_ORBABI_COMMIT="$(_orbsdk_lock orbabi.lock '/^commit:/{print substr($2,1,12); exit}' commit)" \
+  || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
 unset -f _orbsdk_lock
 case "$(uname -s)/$(uname -m)" in
   Darwin/arm64)              ORBSDK_HOSTARCH=macos-arm64 ;;
@@ -143,6 +147,7 @@ case "$(uname -s)/$(uname -m)" in
 esac
 ORBSDK_LLVM="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}"
 ORBSDK_FREEBSD="${ORBSDK_CACHE}/src/freebsd-${ORBSDK_FREEBSD_COMMIT}"
+ORBSDK_ORBABI="${ORBSDK_CACHE}/src/orbabi-${ORBSDK_ORBABI_COMMIT}"
 ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
 (( ORBSDK_INSTALLED )) && ORBSDK_LLVM_BIN="${ORBSDK_BUILD}/llvm/bin"
 

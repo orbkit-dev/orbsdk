@@ -130,6 +130,7 @@ still come from it. They are being replaced by [orbabi](https://github.com/orbki
 ```sh
 scripts/fetch-llvm.sh
 scripts/fetch-freebsd.sh
+scripts/fetch-orbabi.sh            # only for the PlayStation 5
 
 scripts/build-sysroot.sh           # headers, startup code, compiler driver
 scripts/build-libc.sh              # the C library

@@ -18,7 +18,8 @@ W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 
 # The variables worth comparing: the ones a wrong root corrupts silently rather than visibly.
 VARS=(ORBSDK_ROOT ORBSDK_PORTS ORBSDK_BUILD ORBSDK_SYSROOT ORBSDK_BIN ORBSDK_TOOLCHAIN
-      ORBSDK_LLVM_VERSION ORBSDK_LLVM_BIN ORBSDK_FREEBSD ORBSDK_FREEBSD_COMMIT)
+      ORBSDK_LLVM_VERSION ORBSDK_LLVM_BIN ORBSDK_FREEBSD ORBSDK_FREEBSD_COMMIT
+      ORBSDK_ORBABI ORBSDK_ORBABI_COMMIT)
 dump() { # dump <shell> <env.sh path>
   local prog="" v
   for v in "${VARS[@]}"; do prog+="printf '${v}=%s\\n' \"\${${v}:-}\"; "; done

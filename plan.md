@@ -695,7 +695,8 @@ proceed in parallel:
 
 - `nids/prospero/`, generated from the 13.60 dump, and the import stubs made from it. Done; doc-30.
   `libSceAgc` has no stub, because no source orbsdk may use names its functions.
-- `orbabi.lock` and its fetch script; `include/prospero` staged from it.
+- `orbabi.lock` and its fetch script; `include/prospero` staged from it. Done; the functions the runtime
+  calls and orbabi does not declare yet are in `tests/orbabi/undeclared.txt`, 25 of 34 at `14169e7`.
 - `orbis-elf --target prospero`: standard dynamic tags in a segment without permissions, tags
   `0x61000041`–`49`, `PT_GNU_RELRO`. This is clean-room work: the writer gets S12's tables and
   measurements of the dump, and is forbidden to read `ps5-payload-dev` (GPL-3.0) or any other fake-signing tool.

@@ -45,6 +45,8 @@ OUT="${ORBSDK_SYSROOT}"
 [[ ${T} != orbis || -d ${ORBSDK_SDK}/include ]]     || incomplete "no SDK at ${ORBSDK_SDK}"
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]]                   || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
 bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
+[[ ${T} == orbis ]] || bash "${ORBSDK_ROOT}/scripts/fetch-orbabi.sh" --check >/dev/null \
+  || incomplete "no pinned orbabi; run scripts/fetch-orbabi.sh"
 
 rm -rf "${OUT}"
 mkdir -p "${OUT}/usr/include" "${OUT}/usr/lib/pkgconfig" "${OUT}/usr/lib/cmake/orbsdk" "${OUT}/usr/lib/ldscripts"
@@ -128,8 +130,11 @@ printf 'orbis    %s of %s headers from the SDK (sysroot/orbis-headers.txt; ORB-9
 LAYERS=("${ORBSDK_ROOT}/sysroot/headers" "${ORBSDK_ROOT}/runtime/liborbis/include" "${FBINC}" "${SDKINC}")
 else
   # No OpenOrbis header reaches this target (decision-32), and liborbis's own headers include them.
-  LAYERS=("${ORBSDK_ROOT}/sysroot/headers" "${FBINC}")
-  MISSING+=("declarations of Sony's API (ORB-98)")
+  # orbabi's terms travel with its headers: some descriptions in them are FreeBSD's.
+  mkdir -p "${SDKINC}/${T}"
+  cp "${ORBSDK_ORBABI}/include/${T}"/*.h "${ORBSDK_ORBABI}/include"/{UNLICENSE,LICENSE-FreeBSD} "${SDKINC}/${T}/" \
+    || die "orbabi has no declarations for ${T}"
+  LAYERS=("${ORBSDK_ROOT}/sysroot/headers" "${FBINC}" "${SDKINC}")
 fi
 
 ORBSDK_TARGET="${T}" python3 - "${OUT}/usr/include" "${LAYERS[@]}" <<'PY' || die "header merge failed"
@@ -506,6 +511,8 @@ if [[ ${T} != orbis ]]; then
   # Nothing here comes from OpenOrbis, or from runtime/crt and liborbis yet.
   sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/(crt1|liborbis))/d; s/nids\/ \(doc-18\)/nids\/prospero (doc-30)/' "${OUT}/NOTICE.md"
   rm "${OUT}/NOTICE.md.bak"
+  printf '| usr/include/%s | [orbabi](https://github.com/orbkit-dev/orbabi) at %s, generated from measurements of the console (decision-32) | Unlicense; the descriptions marked FreeBSD are under usr/include/%s/LICENSE-FreeBSD |\n' \
+    "${T}" "${ORBSDK_ORBABI_COMMIT}" "${T}" >> "${OUT}/NOTICE.md"
 fi
 
 # The ABI stamp: usr/include and usr/lib, by path and content. Portlibs record it (decision-17), and
