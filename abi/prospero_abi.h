@@ -163,9 +163,13 @@ enum {
   PROSPERO_ABI_STACK_MIN = 0x4000,
 };
 
-/* Where the machine context starts in a signal handler's third argument. */
+/* The context a signal handler gets. The kernel puts the siginfo_t right after it, at 0x500; mc_len is 0x480. */
 enum {
   PROSPERO_ABI_UC_MCONTEXT = 0x40,
+  PROSPERO_ABI_UC_RIP = 0xe0,
+  PROSPERO_ABI_UC_FPSTATE = 0x140,
+  PROSPERO_ABI_MCONTEXT_SIZEOF = 0x480,
+  PROSPERO_ABI_UCONTEXT_SIZEOF = 0x500,
 };
 
 #ifdef PROSPERO_ABI_CHECK_HEADERS
@@ -311,10 +315,11 @@ PROSPERO_ABI_SAME(KEY_SIZEOF, sizeof(pthread_key_t));
 PROSPERO_ABI_SAME(SEM_SIZEOF, sizeof(sem_t));
 PROSPERO_ABI_SAME(STACK_MIN, PTHREAD_STACK_MIN);
 
-/* The one disagreement: FreeBSD 11's ucontext_t has the machine context at 0x10. When this fails because the header
- * was corrected, assert the equality in its place. orb-misc.8, doc-34. */
-_Static_assert(offsetof(ucontext_t, uc_mcontext) + 0x30 == PROSPERO_ABI_UC_MCONTEXT,
-               "the header's uc_mcontext moved against PROSPERO_ABI_UC_MCONTEXT");
+PROSPERO_ABI_SAME(UC_MCONTEXT, offsetof(ucontext_t, uc_mcontext));
+PROSPERO_ABI_SAME(UC_RIP, offsetof(ucontext_t, uc_mcontext.mc_rip));
+PROSPERO_ABI_SAME(UC_FPSTATE, offsetof(ucontext_t, uc_mcontext.mc_fpstate));
+PROSPERO_ABI_SAME(MCONTEXT_SIZEOF, sizeof(mcontext_t));
+PROSPERO_ABI_SAME(UCONTEXT_SIZEOF, sizeof(ucontext_t));
 #endif /* PROSPERO_ABI_CHECK_HEADERS */
 
 #endif /* PROSPERO_ABI_H */

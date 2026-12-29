@@ -1,0 +1,80 @@
+=== PlayStation 4, firmware 11.00
+[uc] ucontext test, Dec 29 2026 18:09:55
+[uc] the header: uc_mcontext @0x40, mc_rip @0xe0, mc_fpstate @0x140, sizeof(mcontext_t) 0x480, sizeof(ucontext_t) 0x500
+[uc] step a fault: an unmapped address
+[uc] signal 11 code 1 trapno 12 si_addr 0x10d10 mc_addr 0x10d10; mc_len 0x480 format 0x10002 owned 0x20001
+[uc] unknown words 0x400667 0x401520 0x40e 0x10d10; siginfo 0x500 after ucontext; si_addr is the address
+[uc] ok   the signal is the expected one
+[uc] ok   mc_rdi, mc_r15 and mc_rsp
+[uc] ok   mc_len is the header's sizeof(mcontext_t)
+[uc] ok   xmm5 and the upper half of ymm5 in mc_fpstate
+[uc] ok   mc_fsbase is the thread pointer
+[uc] ok   the program goes on at mc_rip, with the handler's mc_rax
+[uc] ok   and with the handler's xmm5
+[uc] step a fault: a non-canonical address
+[uc] signal 10 code 3 trapno 9 si_addr 0x401542 mc_addr 0; mc_len 0x480 format 0x10002 owned 0x20001
+[uc] unknown words 0x400667 0x401520 0xd 0; siginfo 0x500 after ucontext; si_addr is rip
+[uc] ok   the signal is the expected one
+[uc] ok   mc_rdi, mc_r15 and mc_rsp
+[uc] ok   mc_len is the header's sizeof(mcontext_t)
+[uc] ok   xmm5 and the upper half of ymm5 in mc_fpstate
+[uc] ok   mc_fsbase is the thread pointer
+[uc] ok   the program goes on at mc_rip, with the handler's mc_rax
+[uc] ok   and with the handler's xmm5
+[uc] step the size getcontext writes
+[uc] getcontext 0 errno 0 wrote up to 0x4c0; the header: sizeof 0x500, uc_link @0x4c0; mc_len 0x480
+[uc] raw +0x440 0000000000000000000000000000000000000000000000000000000000000000
+[uc] raw +0x460 0000000000000000000000000000000000000000000000000000000000000000
+[uc] raw +0x480 60c6da8008000000000000000000000000000000000000000000000000000000
+[uc] raw +0x4a0 0000000000000000000000000000000000000000000000000000000000000000
+[uc] raw +0x4c0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] raw +0x4e0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] raw +0x500 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] raw +0x520 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] ok   it stays inside the header's ucontext_t
+[uc] ok   mc_len is the header's
+[uc] step two fibres
+[uc] swapcontext 0 errno 0; 4 turns: 0 10 1 11; sum 3.5
+[uc] ok   they take turns
+[uc] ok   a floating-point value survives, and uc_link leads home
+[uc] done, 0 failure(s); returning from main
+=== PlayStation 5, firmware 13.60
+[uc] ucontext test, Dec 29 2026 18:09:57
+[uc] the header: uc_mcontext @0x40, mc_rip @0xe0, mc_fpstate @0x140, sizeof(mcontext_t) 0x480, sizeof(ucontext_t) 0x500
+[uc] step a fault: an unmapped address
+[uc] signal 11 code 1 trapno 12 si_addr 0x10d10 mc_addr 0x10d10; mc_len 0x480 format 0x10002 owned 0x20001
+[uc] unknown words 0xffffffffffffffff 0xffffffffffffffff 0x40e 0x10d10; siginfo 0x500 after ucontext; si_addr is the address
+[uc] ok   the signal is the expected one
+[uc] ok   mc_rdi, mc_r15 and mc_rsp
+[uc] ok   mc_len is the header's sizeof(mcontext_t)
+[uc] ok   xmm5 and the upper half of ymm5 in mc_fpstate
+[uc] FAIL mc_fsbase is the thread pointer
+[uc] ok   the program goes on at mc_rip, with the handler's mc_rax
+[uc] ok   and with the handler's xmm5
+[uc] step a fault: a non-canonical address
+[uc] signal 10 code 3 trapno 9 si_addr 0x401542 mc_addr 0; mc_len 0x480 format 0x10002 owned 0x20002
+[uc] unknown words 0xffffffffffffffff 0xffffffffffffffff 0xd 0; siginfo 0x500 after ucontext; si_addr is rip
+[uc] ok   the signal is the expected one
+[uc] ok   mc_rdi, mc_r15 and mc_rsp
+[uc] ok   mc_len is the header's sizeof(mcontext_t)
+[uc] ok   xmm5 and the upper half of ymm5 in mc_fpstate
+[uc] FAIL mc_fsbase is the thread pointer
+[uc] ok   the program goes on at mc_rip, with the handler's mc_rax
+[uc] ok   and with the handler's xmm5
+[uc] step the size getcontext writes
+[uc] getcontext 0 errno 0 wrote up to 0x4c0; the header: sizeof 0x500, uc_link @0x4c0; mc_len 0x480
+[uc] raw +0x440 0000000000000000000000000000000000000000000000000000000000000000
+[uc] raw +0x460 0000000000000000000000000000000000000000000000000000000000000000
+[uc] raw +0x480 800080ff08000000000000000000000000000000000000000000000000000000
+[uc] raw +0x4a0 0000000000000000000000000000000000000000000000000000000000000000
+[uc] raw +0x4c0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] raw +0x4e0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] raw +0x500 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] raw +0x520 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[uc] ok   it stays inside the header's ucontext_t
+[uc] ok   mc_len is the header's
+[uc] step two fibres
+[uc] swapcontext 0 errno 0; 4 turns: 0 10 1 11; sum 3.5
+[uc] ok   they take turns
+[uc] ok   a floating-point value survives, and uc_link leads home
+[uc] done, 2 failure(s); returning from main

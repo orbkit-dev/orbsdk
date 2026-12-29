@@ -91,16 +91,13 @@ here. Nothing depends on it; settling it belongs in `abi/measure/` with a probe.
 `rip`, `rsp`, `addr`, `trapno`, `stack code:` — those lines come from liborbis's signal handler
 (`runtime/liborbis/src/orbis_boot.cpp`), not from the kernel. Three things decide how to read them:
 
-- **`si_addr` is `rip` on this kernel, not the faulting address.** Measured 2026-09-23, a SIGBUS in
-  RetroArch: `si_addr` was `0x96113d`, exactly `mc_rip`, while `mc_addr` was 0 because nothing
-  recorded a data address. So the old triage table — below the stack means an overflow, at the
-  instruction pointer an illegal instruction, anywhere else a bad pointer — collapses into its second
-  row, and reading it the other way cost a console run in ORB-63. The report names which anchor
+- **`si_addr` is `rip` for a `SIGBUS` from a non-canonical address, and the faulting address for a page fault** (doc-34,
+  both measured on 2026-12-29). The first was seen in RetroArch on 2026-09-23: `si_addr` was `0x96113d`, exactly
+  `mc_rip`, and `mc_addr` was 0. Reading it the other way cost a console run in ORB-63. The report names which anchor
   agreed.
 - **The field names are calibrated at run time, not compiled in.** The handler finds the mcontext by
-  searching the context words for the `mc_cs`/`mc_ss` pair (0x43, 0x3b). The offsets inside
-  `mcontext_t` are the header's, but the kernel's ucontext prologue is eight words where FreeBSD 11's
-  is two, so a compiled-in `offsetof` lands six words short of `rip`. The report says where it found
+  searching the context words for the `mc_cs`/`mc_ss` pair (0x43, 0x3b). Since orb-misc.8
+  the sysroot's header has the kernel's layout too (doc-34), so a program can use `uc_mcontext`. The report says where it found
   it (`mcontext at ctx[N]`); failing that it dumps 64 raw words, and the word inside a loaded
   module's text range is `rip`.
 - **The stack scan is the call chain; the backtrace is not.** Every image here is built

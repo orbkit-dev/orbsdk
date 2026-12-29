@@ -108,6 +108,7 @@ without orbis/_types/ime_dialog.h "OrbisImeKeycode.character is not UTF-16" "the
 unpatched 0001-machine-param-page-shift-14.patch "PAGE_SIZE is not the kernel's 16 KiB page" "PAGE_SIZE"
 unpatched 0002-pthread-stack-min-16k.patch "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
 unpatched 0003-errno-enodata.patch "use of undeclared identifier 'ENODATA'" "ENODATA"
+unpatched 0006-ucontext-machine-context.patch "uc_mcontext is not where the kernel writes it" "the signal frame"
 
 # --- pass 2b: every recorded number is load-bearing ------------------------------------------------
 #
@@ -156,6 +157,8 @@ perturb 's/ORBIS_ABI_CLOCKID_MONOTONIC = 4/ORBIS_ABI_CLOCKID_MONOTONIC = 1/' \
         "CLOCK_MONOTONIC is not the kernel's 4" "the monotonic clock id"
 perturb 's/ORBIS_ABI_SIGUSR1   = 30/ORBIS_ABI_SIGUSR1   = 10/' \
         "SIGUSR1 is not the kernel's" "the signal numbering"
+perturb 's/ORBIS_ABI_UC_FPSTATE      = 0x140/ORBIS_ABI_UC_FPSTATE      = 0x120/' \
+        "mc_fpstate moved" "the signal frame"
 perturb 's/ORBIS_ABI_STACK_MIN     = 16384/ORBIS_ABI_STACK_MIN     = 2048/' \
         "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
 

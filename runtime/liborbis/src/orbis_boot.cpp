@@ -257,12 +257,8 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
   // The very first crash it caught (a null dereference in swanstation) could be described as
   // "si_code 1, address 0" and located no further than that.
   //
-  // ⚠ AND THE LAYOUT IS NOT SIMPLY THE HEADER's, EVEN NOW THAT THE HEADER IS FreeBSD's. The
-  // mcontext fields are exactly where <sys/ucontext.h> says (verified 2026-09-23; see the note at
-  // the end of this function), but the kernel's ucontext prologue is eight words where FreeBSD 11's
-  // is two, so a compiled-in offsetof would land six words short of rip. Hence the raw dump as the
-  // fallback, and the selector search as the primary: the words are printed and whichever one lands
-  // inside a loaded module's text range IS the instruction pointer.
+  // The context is found by its selectors and not through the header: this handler was written when the header's
+  // uc_mcontext was wrong. Since orb-misc.8 both agree (doc-34); the raw dump stays as the fallback.
   // ⚠ THE REGISTERS GO OUT BEFORE THE BACKTRACE, BECAUSE A REPORT CAN BE CUT OFF MID-WAY.
   // flycast installs a SIGSEGV handler of its own for its fastmem rewrites; on 2026-09-20 both
   // handlers ran, flycast's ended the process, and this report stopped after the backtrace's first
@@ -407,29 +403,6 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
       orbis_log_fatal("fatal: backtrace returned %d frames", n);
   }
 
-  // ⚠ WHY THE MCONTEXT IS STILL FOUND AT RUN TIME, NOW THAT THE HEADERS ARE FreeBSD's.
-  //
-  // The original reason was that the SDK shipped musl's ucontext while the kernel passes FreeBSD's,
-  // so code here failed to compile on `no member named 'mc_rip' in 'mcontext_t'`. ⚠ THAT REASON IS
-  // GONE SINCE ORB-58 and the field offsets are no longer the unknown. Measured 2026-09-23 against
-  // the assembled sysroot: <sys/ucontext.h> compiles with mc_rip, and every constant in the enum
-  // above is exactly the header's word offset within mcontext_t - mc_trapno 16, mc_addr 17,
-  // mc_rip 20, mc_cs 21, mc_rsp 23, mc_ss 24, all six agreeing.
-  //
-  // What does NOT agree is the PREFIX. FreeBSD 11's ucontext_t puts uc_mcontext at word 2 (after a
-  // 16-byte sigset_t); the hardware measurement of 2026-08-30 found mc_ss at ctx[32], which with
-  // mc_ss at +24 puts the mcontext at ctx[8] and mc_rip at ctx[28]. So the kernel hands this
-  // handler something with an eight-word prologue rather than two, and a compiled-in
-  // offsetof(ucontext_t, uc_mcontext.mc_rip) would read six words short of rip. The selector search
-  // is what bridges that, and it is the reason to keep it: mc_cs is 0x43 and mc_ss is 0x3b for any
-  // user thread and they sit three words apart, so finding the pair fixes the base whatever the
-  // prologue turns out to be.
-  //
-  // ⚠ SO THE ENUM COULD BE static_assert-ed AGAINST THE HEADER AND IS NOT. Doing that would turn a
-  // future header change into a build failure instead of a wrong field name in a crash report,
-  // which is the right shape - but it is a code change with a console run behind it, so it is a
-  // task and not this comment. ORB-64 records it.
-  //
   // The calibration and its two anchors are implemented above, where the mcontext is read; this
   // block used to describe them here and had drifted from the code by the time ORB-63 read it.
   //

@@ -142,6 +142,16 @@ method for each one; this table carries the values.
 | `ORBIS_ABI_IOVEC_LEN` | `8` |  |
 | `ORBIS_ABI_SOCKADDR_FAMILY` | `1` | byte 0 is sa_len |
 
+## [KERNEL] the signal frame
+
+| constant | value | |
+|---|---|---|
+| `ORBIS_ABI_UC_MCONTEXT` | `0x40` (64) |  |
+| `ORBIS_ABI_UC_RIP` | `0xe0` (224) |  |
+| `ORBIS_ABI_UC_FPSTATE` | `0x140` (320) |  |
+| `ORBIS_ABI_MCONTEXT_SIZE` | `0x480` (1152) | the kernel's mc_len |
+| `ORBIS_ABI_UCONTEXT_SIZE` | `0x500` (1280) | the siginfo_t follows |
+
 ---
 
 Raw evidence — export tables and file listings — is in `measure/`.

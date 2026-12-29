@@ -1,0 +1,17 @@
+The machine context as the consoles' kernels write it: 0x480 bytes, aligned to 64, which puts uc_mcontext at 0x40
+of ucontext_t. FreeBSD 11's has 0x320 bytes and is at 0x10, so a signal handler read the wrong register. The four
+words before the FPU state are the kernels' own. Measured with tests/ucontext on both consoles, orb-misc.8; doc-34
+section 4.
+
+--- a/x86/ucontext.h
++++ b/x86/ucontext.h
+@@ -150,7 +150,8 @@
+ 	/*
+ 	 * See <machine/fpu.h> for the internals of mc_fpstate[].
+ 	 */
+-	long	mc_fpstate[64] __aligned(16);
++	long	mc_orbis_unknown[4];	/* the consoles' kernels, doc-34 */
++	long	mc_fpstate[104] __aligned(64);	/* an XSAVE area with AVX */
+ 
+ 	__register_t	mc_fsbase;
+ 	__register_t	mc_gsbase;

@@ -48,21 +48,36 @@ A fault ends one step and not the program. The log is `abi/measure/prospero-abi-
 
 ## 4. The signal frame
 
-**`uc_mcontext` is at `0x40`, and the header says `0x10`.** The PlayStation 4 has the same (doc-4). A handler that reads
-`uc_mcontext.mc_rip` through the header gets another register. `abi/prospero_abi.h` asserts the difference until
-orb-misc.8 corrects the header.
+**Both consoles hand a signal handler the same `ucontext_t`, and it is not FreeBSD 11's.** `tests/ucontext` measured it on
+the PlayStation 4 (firmware 11.00) and on the PlayStation 5: `abi/measure/ucontext-2026-12-29.klog`. The sysroot's header
+has it since orb-misc.8 (`sysroot/patches/freebsd/0006`), and both ABI files assert it.
 
-From `0x40` the fields have FreeBSD's order up to `mc_ss`. After that they differ: `mc_len` is `0x480`, where the
-header's structure has `0x320` bytes, and the saved FPU state starts at `0x140`.
+| | the consoles | FreeBSD 11 |
+|---|---|---|
+| `uc_mcontext` | `0x40` | `0x10` |
+| `mc_rip` | `0xe0` | `0xb0` |
+| `mc_fpstate` | `0x140`, `0x340` bytes, an XSAVE area with the upper halves of the YMM registers | `0xf0`, `0x200` bytes |
+| `sizeof(mcontext_t)`, which is also `mc_len` | `0x480` | `0x320` |
+| `sizeof(ucontext_t)` | `0x500`, and the `siginfo_t` follows | `0x370` |
 
-**`si_addr` depends on the fault:**
+With FreeBSD's header three things went wrong without an error message. A handler read and wrote other registers.
+`getcontext` wrote `0x4c0` bytes into `0x370`. `makecontext` refused every context, because `mc_len` was not the size it
+expected. All three work now, on both consoles: a handler changes `mc_rip`, `mc_rax` and `xmm5` and the program goes on,
+and two fibres take turns with `swapcontext`.
+
+The four words before the FPU state, `mc_orbis_unknown`: the third repeats `mc_err` or the trap with a bit set, the
+fourth is the address of a page fault. On the PlayStation 4 the first two look like the last branch, from and to; on the
+PlayStation 5 they are all ones.
+
+**`mc_fsbase` is the thread pointer on the PlayStation 4, and not on the PlayStation 5.** What it is there is not known. The
+program ran on with the right thread pointer after each handler.
+
+**`si_addr` depends on the fault**, on both consoles:
 
 | fault | signal | `si_addr` | `mc_addr` |
 |---|---|---|---|
 | read of an unmapped address | 11, `SIGSEGV` | the address | the address |
-| read of a non-canonical address | 10, `SIGBUS` | the instruction | not the address |
-
-On the PlayStation 4 only the second kind was looked at (doc-4).
+| read of a non-canonical address | 10, `SIGBUS` | the instruction | 0 |
 
 ## 5. Limits
 

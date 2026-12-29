@@ -313,6 +313,18 @@ enum {
   ORBIS_ABI_SOCKADDR_FAMILY    = 1  /* byte 0 is sa_len */
 };
 
+/* ------------------------------------------------------------------ [KERNEL] the signal frame
+ *
+ * What a handler gets as its third argument. Measured 2026-12-29 by tests/ucontext, which reads and changes registers
+ * through the header; the PlayStation 5 has the same. FreeBSD 11 has uc_mcontext at 0x10 (doc-34, orb-misc.8). */
+enum {
+  ORBIS_ABI_UC_MCONTEXT     = 0x40,
+  ORBIS_ABI_UC_RIP          = 0xe0,
+  ORBIS_ABI_UC_FPSTATE      = 0x140,
+  ORBIS_ABI_MCONTEXT_SIZE   = 0x480, /* the kernel's mc_len */
+  ORBIS_ABI_UCONTEXT_SIZE   = 0x500  /* the siginfo_t follows */
+};
+
 /* ------------------------------------------------------------------ [KERNEL] syscalls
  *
  * _umtx_op is syscall 454 and answers ENOSYS when issued directly. libkernel exports a working
@@ -346,6 +358,7 @@ enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <sys/ucontext.h>
 #include <sys/uio.h>
 #include <sys/param.h>
 #include <sys/stat.h>
@@ -456,6 +469,13 @@ _Static_assert(offsetof(struct iovec, iov_len) == ORBIS_ABI_IOVEC_LEN, "iov_len 
 _Static_assert(offsetof(struct sockaddr, sa_family) == ORBIS_ABI_SOCKADDR_FAMILY, "sa_family moved");
 _Static_assert(offsetof(struct rusage, ru_stime) == ORBIS_ABI_RUSAGE_STIME, "ru_stime moved");
 _Static_assert(offsetof(struct rusage, ru_maxrss) == ORBIS_ABI_RUSAGE_MAXRSS, "ru_maxrss moved");
+
+/* sysroot/patches/freebsd/0006 (orb-misc.8). */
+_Static_assert(offsetof(ucontext_t, uc_mcontext) == ORBIS_ABI_UC_MCONTEXT, "uc_mcontext is not where the kernel writes it");
+_Static_assert(offsetof(ucontext_t, uc_mcontext.mc_rip) == ORBIS_ABI_UC_RIP, "mc_rip moved");
+_Static_assert(offsetof(ucontext_t, uc_mcontext.mc_fpstate) == ORBIS_ABI_UC_FPSTATE, "mc_fpstate moved");
+_Static_assert(sizeof(mcontext_t) == ORBIS_ABI_MCONTEXT_SIZE, "mcontext_t is not the kernel's size");
+_Static_assert(sizeof(ucontext_t) == ORBIS_ABI_UCONTEXT_SIZE, "ucontext_t is not the kernel's size");
 
 /* Until ORB-18 musl's rusage was larger than what the kernel writes; FreeBSD's is the kernel's. */
 _Static_assert(sizeof(struct rusage) == ORBIS_ABI_RUSAGE_SIZE, "rusage is not the kernel's size");
