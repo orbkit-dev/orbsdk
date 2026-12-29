@@ -1,4 +1,4 @@
-Use the portable fstream copy path on Orbis
+Use the portable fstream copy path on both consoles
 
 libc++ chooses how filesystem::copy_file moves bytes by guessing the platform,
 and both guesses are wrong here:
@@ -33,7 +33,7 @@ true of this console, so this is about the platform and not only about musl.
  
  // since Linux 4.5 and FreeBSD 13, but the Linux libc wrapper is only provided by glibc >= 2.27 and musl
 -#if _LIBCPP_GLIBC_PREREQ(2, 27) || _LIBCPP_HAS_MUSL_LIBC || defined(__FreeBSD__)
-+#if defined(__ORBIS__)
++#if defined(__ORBSDK__)
 +// No copy_file_range: the kernel is FreeBSD 9 and the libc is musl 1.2.0, which predates the
 +// wrapper. See sysroot/patches/0001.
 +#elif _LIBCPP_GLIBC_PREREQ(2, 27) || _LIBCPP_HAS_MUSL_LIBC || defined(__FreeBSD__)
@@ -41,7 +41,7 @@ true of this console, so this is about the platform and not only about musl.
  #endif
  
 -#if __has_include(<sys/sendfile.h>)
-+#if defined(__ORBIS__)
++#if defined(__ORBSDK__)
 +// <sys/sendfile.h> exists but declares FreeBSD's seven-argument sendfile, not the four-argument
 +// form this file calls. Take the portable path instead. See sysroot/patches/0001.
 +#  define _LIBCPP_FILESYSTEM_USE_FSTREAM

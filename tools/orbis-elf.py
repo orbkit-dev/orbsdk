@@ -876,12 +876,14 @@ def prospero_symbols(elf, st, imports, exports, module_name, lib_name, allow_unr
 
 
 def prospero_relocations(elf, index, writable, tables):
-    """(DT_JMPREL, DT_RELA, DT_RELACOUNT): RELATIVE by address first, the rest by symbol and address."""
+    """(DT_JMPREL, DT_RELA, DT_RELACOUNT): RELATIVE by address first, the rest by symbol and address.
+    A pointer to _DYNAMIC, which FreeBSD's libc has, keeps the linker's address; the caller moves it."""
+    dynamic = elf.one(PT_DYNAMIC, "PT_DYNAMIC").vaddr
     def convert(table, size):
         for off, sym, rtype, add in relocations(elf, table, size):
             if not any(p.vaddr <= off < p.vaddr + p.memsz for p in writable):
                 die(f"{elf.path}: a relocation at 0x{off:x} is outside the RELRO and data segments")
-            if rtype == R_X86_64_RELATIVE and tables.vaddr < add < tables.vaddr + tables.memsz:
+            if rtype == R_X86_64_RELATIVE and tables.vaddr < add < tables.vaddr + tables.memsz and add != dynamic:
                 die(f"{elf.path}: the pointer at 0x{off:x} is into the linker's dynamic tables, which are replaced")
             if rtype == R_X86_64_DTPMOD64 and elf.dynsym[sym].defined:
                 sym = 0                 # this module itself; system images name no symbol for it
@@ -963,6 +965,11 @@ def make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original_
         blob += payload
     blob += b"\0" * (align(len(blob), 8) - len(blob))
     at["dynamic"] = base + len(blob)
+    old_dynamic = elf.one(PT_DYNAMIC, "PT_DYNAMIC").vaddr
+    for i in range(relacount):
+        addend = at["rela"] - base + 24 * i + 16
+        if struct.unpack_from("<q", blob, addend)[0] == old_dynamic:
+            struct.pack_into("<q", blob, addend, at["dynamic"])
 
     t += [(DT_RELA, at["rela"]), (DT_RELASZ, len(rela)), (DT_RELAENT, 24), (DT_RELACOUNT, relacount),
           (DT_JMPREL, at["jmprel"]), (DT_PLTRELSZ, len(jmprel)), (DT_PLTGOT, pltgot), (DT_PLTREL, DT_RELA),
@@ -999,7 +1006,7 @@ def make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original_
     out += b"\0" * (start - len(out)) + blob
     out += b"\0" * (path_at - len(out)) + path + b"\0" * 72
     got = elf.file_offset(pltgot)
-    if struct.unpack_from("<Q", out, got)[0] != elf.one(PT_DYNAMIC, "PT_DYNAMIC").vaddr:
+    if struct.unpack_from("<Q", out, got)[0] != old_dynamic:
         die(f"{elf.path}: the first GOT entry is not the address of the dynamic array")
     struct.pack_into("<Q", out, got, at["dynamic"])
     if sdk_version is not None:

@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <orbis/libkernel.h>
+#include <orbis_system.h>
 
 #include "orbis_report.h"
 #include <orbis_env.h>

@@ -1,0 +1,24 @@
+Run the destructors of thread_local objects
+
+Before it calls a destructor, libc asks the runtime linker whether the module it belongs to is still loaded.
+Sony's loader does not answer that (runtime/libc/src/orbis_rtld.c says no for every address), so every destructor
+was skipped, with "from unloaded dso, skipping" on stderr. Measured with tests/prospero-runtime on 2026-12-29.
+
+The question has no use here: each module carries its own copy of this file and its own list, so a destructor on
+the list is code of the module that runs it. For the PlayStation 5 only, until it has run on a PlayStation 4.
+See doc-33.
+
+--- a/lib/libc/stdlib/cxa_thread_atexit_impl.c
++++ b/lib/libc/stdlib/cxa_thread_atexit_impl.c
+@@ -103,6 +103,11 @@
+ static void
+ walk_cb_call(struct cxa_thread_dtor *dtor)
+ {
++#ifdef __PROSPERO__
++	/* orbsdk: this libc is linked into each module, so the destructor is this module's own. */
++	dtor->func(dtor->obj);
++	return;
++#endif
+ 	struct dl_phdr_info phdr_info;
+ 
+ 	if (_rtld_addr_phdr(dtor->dso, &phdr_info) &&

@@ -8,7 +8,7 @@
 
 #include <sys/mman.h>
 // Declared here, not reached through libc++: the SDK's libc++ 11 pulled it in from <atomic>, libc++ 22 does not.
-#include <orbis/libkernel.h>
+#include <orbis_system.h>
 
 #include <atomic>
 #include <cerrno>

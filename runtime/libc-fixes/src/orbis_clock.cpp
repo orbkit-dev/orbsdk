@@ -5,7 +5,7 @@
 
 #include <orbis_clock.h>
 
-#include <orbis/libkernel.h>
+#include <orbis_system.h>
 
 #include <cerrno>
 #include <cstdint>

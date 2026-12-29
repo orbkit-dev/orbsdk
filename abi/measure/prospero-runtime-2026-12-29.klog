@@ -1,0 +1,127 @@
+[rt] orbsdk runtime test, Dec 29 2026 16:52:50
+[rt] ok   a static map was built before main
+[rt] step stdout
+[rt] fd 0 fstat 0 errno 0 mode 020666 rdev 0x0
+[rt] fd 1 fstat 0 errno 0 mode 020666 rdev 0x0
+[rt] fd 2 fstat 0 errno 0 mode 020666 rdev 0x0
+[rt-write] descriptor 1
+[rt] write(1) 24 errno 0
+[rt] isatty(1) 0; the printf above comes before this line only if stdout is line buffered
+[rt-printf] stdout 1.25
+[rt-stderr] stderr
+[rt] dup2 of a file onto 1: -1 errno 1
+[rt] step errno
+[rt] ok   open of a missing file is ENOENT
+[rt] ok   the page size is 16384
+[rt] step malloc
+[rt] ok   2000 small blocks keep their bytes
+[rt] ok   malloc of 64 MiB
+[rt] step exceptions
+[rt] ok   an exception is caught by its base
+[rt] step threads
+[rt] ok   a second thread waited, threw and caught
+[rt] ok   its thread_local was destroyed once
+[rt] step clock
+[rt] slept 200 ms, the clock says 200
+[rt] ok   steady_clock runs at the right speed
+[rt] ok   the date is after 2025
+[rt] step streams
+[rt] ok   ostringstream
+[rt] step random
+[rt] ok   arc4random gives different numbers
+[rt] step files
+[rt] create_directories: 0 No error: 0
+[rt] ok   a file is written, renamed, read and measured
+[rt] open of the directory 11 errno 0
+[rt] fstat 0 mode 040777 blksize 65536
+[rt] getdirentries of 0x200 bytes -1 errno 22
+[rt] getdirentries of 0x4000 bytes -1 errno 22
+[rt] getdirentries of 0x8000 bytes -1 errno 22
+[rt] getdirentries of 0x10000 bytes 65536 errno 0
+[rt]   raw+0x00 fa9a0000300004012e0000000000000000000000000000000000000000000000
+[rt]   raw+0x20 000000000000000000000000000000006c000000300004022e2e000000000000
+[rt]   raw+0x40 0000000000000000000000000000000000000000000000000000000000000000
+[rt]   raw+0x60 fb9a0000a0ff0805622e74787400000000000000000000000000000000000000
+[rt] getdirentries of 0x14000 bytes 65536 errno 0
+[rt] getdirentries of 0x20000 bytes 65536 errno 0
+[rt] opendir works errno 1
+[rt] readdir '.' type 4 reclen 48
+[rt] readdir '..' type 4 reclen 48
+[rt] readdir 'b.txt' type 8 reclen 65440
+[rt] readdir ends, errno 0
+[rt] directory_iterator 1 entries, 0 No error: 0
+[rt] remove_all: 2, 0 No error: 0
+[rt] ok   and removed with its directory
+[rt] step appinfo
+[rt] sceKernelGetAppInfo rc 0x0
+[rt] title id at 0x10: 'ORBS00030'
+[rt] bytes written 0x58
+[rt] step memory types
+[rt] type 0x0 allocate rc 0x0 at 0x8200000
+[rt] type 0x0 map rc 0x0 at 0x208200000
+[rt] query direct 0x208204000 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 0000200802000000000060080200000000002008000000000300000000000000
+[rt]   info+0x20 126f726273646b2d646972656374000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] type 0x0 write 360 us, read 230 us, sum right
+[rt] type 0x3 allocate rc 0x0 at 0x8200000
+[rt] type 0x3 map rc 0x0 at 0x208200000
+[rt] query direct 0x208204000 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 0000200802000000000060080200000000002008000000000300000003000000
+[rt]   info+0x20 126f726273646b2d646972656374000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] type 0x3 write 151 us, read 83136 us, sum right
+[rt] type 0xa allocate rc 0x0 at 0x8200000
+[rt] type 0xa map rc 0x8002000d at 0x0
+[rt] type 0xb allocate rc 0x0 at 0x8200000
+[rt] type 0xb map rc 0x0 at 0x208200000
+[rt] query direct 0x208204000 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 000020080200000000006008020000000000200800000000030000000b000000
+[rt]   info+0x20 126f726273646b2d646972656374000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] type 0xb write 396 us, read 250 us, sum right
+[rt] type 0xc allocate rc 0x0 at 0x8200000
+[rt] type 0xc map rc 0x0 at 0x208200000
+[rt] query direct 0x208204000 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 000020080200000000006008020000000000200800000000030000000c000000
+[rt]   info+0x20 126f726273646b2d646972656374000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] type 0xc write 306 us, read 200 us, sum right
+[rt] step queries
+[rt] query stack 0x7eeffbca0 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 00c0dfee0700000000c0ffee0700000000000000000000000300000000000000
+[rt]   info+0x20 156d61696e20737461636b000000000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] query code 0x400520 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 000040000000000000c04e000000000000000000000000000400000000000000
+[rt]   info+0x20 1165786563757461626c65000000000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] query stack 0x7eeffbca0 arg2 0 size 0x40 rc 0x0
+[rt]   info+0x00 00c0dfee0700000000c0ffee0700000000000000000000000300000000000000
+[rt]   info+0x20 156d61696e20737461636b000000000000000000000000000000000000000000
+[rt]   info+0x40 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[rt] query stack 0x7eeffbca0 arg2 0 size 0x47 rc 0x0
+[rt]   info+0x00 00c0dfee0700000000c0ffee0700000000000000000000000300000000000000
+[rt]   info+0x20 156d61696e20737461636b000000000000000000000000000000000000000000
+[rt]   info+0x40 00000000000000aaaaaaaaaaaaaaaaaa
+[rt] query stack 0x7eeffbca0 arg2 0 size 0x50 rc 0x0
+[rt]   info+0x00 00c0dfee0700000000c0ffee0700000000000000000000000300000000000000
+[rt]   info+0x20 156d61696e20737461636b000000000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] query stack 0x7eeffbca0 arg2 0 size 0x100 rc 0x0
+[rt]   info+0x00 00c0dfee0700000000c0ffee0700000000000000000000000300000000000000
+[rt]   info+0x20 156d61696e20737461636b000000000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] query unmapped 0x10000 arg2 0 size 0x48 rc 0x8002000d
+[rt] query unmapped 0x10000 arg2 1 size 0x48 rc 0x0
+[rt]   info+0x00 000040000000000000c04e000000000000000000000000000400000000000000
+[rt]   info+0x20 1165786563757461626c65000000000000000000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] reserve rc 0x0 at 0x20001c000
+[rt] query reserved 0x200020000 arg2 0 size 0x48 rc 0x0
+[rt]   info+0x00 00c001000200000000c011000200000000000000000000000000000000000000
+[rt]   info+0x20 00616e6f6e3a3030303030303430323135350000000000000000000000000000
+[rt]   info+0x40 0000000000000000aaaaaaaaaaaaaaaa
+[rt] done, 0 failure(s); returning from main
+# process pid=1353, eboot.bin calls exit() exit_value=0.
+# signal: 12 (SIGSYS)

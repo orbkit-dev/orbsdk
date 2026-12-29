@@ -5,9 +5,26 @@ could list a directory (measured with tests/g1-smoke on 2026-09-22: "dir iter 0 
 Operation not permitted"). There are no union mounts here, so an unanswerable question means "not a
 union stack" rather than failure. ORB-58.
 
+On the PlayStation 5 the read of a directory fails with EINVAL when the buffer is one page, 0x4000 bytes, and
+the file system's block is 0x10000 (measured with tests/prospero-runtime on 2026-12-29). The buffer there is
+at least one block. orb-ps5.2.
+
 --- a/lib/libc/gen/opendir.c
 +++ b/lib/libc/gen/opendir.c
-@@ -312,10 +312,12 @@
+@@ -305,6 +305,12 @@
+ 	incr = getpagesize();
+ 	if ((incr % DIRBLKSIZ) != 0) 
+ 		incr = DIRBLKSIZ;
++#ifdef __PROSPERO__
++	/* orbsdk: that kernel refuses a buffer smaller than the file system's block. */
++	struct stat blk;
++	if (_fstat(fd, &blk) == 0 && blk.st_blksize > incr)
++		incr = roundup2(blk.st_blksize, DIRBLKSIZ);
++#endif
+ 
+ 	/*
+ 	 * Determine whether this directory is the top of a union stack.
+@@ -312,10 +318,12 @@
  	if (flags & DTF_NODUP) {
  		struct statfs sfb;
  

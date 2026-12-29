@@ -261,21 +261,23 @@ LF="${ORBSDK_ROOT}/runtime/libc-fixes"
 LFO="${BUILD}/libc-fixes"; rm -rf "${LFO}"; mkdir -p "${LFO}/obj"
 lf_objs=()
 for src in "${LF}"/src/*.c "${LF}"/src/*.cpp; do
+  [[ ${ORBSDK_TARGET}/${src##*/} != orbis/orbis_stdout.c ]] || continue   # the PlayStation 4 shows stdout itself
   b="$(basename "${src}")"
   o="${LFO}/obj/${b%.*}.o"
   if [[ ${b} == *.cpp ]]; then
     # shellcheck disable=SC2086
     "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} \
-      -include orbis_prefix.h -std=c++17 -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+      -I "${ORBSDK_ROOT}/runtime/include" -include orbis_prefix.h -std=c++17 -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
   else
     # shellcheck disable=SC2086
-    "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+    "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -I "${ORBSDK_ROOT}/runtime/include" -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
   fi
   lf_objs+=("${o}")
 done
 rm -f "${PREFIX}/lib/liborbis-compat.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis-compat.a" "${lf_objs[@]}"
-[[ ${#lf_objs[@]} == 9 ]] || die "libc-fixes: ${#lf_objs[@]} members, expected 9"
+want=9; [[ ${ORBSDK_TARGET} == orbis ]] || want=10
+[[ ${#lf_objs[@]} == "${want}" ]] || die "libc-fixes: ${#lf_objs[@]} members, expected ${want}"
 # ⚠ A NAME THIS ARCHIVE AND THE C LIBRARY BOTH DEFINE IS SAFE ONLY IF THE LIBRARY'S MEMBER DEFINES
 # NOTHING ELSE. The link forces each override with -u (orbis-exe.cfg), so our member is pulled first
 # and the libc's is never pulled for that name — but if that member also defined some other function
@@ -322,14 +324,16 @@ LO="${ORBSDK_ROOT}/runtime/liborbis"
 LOO="${BUILD}/liborbis"; rm -rf "${LOO}"; mkdir -p "${LOO}"
 lo_objs=()
 for src in "${LO}"/src/*.c "${LO}"/src/*.cpp; do
+  # The dialog's structures are not known on the PlayStation 5 (doc-33).
+  [[ ${ORBSDK_TARGET}/${src##*/} != prospero/orbis_ime.cpp ]] || continue
   b="$(basename "${src}")"; o="${LOO}/${b%.*}.o"
   if [[ ${b} == *.cpp ]]; then
     # shellcheck disable=SC2086
     "${ORBSDK_LLVM_BIN}/clang++" -nostdinc++ -isystem "${PREFIX}/include/c++/v1" ${CFLAGS} -I "${LO}/include" \
-      -include orbis_prefix.h -std=c++17 -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+      -I "${ORBSDK_ROOT}/runtime/include" -include orbis_prefix.h -std=c++17 -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
   else
     # shellcheck disable=SC2086
-    "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -I "${LO}/include" -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
+    "${ORBSDK_LLVM_BIN}/clang" ${CFLAGS} -I "${LO}/include" -I "${ORBSDK_ROOT}/runtime/include" -O2 -Wall -Wextra -c "${src}" -o "${o}" || die "${b} did not compile"
   fi
   lo_objs+=("${o}")
 done
@@ -337,7 +341,8 @@ rm -f "${PREFIX}/lib/liborbis.a"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${PREFIX}/lib/liborbis.a" "${lo_objs[@]}"
 # Eight since ORB-78 removed orbis_sysconf; the count is here so that a source file lost to a rebase or
 # a stray rm is a failure rather than a quietly smaller archive.
-[[ ${#lo_objs[@]} == 8 ]] || die "liborbis: ${#lo_objs[@]} members, expected 8"
+want=8; [[ ${ORBSDK_TARGET} == orbis ]] || want=7
+[[ ${#lo_objs[@]} == "${want}" ]] || die "liborbis: ${#lo_objs[@]} members, expected ${want}"
 # No libatomic here: a generic __atomic_* call from a force-loaded member breaks every link, because
 # nothing on the link line provides libatomic. (It said "whole-archive" while the overlay was taken
 # whole; the forcing is -Wl,-u per name since ORB-57, and the hazard is unchanged.)

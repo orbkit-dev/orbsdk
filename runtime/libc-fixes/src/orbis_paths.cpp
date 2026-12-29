@@ -4,7 +4,7 @@
 
 #include <orbis_log.h>
 
-#include <orbis/libkernel.h>
+#include <orbis_system.h>
 
 #include <sys/stat.h>
 #include <sys/time.h>   // ORB-82: utimes and struct timeval, what utimensat falls back on

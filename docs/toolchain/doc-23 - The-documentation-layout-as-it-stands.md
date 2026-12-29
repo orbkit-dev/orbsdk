@@ -15,7 +15,7 @@ measurement that made it cheap to change.
 docs/
   console/     doc-4, doc-29                           working with the PS4 and the PS5
   abi/         doc-2, doc-5, doc-7, doc-8              what the kernel's boundary looks like
-  runtime/     doc-1, doc-6, doc-11, doc-19, doc-20, doc-21    orbsdk's own runtime code
+  runtime/     doc-1, doc-6, doc-11, doc-19, doc-20, doc-21, doc-33    orbsdk's own runtime code
   ports/       doc-13, doc-14                          third-party source and the patches on it
   toolchain/   doc-3, doc-9, doc-10, doc-12, doc-15 .. doc-18, doc-22, doc-23, doc-30 .. doc-32   how a program is built
 ```

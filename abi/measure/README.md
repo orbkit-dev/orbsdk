@@ -10,6 +10,7 @@ build input. It is kept so that a claim can be checked without repeating the wor
 | `openorbis-v0.5.4-filelist.txt` | Every path in the OpenOrbis v0.5.4 release | decision-7, decision-8 |
 
 | `g3-hello-2026-12-29.klog` | `tests/prospero-hello` on a PS5, firmware 13.60: a folder title with `eboot.bin` and `sce_module/libc.prx`, build id `fed34e92`. Reduced to the program's own lines and the registers of its planned fault. The character after `hel` marks the channel, and was off by one: `held?` is the debug channel, `helo?` (stdout) never came | decision-31, gate G3 |
+| `prospero-runtime-2026-12-29.klog` | `tests/prospero-runtime` on a PS5, firmware 13.60, in the folder of the G3 title. Reduced to the program's own lines and its end | doc-33 |
 
 ## What these establish
 

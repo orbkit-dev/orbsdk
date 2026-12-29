@@ -151,7 +151,8 @@ The pid is decimal in kernel lines and hexadecimal in `[Syscore App]` lines: 131
 | 4 | `sce_module/libc.prx`, orbsdk's own stub | runs to its last line |
 
 - **`sceKernelDebugOutText` reaches klog; `sceKernelWrite` to descriptor 1 does not.** Every line was sent to both,
-  18 arrived, all from the first. On the PS4 both do (doc-4).
+  18 arrived, all from the first. On the PS4 both do (doc-4). The C library of orbsdk sends 1 and 2
+  to the debug channel itself (doc-33).
 - `sce_module/libc.prx` is enough. The PS4 also insists on `libSceFios2.prx`. The stub was loaded, and the line its
   `module_start` prints was not seen.
 - Replacing a file in the title's folder takes effect at the next launch. The `fingerprint` in a crash report is the
@@ -165,18 +166,13 @@ afterwards.
 **`sceKernelVirtualQuery` accepts `0x48` bytes and writes all of them.** For a flexible mapping of `0x24000` bytes at
 `0x20001c000`, protection 3, named `orbsdk-g3`:
 
-| offset | content | read as |
-|---|---|---|
-| `0x00` | `0x20001c000` | start |
-| `0x08` | `0x200040000` | end |
-| `0x10` | 0 | not known |
-| `0x18` | 3 | protection |
-| `0x1c` | 0 | not known |
-| `0x20` | `0x11` | flags, not known which |
-| `0x21` | `orbsdk-g3` | the name |
+start at `0x00`, end at `0x08`, protection at `0x18`, flags `0x11` at `0x20`, the name from `0x21`. doc-33 section 3 has
+what each field means.
+
+**A title that returns from `main` ends as on the PS4**: klog has `calls exit() exit_value=0`, then a crash report with
+`SIGSYS`, and the console shows an error. That report is not a failure of the program.
 
 ## 7. Still open
 
-- How a title ends when `main` returns through a real `exit`.
 - Whether a `.pkg` written by us installs.
 - Which fields of `param.json` are needed. Ours has `0x0` for both versions.

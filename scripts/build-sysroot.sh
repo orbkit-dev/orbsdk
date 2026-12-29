@@ -245,6 +245,16 @@ fi
 bash "${ORBSDK_ROOT}/runtime/crt/build.sh" "${ORBSDK_BUILD}/crt" >/dev/null || die "the crt did not build"
 cp "${ORBSDK_BUILD}"/crt/*.o "${OUT}/usr/lib/"
 cp "${ORBSDK_ROOT}/sysroot/ldscripts/${T}.ld" "${OUT}/usr/lib/ldscripts/"
+# The PlayStation 5's crt imports Need_sceLibcInternal (doc-31, section 6). The whole stub on every link
+# line would let Sony's C library answer for a function that ours does not have, so this one has that name only.
+LINK_HASH=""; NEED_LIBC=""
+if [[ ${T} == prospero ]]; then
+  LINK_HASH=1; NEED_LIBC=" -lorbsdk-need-libc"
+  printf '.globl Need_sceLibcInternal\n.type Need_sceLibcInternal,@object\n.data\nNeed_sceLibcInternal: .long 0\n.size Need_sceLibcInternal, 4\n' |
+    "${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 -x assembler -c - -o "${ORBSDK_BUILD}/need-libc.o" &&
+  "${ORBSDK_LLVM_BIN}/ld.lld" -shared -m elf_x86_64 -soname libSceLibcInternal.so "${ORBSDK_BUILD}/need-libc.o" \
+    -o "${OUT}/usr/lib/liborbsdk-need-libc.so" || die "the stub of Need_sceLibcInternal does not link"
+fi
 # What the libc does not do and the platform still needs: liborbis (ORB-40) and the surviving
 # corrections (runtime/libc-fixes, ORB-19). The musl-era members of both are gone (ORB-58, doc-11).
 for a in liborbis.a liborbis-compat.a; do
@@ -302,7 +312,7 @@ includedir=\${prefix}/include
 Name: orbsdk
 Description: PlayStation 4 runtime: liborbis, orbsdk's C++ runtime, libc, libkernel
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crt1.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment${LINK_HASH:+ -Wl,--hash-style=sysv} -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state${NEED_LIBC} \${libdir}/crt1.o
 Cflags: -fPIC -funwind-tables ${ORBSDK_DEFS}
 EOF
 # A loadable module (.prx): crtlib.o instead of crt1.o, and -shared instead of -pie; a module carries
@@ -323,7 +333,7 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
+Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment${LINK_HASH:+ -Wl,--hash-style=sysv} -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
 Cflags: -fPIC -funwind-tables ${ORBSDK_DEFS}
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
@@ -456,11 +466,14 @@ link_cfg() {  # $1: exe|module
   # thing it would have to do under -pie.
   if [[ $1 == exe ]]; then echo "-pie"; else echo "-shared"; echo "\$-Wl,-Bsymbolic" && echo "\$-Wl,--no-undefined"; fi
   echo "# The rest of the link, after the inputs."
-  echo "\$-Wl,-m,elf_x86_64 \$-Wl,--script=${L}/ldscripts/${T}.ld \$-Wl,-z,max-page-size=0x4000 \$-Wl,--eh-frame-hdr \$-Wl,--no-rosegment \$-L${L}"
+  # -l and -L go through -Wl. As options of clang's own they made its driver crash now and then: 8 of 120
+  # links for the PlayStation 5, none of 120 with -Wl (LLVM 22.1.8, doc-33).
+  echo "\$-Wl,-m,elf_x86_64 \$-Wl,--script=${L}/ldscripts/${T}.ld \$-Wl,-z,max-page-size=0x4000 \$-Wl,--eh-frame-hdr \$-Wl,--no-rosegment${LINK_HASH:+ \$-Wl,--hash-style=sysv} \$-Wl,-L${L}"
   # A weak reference nothing provides (the libc's _Block_copy) reads as 0 rather than becoming an
   # import orbis-elf cannot place. doc-21, ORB-26.
   echo "\$-Wl,-z,nodynamic-undefined-weak"
-  echo "${FORCE_CFG} \$-lorbis-compat \$-lorbis \$-lc++ \$-lc++abi \$-lunwind \$-lm \$-lstdthreads \$-lc \$-lclang_rt.builtins-x86_64 \$-lkernel \$-Wl,--push-state,--as-needed \$-lSceRandom \$-lSceSysmodule \$-Wl,--pop-state"
+  echo "${FORCE_CFG} \$-Wl,-lorbis-compat \$-Wl,-lorbis \$-Wl,-lc++ \$-Wl,-lc++abi \$-Wl,-lunwind \$-Wl,-lm \$-Wl,-lstdthreads \$-Wl,-lc \$-Wl,-lclang_rt.builtins-x86_64 \$-Wl,-lkernel \$-Wl,--push-state,--as-needed \$-Wl,-lSceRandom \$-Wl,-lSceSysmodule \$-Wl,--pop-state"
+  [[ $1 != exe || -z ${NEED_LIBC} ]] || echo "\$-Wl,${NEED_LIBC# }"
   if [[ $1 == exe ]]; then echo "\$${L}/crt1.o"; else echo "\$${L}/crtlib.o"; fi
 }
 for k in exe module; do
@@ -535,7 +548,7 @@ printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 # and its own prerequisite check reads .orbsdk-sysroot, so running it earlier skips it every time with a
 # note that looks like a missing prerequisite rather than a script ordered wrong. Skipped rather than
 # fatal, like everything else here (doc-10's three passes).
-if [[ ${T} == orbis ]] && ! bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" >/dev/null 2>&1; then
+if ! bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" >/dev/null 2>&1; then
   MISSING+=("sce_module/libc.prx (runtime/sce-module/build.sh)")
 fi
 

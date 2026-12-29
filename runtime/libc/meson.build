@@ -50,6 +50,9 @@ jemalloc_inc = 'contrib/jemalloc/include'
 patched = {}
 header_patches = []
 patch_dirs = [meson.current_source_dir() / 'patches']
+if meson.get_compiler('c').get_define('__PROSPERO__') != ''
+  patch_dirs += meson.current_source_dir() / 'patches/prospero'
+endif
 if get_option('jemalloc_debug')
   patch_dirs += meson.current_source_dir() / 'patches/debug'
 endif

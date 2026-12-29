@@ -229,6 +229,7 @@ int *__error(void); int sceAjmFinalize(unsigned);
 extern long __stack_chk_guard;
 long *guard = &__stack_chk_guard;
 int data[4] = {1, 2, 3}; char bss[5001];
+extern char _DYNAMIC[] __attribute__((visibility("hidden"))); char *dynamic = _DYNAMIC; /* as FreeBSD's libc */
 int probe_exported(int a) { return a + 7; }
 int atexit(void (*f)(void)) { (void)f; return 0; }
 void exit(int c) { _exit(c); }
@@ -293,8 +294,12 @@ for f in ("exe", "small", "mod"):
     assert struct.unpack_from("<I", d, o.ph[6][2] + 0x14)[0] == 0x13600007, "the SDK version"
     assert o.string(o.tag[0x61000041]) == f + ".elf" and w.encode() not in d, "a build path in the image"
     # Every relocation of the input is there, with its type and place.
-    r = lambda e: sorted((x[0], x[2], x[3]) for t in ((7, 8), (23, 2)) for x in e.relocs(*t))
+    # A pointer to _DYNAMIC is the one that moves, with the dynamic array.
+    place = lambda e: [p[3] for p in e.ph if p[0] == 2][0]
+    r = lambda e: sorted((x[0], x[2], "_DYNAMIC" if x[2] == 8 and x[3] == place(e) else x[3])
+                         for t in ((7, 8), (23, 2)) for x in e.relocs(*t))
     assert r(i) == r(o) and len(r(o)) > 3, "the relocations"
+    assert (f == "exe") == any(x[2] == "_DYNAMIC" for x in r(o)), "the pointer to _DYNAMIC"
 o = Image(open(f"{w}/exe.oelf", "rb").read())
 libs = [(v >> 48, o.string(v & 0xFFFFFFFF)) for t, v in o.dyn if t == 0x61000049]
 assert libs == [(0, "libScePosix"), (1, "libkernel"), (2, "libSceAjm"), (3, "libSceLibcInternal")], libs
