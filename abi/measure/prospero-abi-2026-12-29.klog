@@ -1,0 +1,264 @@
+orbsdk PS5 ABI probe, Dec 29 2026 17:18:00
+step files
+a.open      fd 11, write 4660   <- want 4660
+a.stat      file 0640, 4660 bytes rc 0 errno 0, wrote 120 of 256; mode@08 0100640 nlink@0a 0 uid@0c 0 size@48 4660 blocks@50 128
+a.stat      +00 43 ff 25 29 fb 9a 00 00  a0 81 00 00 00 00 00 00  00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00
+a.stat      +20 00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00  00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00
+a.stat      +40 00 00 00 00 00 00 00 00  34 12 00 00 00 00 00 00  80 00 00 00 00 00 00 00  00 00 01 00 00 00 00 00
+a.stat      +60 00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+a.stat      directory rc 0 errno 0, wrote 120 of 256; mode@08 040755 nlink@0a 0 uid@0c 0 size@48 65536 blocks@50 128
+a.stat      +00 43 ff 25 29 fa 9a 00 00  ed 41 00 00 00 00 00 00  00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00
+a.stat      +20 00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00  00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00
+a.stat      +40 00 00 00 00 00 00 00 00  00 00 01 00 00 00 00 00  80 00 00 00 00 00 00 00  00 00 01 00 00 00 00 00
+a.stat      +60 00 00 00 00 00 00 00 00  bc eb 33 6b 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+a.stat      /app0/eboot.bin rc 0 errno 0, wrote 120 of 256; mode@08 0100777 nlink@0a 0 uid@0c 0 size@48 853328 blocks@50 1792
+a.stat      +00 2c ff 25 29 8b 99 00 00  ff 81 00 00 00 00 00 00  00 00 00 00 00 00 00 00  66 eb 33 6b 00 00 00 00
+a.stat      +20 00 00 00 00 00 00 00 00  66 eb 33 6b 00 00 00 00  00 00 00 00 00 00 00 00  66 eb 33 6b 00 00 00 00
+a.stat      +40 00 00 00 00 00 00 00 00  50 05 0d 00 00 00 00 00  00 07 00 00 00 00 00 00  00 00 01 00 00 00 00 00
+a.stat      +60 00 00 00 00 00 00 00 00  3d ca 33 6b 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+a.stat      header: sizeof 120, st_blksize @88, st_flags @92, st_birthtim @104
+a.oflags    after O_APPEND the end is 4666   <- want 4666
+a.oflags    after O_TRUNC the size is 0   <- want 0
+a.dirent    getdirentries 65536 errno 0
+a.dirent    @0 fileno@0 39674 reclen@4 48 type@6 4 namlen@7 1 name@8 '.'
+a.dirent    @48 fileno@0 108 reclen@4 48 type@6 4 namlen@7 2 name@8 '..'
+a.dirent    @96 fileno@0 39675 reclen@4 65440 type@6 8 namlen@7 8 name@8 'file.bin'
+step time
+s.rusage    rc 0, kernel wrote 144 of 256 bytes; utime 0.001982 stime 2.333642 maxrss@32 190416   <- FreeBSD: 144 bytes
+s.rusage    u64 words 4..17 d0 e7 02 00 00 00 00 00  a0 e9 21 00 00 00 00 00  b0 73 be 00 00 00 00 00  80 9a 04 00 00 00 00 00  a5 0d 00 00 00 00 00 00  59 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa 01 00 00 00 00 00 00  e9 04 00 00 00 00 00 00
+s.rusage    header: sizeof 144, ru_stime @16, ru_maxrss @32   <- FreeBSD: 144, 16, 32
+s.timeval   sceKernelGettimeofday rc 0, wrote 16 of 32 bytes; sec 1798564796 usec 878331   <- FreeBSD: 16, usec < 1000000
+s.timespec  sceKernelClockGettime(4) rc 0, wrote 16 of 32 bytes; sec 1155152 nsec 933420027   <- FreeBSD: 16, nsec < 1e9
+s.time      header: sizeof(timeval) 16, sizeof(timespec) 16
+step clocks
+a.clock     id 0 advanced 300 ms of 300
+a.clock     id 1 advanced 149 ms of 300
+a.clock     id 2 advanced 150 ms of 300
+a.clock     id 4 advanced 300 ms of 300
+step pollfd
+s.pollfd    pipe rc 0, poll rc 2; [0] revents@6 0x1 (want 0x1), [1] revents@14 0x4 (want 0x4), bytes 16.. untouched   <- 8-byte stride
+s.iovec     readv rc 8: first "abc" second "defgh"   <- want 8, "abc", "defgh" (base @0, len @8)
+s.io        header: sizeof(iovec) 16, iov_len @8, sizeof(pollfd) 8, revents @6
+step kevent
+s.kevent    kqueue 11, register rc 0 errno 0, wait returned 2, kernel wrote 64 of 160 bytes   <- FreeBSD 11: 2 events, 64 bytes
+s.kevent    [0] @0: ident 0x51 filter -7 flags 0x30 fflags 0 data 1 udata 0xc0de0000
+s.kevent    [1] @32: ident 0x52 filter -7 flags 0x30 fflags 0 data 1 udata 0xc0de0001
+s.kevent    bytes 64.. aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa
+step sockaddr
+s.sockaddr  socket 11; bind Linux-shaped rc -1 errno 47, bind FreeBSD-shaped rc 0 errno 47; getsockname rc 0 len 16
+s.sockaddr  bytes 10 02 d5 39 7f 00 00 01  00 00 00 00 00 00 00 00  aa aa aa aa
+s.sockaddr  byte0 (sa_len) 16, byte1 (family) 2, port 54585, addr 127.0.0.1   <- FreeBSD: 16, 2, nonzero, 127.0.0.1
+s.sockaddr  header: sizeof(sockaddr) 16, sa_family @1 size 1, sizeof(sockaddr_in) 16   <- FreeBSD: 16, 1, 1, 16
+step sockets
+a.sockopt   SOL_SOCKET 0xffff SO_REUSEADDR 0x4: set 0, get 0 value 4 len 4
+a.errno     send unconnected ENOTCONN    kernel  57 header  57 same
+a.errno     bind a used port EADDRINUSE  kernel  13 header  48 DIFFERENT
+a.errno     connect refused ECONNREFUSED kernel  61 header  61 same
+step errno
+a.errno     open missing ENOENT          kernel   2 header   2 same
+a.errno     O_CREAT|O_EXCL EEXIST        kernel  17 header  17 same
+a.errno     path under a file ENOTDIR    kernel  20 header  20 same
+a.errno     O_DIRECTORY of a file ENOTDIR kernel  20 header  20 same
+a.errno     write a directory EISDIR     kernel  21 header  21 same
+a.errno     rmdir not empty ENOTEMPTY    kernel  66 header  66 same
+a.errno     read closed fd EBADF         kernel   9 header   9 same
+a.errno     lseek whence 9 EINVAL        kernel  22 header  22 same
+a.errno     300-byte name ENAMETOOLONG   kernel  63 header  63 same
+a.errno     lseek a pipe ESPIPE          kernel  29 header  29 same
+a.errno     empty pipe EAGAIN            kernel  35 header  35 same
+a.errno     getsockname of a pipe ENOTSOCK kernel  38 header  38 same
+a.errno     write a broken pipe EPIPE    kernel  32 header  32 same
+a.errno     trylock EBUSY                kernel  16 header  16 same
+a.errno     errorcheck relock EDEADLK    kernel  11 header  11 same
+a.mutex     recursive relock 0   <- want 0
+a.errno     cond_timedwait ETIMEDOUT     kernel  60 header  60 same
+a.cond      the wait of 1000 ms took 1000 ms
+step pthread types
+a.pthread   mutex                  rc 0 wrote 8, sizeof 8 fits
+a.pthread   cond                   rc 0 wrote 8, sizeof 8 fits
+a.pthread   rwlock                 rc 0 wrote 8, sizeof 8 fits
+a.pthread   attr                   rc 0 wrote 8, sizeof 8 fits
+a.pthread   mutexattr              rc 0 wrote 8, sizeof 8 fits
+a.pthread   condattr               rc 0 wrote 8, sizeof 8 fits
+a.pthread   rwlockattr             rc 0 wrote 8, sizeof 8 fits
+a.pthread   barrier                rc 0 wrote 8, sizeof 8 fits
+a.pthread   barrierattr            rc 0 wrote 8, sizeof 8 fits
+a.pthread   spinlock               rc 0 wrote 8, sizeof 8 fits
+a.pthread   key                    rc 0 wrote 4, sizeof 4 fits
+a.pthread   sem                    rc 0 wrote 16, sizeof 16 fits
+a.pthread   once 01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa
+a.pthread   once rc 0, ran 1 time(s), sizeof 16
+step threads
+a.stack     a fresh attr says 65536
+a.stack     the main thread has 2097152, rc 0
+a.stack     setstacksize(4096) rc 22, create rc -1, ran 0
+a.stack     setstacksize(8192) rc 22, create rc -1, ran 0
+a.stack     setstacksize(16383) rc 22, create rc -1, ran 0
+a.stack     setstacksize(16384) rc 0, create rc 0, ran 1
+a.cpus      online 16 configured 16
+step tls
+a.tls       tp 0x6ff804000, the variable at tp-0xa0, its value right
+a.tls       dtv 0x3 0x2, the first block at tp-0xa0
+step sigaction
+s.sigaction set rc 0, get rc 0, kernel wrote 32 of 64 bytes; flags@8 0x40 mask@12 0x20000000 0 0 0 handler@0 ours
+s.sigaction bytes 50 62 40 00 00 00 00 00  40 00 00 00 00 00 00 20  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+s.sigaction header: sizeof 32, sa_flags @8, sa_mask @12, sizeof(sigset_t) 16   <- FreeBSD 11: 32, 8, 12, 16
+s.sigset    block rc 0, query rc 0, kernel wrote 16 of 128 bytes; word0 0x40000000 (want bit 30 set)   <- FreeBSD: 16 bytes
+step stack_t
+a.stack_t   set 0 get 0: @0 our sp @8 0x10000 @16 0   <- want our sp, 0x10000, 0
+a.stack_t   SS_DISABLE 4: rc 0, flags back 0x4
+step sa_onstack
+s.onstack   sigaltstack rc 0, sigaction(SA_ONSTACK=0x1) rc 0, kill rc 0; handler sp 0x4d294f, alt stack [0x4c36c0, 0x4d36c0): ON the alternate stack
+step signal numbers
+s.signum    sigaction refuses: 9->EINVAL 17->EINVAL 19->ok   <- FreeBSD: 9 and 17 refused, 19 ok. Linux numbering: 9 and 19 refused
+s.signum    SIGIO: install 23 rc 0, 29 rc 0; F_SETOWN rc -1 errno 22, F_SETFL|O_ASYNC rc 0 errno 22; delivered 23 x0, 29 x0   <- FreeBSD 23, Linux 29
+s.signum    header: SIGBUS 10 SIGUSR1 30 SIGUSR2 31 SIGCHLD 20 SIGSTOP 17 SIGIO 23 SIGSYS 12   <- FreeBSD: 10 30 31 20 17 23 12
+step sigmask
+s.how       libc.a sigprocmask: SIG_BLOCK=1->rc 0 err 0 mask 0x6000 BLOCK; SIG_UNBLOCK=2->rc 0 err 0 mask 0x2000 UNBLOCK (or nothing); SIG_SETMASK=3->rc 0 err 0 mask 0x4000 SETMASK;
+s.how       pthread_sigmask: SIG_BLOCK=1->rc 0 err 0 mask 0x6000 BLOCK; SIG_UNBLOCK=2->rc 0 err 0 mask 0x2000 UNBLOCK (or nothing); SIG_SETMASK=3->rc 0 err 0 mask 0x4000 SETMASK;
+s.how       header: SIG_BLOCK 1 SIG_UNBLOCK 2 SIG_SETMASK 3   <- FreeBSD: 1 2 3
+s.how       libc.a signal(SIGALRM) installed sa_flags 0x2   <- FreeBSD SA_RESTART 0x2, Linux 0x10000000; header SA_RESTART 0x2
+step signals by name
+sig.usr1    SIGUSR1=30: sigaction rc 0, kill rc 0, handler got 30   <- want 30, 0, 0, 30
+sig.mask    SIG_BLOCK(SIGUSR2) rc 0 -> word0 0x40000000 (bit 30 set); SIG_SETMASK(old) rc 0 -> word0 0 (restored)   <- want set, then back to the start
+sig.signal  signal(SIGALRM) installed sa_flags 0x2   <- want 0x2 (SA_RESTART)
+sig.rt      SIGRTMIN 65 SIGRTMAX 126 NSIG 32; sigaddset(SIGRTMIN+5) rc 0, sigismember 1   <- want 65 126 32, 0, 1 (NSIG is FreeBSD's 32 since ORB-18; musl said 129)
+step frame
+a.frame     header: uc_mcontext @0x10, mc_rdi @0x18, mc_rip @0xb0, mc_rsp @0xc8, mc_fpstate @0xf0, sizeof(ucontext_t) 0x370
+a.siginfo   header: sizeof 80, si_code @8, si_addr @24, si_value @32
+a.frame     unmapped address 0x10d10: signal 11, rip was 0x406d70
+a.siginfo   +00 0b 00 00 00 00 00 00 00  01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  10 0d 01 00 00 00 00 00
+a.siginfo   +20 00 00 00 00 00 00 00 00  0c 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.siginfo   +40 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  07 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +0x048 the address (rdi, or the fault's)
+a.frame     +0x050 register 0x02
+a.frame     +0x058 register 0x03
+a.frame     +0x060 register 0x04
+a.frame     +0x068 register 0x05
+a.frame     +0x070 register 0x06
+a.frame     +0x078 register 0x00
+a.frame     +0x080 register 0x08
+a.frame     +0x090 register 0x10
+a.frame     +0x098 register 0x11
+a.frame     +0x0a0 register 0x12
+a.frame     +0x0a8 register 0x13
+a.frame     +0x0b0 register 0x14
+a.frame     +0x0b8 register 0x15
+a.frame     +0x0c8 the address (rdi, or the fault's)
+a.frame     +0x0e0 rip
+a.frame     +0x0e8 cs
+a.frame     +0x100 ss
+a.frame     +0x138 the address (rdi, or the fault's)
+a.frame     +0x230 register 0x00
+a.frame     +0x518 the address (rdi, or the fault's)
+a.frame     +000 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +020 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +040 00 00 00 00 00 00 00 00  10 0d 01 00 00 00 00 00  02 00 00 00 00 00 57 5e  03 00 00 00 00 00 57 5e
+a.frame     +060 04 00 00 00 00 00 57 5e  05 00 00 00 00 00 57 5e  06 00 00 00 00 00 57 5e  00 00 00 00 00 00 57 5e
+a.frame     +080 08 00 00 00 00 00 57 5e  00 bb ff ee 07 00 00 00  10 00 00 00 00 00 57 5e  11 00 00 00 00 00 57 5e
+a.frame     +0a0 12 00 00 00 00 00 57 5e  13 00 00 00 00 00 57 5e  14 00 00 00 00 00 57 5e  15 00 00 00 00 00 57 5e
+a.frame     +0c0 0c 00 00 00 13 00 1b 00  10 0d 01 00 00 00 00 00  05 00 00 00 3b 00 3b 00  04 00 00 00 00 00 00 00
+a.frame     +0e0 70 6d 40 00 00 00 00 00  43 00 00 00 00 00 00 00  06 02 01 00 00 00 00 00  50 af ff ee 07 00 00 00
+a.frame     +100 3b 00 00 00 00 00 00 00  80 04 00 00 00 00 00 00  02 00 01 00 00 00 00 00  01 00 02 00 00 00 00 00
+a.frame     +120 ff ff ff ff ff ff ff ff  ff ff ff ff ff ff ff ff  0e 04 00 00 00 00 00 00  10 0d 01 00 00 00 00 00
+a.frame     +140 7f 03 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  e0 9f 00 00 ff ff 02 00
+a.frame     +160 00 00 00 00 00 00 00 00  ff ff 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ff ff 00 00 00 00 00 00
+a.frame     +180 00 00 00 00 00 00 00 00  ff ff 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ff ff 00 00 00 00 00 00
+a.frame     +1a0 00 00 00 00 00 00 00 00  ff ff 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ff ff 00 00 00 00 00 00
+a.frame     non-canonical address 0xd1d1d1d100000008: signal 10, rip was 0x406d70
+a.siginfo   +00 0a 00 00 00 00 00 00 00  03 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  70 6d 40 00 00 00 00 00
+a.siginfo   +20 00 00 00 00 00 00 00 00  09 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.siginfo   +40 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  07 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +0x048 the address (rdi, or the fault's)
+a.frame     +0x050 register 0x02
+a.frame     +0x058 register 0x03
+a.frame     +0x060 register 0x04
+a.frame     +0x068 register 0x05
+a.frame     +0x070 register 0x06
+a.frame     +0x078 register 0x00
+a.frame     +0x080 register 0x08
+a.frame     +0x090 register 0x10
+a.frame     +0x098 register 0x11
+a.frame     +0x0a0 register 0x12
+a.frame     +0x0a8 register 0x13
+a.frame     +0x0b0 register 0x14
+a.frame     +0x0b8 register 0x15
+a.frame     +0x0e0 rip
+a.frame     +0x0e8 cs
+a.frame     +0x100 ss
+a.frame     +0x230 register 0x00
+a.frame     +0x518 rip
+a.frame     +000 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +020 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +040 00 00 00 00 00 00 00 00  08 00 00 00 d1 d1 d1 d1  02 00 00 00 00 00 57 5e  03 00 00 00 00 00 57 5e
+a.frame     +060 04 00 00 00 00 00 57 5e  05 00 00 00 00 00 57 5e  06 00 00 00 00 00 57 5e  00 00 00 00 00 00 57 5e
+a.frame     +080 08 00 00 00 00 00 57 5e  20 bb ff ee 07 00 00 00  10 00 00 00 00 00 57 5e  11 00 00 00 00 00 57 5e
+a.frame     +0a0 12 00 00 00 00 00 57 5e  13 00 00 00 00 00 57 5e  14 00 00 00 00 00 57 5e  15 00 00 00 00 00 57 5e
+a.frame     +0c0 09 00 00 00 13 00 1b 00  00 00 00 00 00 00 00 00  05 00 00 00 3b 00 3b 00  00 00 00 00 00 00 00 00
+a.frame     +0e0 70 6d 40 00 00 00 00 00  43 00 00 00 00 00 00 00  02 02 01 00 00 00 00 00  70 af ff ee 07 00 00 00
+a.frame     +100 3b 00 00 00 00 00 00 00  80 04 00 00 00 00 00 00  02 00 01 00 00 00 00 00  01 00 02 00 00 00 00 00
+a.frame     +120 ff ff ff ff ff ff ff ff  ff ff ff ff ff ff ff ff  0d 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +140 7f 03 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  c0 9f 00 00 ff ff 02 00
+a.frame     +160 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +180 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+a.frame     +1a0 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+step mmap
+a.mmap      flags 0x1002 rc 0, Linux's 0x22 rc 0x80020009   <- want 0 and an error
+a.page      mprotect [+4K,+8K) read-only rc 0; a write at +16K, then at +8K
+a.page      the write at +16K works; signal at +8K means pages of 16 KiB
+!! step mmap ended by signal 11
+step umtx
+s.umtx      mismatch: rc 0 after 0.0 ms (want at once); match, 150 ms: rc -1 errno 60 after 150.1 ms (want ETIMEDOUT 60)
+s.umtx      wake rc 0; the waiter (2 s deadline) returned rc 0 after 50.1 ms   <- want 0, about 50 ms
+step sigbus
+s.sigbus    open 11, ftruncate rc 0, file mapping 64 KiB over a 4 KiB file rc 0x8002000d
+step cleanup
+a.cleanup   0 0 0   <- want 0 0 0
+step direct memory
+d.size      direct memory size 0x300000000
+d.alloc     len 0x1000 align 0x1000 ...
+d.alloc     len 0x1000 align 0x1000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+d.alloc     len 0x1000 align 0x4000 ...
+d.alloc     len 0x1000 align 0x4000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+d.alloc     len 0x1000 align 0x10000 ...
+d.alloc     len 0x1000 align 0x10000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+d.alloc     len 0x1000 align 0x200000 ...
+d.alloc     len 0x1000 align 0x200000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+d.alloc     len 0x4000 align 0x1000 ...
+d.alloc     len 0x4000 align 0x1000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+d.alloc     len 0x4000 align 0x4000 ...
+d.alloc     len 0x4000 align 0x4000: rc 0 phys 0x8200000 (phys % align 0)
+d.alloc     len 0x4000 align 0x10000 ...
+d.alloc     len 0x4000 align 0x10000: rc 0 phys 0x8200000 (phys % align 0)
+d.alloc     len 0x4000 align 0x200000 ...
+d.alloc     len 0x4000 align 0x200000: rc 0 phys 0x8200000 (phys % align 0)
+d.alloc     len 0x10000 align 0x1000 ...
+d.alloc     len 0x10000 align 0x1000: rc 0x80020016 phys 0xffffffffffffffff (phys % align 0)
+d.alloc     len 0x10000 align 0x4000 ...
+d.alloc     len 0x10000 align 0x4000: rc 0 phys 0x8200000 (phys % align 0)
+d.alloc     len 0x10000 align 0x10000 ...
+d.alloc     len 0x10000 align 0x10000: rc 0 phys 0x8200000 (phys % align 0)
+d.alloc     len 0x10000 align 0x200000 ...
+d.alloc     len 0x10000 align 0x200000: rc 0 phys 0x8200000 (phys % align 0)
+d.map       backing 64 KiB at 0x8200000 rc 0
+d.map       len 0x1000 align 0x4000 ...
+d.map       len 0x1000 align 0x4000: rc 0x80020016 va 0x0 (va % align 0)
+d.map       len 0x1000 align 0x10000 ...
+d.map       len 0x1000 align 0x10000: rc 0x80020016 va 0x0 (va % align 0)
+d.map       len 0x4000 align 0x4000 ...
+d.map       len 0x4000 align 0x4000: rc 0 va 0x20002c000 (va % align 0), first and last byte written
+d.map       len 0x4000 align 0x10000 ...
+d.map       len 0x4000 align 0x10000: rc 0 va 0x200030000 (va % align 0), first and last byte written
+d.map       len 0x10000 align 0x4000 ...
+d.map       len 0x10000 align 0x4000: rc 0 va 0x20002c000 (va % align 0), first and last byte written
+d.map       len 0x10000 align 0x10000 ...
+d.map       len 0x10000 align 0x10000: rc 0 va 0x200030000 (va % align 0), first and last byte written
+d.map       phys +0x1000 len 16K ...
+d.map       phys +0x1000 len 16K: rc 0x80020016 va 0x0
+d.map       phys +0x4000 len 16K ...
+d.map       phys +0x4000 len 16K: rc 0 va 0x20002c000
+d.done      released
+done; returning from main
+# process pid=1356, eboot.bin calls exit() exit_value=0.
+!! SIGSYS: the system call of this step is refused
+# signal: 5 (SIGTRAP)

@@ -78,8 +78,8 @@ The constant in the argument's register immediately before a call, for the calls
 patch 0003 of the libc takes a block there. The entries have the layout of the sysroot's `struct dirent`, and the
 last one is padded to the end of the block.
 
-Still taken over from the PS4 without a measurement: `kevent`, `sigaction`, `rusage`, the machine context in the
-crash handler (question P2 of `plan.md` section 9), and jemalloc's carve-out sizes (doc-25).
+The other structures of the kernel are in doc-34. Still taken over from the PS4 without a measurement: jemalloc's
+carve-out sizes (doc-25).
 
 ## 4. Two things libkernel does not do for our C library
 

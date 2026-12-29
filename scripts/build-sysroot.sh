@@ -557,6 +557,10 @@ printf '#include <sys/types.h>\n#include <signal.h>\n_Static_assert(sizeof(mode_
 "${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" ${ORBSDK_DEFS} \
   -fsyntax-only "${OUT}/.probe.c" || die "the assembled sysroot does not have the kernel's struct stat and signals"
 rm -f "${OUT}/.probe.c"
+if [[ ${T} == prospero ]]; then  # doc-34; the PlayStation 4's table has abi/check.sh
+  "${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 --sysroot="${OUT}" ${ORBSDK_DEFS} -DPROSPERO_ABI_CHECK_HEADERS \
+    -std=c11 -fsyntax-only "${ORBSDK_ROOT}/abi/prospero_abi.h" || die "the assembled sysroot is not what was measured on the PlayStation 5"
+fi
 printf 'ok       %s: %s headers, %s libraries, ABI %s\n' "${OUT}" \
   "$(find "${OUT}/usr/include" -type f | wc -l | tr -d ' ')" "$(find "${OUT}/usr/lib" -type f | wc -l | tr -d ' ')" "${ABI}"
 # A pass of the cycle above, named so that the next step is obvious rather than a link error.

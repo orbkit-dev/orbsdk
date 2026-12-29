@@ -176,7 +176,7 @@ run its `install.sh`.
 | package a program and use the CMake functions | [Packaging and the program API](docs/toolchain/doc-12%20-%20Packaging-deploy-and-the-program-API.md) |
 | build a loadable module | [Loadable modules](docs/toolchain/doc-15%20-%20Loadable-modules-.prx.md) |
 | add or build a library | [Portlibs](docs/ports/doc-13%20-%20Portlibs-the-prefix-the-recipes-and-the-ABI-stamp.md) |
-| see what is known about the platform's ABI | [`abi/ABI.md`](abi/ABI.md) |
+| see what is known about the platform's ABI | [`abi/ABI.md`](abi/ABI.md) for the PS4, [`abi/prospero_abi.h`](abi/prospero_abi.h) for the PS5 |
 | know why something is the way it is | [the decisions](docs/decisions) |
 | see where the project is going | [the plan](plan.md) |
 

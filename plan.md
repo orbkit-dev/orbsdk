@@ -671,7 +671,7 @@ measures as a library.
 | | question | method | blocks |
 |---|---|---|---|
 | **P1** (M8) | Does a native, fake-signed title run on our console, and what must its package contain? | First launch a native title known to work, so that the console setup is proven separately from our output. Then a minimal orbsdk image. Vary one thing at a time: `param.json`, `sce_module/`, SELF fields | everything after phase 5.2 |
-| **P2** (`stat`'s mode and size, `dirent` and the page size do: doc-33) | Do `stat`, `dirent`, `kevent`, `sigaction`, `rusage`, the `pthread` types, the errno values and the page size match PS4's? | `tests/g1-smoke`'s structure probes, rebuilt for PS5 | `abi/prospero_abi.h`, phase 5.3 |
+| **P2** (answered, they do: doc-34) | Do `stat`, `dirent`, `kevent`, `sigaction`, `rusage`, the `pthread` types, the errno values and the page size match PS4's? | `tests/g1-smoke`'s structure probes, rebuilt for PS5 | `abi/prospero_abi.h`, phase 5.3 |
 | **P3** | What does the loader do for an executable: TLS placement and alignment, `.init_array`, the entry registers, execute-only text? | doc-19's probes | the crt |
 | **P4** | What do direct memory and JIT mapping allow a title? | `orbis_mmap` and `orbis_jit` probes | jemalloc's page hooks, emulator ports |
 | **P5** | Can a native title submit graphics work through `sceGnm*`, or only through AGC? | One clear-screen submit through each | phase 5.5 |
@@ -711,7 +711,7 @@ with one wrong tag fails.
 not, stop. Decision C is reopened before any port is attempted. **Passed 2026-12-29 on 13.60**: every line arrived
 through `sceKernelDebugOutText`. Descriptor 1 does not reach klog on this console (doc-29).
 
-**5.3 — The runtime.** The libc, libc++ and `liborbis` without the IME run there since 2026-12-29 (doc-33). `g1-smoke` and `tests/libc/hello` on the console; P2, P3 and P4 answered;
+**5.3 — The runtime.** The libc, libc++ and `liborbis` without the IME run there since 2026-12-29 (doc-33). `g1-smoke` and `tests/libc/hello` on the console; P2 (answered: doc-34), P3 and P4 answered;
 `abi/prospero_abi.h` with its own measurements. Nothing is copied from `orbis_abi.h` unmeasured. Then
 the libc, libc++, jemalloc's page hooks and liborbis, with a platform condition only where a
 measurement differs.
