@@ -5,7 +5,8 @@ type: specification
 created_date: '2026-12-29 15:45'
 updated_date: '2026-12-29 17:00'
 ---
-**Status: checked on files only. No image this writer made has run on a PS5; gate G3 (ORB-101) is that test.**
+**Status: an executable and a module written by this tool run on a PS5 on firmware 13.60 (2026-12-29, gate G3,
+ORB-101).** What that run does not cover is in section 3.
 
 ORB-99. `tools/orbis-elf.py build --target prospero` writes the PS5's image and its container. The driver
 `prospero-elf` chooses that target by itself. The measured facts are in doc-31 and doc-30. This document holds
@@ -94,25 +95,21 @@ authority id with type 1 and both versions 0, all five `PT_LOAD` in entries, the
 `DT_FINI` in the dynamic array. One title has our magic and our metadata size. The other has `54 14 f5 ee` and a
 metadata size larger by `0x100`.
 
-Not verified, the most likely reason for a refusal first. Change one of these at a time.
+**Answered by the first launch** (`abi/measure/g3-hello-2026-12-29.klog`): the container of an executable and of a
+module, the authority id, the SDK version `0x13600007`, an empty segment 13, the missing `DT_DEBUG` and `0x61000011`,
+the zero constructor array tags, `PT_TLS` aligned to 32 with an initialised variable, and calls into `libkernel`.
+`Need_sceLibcInternal` turned out to be required (doc-31 section 6).
 
-1. **`Need_sceLibcInternal` is not imported.** All system executables import it (doc-31 section 6).
-2. **`DT_INIT` and `DT_FINI` need a pair in the program or in crt1.** The writer copies the linker's tags and adds
-   none. Every system executable and both titles have them.
-3. **The constructor array tags are zero** and the crt walks the arrays (section 2). Whether the loader would
-   have done it is P3.
-4. **The SDK version is the console's own firmware**, `0x13600007`. A title with `0x02000009` runs, so an older one is
-   accepted and `--sdk-version` can write it. What a higher number than a console's firmware does is not known.
-5. **Segment 13 is empty, and so is the end of the file.** In the titles there are library versions. The empty form
-   is that of the system executables, which were not seen in a container. Segment 14 is in no entry.
-6. **`DT_DEBUG` and `0x61000011` are missing** (section 2).
-7. **`PT_TLS` aligned to 32.** System images have at most 16.
-8. **`EI_ABIVERSION` 3 in a module**, and a module's container as a whole. Both titles are executables.
-9. **`TPOFF64` and `DTPOFF64`.** No system image has them. They are passed through. A module with jemalloc in it
+Not verified:
+
+1. **What is required and what is only accepted**: the authority id, the path's entry, `DT_INIT` and `DT_FINI`, and
+   segments 12 to 14.
+2. **An SDK version above the console's firmware.** An older one is accepted.
+3. **Calls between our own images**: a module's exports by `NID#library#module`, and an executable that exports.
+4. **`TPOFF64` and `DTPOFF64`.** No system image has them. They are passed through. A module with jemalloc in it
    would have `TPOFF64`.
-10. **Which file name the loader wants** where a module has a native and a plain file (section 2).
-11. **An executable that exports.** The layout is a module's. No system executable exports anything.
-12. **The order of symbols**: imports first, then exports. System modules mix them.
+5. **Which file name the loader wants** where a module has a native and a plain file (section 2).
+6. **The order of symbols** in an image that imports and exports: imports first, then exports.
 
 If the image loads and a call goes to the wrong place, look at the hash first: an export is found by
 `NID#library#module` (doc-31 section 2), so the publishing module's own two names are part of the key.

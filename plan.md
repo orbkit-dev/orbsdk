@@ -389,7 +389,7 @@ catalogue rather than one sysroot.
 ⚠ **This section said "Each is cheap, each unblocks a decision, none is started" until 2026-09-23, by
 which time six of the seven were answered and two of them had never been listed here at all.** Each
 *was* cheap and each *did* unblock a decision, which is the part worth keeping: the pattern is that a
-named, costed question with a stated blocker gets answered within days. **M3 and M8 are the ones open.**
+named, costed question with a stated blocker gets answered within days. **M3 is the one open.**
 
 | id | question | method | cost | blocks | answer |
 |---|---|---|---|---|---|
@@ -400,7 +400,7 @@ named, costed question with a stated blocker gets answered within days. **M3 and
 | ~~**M5**~~ | What exactly does clang's FreeBSD driver add at this version? | **Measured, 2026-09-20.** `-###` at the pinned version rather than reading the source. Answered: see doc-3. | done | the config file | **done** — and it corrected this file: `-fuse-init-array` is the default at `freebsd11`, see §3 |
 | ~~**M6**~~ | What does this kernel say its page size is? | `getpagesize()` and `sysconf`, then a negative control: write 4 KiB past a 4 KiB read-only `mprotect` range and see whether it faults. | hours | `LG_PAGE`, `max-page-size`, `PAGE_SHIFT` | **done** 2026-09-21 (ORB-31, doc-8): both answer 16384 and the write faulted, so the kernel *enforces* 16 KiB. Now `ORBIS_ABI_PAGE_SIZE`, `sysroot/patches/freebsd/0001` and jemalloc's `LG_PAGE 14` |
 | ~~**M7**~~ | Are the three kernel numbers still inherited from the predecessor right? | Re-measure on hardware rather than inherit: `SA_ONSTACK`, libkernel's `_umtx_op` semantics, the direct-memory granule. | one session | the sysroot's constants | **done** 2026-09-21 (ORB-33, doc-8): the granule is **16 KiB, not the 2 MiB** that had been carried over. The `_umtx_op` A/B moved to ORB-35 |
-| **M8** | Does a native, fake-signed title run on our PS5, and what must its package contain? | A native title known to work first, then a minimal orbsdk image, varying one thing at a time | unknown | gate G3 (ORB-101), all PS5 runtime work | **open** — ORB-95, then ORB-101 |
+| ~~**M8**~~ | Does a native, fake-signed title run on our PS5, and what must its package contain? | A native title known to work first, then a minimal orbsdk image. | days | gate G3 (ORB-101), all PS5 runtime work | **done** 2026-12-29 (doc-29 section 6): it runs, as a folder with `eboot.bin`, `sce_module/libc.prx` and `sce_sys/`. It must import `Need_sceLibcInternal`. Which `param.json` and SELF fields are needed was not varied |
 
 M6 and M7 were numbered in this series by ORB-31 and ORB-33 and were never added here, which is how a
 measurement register quietly stops being the register. **A new M-number is added to this table in the
@@ -696,10 +696,11 @@ proceed in parallel:
 - `nids/prospero/`, generated from the 13.60 dump, and the import stubs made from it. Done; doc-30.
   `libSceAgc` has no stub, because no source orbsdk may use names its functions.
 - `orbabi.lock` and its fetch script; `include/prospero` staged from it. Done; the functions the runtime
-  calls and orbabi does not declare yet are in `tests/orbabi/undeclared.txt`, 25 of 34 at `14169e7`.
+  calls and orbabi does not declare yet are in `tests/orbabi/undeclared.txt`, none of 34 at `d440cfc`.
 - `orbis-elf --target prospero`: standard dynamic tags in a segment without permissions, tags
   `0x61000041`–`49`, `PT_GNU_RELRO`. This is clean-room work: the writer gets S12's tables and
   measurements of the dump, and is forbidden to read `ps5-payload-dev` (GPL-3.0) or any other fake-signing tool.
+  Done; doc-32.
 - A linker script and process parameters for the PS5: five loads, a 0x60-byte block, the SDK at +0x14. Done;
   doc-31.
 
@@ -707,7 +708,8 @@ proceed in parallel:
 with one wrong tag fails.
 
 **Gate G3 (ORB-101) — `hello` built by orbsdk runs as an installed native title and prints to klog.** If it does
-not, stop. Decision C is reopened before any port is attempted.
+not, stop. Decision C is reopened before any port is attempted. **Passed 2026-12-29 on 13.60**: every line arrived
+through `sceKernelDebugOutText`. Descriptor 1 does not reach klog on this console (doc-29).
 
 **5.3 — The runtime.** `g1-smoke` and `tests/libc/hello` on the console; P2, P3 and P4 answered;
 `abi/prospero_abi.h` with its own measurements. Nothing is copied from `orbis_abi.h` unmeasured. Then

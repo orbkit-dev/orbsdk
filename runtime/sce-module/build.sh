@@ -16,6 +16,8 @@
 # SDK's stub or this one, exactly as an empty directory does. Which component asks for Fios2 is not
 # established; that it asks, and that the file must be present, is.
 #
+# For prospero only libc.prx is built: titles that run ship that one alone (doc-29).
+#
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
@@ -26,7 +28,7 @@ die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 SRC="${ORBSDK_ROOT}/runtime/sce-module"
-[[ -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no driver at ${ORBSDK_BIN}/orbis-clang; run scripts/build-sysroot.sh"
+[[ -x ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang ]] || incomplete "no driver at ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang; run scripts/build-sysroot.sh"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 
 mkdir -p "${OUTDIR}"
@@ -44,17 +46,21 @@ TMP="$(mktemp -d)"; trap 'rm -rf "${TMP}"' EXIT
 # "cannot find entry symbol _start" is expected — a module has no entry point.
 L="${ORBSDK_SYSROOT}/usr/lib"
 
-for name in libc libSceFios2; do
+# prospero.ld needs a read-only segment without code, and a crtlib.o that knows its parameters.
+NAMES=(libc libSceFios2); LAYOUT=(-Wl,--no-rosegment)
+[[ ${ORBSDK_TARGET} == orbis ]] || { NAMES=(libc); LAYOUT=(-Wl,--hash-style=sysv); }
+
+for name in "${NAMES[@]}"; do
   "${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 -fuse-ld=lld -shared -fPIC -ffreestanding \
     -nostdlib -O2 -Wall -Wextra -Werror -std=c11 -DORBSDK_SCE_MODULE_NAME="\"${name}\"" \
     -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 \
-    -Wl,--script="${L}/ldscripts/orbis.ld" -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment \
+    -Wl,--script="${L}/ldscripts/${ORBSDK_TARGET}.ld" -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr "${LAYOUT[@]}" \
     -o "${TMP}/${name}.elf" "${SRC}/stub.c" "${L}/crtlib.o" -L"${L}" -lkernel 2>&1 \
     | grep -v "cannot find entry symbol _start" || true
   [[ -s ${TMP}/${name}.elf ]] || die "the ${name} module did not link"
 
   # ⚠ --module-name, not the file stem: occupying the name the loader looks up is the whole point.
-  "${ORBSDK_BIN}/orbis-elf" build "${TMP}/${name}.elf" --oelf "${TMP}/${name}.oelf" \
+  "${ORBSDK_BIN}/${ORBSDK_TARGET}-elf" build "${TMP}/${name}.elf" --oelf "${TMP}/${name}.oelf" \
     --prx "${TMP}/${name}.prx" --module-name "${name}" --lib-name "${name}" >/dev/null \
     || die "orbis-elf refused the ${name} module"
 

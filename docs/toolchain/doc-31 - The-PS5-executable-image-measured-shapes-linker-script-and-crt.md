@@ -172,14 +172,19 @@ are found by section name, `.data.sce_process_param` or `.data.sce_module_param`
 ## 6. The crt
 
 `crt1.c`, `crtlib.c` and `start.S` are shared; the PS5's parameters are in `param_prospero.h`. The start path
-is the PS4's: the crt walks `.init_array`, because the PS4's loader does not. **That is an assumption here**
-(P3). If the PS5's loader walks it too, constructors run twice. It cannot do that through the tags, because
-`orbis-elf` writes zeros there, as system images have (doc-32).
+is the PS4's: the crt walks `.init_array`. **The PS5's loader does not** (P3, for an executable): a constructor of
+`tests/prospero-hello` ran once. The tags are zero (doc-32), so this says nothing about a loader that finds them set.
 
-System executables have a `DT_INIT` and a `DT_FINI`, and crt1 defines neither `_init` nor `_fini`, so ours have none.
+System executables have a `DT_INIT` and a `DT_FINI`. crt1 defines an empty `_init` and `_fini`, so ours have them.
 
-`Need_sceLibcInternal` is not imported by default, because orbsdk brings its own libc. Building crt1 with
-`-DORBSDK_CRT_NEED_LIBC_INTERNAL` adds it. It is the first thing to try if the loader refuses an image.
+**The import of `Need_sceLibcInternal` is required.** Without it the process stops before the entry point:
+`libkernel` raises `0xA0020103` when the heap setup of `libSceLibcInternal` fails, and that setup fails when it
+finds no libc parameters. Measured on 13.60 with two images that differ only in this import. Why the import makes
+the parameters visible is not known. `-DORBSDK_CRT_NO_LIBC_INTERNAL` leaves it out.
 
-The SDK version is `0x13600007`, the test console's firmware (`plan.md` section 9, decision E). Whether a
-console on an older firmware refuses that is not measured.
+The word at `0x0c` of the libc parameters is 1, the heap size `0x10000000` and the extended heap flag 1, as in titles
+that run. They were set before the import was added and are not known to be needed: with them and without the import,
+the process stopped at the same place.
+
+The SDK version is `0x13600007`, the test console's firmware (`plan.md` section 9, decision E), and the console
+accepts it. Whether a console on an older firmware refuses that is not measured.

@@ -5,8 +5,8 @@ type: guide
 created_date: '2026-12-29 13:10'
 updated_date: '2026-12-29 13:10'
 ---
-**Status: measured on one PS5 on firmware 13.60, on 2026-12-29, with titles orbsdk did not build. Two
-things are still open: what a crash looks like, and whether a title's stdout reaches klog.**
+**Status: measured on one PS5 on firmware 13.60, on 2026-12-29, with two titles orbsdk did not build and with
+orbsdk's own `tests/prospero-hello`.**
 
 The PS4 counterpart is doc-4. This is the first half of measurement M8 (`plan.md` section 9, ORB-95).
 
@@ -61,8 +61,40 @@ In `param.json`, `requiredSystemSoftwareVersion` and `sdkVersion` were both zero
 | Yamagi Quake II | `4f 15 3d 1d`, the magic PS4's SELF has |
 | FileDen | `54 14 f5 ee` |
 
-Bytes 4 to 14 are the same in both. What the second magic stands for is not known here. ORB-99 can start from
-the first form, because `make_self` already writes that magic.
+What the second magic stands for is not known here.
+
+**The containers, measured.** Read on 2026-12-29 from the `eboot.bin` of the two titles above. The first 16 KB
+of five more titles in `/data/homebrew` have the same shape; those five were not launched for this document.
+
+| field | value |
+|---|---|
+| bytes 4 to 11 | `00 01 01 12 01 01 00 00`, as on the PS4 |
+| header size; metadata size | `0x560`; `0x510` in Quake II, `0x610` in FileDen |
+| entries, flags | 12, `0x22` |
+| entry flags, digest and data | `0x110004` + `0x200000` for each pair, and `(segment << 20) + 0x2804` |
+| segments with an entry pair | the five `PT_LOAD`, then the file-only segment `0x6fffff00` (the path) |
+| digest bytes | 32 per 16 KB block, all zero |
+| program authority id, type | `0x3100000000000002`, 1 |
+| app version, firmware version | 0, 0 |
+| after the last entry's data | the bytes of segment `0x6fffff01`, directly after the path's, outside the file size field |
+
+The file size field is the end of the path's data, rounded up to 16.
+
+⚠ These titles may all come from one toolchain. What they share is known to be accepted, and is not known to be
+required. The program headers and tags are also those of the system images (doc-31), which are independent.
+The container's fields have no second source.
+
+**Their images** are `FE10` with `EI_OSABI` 9 and `EI_ABIVERSION` 2, and have the 14 program headers of doc-31.
+Beyond that:
+
+- The process parameters are 0x60 bytes. The SDK version at `+0x14` is `0x02000009` and the word at `+0x10` is
+  `0x08050001`. So a title may name an SDK far older than the console's firmware.
+- `DT_INIT` is `0x20` and `DT_FINI` `0xc0`, both in the code segment. `DT_DEBUG` and `0x61000011` are present
+  and 0.
+- The constructor array tags hold an address in the RELRO segment, and size 0 (one title: 0x18 for
+  `DT_INIT_ARRAYSZ`).
+- Both import from `libSceLibcInternal`, and both ship `sce_module/libc.prx`.
+- The file name in the path segment is `eboot.elf`.
 
 ## 4. What a launch looks like
 
@@ -107,10 +139,44 @@ starts to replace the title with an image named `exit`; there is none. Compare t
 
 The pid is decimal in kernel lines and hexadecimal in `[Syscore App]` lines: 1312 is `0x520`.
 
-## 6. Still open
+## 6. orbsdk's own title
 
-- What a crash report of a native title looks like. No title crashed. The first orbsdk image can fault on
-  purpose after its last line, as `tests/g1-smoke` does.
-- Whether stdout reaches klog (section 4).
-- How a title ends when `main` returns.
+`tests/prospero-hello` ran on the fourth launch. The three before it are what a title needs:
+
+| launch | what was new | result |
+|---|---|---|
+| 1 | the first image | accepted (`EXEC`), stopped in `libkernel` before the entry point |
+| 2 | heap size and mode in the libc parameters | the same place |
+| 3 | the import `Need_sceLibcInternal` | stopped later: `PRX_SCE_MODULE_LOAD_ERROR`, no `/app0/sce_module` file |
+| 4 | `sce_module/libc.prx`, orbsdk's own stub | runs to its last line |
+
+- **`sceKernelDebugOutText` reaches klog; `sceKernelWrite` to descriptor 1 does not.** Every line was sent to both,
+  18 arrived, all from the first. On the PS4 both do (doc-4).
+- `sce_module/libc.prx` is enough. The PS4 also insists on `libSceFios2.prx`. The stub was loaded, and the line its
+  `module_start` prints was not seen.
+- Replacing a file in the title's folder takes effect at the next launch. The `fingerprint` in a crash report is the
+  build id, so it tells which build ran.
+- `argv[0]` is empty. The executable is at `0x400000`.
+
+**A crash report** begins with `# A user thread receives a fatal signal` and gives the signal or exception, the
+registers, a backtrace, and each module with its address range and fingerprint. The console deletes its memory dump
+afterwards.
+
+**`sceKernelVirtualQuery` accepts `0x48` bytes and writes all of them.** For a flexible mapping of `0x24000` bytes at
+`0x20001c000`, protection 3, named `orbsdk-g3`:
+
+| offset | content | read as |
+|---|---|---|
+| `0x00` | `0x20001c000` | start |
+| `0x08` | `0x200040000` | end |
+| `0x10` | 0 | not known |
+| `0x18` | 3 | protection |
+| `0x1c` | 0 | not known |
+| `0x20` | `0x11` | flags, not known which |
+| `0x21` | `orbsdk-g3` | the name |
+
+## 7. Still open
+
+- How a title ends when `main` returns through a real `exit`.
 - Whether a `.pkg` written by us installs.
+- Which fields of `param.json` are needed. Ours has `0x0` for both versions.

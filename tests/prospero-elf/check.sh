@@ -251,8 +251,8 @@ printf '#include <unistd.h>\nchar **environ; const char *__progname; int orbsdk_
 printf 'int orbsdk_nowhere(void) { return 0; }\n' > "${W}/stub.c"
 printf 'int probe_exported(int);\nint mod2_fn(void) { return probe_exported(1); }\n' > "${W}/mod2.c"
 for f in exe mod small nowhere stub mod2; do "${CC[@]}" "${W}/${f}.c" -o "${W}/${f}.o" || die "${f}.c does not compile"; done
-"${LINK[@]}" -pie "${W}/exe.o" "${LIB}"/{crt1.o,libScePosix.so,libSceAjm.so,libkernel.so} -o "${W}/exe.elf" || die "the executable does not link"
-"${LINK[@]}" -pie "${W}/small.o" "${LIB}"/{crt1.o,libkernel.so} -o "${W}/small.elf" || die "the small executable does not link"
+"${LINK[@]}" -pie "${W}/exe.o" "${LIB}"/{crt1.o,libScePosix.so,libSceAjm.so,libkernel.so,libSceLibcInternal.so} -o "${W}/exe.elf" || die "the executable does not link"
+"${LINK[@]}" -pie "${W}/small.o" "${LIB}"/{crt1.o,libkernel.so,libSceLibcInternal.so} -o "${W}/small.elf" || die "the small executable does not link"
 "${LINK[@]}" "${MODULE[@]}" "${W}/mod.o" "${LIB}"/{crtlib.o,libkernel.so} -o "${W}/mod.elf" 2>/dev/null || die "the module does not link"
 mkdir "${W}/2"
 for o in "${W}" "${W}/2"; do
@@ -297,9 +297,9 @@ for f in ("exe", "small", "mod"):
     assert r(i) == r(o) and len(r(o)) > 3, "the relocations"
 o = Image(open(f"{w}/exe.oelf", "rb").read())
 libs = [(v >> 48, o.string(v & 0xFFFFFFFF)) for t, v in o.dyn if t == 0x61000049]
-assert libs == [(0, "libScePosix"), (1, "libkernel"), (2, "libSceAjm")], libs
+assert libs == [(0, "libScePosix"), (1, "libkernel"), (2, "libSceAjm"), (3, "libSceLibcInternal")], libs
 need = [o.string(v) for t, v in o.dyn if t == 1]
-assert need == ["libkernel.prx", "libSceAjm.native.prx"], need      # the file's name, which is not the module's
+assert need == ["libkernel.prx", "libSceAjm.native.prx", "libSceLibcInternal.prx"], need      # the file's name, which is not the module's
 assert {x[2] for x in o.relocs(7, 8)} == {1, 6, 8}, "the executable has too few kinds of relocation to check"
 i = Image(open(f"{w}/exe.elf", "rb").read())
 assert 12 in i.tag and 13 in i.tag and (o.tag[12], o.tag[13]) == (i.tag[12], i.tag[13]), "DT_INIT and DT_FINI"
@@ -430,7 +430,7 @@ for f in ("host", "mod2"):
     bad = rules(open(f"{w}/{f}.oelf", "rb").read(), {nid("probe_exported"): "probe_exported"})
     assert not bad, (f, bad)
 h, m = SceElf(w + "/host.oelf"), SceElf(w + "/mod2.oelf")
-assert h.sdk_version == 0x12000000 and list(h.export_libs) == [3] and [s["nid"] for s in h.exports()] == [nid("probe_exported")]
+assert h.sdk_version == 0x12000000 and list(h.export_libs) == [4] and [s["nid"] for s in h.exports()] == [nid("probe_exported")]
 assert [(s["nid"], s["lib"], s["mod"]) for s in m.imports()] == [(nid("probe_exported"), "libhost", "host")]
 EOF
 
@@ -468,8 +468,8 @@ refuse() { # refuse <what> <text of the message> <arguments>...
 }
 "${LLD}" -shared -m elf_x86_64 -soname libNowhere.so "${W}/stub.o" -o "${W}/libNowhere.so" &&
 "${LLD}" -shared -m elf_x86_64 -soname libSceAjm.so "${W}/stub.o" -o "${W}/fakeAjm.so" &&
-"${LINK[@]}" -pie "${W}/nowhere.o" "${LIB}"/{crt1.o,libkernel.so} "${W}/libNowhere.so" -o "${W}/lib.elf" &&
-"${LINK[@]}" -pie "${W}/nowhere.o" "${LIB}"/{crt1.o,libkernel.so} "${W}/fakeAjm.so" -o "${W}/sym.elf" || die "the controls do not link"
+"${LINK[@]}" -pie "${W}/nowhere.o" "${LIB}"/{crt1.o,libkernel.so,libSceLibcInternal.so} "${W}/libNowhere.so" -o "${W}/lib.elf" &&
+"${LINK[@]}" -pie "${W}/nowhere.o" "${LIB}"/{crt1.o,libkernel.so,libSceLibcInternal.so} "${W}/fakeAjm.so" -o "${W}/sym.elf" || die "the controls do not link"
 refuse "a library no database has" "names library libNowhere" "${W}/lib.elf"
 refuse "a symbol no database has" "keep their plain name: orbsdk_nowhere" "${W}/sym.elf"
 refuse "the PS4's writer on a PS5 link" "expected exactly one PT_INTERP" --target orbis "${W}/exe.elf"

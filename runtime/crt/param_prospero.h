@@ -7,7 +7,7 @@
 struct orbsdk_libc_param {
 	uint64_t size;
 	uint32_t entry_count;           /* 14 in all 58 */
-	uint32_t unknown_0c;            /* 0 in all 58; the PS4's has 1 */
+	uint32_t unknown_0c;            /* 0 in all 58; 1 in titles that run, as on the PS4 */
 	const size_t *heap_size;        /* 0x10 */
 	const void *unknown_18;         /* null in all 58 */
 	const unsigned int *heap_extended; /* 0x20 */
@@ -50,11 +50,13 @@ _Static_assert(offsetof(struct orbsdk_libc_param, need_libc) == 0x48, "need_libc
 
 #define ORBSDK_RELRO __attribute__((section(".data.rel.ro")))
 
-/* As on the PS4: null unless a program opts in to a larger libc heap (doc-12). */
-extern const size_t __orbsdk_libc_heap_size __attribute__((weak, visibility("hidden")));
-extern const unsigned int __orbsdk_libc_heap_extended __attribute__((weak, visibility("hidden")));
+/* libSceLibcInternal sets up its heap before the entry point, and the process stops if that fails. The
+ * values are those of titles that run (doc-31); a program can define its own. */
+__attribute__((weak, visibility("hidden"))) const size_t __orbsdk_libc_heap_size = 0x10000000;
+__attribute__((weak, visibility("hidden"))) const unsigned int __orbsdk_libc_heap_extended = 1;
 
-#ifdef ORBSDK_CRT_NEED_LIBC_INTERNAL
+/* Without this import the console stops a title before its entry point (doc-31, section 6). */
+#ifndef ORBSDK_CRT_NO_LIBC_INTERNAL
 extern const int Need_sceLibcInternal;
 #define ORBSDK_NEED_LIBC &Need_sceLibcInternal
 #else
@@ -66,6 +68,7 @@ ORBSDK_RELRO static const struct orbsdk_new_replace _sceLibcNewReplace = { sizeo
 ORBSDK_RELRO static const struct orbsdk_libc_param _sceLibcParam = {
 	.size = sizeof _sceLibcParam,
 	.entry_count = 14,
+	.unknown_0c = 1,
 	.heap_size = &__orbsdk_libc_heap_size,
 	.heap_extended = &__orbsdk_libc_heap_extended,
 	.malloc_replace = &_sceLibcMallocReplace,

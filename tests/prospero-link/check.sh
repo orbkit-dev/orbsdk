@@ -39,7 +39,7 @@ printf 'int sceKernelUsleep(unsigned);\nint f(int a) { return sceKernelUsleep((u
 link() { # link <out> <crt object> <object> <mode...>
   local out="$1" crt="$2" obj="$3"; shift 3
   "${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 --script="${SCRIPT:-${LIB}/ldscripts/prospero.ld}" -z max-page-size=0x4000 \
-    --eh-frame-hdr --hash-style=sysv -z nodynamic-undefined-weak "$@" "${obj}" "${LIB}/${crt}" "${LIB}/libkernel.so" \
+    --eh-frame-hdr --hash-style=sysv -z nodynamic-undefined-weak "$@" "${obj}" "${LIB}/${crt}" "${LIB}"/{libkernel,libSceLibcInternal}.so \
     -o "${out}" >"${W}/log" 2>&1 || { die "$(basename "${out}") does not link: $(head -2 "${W}/log")"; return 1; }
 }
 "${CC}" -O2 -c "${W}/exe.c" -o "${W}/exe.o" && "${CC}" -O2 -DBARE -c "${W}/exe.c" -o "${W}/bare.o" \

@@ -6,7 +6,7 @@
  * and .init_array once, then main, then the libc's exit. The parameter layouts are measured off a
  * working executable. ORB-36, ORB-57; provenance and measurements in doc-19.
  *
- * Probe knobs: ORBSDK_CRT_ATEXIT_CLEANUP; ORBSDK_CRT_NEED_LIBC_INTERNAL on the PlayStation 5.
+ * Probe knobs: ORBSDK_CRT_ATEXIT_CLEANUP; ORBSDK_CRT_NO_LIBC_INTERNAL on the PlayStation 5.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -111,6 +111,12 @@ static void run_fini_array(void)
 	for (void (*const *f)(void) = __fini_array_end; f > __fini_array_start;)
 		(*--f)();
 }
+
+#ifdef __PROSPERO__
+/* Empty: they give the image the DT_INIT and DT_FINI that every PS5 executable has (doc-31). */
+__attribute__((visibility("hidden"))) void _init(void) {}
+__attribute__((visibility("hidden"))) void _fini(void) {}
+#endif
 
 static char *orbsdk_empty_environ[1];
 
