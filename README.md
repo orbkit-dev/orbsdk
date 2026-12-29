@@ -149,7 +149,7 @@ branch. [`scripts/env.sh`](scripts/env.sh) lists where each is expected and the 
 | Fork | Of | Why |
 |---|---|---|
 | [mesa-ps4](https://github.com/orbis-ports/mesa-ps4) | [Mesa](https://gitlab.freedesktop.org/mesa/mesa) | the console's GPU interface; a permanent fork ([decision-13](docs/decisions/decision-13%20-%20Mesa-stays-a-permanent-fork.md)) |
-| [SDL2](https://github.com/orbis-ports/SDL2) | [SDL](https://github.com/libsdl-org/SDL) 2.32.10 | video, audio and input for the console |
+| [SDL2](https://github.com/orbkit-dev/SDL2) | [SDL](https://github.com/libsdl-org/SDL) 2.32.10 | video, audio and input for the console |
 | [LibOrbisPkg](https://github.com/orbis-ports/LibOrbisPkg) | [LibOrbisPkg](https://github.com/maxton/LibOrbisPkg) 0.2 | two lines, to build with .NET 10 |
 
 `scripts/package-sdk.sh` then writes the whole SDK as one archive to `build/dist/`. Unpack it anywhere and
