@@ -68,9 +68,9 @@ class SceElf:
                     return p[2] + value - p[3]
             raise ValueError(f"{path}: address {value:#x} is in no PT_LOAD")
         # The SDK version a module or program was built with: a u32 in its parameters, at offset 16
-        # except in a PS5 program's, where 16 holds something else and 20 the version.
+        # on the PS4 and 20 on the PS5, where 16 holds something else.
         param = [p for p in phs if p[0] in (PT_SCE_PROCPARAM, PT_SCE_MODULEPARAM) and p[5] >= 24]
-        at = 20 if param and self.format == "ps5" and param[0][0] == PT_SCE_PROCPARAM else 16
+        at = 20 if self.format == "ps5" else 16
         self.sdk_version = struct.unpack_from("<I", d, param[0][2] + at)[0] if param else None
         dynoff, dynsz = dyn[0][2], dyn[0][5]
         tags = []

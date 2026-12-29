@@ -22,6 +22,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "${TMP}"' EXIT
 # Freestanding: the crt needs only the compiler's stddef.h and stdint.h, not the sysroot.
 CC=("${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 -ffreestanding -fPIC -O2
     -fno-stack-protector -funwind-tables -Wall -Wextra -Werror -std=c11)
+[[ ${ORBSDK_TARGET} == orbis ]] || CC+=(-D__PROSPERO__=1)
 "${CC[@]}" -c "${SRC}/start.S" -o "${TMP}/start.o"
 "${CC[@]}" -fomit-frame-pointer "$@" -c "${SRC}/crt1.c" -o "${TMP}/crt1c.o"
 "${ORBSDK_LLVM_BIN}/ld.lld" -r "${TMP}/start.o" "${TMP}/crt1c.o" -o "${OUTDIR}/crt1.o"

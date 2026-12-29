@@ -6,7 +6,7 @@
  * and .init_array once, then main, then the libc's exit. The parameter layouts are measured off a
  * working executable. ORB-36, ORB-57; provenance and measurements in doc-19.
  *
- * Probe knob: ORBSDK_CRT_ATEXIT_CLEANUP.
+ * Probe knobs: ORBSDK_CRT_ATEXIT_CLEANUP; ORBSDK_CRT_NEED_LIBC_INTERNAL on the PlayStation 5.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -14,6 +14,9 @@
 /* --- process parameters: .data.sce_process_param, which the post-link step makes PT_SCE_PROCPARAM
    (tools/orbis-elf.py since ORB-26; create-fself before it, byte-identically) --- */
 
+#ifdef __PROSPERO__
+#include "param_prospero.h"
+#else
 /* Sony's libc refuses to start without it (PRX_RUNTIME_ERROR, measured); the malloc/new replace
  * table slots may be null (measured). */
 struct orbsdk_libc_param {
@@ -74,6 +77,7 @@ static struct orbsdk_process_param _sceProcessParam = {
 	.mem_param = &_sceKernelMemParam,
 	.fs_param = &_sceKernelFsParam,
 };
+#endif
 
 /* crtbegin's handle for __cxa_atexit: null in an executable (FreeBSD crtbegin.c, !SHARED). */
 __attribute__((visibility("hidden"))) void *__dso_handle = 0;

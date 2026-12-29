@@ -59,12 +59,12 @@ def image(path, ps5, program=False, export_tag=None):
 w = sys.argv[1]
 a, b = image(w + "/4", False), image(w + "/5", True)
 assert (a.format, b.format) == ("ps4", "ps5"), (a.format, b.format)
-for k in ("module", "needed_modules", "export_libs", "import_libs", "symbols", "soname", "sdk_version"):
+for k in ("module", "needed_modules", "export_libs", "import_libs", "symbols", "soname"):
     assert getattr(a, k) == getattr(b, k), (k, getattr(a, k), getattr(b, k))
 assert b.module["name"] == "libtest" and b.exports()[0]["lib"] == "libtest" and b.imports()[0]["mod"] == "libkernel"
-assert b.sdk_version == 0xAAAA0001
-assert image(w + "/6", True, program=True).sdk_version == 0x13600007, "a PS5 program's SDK version is at +0x14"
-assert image(w + "/7", False, program=True).sdk_version == 0xAAAA0001
+for program in (False, True):
+    assert image(w + "/6", True, program).sdk_version == 0x13600007, "the PS5's SDK version is at +0x14"
+    assert image(w + "/7", False, program).sdk_version == 0xAAAA0001, "the PS4's is at +0x10"
 assert image(w + "/8", True, export_tag=0x61000013).exports()[0]["lib"] is None, "a PS4 tag was accepted in a PS5 image"
 EOF
 

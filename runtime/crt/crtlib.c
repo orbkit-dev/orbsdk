@@ -11,6 +11,27 @@
 
 /* .data.sce_module_param, which the post-link step turns into PT_SCE_MODULEPARAM (tools/orbis-elf.py
  * since ORB-26; create-fself before it, byte-identically). */
+#ifdef __PROSPERO__
+/* 581 modules of firmware 13.60 have these values, apart from the two version fields. doc-31 */
+struct orbsdk_module_param {
+	uint64_t size;
+	uint32_t magic;
+	uint32_t version;
+	uint32_t unknown_10;            /* 0x13590001 in 560 */
+	uint32_t sdk_version;           /* 0x13600007 in 540 */
+	uint64_t unknown_18;            /* 1 or 0 */
+};
+_Static_assert(sizeof(struct orbsdk_module_param) == 0x20, "module param layout");
+__attribute__((section(".data.sce_module_param"), aligned(16), used))
+static struct orbsdk_module_param _sceModuleParam = {
+	.size = sizeof _sceModuleParam,
+	.magic = 0x3c13f4bf,
+	.version = 3,
+	.unknown_10 = 0x13590001,
+	.sdk_version = 0x13600007,
+	.unknown_18 = 1,
+};
+#else
 struct orbsdk_module_param {
 	uint64_t size;
 	uint32_t magic;
@@ -27,6 +48,7 @@ static struct orbsdk_module_param _sceModuleParam = {
 	.version = 1,
 	.sdk_version = 0x01000051,      /* measured in a working module */
 };
+#endif
 
 /* A shared object's handle is its own address (FreeBSD crtbegin.c, SHARED). */
 __attribute__((visibility("hidden"))) void *__dso_handle = &__dso_handle;

@@ -700,7 +700,8 @@ proceed in parallel:
 - `orbis-elf --target prospero`: standard dynamic tags in a segment without permissions, tags
   `0x61000041`–`49`, `PT_GNU_RELRO`. This is clean-room work: the writer gets S12's tables and
   measurements of the dump, and is forbidden to read `ps5-payload-dev` (GPL-3.0) or any other fake-signing tool.
-- A linker script and process parameters for the PS5: five loads, a 0x60-byte block, the SDK at +0x14.
+- A linker script and process parameters for the PS5: five loads, a 0x60-byte block, the SDK at +0x14. Done;
+  doc-31.
 
 *Done when* our dumper reads our PS5 output and a system image the same way, and a negative control
 with one wrong tag fails.

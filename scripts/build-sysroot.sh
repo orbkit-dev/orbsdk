@@ -242,13 +242,9 @@ if [[ -s ${PREFIX}/lib/libc++.a ]]; then
 fi
 # The crt is freestanding — it needs the compiler and nothing from this sysroot — so it is built
 # here, where the first pass can already produce it (runtime/crt, ORB-36, doc-19).
-if [[ ${T} == orbis ]]; then
 bash "${ORBSDK_ROOT}/runtime/crt/build.sh" "${ORBSDK_BUILD}/crt" >/dev/null || die "the crt did not build"
 cp "${ORBSDK_BUILD}"/crt/*.o "${OUT}/usr/lib/"
-cp "${ORBSDK_ROOT}/sysroot/ldscripts/orbis.ld" "${OUT}/usr/lib/ldscripts/"
-else
-  MISSING+=("crt and linker script (ORB-100)")
-fi
+cp "${ORBSDK_ROOT}/sysroot/ldscripts/${T}.ld" "${OUT}/usr/lib/ldscripts/"
 # What the libc does not do and the platform still needs: liborbis (ORB-40) and the surviving
 # corrections (runtime/libc-fixes, ORB-19). The musl-era members of both are gone (ORB-58, doc-11).
 for a in liborbis.a liborbis-compat.a; do
@@ -508,8 +504,8 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
 NOTICE
 if [[ ${T} != orbis ]]; then
-  # Nothing here comes from OpenOrbis, or from runtime/crt and liborbis yet.
-  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/(crt1|liborbis))/d; s/nids\/ \(doc-18\)/nids\/prospero (doc-30)/' "${OUT}/NOTICE.md"
+  # Nothing here comes from OpenOrbis, or from liborbis yet.
+  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/liborbis)/d; s/nids\/ \(doc-18\)/nids\/prospero (doc-30)/' "${OUT}/NOTICE.md"
   rm "${OUT}/NOTICE.md.bak"
   printf '| usr/include/%s | [orbabi](https://github.com/orbkit-dev/orbabi) at %s, generated from measurements of the console (decision-32) | Unlicense; the descriptions marked FreeBSD are under usr/include/%s/LICENSE-FreeBSD |\n' \
     "${T}" "${ORBSDK_ORBABI_COMMIT}" "${T}" >> "${OUT}/NOTICE.md"

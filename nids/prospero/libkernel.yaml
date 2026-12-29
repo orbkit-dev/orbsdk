@@ -6,7 +6,7 @@ module: "libkernel"
 file: "/system/common/lib/libkernel.sprx"
 variants: ["/system/common/lib/libkernel_sys.sprx", "/system/common/lib/libkernel_web.sprx"]
 firmware: "13.60"
-sdk_version: "0x13590001"
+sdk_version: "0x13600007"
 version: [1, 1]
 source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbdata@e7159c5; modules from a decrypted firmware 13.60"
 libraries:
@@ -687,13 +687,13 @@ libraries:
   - {"name": "sceKernelConvertLocaltimeToUtc", "nid": "0NTHN1NKONI", "type": "function", "args": "unknown"}
   - {"name": "sceKernelConvertUtcToLocaltime", "nid": "-o5uEDpN+oY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelCreateEport", "nid": "KF25CDxFn48", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelCreateEqueue", "nid": "D0OdFMjp46I", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelCreateEqueue", "nid": "D0OdFMjp46I", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceKernelCreateEventFlag", "nid": "BpFoboUJoZU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelCreateSema", "nid": "188x57JYp0g", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugAcquireAndUpdateDebugRegister", "nid": "FMvo0UFMf-o", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugGetAppStatus", "nid": "XECwgo2nbek", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugGetPauseCount", "nid": "CgfvQDFAtYU", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelDebugGpuPaDebugIsInProgress", "nid": "+iVwFsjXaFQ", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelDebugGpuPaDebugIsInProgress", "nid": "+iVwFsjXaFQ", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelDebugOutText", "nid": "9JYNqN6jAKI", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugRaiseException", "nid": "OMDRKKAZ8I4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugRaiseExceptionOnReleaseMode", "nid": "zE-wXIZjLoM", "type": "function", "args": "unknown"}
@@ -702,7 +702,7 @@ libraries:
   - {"name": "sceKernelDebugReleaseDebugContext", "nid": "8rHK-6bbvqM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDeleteCpumodeEvent", "nid": "OwjivtyfODU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDeleteEport", "nid": "HhGAQ+ffliw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelDeleteEqueue", "nid": "jpFjmgAC5AE", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelDeleteEqueue", "nid": "jpFjmgAC5AE", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceKernelDeleteEventFlag", "nid": "8mql9OcQnd4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDeleteFileEvent", "nid": "UmXngHKB6is", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDeleteGpuExceptionEvent", "nid": "8skggWXlSqM", "type": "function", "args": "unknown"}
@@ -718,7 +718,7 @@ libraries:
   - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelEnableDmemAliasing2", "nid": "v4V7yvdU9zo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelEnablePthreadObjectCheck", "nid": "vhlQXKkQFe0", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelError", "nid": "D4yla3vx4tY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelError", "nid": "D4yla3vx4tY", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceKernelEventLogInit", "nid": "c7noapHDHWU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelEventLogPread", "nid": "H6bIN2qvlxY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelEventLogRead", "nid": "L6WLBSYfL6k", "type": "function", "args": "unknown"}
@@ -728,11 +728,11 @@ libraries:
   - {"name": "sceKernelFdatasync", "nid": "30Rh4ixbKy4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelFlock", "nid": "YDg-SQj66AQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelFstat", "nid": "kBwCPsYX-m4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelFsync", "nid": "fTx66l5iWIA", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelFsync", "nid": "fTx66l5iWIA", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceKernelFtruncate", "nid": "VW3TVZiM4-E", "type": "function", "args": "unknown"}
   - {"name": "sceKernelFutimes", "nid": "NLq2b1jOaN0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetAllowedSdkVersionOnSystem", "nid": "YeU23Szo3BM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetAppInfo", "nid": "G-MYv5erXaU", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetAppInfo", "nid": "G-MYv5erXaU", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (int64_t, void *)"}
   - {"name": "sceKernelGetAslrStatus", "nid": "1UOnecNlNW0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetAutoUpdateVersion", "nid": "CL9DIlKFCnA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetBackupRestoreMode", "nid": "QtLhuYZf9jg", "type": "function", "args": "unknown"}
@@ -742,7 +742,7 @@ libraries:
   - {"name": "sceKernelGetBioUsageAll", "nid": "n0FvTzIPodM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetBootReqNotifyCount", "nid": "oYr9L7WSCww", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetCallRecord", "nid": "ikkTGg4Cshw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCompiledSdkVersion", "nid": "WB66evu8bsU", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetCompiledSdkVersion", "nid": "WB66evu8bsU", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "sceKernelGetCompiledSdkVersionByPath", "nid": "jgYD8N1DILg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetCompiledSdkVersionByPid", "nid": "8BrtU9maWG4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetCpuFrequency", "nid": "iUohlUDiGac", "type": "function", "args": "unknown"}
@@ -759,28 +759,28 @@ libraries:
   - {"name": "sceKernelGetDebugMenuMiniModeForRcmgr", "nid": "JVYt1hlHSvo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetDebugMenuModeForPsmForRcmgr", "nid": "qYwuXe0hTHs", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetDebugMenuModeForRcmgr", "nid": "opMiSfTJyJo", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetDirectMemorySize", "nid": "pO96TwzOm5E", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetDirectMemorySize", "nid": "pO96TwzOm5E", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "size_t (void)"}
   - {"name": "sceKernelGetDirectMemoryType", "nid": "BC+OG5m9+bw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetEventData", "nid": "kwGyyjohI50", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetEventError", "nid": "Uu-iDFC9aUc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetEventFflags", "nid": "Q0qr9AyqJSk", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetEventFilter", "nid": "23CPPI1tyBY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetEventId", "nid": "mJ7aghmgvfc", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetEventUserData", "nid": "vz+pg2zdopI", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetEventFilter", "nid": "23CPPI1tyBY", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "sceKernelGetEventId", "nid": "mJ7aghmgvfc", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void *)"}
+  - {"name": "sceKernelGetEventUserData", "nid": "vz+pg2zdopI", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void *)"}
   - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetExtLibcHandle", "nid": "OA7xpGDL8sY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetFakeFinalizeMenuForRcmgr", "nid": "cVC4JXxpb-s", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetFlagedUpdaterForRcmgr", "nid": "LJVcP+0wRIk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetForceUpdateModeForRcmgr", "nid": "we5t5V4Fc70", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelGetGPI", "nid": "4oXYe9Xmk0Q", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetGPO", "nid": "6sy3Y9QjOJw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetHwFeatureInfoForDecid", "nid": "ZTJiZPZvNk4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetIdPs", "nid": "lZG-WlKxRqQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetIdTableCurrentCount", "nid": "2YsHtbvCrgs", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetIpcPath", "nid": "ePRSOZsroIQ", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetIpcPath", "nid": "ePRSOZsroIQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceKernelGetLibkernelTextLocation", "nid": "AmJ0mn2l4lM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetMainSocId", "nid": "0vTn5IDMU9A", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetMainSocId", "nid": "0vTn5IDMU9A", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelGetModuleInfo", "nid": "kUpgrXIrz7Q", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetModuleInfoForUnwind", "nid": "RpQJJVKTiFM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": "unknown"}
@@ -792,11 +792,11 @@ libraries:
   - {"name": "sceKernelGetPagingStatsOfAllObjects", "nid": "NSw6bEcrtWo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetPagingStatsOfAllThreads", "nid": "7hsMq4oz0Sc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetPhysPageSize", "nid": "Zzxstsom9-w", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProcParam", "nid": "959qrazPIrg", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetProcParam", "nid": "959qrazPIrg", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelGetProcessName", "nid": "fUJRLEbJOuQ", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProcessTime", "nid": "4J2sUJmuHZQ", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProcessTimeCounter", "nid": "fgxnMeTNUtY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProcessTimeCounterFrequency", "nid": "BNowx2l588E", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetProcessTime", "nid": "4J2sUJmuHZQ", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
+  - {"name": "sceKernelGetProcessTimeCounter", "nid": "fgxnMeTNUtY", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
+  - {"name": "sceKernelGetProcessTimeCounterFrequency", "nid": "BNowx2l588E", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelGetProcessType", "nid": "+g+UP8Pyfmo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetProductCode", "nid": "pyAyDVpDOhw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetProductStr", "nid": "tlLu+KqzgDY", "type": "function", "args": "unknown"}
@@ -828,7 +828,7 @@ libraries:
   - {"name": "sceKernelGetSystemSwVersion", "nid": "Mv1zUObHvXI", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetThreadName", "nid": "4vkZwDJbMx0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetTraceMemoryStats", "nid": "Od0uMJZoVWg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetTscFrequency", "nid": "1j3S3n-tTW4", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetTscFrequency", "nid": "1j3S3n-tTW4", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelGetUtokenDataExecutionForRcmgr", "nid": "ToKKfC8tKIk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetUtokenExpirationTimeNotafterForRcmgr", "nid": "8PGQdZFioFQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetUtokenExpirationTimeNotbeforeForRcmgr", "nid": "Htwoe5tvNYg", "type": "function", "args": "unknown"}
@@ -845,7 +845,7 @@ libraries:
   - {"name": "sceKernelGetdirentries", "nid": "taRWhTJFTgE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGettimeofday", "nid": "ejekcaNQNq0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGettimezone", "nid": "kOcnerypnQA", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelHasNeoMode", "nid": "rNRtm1uioyY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelHasNeoMode", "nid": "rNRtm1uioyY", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelHwHasOpticalOut", "nid": "l-zbaxNzruE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelHwHasWlanBt", "nid": "+ofrEv1aAU0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccControlBDPowerState", "nid": "1wxFFk3xIhA", "type": "function", "args": "unknown"}
@@ -899,7 +899,7 @@ libraries:
   - {"name": "sceKernelIsKratos", "nid": "miPa6vSAqos", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIsMainOnStanbyMode", "nid": "Jp76d0USJeM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIsMainOnStandbyMode", "nid": "vZser6ysSbM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelIsNeoMode", "nid": "WslcK1FQcGI", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelIsNeoMode", "nid": "WslcK1FQcGI", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsPs4Process", "nid": "Yrwoq3bti3c", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIsStack", "nid": "yDBwVAolDgg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIsTestKit", "nid": "1CVP7E-WFKk", "type": "function", "args": "unknown"}
@@ -951,8 +951,8 @@ libraries:
   - {"name": "sceKernelNotifySystemSuspendStart", "nid": "da6-yq0GbLg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelOpen", "nid": "1G3lF1Gg1k8", "type": "function", "args": "unknown"}
   - {"name": "sceKernelOpenEport", "nid": "wibWed78GyY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelOpenEventFlag", "nid": "1vDaenmJtyA", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelOpenEventFlag", "nid": "1vDaenmJtyA", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
+  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceKernelPollEventFlag", "nid": "9lvj5DjHZiA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelPollSema", "nid": "12wOHk8ywb0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelPread", "nid": "+r3rMFwItV4", "type": "function", "args": "unknown"}
@@ -968,7 +968,7 @@ libraries:
   - {"name": "sceKernelRandomizedPath", "nid": "p2suRCR4KqE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelRdup", "nid": "LxIacrWiJ3w", "type": "function", "args": "unknown"}
   - {"name": "sceKernelRead", "nid": "Cg4srZ6TKbU", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelReadTsc", "nid": "-2IRUCO--PM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelReadTsc", "nid": "-2IRUCO--PM", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelReadv", "nid": "QqxBetgJH+g", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReboot", "nid": "bXxVDD3VuWc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReleaseDirectMemory", "nid": "MBuItvba6z8", "type": "function", "args": "unknown"}
@@ -1020,14 +1020,14 @@ libraries:
   - {"name": "sceKernelSuspendDirectMemoryRelease", "nid": "C8wi8QOUQQk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSync", "nid": "uvT2iYBBnkY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelTerminateSysCore", "nid": "hUN72ocX6gM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelTitleWorkaroundIsEnabled", "nid": "1yca4VvfcNA", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelTitleWorkdaroundIsEnabled", "nid": "GST42pfUfMc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelTitleWorkaroundIsEnabled", "nid": "1yca4VvfcNA", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t, void *)"}
+  - {"name": "sceKernelTitleWorkdaroundIsEnabled", "nid": "GST42pfUfMc", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t, void *)"}
   - {"name": "sceKernelTraceMemoryTypeProtect", "nid": "eESTogkCMPE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelTriggerEport", "nid": "is-XQhYPRaQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelTriggerUserEvent", "nid": "F6e0kwo4cnk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelTruncate", "nid": "WlyEA-sLDf0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelUnlink", "nid": "AUXVxWeJU-A", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelUsleep", "nid": "1jfXLRVzisc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelUsleep", "nid": "1jfXLRVzisc", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceKernelUtimes", "nid": "0Cq8ipKr9n0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelUuidCreate", "nid": "Xjoosiw+XPI", "type": "function", "args": "unknown"}
   - {"name": "sceKernelVirtualQuery", "nid": "rVjRvHJ0X6c", "type": "function", "args": "unknown"}
@@ -1041,22 +1041,22 @@ libraries:
   - {"name": "sceKernelYieldCpumode", "nid": "BtJ3gH33xss", "type": "function", "args": "unknown"}
   - {"name": "sceLibcMspaceCreateForMonoMutex", "nid": "pi90NsG3zPA", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAtfork", "nid": "i1kREW2pchs", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrDestroy", "nid": "62KCwEMmzcM", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrDestroy", "nid": "62KCwEMmzcM", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadAttrGet", "nid": "x1X76arYMxU", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrGetaffinity", "nid": "8+s5BzZjxSg", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrGetdetachstate", "nid": "JaRMy+QcpeU", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrGetguardsize", "nid": "txHtngJ+eyc", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrGetinheritsched", "nid": "lpMP8HhkBbg", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrGetschedparam", "nid": "FXPWHNk8Of0", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrGetschedparam", "nid": "FXPWHNk8Of0", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "scePthreadAttrGetschedpolicy", "nid": "NMyIQ9WgWbU", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrGetscope", "nid": "+7B2AEKKns8", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrGetstack", "nid": "-quPa4SEJUw", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrGetstack", "nid": "-quPa4SEJUw", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *, void *)"}
   - {"name": "scePthreadAttrGetstackaddr", "nid": "Ru36fiTtJzA", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrGetstacksize", "nid": "-fA+7ZlGDQs", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrInit", "nid": "nsYoNRywwNg", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrSetaffinity", "nid": "3qxgM4ezETA", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrSetaffinity", "nid": "3qxgM4ezETA", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t)"}
   - {"name": "scePthreadAttrSetcreatesuspend", "nid": "GZSR0Ooae9Q", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrSetdetachstate", "nid": "-Wreprtu0Qs", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrSetdetachstate", "nid": "-Wreprtu0Qs", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t)"}
   - {"name": "scePthreadAttrSetguardsize", "nid": "El+cQ20DynU", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrSetinheritsched", "nid": "eXbUSpEaTsA", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrSetschedparam", "nid": "DzES9hQF4f4", "type": "function", "args": "unknown"}
@@ -1064,7 +1064,7 @@ libraries:
   - {"name": "scePthreadAttrSetscope", "nid": "YdZfEZfRnPk", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrSetstack", "nid": "Bvn74vj6oLo", "type": "function", "args": "unknown"}
   - {"name": "scePthreadAttrSetstackaddr", "nid": "F+yfmduIBB8", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrSetstacksize", "nid": "UTXzJbWhhTE", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrSetstacksize", "nid": "UTXzJbWhhTE", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t)"}
   - {"name": "scePthreadBarrierDestroy", "nid": "HudB2Jv2MPY", "type": "function", "args": "unknown"}
   - {"name": "scePthreadBarrierInit", "nid": "5dgOEPsEGqw", "type": "function", "args": "unknown"}
   - {"name": "scePthreadBarrierWait", "nid": "t9vVyTglqHQ", "type": "function", "args": "unknown"}
@@ -1073,17 +1073,17 @@ libraries:
   - {"name": "scePthreadBarrierattrInit", "nid": "SDkV9xhINKI", "type": "function", "args": "unknown"}
   - {"name": "scePthreadBarrierattrSetpshared", "nid": "NpfpcLf5PYM", "type": "function", "args": "unknown"}
   - {"name": "scePthreadCancel", "nid": "qBDmpCyGssE", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondBroadcast", "nid": "JGgj7Uvrl+A", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondDestroy", "nid": "g+PZd2hiacg", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondInit", "nid": "2Tb92quprl0", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondSignal", "nid": "kDh-NfxgMtE", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadCondBroadcast", "nid": "JGgj7Uvrl+A", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "scePthreadCondDestroy", "nid": "g+PZd2hiacg", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "scePthreadCondInit", "nid": "2Tb92quprl0", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *, void *)"}
+  - {"name": "scePthreadCondSignal", "nid": "kDh-NfxgMtE", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadCondSignalto", "nid": "o69RpYO-Mu0", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondTimedwait", "nid": "BmMjYxmew1w", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondWait", "nid": "WKAXJ4XBPQ4", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondattrDestroy", "nid": "waPcxYiR3WA", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadCondTimedwait", "nid": "BmMjYxmew1w", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *, int64_t)"}
+  - {"name": "scePthreadCondWait", "nid": "WKAXJ4XBPQ4", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
+  - {"name": "scePthreadCondattrDestroy", "nid": "waPcxYiR3WA", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadCondattrGetclock", "nid": "6qM3kO5S3Oo", "type": "function", "args": "unknown"}
   - {"name": "scePthreadCondattrGetpshared", "nid": "Dn-DRWi9t54", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondattrInit", "nid": "m5-2bsNfv7s", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadCondattrInit", "nid": "m5-2bsNfv7s", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadCondattrSetclock", "nid": "c-bxj027czs", "type": "function", "args": "unknown"}
   - {"name": "scePthreadCondattrSetpshared", "nid": "6xMew9+rZwI", "type": "function", "args": "unknown"}
   - {"name": "scePthreadCreate", "nid": "6UgtwV+0zb4", "type": "function", "args": "unknown"}
@@ -1103,11 +1103,11 @@ libraries:
   - {"name": "scePthreadKeyDelete", "nid": "PrdHuuDekhY", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMain", "nid": "55aShElDfY4", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMulti", "nid": "JVc71p0lpFs", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexDestroy", "nid": "2Of0f+3mhhE", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexDestroy", "nid": "2Of0f+3mhhE", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadMutexGetprioceiling", "nid": "5mO+cXIAaRI", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexGetspinloops", "nid": "pOmNmyRKlIE", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexGetyieldloops", "nid": "AWS3NyViL9o", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexInit", "nid": "cmo1RIYva9o", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexInit", "nid": "cmo1RIYva9o", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *, void *)"}
   - {"name": "scePthreadMutexInitForInternalLibc", "nid": "qH1gXoq71RY", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexIsowned", "nid": "W6OrTBO95UY", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexLock", "nid": "9UK1vLZQft4", "type": "function", "args": "unknown"}
@@ -1116,40 +1116,40 @@ libraries:
   - {"name": "scePthreadMutexSetyieldloops", "nid": "bP+cqFmBW+A", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexTimedlock", "nid": "IafI2PxcPnQ", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexTrylock", "nid": "upoVrzMHFeE", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexUnlock", "nid": "tn3VlD0hG60", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexattrDestroy", "nid": "smWEktiyyG0", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexUnlock", "nid": "tn3VlD0hG60", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "scePthreadMutexattrDestroy", "nid": "smWEktiyyG0", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadMutexattrGetkind", "nid": "rH2mWEndluc", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexattrGetprioceiling", "nid": "SgjMpyH9Z9I", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexattrGetprotocol", "nid": "GoTmFeui+hQ", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexattrGetpshared", "nid": "losEubHc64c", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexattrGettype", "nid": "gquEhBrS2iw", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexattrInit", "nid": "F8bUHwAG284", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrInit", "nid": "F8bUHwAG284", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadMutexattrInitForInternalLibc", "nid": "n2MMpvU8igI", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexattrSetkind", "nid": "UWZbVSFze24", "type": "function", "args": "unknown"}
   - {"name": "scePthreadMutexattrSetprioceiling", "nid": "532IaQguwMg", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexattrSetprotocol", "nid": "1FGvU0i9saQ", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrSetprotocol", "nid": "1FGvU0i9saQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t)"}
   - {"name": "scePthreadMutexattrSetpshared", "nid": "mxKx9bxXF2I", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexattrSettype", "nid": "iMp8QpE+XO4", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadOnce", "nid": "14bOACANTBo", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrSettype", "nid": "iMp8QpE+XO4", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, int64_t)"}
+  - {"name": "scePthreadOnce", "nid": "14bOACANTBo", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "scePthreadRename", "nid": "GBUY7ywdULE", "type": "function", "args": "unknown"}
   - {"name": "scePthreadResume", "nid": "DB7Mkm+Pqzw", "type": "function", "args": "unknown"}
   - {"name": "scePthreadResumeAll", "nid": "te+MBYMzDhY", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockDestroy", "nid": "BB+kb08Tl9A", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadRwlockInit", "nid": "6ULAa0fq4jA", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadRwlockInit", "nid": "6ULAa0fq4jA", "type": "function", "args": 3, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *, void *)"}
   - {"name": "scePthreadRwlockRdlock", "nid": "Ox9i0c7L5w0", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockTimedrdlock", "nid": "iPtZRWICjrM", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockTimedwrlock", "nid": "adh--6nIqTk", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockTryrdlock", "nid": "XD3mDeybCnk", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockTrywrlock", "nid": "bIHoZCTomsI", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockUnlock", "nid": "+L98PIbGttk", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadRwlockWrlock", "nid": "mqdNorrB+gI", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadRwlockattrDestroy", "nid": "i2ifZ3fS2fo", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadRwlockWrlock", "nid": "mqdNorrB+gI", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "scePthreadRwlockattrDestroy", "nid": "i2ifZ3fS2fo", "type": "function", "args": 1, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadRwlockattrGetpshared", "nid": "LcOZBHGqbFk", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockattrGettype", "nid": "Kyls1ChFyrc", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockattrInit", "nid": "yOfGg-I1ZII", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockattrSetpshared", "nid": "-ZvQH18j10c", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockattrSettype", "nid": "h-OifiouBd8", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadSelf", "nid": "aI+OeCz8xrQ", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSelf", "nid": "aI+OeCz8xrQ", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "scePthreadSemDestroy", "nid": "Vwc+L05e6oE", "type": "function", "args": "unknown"}
   - {"name": "scePthreadSemGetvalue", "nid": "DjpBvGlaWbQ", "type": "function", "args": "unknown"}
   - {"name": "scePthreadSemInit", "nid": "GEnUkDZoUwY", "type": "function", "args": "unknown"}
@@ -1424,12 +1424,12 @@ libraries:
   - {"name": "pthread_suspend_user_context_np", "nid": "cfjAjVTFG6A", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugRaiseException", "nid": "OMDRKKAZ8I4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugRaiseExceptionWithContext", "nid": "DKWTYfo-jMY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": 0, "args_from": "sysroot:prospero/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "sysroot:prospero/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceKernelSetProcessProperty", "nid": "-W4xI5aVI8w", "type": "function", "args": "unknown"}
   - {"name": "sem_setname", "nid": "-wUggz2S5yk", "type": "function", "args": "unknown"}
   - {"name": "sigaction", "nid": "KiJEPEWRyUY", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const struct sigaction *restrict, struct sigaction *restrict)"}

@@ -24,8 +24,7 @@ every symbol gets a library and a module.
 | original file name | `0x61000009` | `0x61000041` |
 | module, needed module | `0x6100000D`, `0x6100000F` | `0x61000043`, `0x61000045` |
 | exported, imported library | `0x61000013`, `0x61000015` | `0x61000047`, `0x61000049` |
-| SDK version in a program's parameters | `+0x10` | `+0x14` |
-| SDK version in a module's parameters | `+0x10` | the same |
+| SDK version in the parameters of a program or a module | `+0x10` | `+0x14` |
 
 The layout of the tag values, the NID hash and the `NID#library#module` symbol names are the same.
 

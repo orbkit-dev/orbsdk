@@ -124,8 +124,9 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_SHARED_LIBRARY_C_FLAGS   "")
 set(CMAKE_SHARED_LIBRARY_CXX_FLAGS "")
 
-# Without a crt (prospero's sysroot, until ORB-100) no program links, so CMake tests the compiler alone.
-if(NOT EXISTS "${ORBSDK_SYSROOT}/usr/lib/crt1.o")
+# Without the runtime libraries (prospero's sysroot, until phase 5.3) no program links, so CMake tests the
+# compiler alone.
+if(NOT EXISTS "${ORBSDK_SYSROOT}/usr/lib/liborbis.a")
   set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 endif()
 
@@ -184,7 +185,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/orbsdk/package.cmake")
 # The trap: a <math.h> and libc++'s <cmath> included in the wrong order make every float abs()
 # truncate to int. It was musl's <math.h> that did it; the sysroot's is FreeBSD/SunPro's since
 # ORB-58, so this is now a regression check rather than a live workaround. Checked once per build
-# directory, on this sysroot. A sysroot without libc++ yet (prospero's, until ORB-100) can only build C.
+# directory, on this sysroot. A sysroot without libc++ yet (prospero's, until phase 5.3) can only build C.
 if(NOT ORBSDK_ABS_CHECKED AND NOT CMAKE_IN_TRY_COMPILE AND EXISTS "${ORBSDK_SYSROOT}/usr/include/c++/v1/cmath")
   set(_orbsdk_abs "${CMAKE_BINARY_DIR}/CMakeFiles/orbsdk-abs-check.cpp")
   file(WRITE "${_orbsdk_abs}"
