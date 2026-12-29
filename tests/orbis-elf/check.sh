@@ -94,11 +94,11 @@ for kind, elf, oelf, want_type in (("executable", "exe.elf", "exe.oelf", 0xFE10)
             bad.append(f"{kind}: {msg}")
 
     # the header
-    ck(o[7] == 9, f"EI_ABIVERSION is {o[7]}, not 9")
+    ck(o[7] == 9, f"EI_OSABI is {o[7]}, not 9")
     ck(struct.unpack_from("<H", o, 16)[0] == want_type, "e_type is not the SCE type")
     ck(o[0x18:0x20] == i[0x18:0x20], "the entry point moved")
     ck(o[0x28:0x30] == i[0x28:0x30], "e_shoff moved; the section table must be carried over")
-    ck(o[:7] == i[:7] and o[8:16] == i[8:16], "e_ident changed beyond EI_ABIVERSION")
+    ck(o[:7] == i[:7] and o[8:16] == i[8:16], "e_ident changed beyond EI_OSABI")
 
     ph = {PT.get(p[0], hex(p[0])): p for p in phdrs(o)}
     ck("GNU_STACK" not in ph, "PT_GNU_STACK survived")

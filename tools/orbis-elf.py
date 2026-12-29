@@ -4,11 +4,12 @@
 """Sony ELF post-processing: a linked ET_DYN image - a -pie executable or a -shared module - to an
 .oelf and a fake-signed SELF, a dumper for either, and the .gp4 project file PkgTool.Core builds a
 package from. ORB-26; see doc-22 for the measured shapes this was written from and for the clean
-room it was written in.
+room it was written in. With --target prospero it writes the PlayStation 5's image instead; ORB-99,
+doc-32.
 
 Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage
 
-  orbis-elf.py build <in.elf> --oelf <out.oelf> (--eboot <eboot.bin> | --prx <out.prx>)
+  orbis-elf.py build [--target orbis|prospero] <in.elf> --oelf <out.oelf> (--eboot <eboot.bin> | --prx <out.prx>)
                      [--paid 0x...] [--module-name NAME] [--lib-name NAME]
                      [--export NAME]... [--export-list FILE] [--export-all]
                      [--emit-import-db <dir>] [--nids <dir>]... [--sdk-version 0x...]
@@ -32,7 +33,7 @@ _HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "nids"))
 import db  # noqa: E402
 from nid import nid  # noqa: E402
-from sceelf import SceElf  # noqa: E402
+from sceelf import PS4, PS5, SceElf  # noqa: E402
 
 # --- the constants, all of them measured; doc-22 names the image each came from ------------------
 
@@ -40,12 +41,14 @@ ET_DYN = 3
 ET_SCE_EXEC_ASLR = 0xFE10        # an executable: eboot.bin
 ET_SCE_DYNAMIC = 0xFE18          # a loadable module: .prx
 EM_X86_64 = 62
-EI_ABIVERSION = 7
-SCE_ABIVERSION = 9               # 0 in the linker's output, 9 in every image that has run
+EI_OSABI = 7
+EI_ABIVERSION = 8
+SCE_OSABI = 9                    # 0 in the linker's output, 9 in every image that has run
 
 PT_LOAD = 1
 PT_DYNAMIC = 2
 PT_INTERP = 3
+PT_NOTE = 4
 PT_TLS = 7
 PT_GNU_EH_FRAME = 0x6474E550
 PT_GNU_STACK = 0x6474E551
@@ -54,6 +57,8 @@ PT_SCE_DYNLIBDATA = 0x61000000
 PT_SCE_PROCPARAM = 0x61000001
 PT_SCE_MODULEPARAM = 0x61000002
 PT_SCE_RELRO = 0x61000010
+PT_PATH = 0x6FFFFF00             # PlayStation 5, file only: the original file name (doc-31)
+PT_LIBVERSION = 0x6FFFFF01       # PlayStation 5, file only: empty in every executable
 
 SHT_NOBITS = 8
 SHF_ALLOC = 0x2
@@ -62,6 +67,7 @@ SHF_TLS = 0x400
 DT_NEEDED = 1
 DT_PLTRELSZ = 2
 DT_PLTGOT = 3
+DT_HASH = 4
 DT_STRTAB = 5
 DT_SYMTAB = 6
 DT_RELA = 7
@@ -80,7 +86,14 @@ DT_FINI_ARRAY = 26
 DT_INIT_ARRAYSZ = 27
 DT_FINI_ARRAYSZ = 28
 DT_FLAGS = 30
+DT_PREINIT_ARRAY = 32
+DT_PREINIT_ARRAYSZ = 33
+DT_RELACOUNT = 0x6FFFFFF9
 DF_TEXTREL = 0x4
+
+R_X86_64_JUMP_SLOT = 7
+R_X86_64_RELATIVE = 8
+R_X86_64_DTPMOD64 = 16
 
 # ⚠ 0x6100002b carries DT_PLTREL's value (7) and 0x6100002d carries DT_PLTRELSZ's (the byte count),
 # which is the opposite of what the numbering suggests. In doc-22 section 2's reference images
@@ -120,7 +133,8 @@ DT_NAMES = {
     14: "DT_SONAME", DT_PLTREL: "DT_PLTREL", DT_DEBUG: "DT_DEBUG", DT_TEXTREL: "DT_TEXTREL",
     DT_JMPREL: "DT_JMPREL", DT_INIT_ARRAY: "DT_INIT_ARRAY", DT_FINI_ARRAY: "DT_FINI_ARRAY",
     DT_INIT_ARRAYSZ: "DT_INIT_ARRAYSZ", DT_FINI_ARRAYSZ: "DT_FINI_ARRAYSZ", DT_FLAGS: "DT_FLAGS",
-    4: "DT_HASH", 0x6FFFFFFB: "DT_FLAGS_1", 0x6FFFFFF9: "DT_RELACOUNT", 0x6FFFFEF5: "DT_GNU_HASH",
+    DT_PREINIT_ARRAY: "DT_PREINIT_ARRAY", DT_PREINIT_ARRAYSZ: "DT_PREINIT_ARRAYSZ",
+    DT_HASH: "DT_HASH", 0x6FFFFFFB: "DT_FLAGS_1", DT_RELACOUNT: "DT_RELACOUNT", 0x6FFFFEF5: "DT_GNU_HASH",
     DT_SCE_FINGERPRINT: "DT_SCE_FINGERPRINT", DT_SCE_ORIGINAL_FILENAME: "DT_SCE_ORIGINAL_FILENAME",
     DT_SCE_MODULE_INFO: "DT_SCE_MODULE_INFO", DT_SCE_NEEDED_MODULE: "DT_SCE_NEEDED_MODULE",
     DT_SCE_MODULE_ATTR: "DT_SCE_MODULE_ATTR", DT_SCE_EXPORT_LIB: "DT_SCE_EXPORT_LIB",
@@ -131,13 +145,17 @@ DT_NAMES = {
     DT_SCE_RELAENT: "DT_SCE_RELAENT", DT_SCE_STRTAB: "DT_SCE_STRTAB", DT_SCE_STRSZ: "DT_SCE_STRSZ",
     DT_SCE_SYMTAB: "DT_SCE_SYMTAB", DT_SCE_SYMENT: "DT_SCE_SYMENT", DT_SCE_HASHSZ: "DT_SCE_HASHSZ",
     DT_SCE_SYMTABSZ: "DT_SCE_SYMTABSZ",
+    # The PlayStation 5's numbers for the same five things; sceelf.py's table is the one place that has them.
+    PS5["filename"]: "DT_SCE_ORIGINAL_FILENAME", PS5["module"]: "DT_SCE_MODULE_INFO",
+    PS5["needed_module"]: "DT_SCE_NEEDED_MODULE", PS5["export_lib"]: "DT_SCE_EXPORT_LIB",
+    PS5["import_lib"]: "DT_SCE_IMPORT_LIB",
 }
 PT_NAMES = {
-    PT_LOAD: "PT_LOAD", PT_DYNAMIC: "PT_DYNAMIC", PT_INTERP: "PT_INTERP", 4: "PT_NOTE",
+    PT_LOAD: "PT_LOAD", PT_DYNAMIC: "PT_DYNAMIC", PT_INTERP: "PT_INTERP", PT_NOTE: "PT_NOTE",
     6: "PT_PHDR", PT_TLS: "PT_TLS", PT_GNU_EH_FRAME: "PT_GNU_EH_FRAME", PT_GNU_STACK: "PT_GNU_STACK",
     PT_GNU_RELRO: "PT_GNU_RELRO", PT_SCE_DYNLIBDATA: "PT_SCE_DYNLIBDATA",
     PT_SCE_PROCPARAM: "PT_SCE_PROCPARAM", PT_SCE_MODULEPARAM: "PT_SCE_MODULEPARAM",
-    PT_SCE_RELRO: "PT_SCE_RELRO",
+    PT_SCE_RELRO: "PT_SCE_RELRO", PT_PATH: "PT_PATH", PT_LIBVERSION: "PT_LIBVERSION",
 }
 
 STB = {0: "LOCAL", 1: "GLOBAL", 2: "WEAK"}
@@ -161,7 +179,8 @@ MODULEPARAM_MAGIC = 0x3C13F4BF
 DEFAULT_SDK_VERSION = 0x01000051
 
 SELF_MAGIC = 0x1D3D154F
-DEFAULT_PAID = 0x3800000000000011
+# The program authority id, per target: doc-22 section 6, and doc-29 section 3 for the PS5's.
+DEFAULT_PAID = {"orbis": 0x3800000000000011, "prospero": 0x3100000000000002}
 
 
 def die(msg):
@@ -338,11 +357,13 @@ class Nids:
 
     def __init__(self, dbdirs):
         self.lib_module, self.lib_nids, self.names, self.lib_db = {}, {}, {}, {}
+        self.modules = {}
         for d in dbdirs:
             mods = db.read_all(d)
             if not mods:
                 die(f"no NID database in {d}")
             for mname, mod in mods.items():
+                self.modules[mname] = mod
                 for lib in mod["libraries"]:
                     ln = lib["library"]
                     if ln in self.lib_module:
@@ -396,6 +417,14 @@ class Imports:
             self.libraries.append({"name": lname, "id": len(self.libraries) + 1,
                                    "module": by_module[mname], "nids": nids.lib_nids[lname]})
 
+        self.nids = nids
+
+    def number_for_prospero(self):
+        """The PS5's numbering: libraries from 0, those of one module together (doc-31). The list keeps
+        its order, which resolve() depends on."""
+        for i, lib in enumerate(sorted(self.libraries, key=lambda x: x["module"]["id"])):
+            lib["id"] = i
+
     def resolve(self, name):
         """The library and module that export `name`, or (None, None). The first DT_NEEDED entry
         wins a tie, which is the order the linker itself resolved in."""
@@ -426,6 +455,32 @@ def sce_hash(nsym):
     use it — measured on four console-verified images (doc-22 section 2)."""
     words = [1, nsym, 1] + [0] + list(range(2, nsym)) + [0]
     return struct.pack(f"<{len(words)}I", *words)
+
+
+def import_names(elf, imports, allow_unresolved):
+    """[(symbol, output name)] for every import of .dynsym, in its order."""
+    out, unresolved = [], []
+    for s in elf.dynsym:
+        if s.idx == 0 or s.defined or s.bind not in (1, 2):
+            continue
+        lib, mod = imports.resolve(s.name)
+        if lib is None:
+            unresolved.append(s.name)
+            name = s.name
+        else:
+            name = f"{nid(s.name)}#{sce_id(lib['id'])}#{sce_id(mod['id'])}"
+        out.append((s, name))
+    if unresolved:
+        # doc-15: the current link works around this with -Wl,-z,nodynamic-undefined-weak, which
+        # keeps such a symbol out of .dynsym entirely. When one does reach here the image is still
+        # written — the loader binds nothing to a plain name, so the symbol behaves as it did at
+        # link time — but it is named, because a silently unbound import is a console run wasted.
+        warn(f"{len(unresolved)} imported symbol(s) are in no library of the NID database and keep "
+             f"their plain name: {' '.join(sorted(unresolved)[:8])}"
+             f"{' ...' if len(unresolved) > 8 else ''}")
+        if not allow_unresolved:
+            die("pass --allow-unresolved to write the image anyway")
+    return out
 
 
 def build_symbols(elf, imports, exports, module_name, lib_name, is_module, original_filename,
@@ -459,28 +514,9 @@ def build_symbols(elf, imports, exports, module_name, lib_name, is_module, origi
     syms = [(0, 0, 0, 0, 0, 0), (0, 0x03, 0, 0, 0, 0)]
     index = {}                      # input .dynsym index -> output symbol index
     index[0] = 1
-    unresolved = []
-    for s in elf.dynsym:
-        if s.idx == 0 or s.defined or s.bind not in (1, 2):
-            continue
-        lib, mod = imports.resolve(s.name)
-        if lib is None:
-            unresolved.append(s.name)
-            name = s.name
-        else:
-            name = f"{nid(s.name)}#{sce_id(lib['id'])}#{sce_id(mod['id'])}"
+    for s, name in import_names(elf, imports, allow_unresolved):
         index[s.idx] = len(syms)
         syms.append((st.add(name), s.info, 0, 0, 0, 0))
-    if unresolved:
-        # doc-15: the current link works around this with -Wl,-z,nodynamic-undefined-weak, which
-        # keeps such a symbol out of .dynsym entirely. When one does reach here the image is still
-        # written — the loader binds nothing to a plain name, so the symbol behaves as it did at
-        # link time — but it is named, because a silently unbound import is a console run wasted.
-        warn(f"{len(unresolved)} imported symbol(s) are in no library of the NID database and keep "
-             f"their plain name: {' '.join(sorted(unresolved)[:8])}"
-             f"{' ...' if len(unresolved) > 8 else ''}")
-        if not allow_unresolved:
-            die("pass --allow-unresolved to write the image anyway")
 
     by_name = {s.name: s for s in elf.dynsym if s.defined}
     for s in exports:
@@ -499,31 +535,29 @@ def build_symbols(elf, imports, exports, module_name, lib_name, is_module, origi
     return st, symtab, len(syms), index
 
 
+def relocations(elf, table, size):
+    """(offset, symbol, type, addend) of one of the input's relocation tables, named by its two tags."""
+    base, n = elf.dynval(table, 0), elf.dynval(size, 0) // 24
+    if not base or not n:
+        return
+    off = elf.file_offset(base)
+    for i in range(n):
+        r_off, r_info, r_add = struct.unpack_from("<QQq", elf.data, off + i * 24)
+        yield r_off, r_info >> 32, r_info & 0xFFFFFFFF, r_add
+
+
 def _reloc_named(elf):
     """The names of every .dynsym symbol some relocation refers to. Used by the export rule: a symbol
     a relocation names has to reach a table whatever its value is."""
-    out = set()
-    for base, size in ((elf.dynval(DT_JMPREL, 0), elf.dynval(DT_PLTRELSZ, 0)),
-                       (elf.dynval(DT_RELA, 0), elf.dynval(DT_RELASZ, 0))):
-        if not base or not size:
-            continue
-        off = elf.file_offset(base)
-        for i in range(size // 24):
-            _, r_info, _ = struct.unpack_from("<QQq", elf.data, off + i * 24)
-            sym = r_info >> 32
-            if sym and sym < len(elf.dynsym):
-                out.add(elf.dynsym[sym].name)
-    return out
+    return {elf.dynsym[sym].name for t in ((DT_JMPREL, DT_PLTRELSZ), (DT_RELA, DT_RELASZ))
+            for _, sym, _, _ in relocations(elf, *t) if 0 < sym < len(elf.dynsym)}
 
 
-def relocate(elf, base_vaddr, size, index):
+def relocate(elf, table, size, index):
     """A relocation table copied byte for byte with only the symbol index moved: the entries keep
     their offsets, types and addends, so the loader applies exactly what the linker computed."""
     out = bytearray()
-    off = elf.file_offset(base_vaddr)
-    for i in range(size // 24):
-        r_off, r_info, r_add = struct.unpack_from("<QQq", elf.data, off + i * 24)
-        sym, rtype = r_info >> 32, r_info & 0xFFFFFFFF
+    for i, (r_off, sym, rtype, r_add) in enumerate(relocations(elf, table, size)):
         new = index.get(sym)
         if new is None:
             die(f"{elf.path}: relocation {i} names .dynsym symbol {sym}, which is in neither the "
@@ -596,7 +630,7 @@ def build_dynamic(elf, off, imports, exports, module_name, lib_name, is_module, 
 
 # --- the .elf to .oelf transformation ------------------------------------------------------------
 
-def pick_exports(elf, mode, wanted):
+def pick_exports(elf, mode, wanted, keep_zero=False):
     """The published set. `all` is what the reference tool did for a module — every GLOBAL or WEAK
     symbol of .symtab with a non-zero value — and is kept only so a module's image is unchanged.
     Everything else names its symbols, which is what ORB-26 AC6 needs: an executable publishes a
@@ -615,9 +649,10 @@ def pick_exports(elf, mode, wanted):
         # builds exports what its relocations need, and a module linked the old way is still byte
         # identical to what the reference tool wrote, because there the symbol is referenced by
         # nothing. tests/orbis-elf/check.sh relies on both halves.
+        # keep_zero is the PS5's: its text starts at address 0, so the first function's value is 0 (doc-32).
         named = _reloc_named(elf)
         return [s for s in elf.symtab
-                if s.defined and s.bind in (1, 2) and (s.value != 0 or s.name in named)]
+                if s.defined and s.bind in (1, 2) and (s.value != 0 or keep_zero or s.name in named)]
     by_name = {}
     for s in elf.symtab:
         if s.defined and s.bind in (1, 2):
@@ -634,12 +669,11 @@ def pick_exports(elf, mode, wanted):
     return out
 
 
-def param_segment(elf, data_vaddr, data_offset, is_module):
-    """The process or module parameter block. It begins the data segment on a page of its own
+def param_segment(elf, data_vaddr, data_offset, is_module, want):
+    """The process or module parameter block. On the PS4 it begins the data segment on a page of its own
     (orbis.ld, doc-9), so its address is the segment's and its length is the size field it starts
     with — read rather than taken from the section, because the loader reads it the same way."""
     size, = struct.unpack_from("<Q", elf.data, data_offset)
-    want = 0x18 if is_module else 0x50
     if size < want:
         die(f"{elf.path}: the {'module' if is_module else 'process'} parameter block at "
             f"0x{data_vaddr:x} says it is 0x{size:x} bytes, which is shorter than 0x{want:x}; "
@@ -721,7 +755,8 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
     out_data.filesz -= shift
     out_data.memsz = out_data.filesz + align(bss, 16)
 
-    param_size = param_segment(elf, out_data.vaddr, out_data.offset, is_module)
+    param_size = param_segment(elf, out_data.vaddr, out_data.offset, is_module,
+                               0x18 if is_module else 0x50)
     if sdk_version is not None:
         struct.pack_into("<I", elf.data, out_data.offset + 16, sdk_version)
     out_param = Phdr(PT_SCE_MODULEPARAM if is_module else PT_SCE_PROCPARAM, 0x4,
@@ -731,8 +766,8 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
     st, symtab, nsym, index = build_symbols(elf, imports, exports, module_name, lib_name,
                                             is_module, original_filename, allow_unresolved)
     hashtab = sce_hash(nsym)
-    jmprel = relocate(elf, elf.dynval(DT_JMPREL, 0), elf.dynval(DT_PLTRELSZ, 0), index)
-    rela = relocate(elf, elf.dynval(DT_RELA, 0), elf.dynval(DT_RELASZ, 0), index)
+    jmprel = relocate(elf, DT_JMPREL, DT_PLTRELSZ, index)
+    rela = relocate(elf, DT_RELA, DT_RELASZ, index)
 
     off, cur = {}, 0
     blob = bytearray(brand)
@@ -775,7 +810,7 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
     phdrs.append(out_dynlib)
 
     out = bytearray(elf.data)
-    out[EI_ABIVERSION] = SCE_ABIVERSION
+    out[EI_OSABI] = SCE_OSABI
     struct.pack_into("<H", out, 16, ET_SCE_DYNAMIC if is_module else ET_SCE_EXEC_ASLR)
     struct.pack_into("<H", out, 0x38, len(phdrs))
     need = elf.e_phoff + len(phdrs) * elf.e_phentsize
@@ -796,12 +831,205 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
     return bytes(out)
 
 
+# --- the PlayStation 5's image (ORB-99); every rule is doc-31's, every choice doc-32's ------------
+
+# The sections prospero.ld puts in the last segment. They are the linker's tables, and all are replaced.
+PROSPERO_TABLES = {".dynstr", ".dynsym", ".rela.plt", ".rela.dyn", ".hash", ".gnu.hash", ".interp", ".dynamic"}
+
+
+def sysv_hash(name):
+    """ELF's own symbol hash."""
+    h = 0
+    for c in name.encode():
+        h = (h << 4) + c
+        g = h & 0xF0000000
+        h = (h ^ (g >> 24)) & 0x0FFFFFFF
+    return h
+
+
+def prospero_hash(names):
+    """DT_HASH with a bucket per symbol. A chain runs from the highest index down, as in system images."""
+    n = len(names)
+    bucket, chain = [0] * n, [0] * n
+    for i, name in enumerate(names[1:], 1):
+        b = sysv_hash(name) % n
+        chain[i], bucket[b] = bucket[b], i
+    return struct.pack(f"<{2 + 2 * n}I", n, n, *bucket, *chain)
+
+
+def prospero_symbols(elf, st, imports, exports, module_name, lib_name, allow_unresolved):
+    """The symbol table, the names the hash is over, and input .dynsym index -> output index. An import is
+    hashed by its plain name and an export by NID#library#module spelled out (doc-31)."""
+    syms, hashed, index = [(0, 0, 0, 0, 0, 0)], [""], {0: 0}
+    for s, name in import_names(elf, imports, allow_unresolved):
+        index[s.idx] = len(syms)
+        syms.append((st.add(name), s.info, 0, 0, 0, 0))
+        hashed.append(s.name)
+    by_name = {s.name: s.idx for s in elf.dynsym if s.defined}
+    lib_id = len(imports.libraries)
+    for s in exports:
+        if s.name in by_name:
+            index.setdefault(by_name[s.name], len(syms))
+        syms.append((st.add(f"{nid(s.name)}#{sce_id(lib_id)}#{sce_id(0)}"), s.info, 3, s.shndx, s.value, s.size))
+        hashed.append(f"{nid(s.name)}#{lib_name}#{module_name}")
+    return b"".join(struct.pack("<IBBHQQ", *s) for s in syms), prospero_hash(hashed), index
+
+
+def prospero_relocations(elf, index, writable, tables):
+    """(DT_JMPREL, DT_RELA, DT_RELACOUNT): RELATIVE by address first, the rest by symbol and address."""
+    def convert(table, size):
+        for off, sym, rtype, add in relocations(elf, table, size):
+            if not any(p.vaddr <= off < p.vaddr + p.memsz for p in writable):
+                die(f"{elf.path}: a relocation at 0x{off:x} is outside the RELRO and data segments")
+            if rtype == R_X86_64_RELATIVE and tables.vaddr < add < tables.vaddr + tables.memsz:
+                die(f"{elf.path}: the pointer at 0x{off:x} is into the linker's dynamic tables, which are replaced")
+            if rtype == R_X86_64_DTPMOD64 and elf.dynsym[sym].defined:
+                sym = 0                 # this module itself; system images name no symbol for it
+            if sym not in index:
+                die(f"{elf.path}: the relocation at 0x{off:x} names {elf.dynsym[sym].name}, which is neither "
+                    f"imported nor exported")
+            yield off, index[sym], rtype, add
+
+    jmprel, rela = list(convert(DT_JMPREL, DT_PLTRELSZ)), list(convert(DT_RELA, DT_RELASZ))
+    if any(r[2] != R_X86_64_JUMP_SLOT for r in jmprel):
+        die(f"{elf.path}: DT_JMPREL holds something other than R_X86_64_JUMP_SLOT")
+    rela.sort(key=lambda r: (r[2] != R_X86_64_RELATIVE, r[1], r[0]))
+
+    def pack(rs):
+        return b"".join(struct.pack("<QQq", off, sym << 32 | rtype, add) for off, sym, rtype, add in rs)
+    return pack(jmprel), pack(rela), sum(r[2] == R_X86_64_RELATIVE for r in rela)
+
+
+def make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original_filename, sdk_version,
+                       imports, allow_unresolved):
+    """Everything before the last segment is the linker's, byte for byte, except the headers, the first GOT
+    entry and the SDK version. The last segment, the dynamic tables, is written anew."""
+    if elf.e_type != ET_DYN or elf.e_machine != EM_X86_64:
+        die(f"{elf.path}: not an x86-64 ET_DYN; link with -pie or -shared")
+    loads = elf.seg(PT_LOAD)
+    if [p.flags for p in loads] != [1, 4, 6, 6, 0]:
+        die(f"{elf.path}: the PT_LOAD flags are {[p.flags for p in loads]}, not those of "
+            f"sysroot/ldscripts/prospero.ld; see doc-31")
+    text, rodata, relro, data, tables = [p.copy() for p in loads]
+    eh, tls = elf.one(PT_GNU_EH_FRAME, "PT_GNU_EH_FRAME"), elf.one(PT_TLS, "PT_TLS")
+    for s in elf.shdrs:
+        if s.flags & SHF_ALLOC and s.size and s.addr >= tables.vaddr and s.name not in PROSPERO_TABLES:
+            die(f"{elf.path}: section {s.name} is in the segment of the dynamic tables, which is replaced")
+    pltgot = elf.dynval(DT_PLTGOT)
+    if pltgot is None:
+        die(f"{elf.path}: no DT_PLTGOT; an image that imports nothing has no GOT, and every system image has one")
+
+    want, section = (0x20, ".data.sce_module_param") if is_module else (0x60, ".data.sce_process_param")
+    sp = elf.sections.get(section)
+    if sp is None or not relro.vaddr <= sp.addr <= relro.vaddr + relro.filesz - want:
+        die(f"{elf.path}: no {section} in the RELRO segment; the image was not linked with orbsdk's crt")
+    param_size = param_segment(elf, sp.addr, sp.offset, is_module, want)
+
+    st = Strtab()
+    for m in imports.modules:
+        m["file"] = db.needed_file(m["name"], imports.nids.modules[m["name"]])
+        m["version"] = imports.nids.modules[m["name"]].get("version", [1, 1])
+        for name in (m["file"], m["name"]):
+            st.add(name)
+    symtab, hashtab, index = prospero_symbols(elf, st, imports, exports, module_name, lib_name, allow_unresolved)
+    jmprel, rela, relacount = prospero_relocations(elf, index, (relro, data), tables)
+
+    # --- the dynamic array. Addresses of the tables are filled in once the string table is complete ---
+    t = []
+    for m in imports.modules:
+        t += [(DT_NEEDED, st.off[m["file"]]),
+              (PS5["needed_module"], m["id"] << 48 | m["version"][0] << 40 | m["version"][1] << 32 | st.off[m["name"]])]
+        for lib in sorted((x for x in imports.libraries if x["module"] is m), key=lambda x: x["id"]):
+            t += [(PS5["import_lib"], lib["id"] << 48 | 1 << 32 | st.add(lib["name"])),
+                  (DT_SCE_IMPORT_LIB_ATTR, lib["id"] << 48 | 0x9)]
+    t += [(PS5["module"], 1 << 40 | 1 << 32 | st.add(module_name)), (PS5["filename"], st.add(original_filename))]
+    if exports:
+        lib_id = len(imports.libraries)
+        t += [(PS5["export_lib"], lib_id << 48 | 1 << 32 | st.add(lib_name)),
+              (DT_SCE_EXPORT_LIB_ATTR, lib_id << 48 | 0x1)]
+
+    # The tables start on the first multiple of 16 after .bss, at the next file offset congruent to it.
+    if not data.filesz:
+        data.filesz = min(16, data.memsz)       # no system image has an empty data segment (doc-32)
+    data_end = data.offset + data.filesz
+    out = elf.data[:data_end].ljust(data_end, b"\0")
+    base = align(data.vaddr + data.memsz, 16)
+    start = data_end + (base - data_end) % PAGE
+    blob, at = bytearray(), {}
+    for name, payload in (("strtab", bytes(st.buf)), ("symtab", symtab), ("jmprel", jmprel), ("rela", rela),
+                          ("hash", hashtab), ("note", struct.pack("<III4s20x", 4, 20, 3, b"GNU\0"))):
+        blob += b"\0" * (align(len(blob), 8) - len(blob))
+        at[name] = base + len(blob)
+        blob += payload
+    blob += b"\0" * (align(len(blob), 8) - len(blob))
+    at["dynamic"] = base + len(blob)
+
+    t += [(DT_RELA, at["rela"]), (DT_RELASZ, len(rela)), (DT_RELAENT, 24), (DT_RELACOUNT, relacount),
+          (DT_JMPREL, at["jmprel"]), (DT_PLTRELSZ, len(jmprel)), (DT_PLTGOT, pltgot), (DT_PLTREL, DT_RELA),
+          (PS5["symtab"], at["symtab"]), (DT_SYMENT, 24), (PS5["strtab"], at["strtab"]), (PS5["strsz"], len(st.buf)),
+          (DT_HASH, at["hash"])]
+    # Zero, as in system images, although the arrays may not be empty: the crt walks them by its own
+    # symbols, and a loader that reads these tags cannot run a constructor twice (doc-32).
+    t += [(tag, 0) for tag in (DT_PREINIT_ARRAY, DT_PREINIT_ARRAYSZ, DT_INIT_ARRAY, DT_INIT_ARRAYSZ,
+                               DT_FINI_ARRAY, DT_FINI_ARRAYSZ)]
+    t += [(tag, elf.dynval(tag)) for tag in (DT_INIT, DT_FINI) if elf.dynval(tag) is not None]
+    t += [(DT_SCE_SYMTABSZ, len(symtab)), (DT_SCE_HASHSZ, len(hashtab)), (0, 0)]
+    dynamic = b"".join(struct.pack("<QQ", *x) for x in t)
+    blob += dynamic
+
+    # --- the file-only segments: the original file name, and a note that is zero in every image --------
+    name = original_filename.encode() + b"\0"
+    body = struct.pack("<I", len(name)) + name.ljust(align(len(name), 4), b"\0")
+    path = b"PATH" + struct.pack("<I", len(body)) + body
+    path_at = align(start + len(blob), 16)
+    note_at = path_at + len(path)
+
+    def inside(ptype, flags, addr, size, al):
+        return Phdr(ptype, flags, start + addr - base, addr, addr, size, size, al)
+    phdrs = [text, rodata, eh, relro,
+             Phdr(PT_GNU_RELRO, 4, relro.offset, relro.vaddr, relro.paddr, relro.filesz, relro.memsz, 1),
+             tls,
+             Phdr(PT_SCE_MODULEPARAM if is_module else PT_SCE_PROCPARAM, 4, sp.offset, sp.addr, sp.addr,
+                  param_size, param_size, 8),
+             data, inside(PT_LOAD, 0, base, len(blob), PAGE), inside(PT_NOTE, 0, at["note"], 36, 4),
+             inside(PT_DYNAMIC, 6, at["dynamic"], len(dynamic), 8),
+             Phdr(PT_PATH, 0, path_at, 0, 0, len(path), 0, 16), Phdr(PT_LIBVERSION, 0, 0, 0, 0, 0, 0, 0),
+             Phdr(PT_NOTE, 0, note_at, 0, 0, 72, 0, 4)]
+
+    out += b"\0" * (start - len(out)) + blob
+    out += b"\0" * (path_at - len(out)) + path + b"\0" * 72
+    got = elf.file_offset(pltgot)
+    if struct.unpack_from("<Q", out, got)[0] != elf.one(PT_DYNAMIC, "PT_DYNAMIC").vaddr:
+        die(f"{elf.path}: the first GOT entry is not the address of the dynamic array")
+    struct.pack_into("<Q", out, got, at["dynamic"])
+    if sdk_version is not None:
+        struct.pack_into("<I", out, sp.offset + 0x14, sdk_version)
+
+    out[EI_OSABI] = SCE_OSABI
+    out[EI_ABIVERSION] = 3 if is_module else 2      # what most images of each kind have
+    struct.pack_into("<H", out, 16, ET_SCE_DYNAMIC if is_module else ET_SCE_EXEC_ASLR)
+    struct.pack_into("<Q", out, 0x28, 0)                            # no section headers
+    struct.pack_into("<HHHH", out, 0x38, len(phdrs), 0, 0, 0)
+    table = b"".join(p.pack() for p in phdrs)
+    if elf.e_phoff + len(table) > text.offset:
+        die(f"{elf.path}: {len(phdrs)} program headers do not fit before the first segment")
+    out[elf.e_phoff:text.offset] = table.ljust(text.offset - elf.e_phoff, b"\0")
+    # The build id is a digest of the finished image, so the same input gives the same one.
+    id_at = start + at["note"] - base + 16
+    out[id_at:id_at + 20] = hashlib.sha1(out).digest()
+    return bytes(out)
+
+
 # --- the SELF container --------------------------------------------------------------------------
 
 def block_table_size(filesz):
     """One 8-byte entry per 0x1000 block, rounded to 0x20. Every byte of every block table is zero:
     the image is fake-signed and nothing on a jailbroken console checks them."""
     return align(((filesz + 0xFFF) // 0x1000) * 8, 0x20)
+
+
+# The segments a container carries. Only a PS5 image has PT_PATH (doc-29 section 3).
+SELF_SEGMENTS = (PT_LOAD, PT_SCE_RELRO, PT_SCE_DYNLIBDATA, PT_PATH)
 
 
 def make_self(oelf, paid):
@@ -811,7 +1039,7 @@ def make_self(oelf, paid):
     phdrs = [Phdr(*struct.unpack_from("<IIQQQQQQ", oelf, phoff + i * phentsize))
              for i in range(phnum)]
     mapped = [(i, p) for i, p in enumerate(phdrs)
-              if p.type in (PT_LOAD, PT_SCE_RELRO, PT_SCE_DYNLIBDATA)]
+              if p.type in SELF_SEGMENTS]
     num_entries = 2 * len(mapped)
 
     head = 0x20 + num_entries * 32
@@ -841,6 +1069,11 @@ def make_self(oelf, paid):
             entries.append((props, cur, size, size))
             blobs.append(payload)
             cur += size
+    # On the PS5 the file size is rounded up to 16, and the library versions follow the path's data
+    # unrounded, outside that size (doc-29 section 3).
+    path = any(p.type == PT_PATH for _, p in mapped)
+    file_size = align(cur, 16) if path else cur
+    tail = b"".join(oelf[p.offset:p.offset + p.filesz] for p in phdrs if path and p.type == PT_LIBVERSION)
 
     # The SELF header, field by field, read off console-verified images (doc-22 section 3):
     # +0x04 version 0, +0x05 mode 1, +0x06 endian 1, +0x07 attributes 0x12, +0x08 key_type 0x101,
@@ -849,7 +1082,7 @@ def make_self(oelf, paid):
     # and would catch a change.
     out = bytearray(header_size + meta_size)
     struct.pack_into("<IBBBBIHH", out, 0, SELF_MAGIC, 0, 1, 1, 0x12, 0x101, header_size, meta_size)
-    struct.pack_into("<Q", out, 0x10, cur)
+    struct.pack_into("<Q", out, 0x10, file_size)
     struct.pack_into("<HH", out, 0x18, num_entries, 0x22)
     for i, e in enumerate(entries):
         struct.pack_into("<QQQQ", out, 0x20 + i * 32, *e)
@@ -866,8 +1099,8 @@ def make_self(oelf, paid):
     for pad, b in zip(pads, blobs):
         out += pad + b
     if len(out) != cur:
-        die(f"internal: SELF is 0x{len(out):x} bytes, the header says 0x{cur:x}")
-    return bytes(out)
+        die(f"internal: SELF is 0x{len(out):x} bytes, its entries end at 0x{cur:x}")
+    return bytes(out + tail).ljust(file_size, b"\0")
 
 
 def emit_import_db(outdir, module_name, lib_name, exports, source):
@@ -908,6 +1141,9 @@ def cmd_build(a):
     elf = Elf(a.input)
     nids = Nids(a.nids)
     imports = Imports(elf, nids)
+    prospero = a.target == "prospero"
+    if prospero:
+        imports.number_for_prospero()
 
     stem = os.path.splitext(os.path.basename(a.input))[0]
     module_name = a.module_name or stem
@@ -922,10 +1158,14 @@ def cmd_build(a):
             wanted += [ln.split("#")[0].strip() for ln in f]
         wanted = [w for w in wanted if w]
     mode = "all" if (a.export_all or (is_module and not wanted and not a.no_export)) else "list"
-    exports = pick_exports(elf, mode, wanted) if (mode == "all" or wanted) else []
+    exports = pick_exports(elf, mode, wanted, prospero) if (mode == "all" or wanted) else []
 
-    oelf = make_oelf(elf, is_module, module_name, lib_name, exports, original, a.sdk_version,
-                     a.brand.encode().ljust(0x18, b"\0")[:0x18], imports, a.allow_unresolved)
+    if prospero:
+        oelf = make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original, a.sdk_version,
+                                  imports, a.allow_unresolved)
+    else:
+        oelf = make_oelf(elf, is_module, module_name, lib_name, exports, original, a.sdk_version,
+                         a.brand.encode().ljust(0x18, b"\0")[:0x18], imports, a.allow_unresolved)
     with open(a.oelf, "wb") as f:
         f.write(oelf)
     out = a.prx if is_module else a.eboot
@@ -962,91 +1202,92 @@ def load_image(path):
     phentsize, phnum = struct.unpack_from("<HH", d, head + 0x36)
     ehsize, = struct.unpack_from("<H", d, head + 0x34)
     img = bytearray(d[head:head + ehsize + phnum * phentsize])
+    size = file_size = struct.unpack_from("<Q", d, 0x10)[0]
+    path_end = None
     for i in range(phnum):
         t, fl, off, va, pa, fsz, msz, al = struct.unpack_from("<IIQQQQQQ", img, phoff + i * phentsize)
-        if t not in (PT_LOAD, PT_SCE_RELRO, PT_SCE_DYNLIBDATA):
+        if t == PT_LIBVERSION and fsz and path_end is not None:
+            src = (0, path_end, fsz)            # behind the path's data, in no entry
+            size = max(file_size, path_end + fsz)
+        elif t not in SELF_SEGMENTS:
             continue
-        src = next((e for e in table if (e[0] >> 20) & 0xFFF == i and e[0] & 0x2804 == 0x2804), None)
+        else:
+            src = next((e for e in table if (e[0] >> 20) & 0xFFF == i and e[0] & 0x2804 == 0x2804), None)
         if src is None:
             die(f"{path}: no segment-table entry for program header {i}")
         if len(img) < off + fsz:
             img += b"\0" * (off + fsz - len(img))
         img[off:off + fsz] = d[src[1]:src[1] + src[2]]
+        if t == PT_PATH:
+            path_end = src[1] + src[2]
     return bytes(img), {"header_size": header_size, "meta_size": meta_size, "table": table,
-                        "file_size": struct.unpack_from("<Q", d, 0x10)[0], "len": len(d)}
+                        "file_size": file_size, "consistent": size == len(d)}
 
 
 def cmd_dump(a):
-    nids = Nids(a.nids) if all(os.path.isdir(d) for d in a.nids) else None
+    names = {}                          # a format's NID names, read when the first such image is met
     for path in a.files:
         img, container = load_image(path)
         print(f"# {path}")
         if container:
             print(f"  SELF        header_size 0x{container['header_size']:x} "
                   f"meta_size 0x{container['meta_size']:x} file_size 0x{container['file_size']:x} "
-                  f"({'consistent' if container['file_size'] == container['len'] else 'WRONG'}), "
+                  f"({'consistent' if container['consistent'] else 'WRONG'}), "
                   f"{len(container['table'])} segment-table entries")
         e_type, = struct.unpack_from("<H", img, 16)
         phoff, = struct.unpack_from("<Q", img, 0x20)
         phentsize, phnum = struct.unpack_from("<HH", img, 0x36)
         kind = {ET_SCE_EXEC_ASLR: "ET_SCE_EXEC_ASLR", ET_SCE_DYNAMIC: "ET_SCE_DYNAMIC",
                 ET_DYN: "ET_DYN"}.get(e_type, hex(e_type))
-        print(f"  e_type      {kind}   abiversion {img[EI_ABIVERSION]}")
+        print(f"  e_type      {kind}   osabi {img[EI_OSABI]}   abiversion {img[EI_ABIVERSION]}")
         for i in range(phnum):
             t, fl, off, va, pa, fsz, msz, al = struct.unpack_from("<IIQQQQQQ", img,
                                                                   phoff + i * phentsize)
             print(f"  [{i:2}] {PT_NAMES.get(t, hex(t)):18} flags 0x{fl:x} off 0x{off:<8x} "
                   f"vaddr 0x{va:<8x} filesz 0x{fsz:<8x} memsz 0x{msz:<8x} align 0x{al:x}")
-        dyn = [struct.unpack_from("<IIQQQQQQ", img, phoff + i * phentsize) for i in range(phnum)]
-        dp = [p for p in dyn if p[0] == PT_DYNAMIC]
-        lp = [p for p in dyn if p[0] == PT_SCE_DYNLIBDATA]
-        if not dp or not lp:
+        types = [struct.unpack_from("<I", img, phoff + i * phentsize)[0] for i in range(phnum)]
+        if PT_DYNAMIC not in types or (PT_SCE_DYNLIBDATA not in types
+                                       and e_type not in (ET_SCE_EXEC_ASLR, ET_SCE_DYNAMIC)):
             print("  (no PT_DYNAMIC or PT_SCE_DYNLIBDATA: not a Sony image)")
             continue
-        base = lp[0][2]
-        tags = []
-        for i in range(dp[0][5] // 16):
-            t, v = struct.unpack_from("<QQ", img, dp[0][2] + i * 16)
-            if t == 0:
-                break
-            tags.append((t, v))
-        first = {}
-        for t, v in tags:
-            first.setdefault(t, v)
-        stroff = base + first[DT_SCE_STRTAB]
-
-        def s(o):
-            return img[stroff + o:img.index(b"\0", stroff + o)].decode("utf-8", "replace")
-
-        print(f"  brand       {bytes(img[base:base + 0x18]).rstrip(chr(0).encode())!r}")
-        for t, v in tags:
+        sce = _sceelf(path, img)
+        tag = PS5 if sce.format == "ps5" else PS4
+        s = sce.string
+        if sce.format == "ps4":
+            print(f"  brand       {bytes(img[sce.offset(0):sce.offset(0x18)]).rstrip(chr(0).encode())!r}")
+        else:
+            print(f"  format      ps5, SDK version {sce.sdk_version or 0:#x}")
+        for t, v in sce.tags:
             name = DT_NAMES.get(t, hex(t))
             extra = ""
-            if t in (DT_NEEDED, DT_SCE_ORIGINAL_FILENAME):
+            if t in (DT_NEEDED, tag["filename"]):
                 extra = f'  "{s(v)}"'
-            elif t in (DT_SCE_MODULE_INFO, DT_SCE_NEEDED_MODULE):
+            elif t in (tag["module"], tag["needed_module"]):
                 extra = f'  {s(v & 0xFFFFFFFF)} v{(v >> 40) & 0xFF}.{(v >> 32) & 0xFF} id {v >> 48}'
-            elif t in (DT_SCE_EXPORT_LIB, DT_SCE_IMPORT_LIB):
+            elif t in (tag["export_lib"], tag["import_lib"]):
                 extra = f'  {s(v & 0xFFFFFFFF)} version {(v >> 32) & 0xFFFF} id {v >> 48}'
             elif t in (DT_SCE_EXPORT_LIB_ATTR, DT_SCE_IMPORT_LIB_ATTR):
                 extra = f'  id {v >> 48} attr 0x{v & 0xFFFFFFFF:x}'
             print(f"  {name:26} 0x{v:x}{extra}")
         if a.short:
             continue
-        sce = _sceelf(path, img)
+        if sce.format not in names:
+            dirs = a.nids or [default_nids("prospero" if sce.format == "ps5" else "orbis")]
+            names[sce.format] = Nids(dirs).names if all(os.path.isdir(d) for d in dirs) else {}
         print(f"  module      {sce.module}")
         print(f"  needed      {' '.join(sce.needed)}")
         print(f"  export libs {sorted((k, v['name']) for k, v in sce.export_libs.items())}")
         print(f"  import libs {sorted((k, v['name']) for k, v in sce.import_libs.items())}")
         for sym in sce.symbols:
-            n = nids.names.get(sym["nid"], "") if nids else ""
+            n = names[sce.format].get(sym["nid"], "")
             kind = "export" if sym["defined"] else "import"
             print(f"  {kind}  {sym['nid']}  {sym['mod'] or '?'}\t{sym['lib'] or '?'}\t"
                   f"{STB.get(sym['bind'], sym['bind'])}\t{sym['type']}\t{n}")
         # sceelf.py only reports `<nid>#<lib>#<mod>` names, so a symbol the writer could not place in
         # any library — the one kind nothing on the console can ever bind to — would otherwise be
         # missing from this listing rather than shouted about.
-        symoff, symsz = base + first[DT_SCE_SYMTAB], first[DT_SCE_SYMTABSZ]
+        first = dict(sce.tags)
+        symoff, symsz = sce.offset(first[tag["symtab"]]), first[DT_SCE_SYMTABSZ]
         plain = []
         for k in range(symsz // 24):
             nm, info, other, shndx, val, size = struct.unpack_from("<IBBHQQ", img, symoff + k * 24)
@@ -1248,10 +1489,10 @@ def cmd_sfo(a):
 
 # --- the command line ----------------------------------------------------------------------------
 
-def default_nids():
+def default_nids(target="orbis"):
     """One expression for both layouts: <checkout>/nids beside <checkout>/tools, and
     <root>/share/orbsdk/nids beside <root>/share/orbsdk/tools in an installed SDK."""
-    return os.path.normpath(os.path.join(_HERE, "..", "nids"))
+    return os.path.normpath(os.path.join(_HERE, "..", "nids", *([target] if target != "orbis" else [])))
 
 
 def main():
@@ -1261,10 +1502,14 @@ def main():
 
     b = sub.add_parser("build", help="a linked .elf to an .oelf and a fake-signed SELF")
     b.add_argument("input")
+    b.add_argument("--target", choices=("orbis", "prospero"), default="orbis",
+                   help="the console the image is for: PlayStation 4 (the default) or PlayStation 5")
     b.add_argument("--oelf", required=True)
     b.add_argument("--eboot", help="write an executable's SELF here (eboot.bin)")
     b.add_argument("--prx", "--lib", dest="prx", help="write a module's SELF here (.prx)")
-    b.add_argument("--paid", type=lambda s: int(s, 0), default=DEFAULT_PAID)
+    b.add_argument("--paid", type=lambda s: int(s, 0),
+                   help="the program authority id (default: "
+                        + ", ".join(f"0x{v:x} for {k}" for k, v in DEFAULT_PAID.items()) + ")")
     b.add_argument("--module-name", help="DT_SCE_MODULE_INFO's name (default: the input's stem)")
     b.add_argument("--lib-name", help="DT_SCE_EXPORT_LIB's name (default: the module name)")
     b.add_argument("--export", action="append", default=[],
@@ -1283,12 +1528,12 @@ def main():
                    help="write what this image publishes as a one-module database in DIR, for "
                         "`orbis-nids.py stubs` and for the importing side's --nids")
     b.add_argument("--sdk-version", type=lambda s: int(s, 0), default=None,
-                   help=f"overwrite the parameter block's SDK version (the crt writes "
+                   help=f"overwrite the parameter block's SDK version (orbis's crt writes "
                         f"0x{DEFAULT_SDK_VERSION:08x} itself, so this is normally left alone)")
     b.add_argument("--original-filename",
                    help="DT_SCE_ORIGINAL_FILENAME (default: the input's basename)")
     b.add_argument("--brand", default=BRAND.rstrip(b"\0").decode(),
-                   help="the 24-byte vendor string at the start of PT_SCE_DYNLIBDATA")
+                   help="the 24-byte vendor string at the start of PT_SCE_DYNLIBDATA (orbis only)")
     b.add_argument("--allow-unresolved", action="store_true",
                    help="write the image even if an imported symbol is in no known library")
     b.set_defaults(fn=cmd_build)
@@ -1319,9 +1564,9 @@ def main():
     s.set_defaults(fn=cmd_sfo)
 
     a = p.parse_args()
-    if getattr(a, "nids", None) == []:
-        a.nids = [default_nids()]
     if a.cmd == "build":
+        a.nids = a.nids or [default_nids(a.target)]
+        a.paid = DEFAULT_PAID[a.target] if a.paid is None else a.paid
         if bool(a.eboot) == bool(a.prx):
             p.error("exactly one of --eboot (an executable) and --prx (a module)")
         if a.export_all and a.no_export:

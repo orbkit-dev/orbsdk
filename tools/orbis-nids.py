@@ -353,7 +353,7 @@ def cmd_check(a):
             elif s["nid"] not in exported[s["lib"]]:
                 bad.append(f"{s['nid']} is not exported by {s['lib']} on the database's firmware")
         needed = sorted(e.needed)
-        want_needed = sorted(m + ".prx" for m in mods_needed)
+        want_needed = sorted(db.needed_file(m, mods.get(m, {})) if e.format == "ps5" else m + ".prx" for m in mods_needed)
         if needed != want_needed:
             bad.append(f"DT_NEEDED {needed} is not the needed modules {want_needed}")
         print(f"{'ok  ' if not bad else 'BAD '}     {f}: {len(e.imports())} imports from "

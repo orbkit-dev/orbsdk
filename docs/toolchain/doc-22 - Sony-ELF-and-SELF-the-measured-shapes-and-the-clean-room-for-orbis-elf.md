@@ -144,7 +144,7 @@ same 116 undefined (2026-09-23; the `.dynsym` count is 34 now, the 31 plus the t
 Not a re-link: section headers, entry point, and most segment offsets are carried over byte for byte
 (`e_shoff` 0x1f5088 in both). What changes:
 
-- `e_ident[EI_ABIVERSION]` becomes `0x09`; it is 0 in the input.
+- `e_ident[EI_OSABI]`, byte 7, becomes `0x09`; it is 0 in the input.
 - `e_type` becomes `0xFE10` for an executable (`ET_SCE_EXEC_ASLR`) or `0xFE18` for a module
   (`ET_SCE_DYNAMIC`). The input is `ET_DYN` (3) in both cases. ⚠ **The reason given here was "because
   both are linked `-pie`", and that was the ORB-62 defect showing through the measurement**: a module

@@ -3,7 +3,7 @@ id: doc-31
 title: 'The PS5 executable image: measured shapes, linker script and crt'
 type: specification
 created_date: '2026-12-29 15:00'
-updated_date: '2026-12-29 15:00'
+updated_date: '2026-12-29 15:45'
 ---
 **Status: measured on files. No image that orbsdk linked has run on a PS5; gate G3 (ORB-101) decides
 whether this is enough.**
@@ -13,6 +13,10 @@ decrypted PS5-format images of firmware 13.60: 58 executables and 581 modules. T
 tag values are in doc-30. Sections 2 and 3 use the 613 images under 6 MB, 50 of them executables. No Sony
 bytes are here: only numbers, layouts and counts.
 
+Corrected the same day by the writer of `orbis-elf`'s PS5 format, who measured the images again: the program
+header count, the hash of an export, the contents of segments 12 and 14, the constructor array tags, and
+three rules that a few images break. `tests/prospero-elf/check.sh --dump <dir>` repeats most of it.
+
 ## 1. ELF header and segments
 
 | field | executable | module |
@@ -21,7 +25,8 @@ bytes are here: only numbers, layouts and counts.
 | `EI_OSABI` | 9 | 9 |
 | `EI_ABIVERSION` | 2 in all 58 | 3 in 459, 2 in 101, 1 in 21 |
 | `e_flags`, section headers | 0, none in 56 | 0, none in 577 |
-| `e_phnum` | 56 in all; the unused ones are zero | the same |
+| `e_phentsize`, `e_phnum` | 56, 14 | 56, 14 in 571, 13 in 10 |
+| rest of the page after the program headers | zero | zero |
 
 All 58 executables and 568 of the modules have this segment order:
 
@@ -38,9 +43,12 @@ All 58 executables and 568 of the modules have this segment order:
 | 9 | `PT_LOAD` | none (0) | the dynamic tables |
 | 10 | `PT_NOTE` | 0 | a GNU build id of 20 bytes, inside segment 9; alignment 4 |
 | 11 | `PT_DYNAMIC` | RW (6) | inside segment 9; alignment 8 |
-| 12 | `0x6FFFFF00` | 0 | file only: `PATH`, a length, a build path |
-| 13 | `0x6FFFFF01` | 0 | file only: library versions; empty in all executables |
-| 14 | `PT_NOTE` | 0 | file only |
+| 12 | `0x6FFFFF00` | 0 | file only, alignment 16: `PATH`, a u32 with the bytes that follow it, a u32 with the string's length and its zero, a build path, padding to 4 |
+| 13 | `0x6FFFFF01` | 0 | file only: library versions; empty in all executables, and then every field is 0 |
+| 14 | `PT_NOTE` | 0 | file only, alignment 4: 24, 48, 72 or 96 bytes, all zero in the dump. 72 is the most common |
+
+**13 modules, all in one application, have another order**: 13 or 14 segments, with the parameters, the dynamic
+array, TLS and the unwind header after segment 8.
 
 Rules that hold in every image:
 
@@ -49,8 +57,9 @@ Rules that hold in every image:
 - Segments 1, 2, 4 and 8 start on a page, each on the first page after the one before. File order is address
   order.
 - **Segment 4 ends on a page in memory** and usually not in the file, so `p_memsz` is larger than
-  `p_filesz`.
-- **Segment 9 does not start on a page.** It begins 0 to 15 bytes after the end of segment 8's memory.
+  `p_filesz`. In 14 modules, the 13 and one more of that application, only `PT_GNU_RELRO` does.
+- **Segment 9 does not start on a page.** It begins at the first multiple of 16 after segment 8's memory, and
+  at the next file offset congruent to that.
 - The file ends where its last segment ends.
 - The entry point of an executable is in segment 1. It is 0 in 578 of 581 modules.
 
@@ -64,10 +73,14 @@ Rules that hold in every image:
 - The dynamic array ends with one `DT_NULL`, which is the last entry of the segment `PT_DYNAMIC`.
 - `DT_SCE_HASHSZ` (`0x6100003D`) is `(2 + nbucket + nchain) * 4`, `nchain` is the number of symbols, and
   `nbucket` equals `nchain`.
-- **The hash of an import is ELF's SysV hash of its plain name**, not of `NID#library#module`: 262 of 262
-  imports with a known name. Which name an export is hashed by is not known: the plain name fits 1 of 1,829.
+- **The hash of an import is ELF's SysV hash of its plain name**, not of `NID#library#module`: 37,017 of
+  37,028 imports with a known name.
+- **The hash of an export is the SysV hash of `NID#library#module` with the names written out**, for example
+  `<nid>#libSceRandom#libSceRandom`, and not the encoded ids its symbol name has: 150,762 of 150,762 exports.
+- A chain runs from the highest symbol index to the lowest.
 
-**Order of the dynamic tags**, the same in all 58 executables:
+**Order of the dynamic tags**, the same in all 58 executables, apart from a `DT_DEBUG` before `DT_RELA` in 2 and
+a `DT_NEEDED` without a needed module in 2 others:
 
 1. for each needed module: `DT_NEEDED`, `0x61000045` (needed module), then per library imported from it
    `0x61000049` (import library) and `0x61000019` (its attributes);
@@ -79,7 +92,11 @@ Rules that hold in every image:
    `DT_FINI_ARRAYSZ`, `DT_INIT`, `DT_FINI`;
 5. `0x6100003F` (symbol table size), `0x6100003D` (hash size), `DT_NULL`.
 
-`DT_FLAGS`, `DT_FLAGS_1` and `DT_TEXTREL` are in none. `DT_DEBUG` is in 2.
+`DT_FLAGS`, `DT_FLAGS_1` and `DT_TEXTREL` are in none. `DT_DEBUG` is in 2. `DT_INIT` and `DT_FINI` are in every
+executable and every module.
+
+**The constructor array tags are zero.** `DT_INIT_ARRAY`, `DT_FINI_ARRAY` and their sizes are 0 wherever they
+are present, and `DT_PREINIT_ARRAYSZ` is 0 in all but `libSceLibcInternal`. `DT_PREINIT_ARRAY` often holds an address.
 
 **Numbers in the tags:**
 
@@ -88,8 +105,10 @@ Rules that hold in every image:
   has 0. 556 modules and all executables number them so.
 - Module version `0x0101` in most, `0x0100` in some; library version 1.
 - Attributes of an import library `0x9` (`0x1` in a few), of an export library `0x1`.
-- `DT_NEEDED` is the needed module's name with `.prx` in 17 executables and 509 modules. The others differ
-  in a name, not in their number.
+- A needed module's version is the version that module gives itself, with few exceptions.
+- `DT_NEEDED` is the needed module's name with `.prx` in 3,754 of 3,913 cases. The rest name a file that is not
+  called like its module: `libSceAudiodec.native.prx` for `libSceAudiodec`, `libSceSaveData.native.prx` for
+  `libSceSaveData_native`.
 - The original file name is a build path. orbsdk writes the base name (doc-22).
 
 ## 3. Symbols and relocations
@@ -99,6 +118,8 @@ Rules that hold in every image:
 - In executables every symbol is an import. In modules imports and exports are mixed.
 - `R_X86_64_RELATIVE` entries come first in `DT_RELA`, and `DT_RELACOUNT` is their number. The other types
   are `64`, `GLOB_DAT` and, in 18 modules, `DTPMOD64`. `DT_JMPREL` has `JUMP_SLOT` only, with addend 0.
+- `RELATIVE` is in address order. The rest is ordered by symbol, then by address. `DTPMOD64` names symbol 0;
+  every other relocation with a symbol names an import.
 - Relocated places are in segments 4 and 8 only.
 - The first GOT entry at `DT_PLTGOT` holds the address of `PT_DYNAMIC`. A jump slot's initial content is an
   address in segment 1.
@@ -152,7 +173,10 @@ are found by section name, `.data.sce_process_param` or `.data.sce_module_param`
 
 `crt1.c`, `crtlib.c` and `start.S` are shared; the PS5's parameters are in `param_prospero.h`. The start path
 is the PS4's: the crt walks `.init_array`, because the PS4's loader does not. **That is an assumption here**
-(P3). If the PS5's loader walks it too, constructors run twice.
+(P3). If the PS5's loader walks it too, constructors run twice. It cannot do that through the tags, because
+`orbis-elf` writes zeros there, as system images have (doc-32).
+
+System executables have a `DT_INIT` and a `DT_FINI`, and crt1 defines neither `_init` nor `_fini`, so ours have none.
 
 `Need_sceLibcInternal` is not imported by default, because orbsdk brings its own libc. Building crt1 with
 `-DORBSDK_CRT_NEED_LIBC_INTERNAL` adds it. It is the first thing to try if the loader refuses an image.

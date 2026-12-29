@@ -339,11 +339,12 @@ rm -rf "${BIN}"; mkdir -p "${BIN}" "$(dirname "${OUT}")/share/orbsdk"
 if [[ ${T} == orbis ]]; then
   cp "${ORBSDK_ROOT}"/toolchain/{orbis-clang,orbis-pkg-config,orbis-cmake,orbis-create-fself,orbis-elf,orbis.ini} "${BIN}/"
 else
-  # The same drivers under this target's name. No orbis-elf: it writes the PS4's format only (ORB-99).
+  # The same drivers under this target's name. Its post-link driver is a file of its own (ORB-99).
   for f in orbis-clang orbis-pkg-config orbis-cmake orbis.ini; do
     sed -e "s/orbis-/${T}-/g; s/orbis\.ini/${T}.ini/g; s/PlayStation 4/PlayStation 5/g" \
         -e "s/-DCMAKE_TOOLCHAIN_FILE=/-DORBSDK_TARGET=${T} &/" "${ORBSDK_ROOT}/toolchain/${f}" > "${BIN}/${f/orbis/${T}}"
   done
+  cp "${ORBSDK_ROOT}/toolchain/${T}-elf" "${BIN}/"
   chmod +x "${BIN}/${T}-"*
 fi
 ln -s "${T}-clang" "${BIN}/${T}-clang++"

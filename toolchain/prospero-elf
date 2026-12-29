@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# orbis-elf for the PlayStation 5: the same tool, with the target chosen by the name (ORB-99, doc-32).
+# scripts/build-sysroot.sh installs it in the prospero target's bin/; the lookup is orbis-elf's.
+d=$(cd "$(dirname "$0")/.." && pwd)
+s="$d/share/orbsdk/tools/orbis-elf.py"
+[ -f "$s" ] || { echo "prospero-elf: no orbis-elf.py at $s" >&2; exit 1; }
+if [ "${1:-}" = build ]; then shift; set -- build --target prospero "$@"; fi
+exec "${ORBSDK_PYTHON:-python3}" "$s" "$@"

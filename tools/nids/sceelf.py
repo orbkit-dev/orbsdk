@@ -44,7 +44,9 @@ def decode_id(s):
 class SceElf:
     """module: {name, major, minor}; needed_modules/export_libs/import_libs: {id: {...}};
     symbols: [{nid, lib, mod, bind, type, defined}], lib and mod being names.
-    format: "ps4" or "ps5", chosen by the image itself: the PS5's firmware holds one PS4 module."""
+    format: "ps4" or "ps5", chosen by the image itself: the PS5's firmware holds one PS4 module.
+    tags: [(tag, value)]; string(offset) reads the string table; offset(value) is a table tag's place in the
+    file."""
 
     def __init__(self, path):
         d = open(path, "rb").read()
@@ -88,6 +90,7 @@ class SceElf:
         def string(off):
             return strtab[off:strtab.index(b"\0", off)].decode()
 
+        self.tags, self.string, self.offset = tags, string, offset
         self.needed = [string(v) for t, v in tags if t == DT_NEEDED]
         self.soname = next((string(v) for t, v in tags if t == DT_SONAME), None)
         self.filename = next((string(v) for t, v in tags if t == tag["filename"]), None)

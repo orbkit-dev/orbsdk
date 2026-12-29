@@ -54,16 +54,12 @@ int main(void) { return 0; }
 endfunction()
 
 function(orbis_create_eboot target)
-  if(NOT ORBSDK_TARGET STREQUAL "orbis")
-    message(FATAL_ERROR "orbis_create_eboot(${target}): orbsdk writes images for orbis only, not ${ORBSDK_TARGET} (ORB-99)")
-  endif()
   add_custom_command(TARGET ${target} POST_BUILD
     # orbis-elf takes each import's library and module from orbsdk's NID database (ORB-26, ORB-12).
-    COMMAND "${ORBSDK_BIN}/orbis-elf" build $<TARGET_FILE:${target}>
+    COMMAND "${ORBSDK_BIN}/${ORBSDK_TARGET}-elf" build $<TARGET_FILE:${target}>
             --oelf $<TARGET_FILE_DIR:${target}>/${target}.oelf
             --eboot $<TARGET_FILE_DIR:${target}>/eboot.bin
-            --paid 0x3800000000000011
-    COMMENT "orbis-elf: ${target} -> eboot.bin")
+    COMMENT "${ORBSDK_TARGET}-elf: ${target} -> eboot.bin")
 endfunction()
 
 function(orbis_create_pkg target)

@@ -74,5 +74,11 @@ def read(path):
     return mod
 
 
+def needed_file(name, mod):
+    """What DT_NEEDED calls a module in a PS5 image: its file, which is not always the module's name (doc-32)."""
+    stem, ext = os.path.splitext(os.path.basename(mod.get("file", "")))
+    return (stem if ext in (".sprx", ".prx") else name) + ".prx"
+
+
 def read_all(directory):
     return {m["module"]: m for m in (read(p) for p in sorted(glob.glob(os.path.join(directory, "*.yaml"))))}
