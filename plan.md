@@ -107,6 +107,10 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-25 | A documentation directory names a subject; a status is never a directory; a document is cited by id, never by path. The rules are in `CLAUDE.md`; the tree is doc-23. | accepted; annotated as one of the two records that fail `CLAUDE.md`'s own bar for a decision |
 | decision-26 | The sysroot carries what the platform **is**; a portlib carries what a program **chooses**. A library a portlib provides is not in the sysroot, and `orbis-portlib.sh check --all` fails by path if it is. | accepted |
 | decision-27 | The `C` locale is UTF-8, installed by `lib/libc/locale/none.c`'s static initialisers. Encoding only: classification above U+00FF still answers 0. | accepted |
+| decision-29 | One repository serves two targets, PS4 and PS5, chosen by `ORBSDK_TARGET`. | accepted, see §9 |
+| decision-30 | A PS5 build defines `__PROSPERO__` and no PS4 macro; `__ORBSDK__` is defined on both. | accepted |
+| decision-31 | The PS5 deliverable is an installed native title; a payload is only a probe. | accepted, conditional on gate G3 |
+| decision-32 | Sony's declarations come from orbabi, pinned, for both targets. | accepted |
 
 The decision records themselves live in `.backlog/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.
@@ -384,17 +388,18 @@ catalogue rather than one sysroot.
 ⚠ **This section said "Each is cheap, each unblocks a decision, none is started" until 2026-09-23, by
 which time six of the seven were answered and two of them had never been listed here at all.** Each
 *was* cheap and each *did* unblock a decision, which is the part worth keeping: the pattern is that a
-named, costed question with a stated blocker gets answered within days. **M3 is the only one open.**
+named, costed question with a stated blocker gets answered within days. **M3 and M8 are the ones open.**
 
 | id | question | method | cost | blocks | answer |
 |---|---|---|---|---|---|
 | ~~**M1**~~ | Do sce struct layouts agree under `x86_64-scei-ps4` and `x86_64-unknown-freebsd11`? | Compile `include/orbis/*.h` under both triples; `static_assert` every `sizeof` and field offset. The only OS-target differences that can move a layout are the bit-field alignment rule and `NewAlign`. | afternoon | the triple decision, ORB-17 | **done** 2026-09-21 (ORB-6, doc-2): all 84 layouts that compile are byte-identical |
 | ~~**M2**~~ | How much of the sce API actually takes `wchar_t*` in *structs*, not just parameters? | `grep -r wchar_t include/orbis` plus a sizeof survey. Expected answer: the IME dialog and a handful of string utilities, i.e. `char16_t` is fine. | afternoon | the triple decision, ORB-17 | **done** 2026-09-21 (ORB-7, doc-2): five pointers and one field; `char16_t` is enough (ORB-48) |
-| **M3** | Is there a clean host-initiated "launch title X" path on a jailbroken PS4? | Study what GoldHEN/ps4debug expose; `sceLncUtilLaunchApp` from a resident payload is the shape; `ps5-payload-dev`'s `elfldr`/`klogsrv` are the precedent. Fallback: a manual `orbis-test` command. | unknown | `ci/console.yml` (ORB-21) | **open** — ORB-10, the only one left |
+| **M3** | Is there a clean host-initiated "launch title X" path on a jailbroken PS4? | Study what GoldHEN/ps4debug expose; `sceLncUtilLaunchApp` from a resident payload is the shape; `ps5-payload-dev`'s `elfldr`/`klogsrv` are the precedent. Fallback: a manual `orbis-test` command. | unknown | `ci/console.yml` (ORB-21) | **open** — ORB-10 |
 | ~~**M4**~~ | Do FreeBSD 11 `struct kevent`, `sigaction`, `rusage` match libkernel's actual writes? | The existing probe method, one console session per struct. | hours each | Phase 2 headers | **done** (ORB-9) |
 | ~~**M5**~~ | What exactly does clang's FreeBSD driver add at this version? | **Measured, 2026-09-20.** `-###` at the pinned version rather than reading the source. Answered: see doc-3. | done | the config file | **done** — and it corrected this file: `-fuse-init-array` is the default at `freebsd11`, see §3 |
 | ~~**M6**~~ | What does this kernel say its page size is? | `getpagesize()` and `sysconf`, then a negative control: write 4 KiB past a 4 KiB read-only `mprotect` range and see whether it faults. | hours | `LG_PAGE`, `max-page-size`, `PAGE_SHIFT` | **done** 2026-09-21 (ORB-31, doc-8): both answer 16384 and the write faulted, so the kernel *enforces* 16 KiB. Now `ORBIS_ABI_PAGE_SIZE`, `sysroot/patches/freebsd/0001` and jemalloc's `LG_PAGE 14` |
 | ~~**M7**~~ | Are the three kernel numbers still inherited from the predecessor right? | Re-measure on hardware rather than inherit: `SA_ONSTACK`, libkernel's `_umtx_op` semantics, the direct-memory granule. | one session | the sysroot's constants | **done** 2026-09-21 (ORB-33, doc-8): the granule is **16 KiB, not the 2 MiB** that had been carried over. The `_umtx_op` A/B moved to ORB-35 |
+| **M8** | Does a native, fake-signed title run on our PS5, and what must its package contain? | A native title known to work first, then a minimal orbsdk image, varying one thing at a time | unknown | gate G3 (ORB-101), all PS5 runtime work | **open** — ORB-95, then ORB-101 |
 
 M6 and M7 were numbered in this series by ORB-31 and ORB-33 and were never added here, which is how a
 measurement register quietly stops being the register. **A new M-number is added to this table in the
@@ -613,3 +618,129 @@ Open, most consequential first:
 ⚠ Two earlier versions of this paragraph named an open front that was already done — ORB-50/18/20, then
 ORB-60. It is a summary of a live list and it goes stale in days; `backlog task list --plain` is the
 answer, and this paragraph is dated for exactly that reason.
+
+---
+
+## 9. PlayStation 5 (Prospero) — accepted 2026-12-29
+
+**Goal.** orbsdk builds native PS5 titles from the same sources, the same pinned LLVM and FreeBSD, and
+the same repository (decision-10), as a second target. The PS4 target does not change.
+
+Decisions are 29 to 32. Phases 5.0 to 5.2 and gate G3 are ORB-95 to ORB-101. The later phases get
+tasks, and P2 to P5 get M-numbers, once G3 has passed.
+
+### What is already known
+
+Measured on 2026-12-29 unless a source is named. The inputs are the 13.60 dump, orbdata, and orbabi at
+`14169e7`.
+
+| fact | consequence |
+|---|---|
+| All 242 names that orbsdk's built runtime archives import from libkernel on PS4 are exported by PS5's libkernel, under the same NID | libc, libc++, liborbis and jemalloc should link without a new bottom half |
+| Every function in orbdata's `orbsdk.list` (34) and `mesa.list` (27) is exported on PS5 | the gap is declarations and behaviour, not missing exports |
+| The syscall numbers behind the calls compared are the same on both (`stat` 188, `fstat` 189, `getdirentries` 196, `mmap` 477, `fstatat` 493 and others) | consistent with a kernel from before ino64, so decision-3's FreeBSD 11.4 headers are the first candidate. ⚠ Numbers are not layouts: P2 measures those |
+| The image format differs in tag numbers, segment layout and process parameters, not in kind; the NID hash and symbol names are the same (OpenProspero `docs/research/s12-format-prospero.md`, on 7.00) | `orbis-elf` gains a second output format, not a second tool |
+| 639 of the 640 plain ELF images on 13.60 are in that format. The process parameters are 0x60 bytes, and 55 of 58 executables hold `0x13600007` at +0x14 | the 7.00 survey holds on 13.60, and +0x14 is the SDK version. What +0x10 means is open |
+| A store title's `eboot.bin` begins with the same SELF magic as PS4's (`4f 15 3d 1d`) | the container is close to the one `make_self` writes; how close is part of P1 |
+
+**The weak point is declarations.** orbabi's PS5 tree is much thinner than its PS4 tree:
+
+| | `include/orbis` | `include/prospero` |
+|---|---|---|
+| functions declared | about 125 | about 64 |
+| of `orbsdk.list` (34) | 20 | 9 |
+| of `mesa.list` (27) | 6 | 2 |
+| kernel error map | FreeBSD 11's numbers | empty on purpose (orbatlas decision-20) |
+
+`libSceAgc`, the native graphics library, is in the dump but is not one of the 22 libraries orbdata
+measures as a library.
+
+### Decisions
+
+| | question | answer | what would reverse it |
+|---|---|---|---|
+| A, decision-29 | Where the PS5 target lives | This repository: one `ORBSDK_TARGET=orbis\|prospero`, one sysroot, `bin/` and portlibs prefix per target, one version | the shared runtime needing a platform condition in most of its files |
+| B, decision-30 | What a program sees | `__PROSPERO__` on PS5, and **neither** `__ORBIS__` nor `__PS4__`. A shared `__ORBSDK__` on both, for code that is true of both | ports needing the PS4 arm almost everywhere |
+| C, decision-31 | What we deliver | An installed title. An ELF sent to a payload loader is a probe vehicle only: it runs in another process, with other rights and another start path | P1 showing that a fake-signed native title does not run |
+| D, decision-32 | Where Sony's declarations come from | orbabi, pinned in `orbabi.lock`, for **both** targets. On PS5 it is the only source from the first day, so no OpenOrbis header ever reaches that sysroot | none foreseen: the alternative is GPL-3.0 headers |
+| E | Baseline firmware | 13.60, the firmware orbdata measures | the test console moving to another firmware; it is on 13.60 |
+
+### Questions for the console
+
+| | question | method | blocks |
+|---|---|---|---|
+| **P1** (M8) | Does a native, fake-signed title run on our console, and what must its package contain? | First launch a native title known to work, so that the console setup is proven separately from our output. Then a minimal orbsdk image. Vary one thing at a time: `param.json`, `sce_module/`, SELF fields | everything after phase 5.2 |
+| **P2** | Do `stat`, `dirent`, `kevent`, `sigaction`, `rusage`, the `pthread` types, the errno values and the page size match PS4's? | `tests/g1-smoke`'s structure probes, rebuilt for PS5 | `abi/prospero_abi.h`, phase 5.3 |
+| **P3** | What does the loader do for an executable: TLS placement and alignment, `.init_array`, the entry registers, execute-only text? | doc-19's probes | the crt |
+| **P4** | What do direct memory and JIT mapping allow a title? | `orbis_mmap` and `orbis_jit` probes | jemalloc's page hooks, emulator ports |
+| **P5** | Can a native title submit graphics work through `sceGnm*`, or only through AGC? | One clear-screen submit through each | phase 5.5 |
+
+Public sources describe kstuff builds that support fake-signed executables up to 13.60. They are scene
+guides that disagree on versions, so P1 is a measurement and not a formality.
+
+### Phases
+
+**5.0 — Prove the console (M8, first half; ORB-95).** No orbsdk code. Establish deploy, launch, klog and crash
+reports on the PS5, and write the counterpart of doc-4.
+
+**5.1 — Split the target, change nothing (ORB-96).** Introduce `ORBSDK_TARGET` in `env.sh`,
+`build-sysroot.sh`, `build-libc.sh`, `build-runtimes.sh`, the clang config files, the CMake toolchain
+file and `package-sdk.sh`. Portlib stamps include the target.
+*Done when* the PS4 sysroot hash and the products' `eboot.bin` are byte-identical to `main`'s
+(`tests/sdk/check.sh --rebuild --products`).
+
+**5.2 — The PS5 link (ORB-97 to ORB-100).** The format writer waits for the module reader; the rest can
+proceed in parallel:
+
+- `nids/prospero/`, generated from the 13.60 dump. `tools/nids/sceelf.py` learns the PS5 format first;
+  it reads only `PT_SCE_DYNLIBDATA` today. The import stubs follow from the database.
+- `orbabi.lock` and its fetch script; `include/prospero` staged from it.
+- `orbis-elf --target prospero`: standard dynamic tags in a segment without permissions, tags
+  `0x61000041`–`49`, `PT_GNU_RELRO`. This is clean-room work: the writer gets S12's tables and
+  measurements of the dump, and is forbidden to read `ps5-payload-dev` (GPL-3.0) or any other fake-signing tool.
+- A linker script and process parameters for the PS5: five loads, a 0x60-byte block, the SDK at +0x14.
+
+*Done when* our dumper reads our PS5 output and a system image the same way, and a negative control
+with one wrong tag fails.
+
+**Gate G3 (ORB-101) — `hello` built by orbsdk runs as an installed native title and prints to klog.** If it does
+not, stop. Decision C is reopened before any port is attempted.
+
+**5.3 — The runtime.** `g1-smoke` and `tests/libc/hello` on the console; P2, P3 and P4 answered;
+`abi/prospero_abi.h` with its own measurements. Nothing is copied from `orbis_abi.h` unmeasured. Then
+the libc, libc++, jemalloc's page hooks and liborbis, with a platform condition only where a
+measurement differs.
+
+**5.4 — A title without a GPU.** Packaging through `orbis_create_pkg`, `param.json`, and SDL2 with
+software rendering through VideoOut, audio, pad and the IME dialog. Each function this needs is first
+declared in orbdata; the list goes there as a set, `orbsdk-prospero.list`.
+*Done when* one existing SDL2 example runs from one source on both consoles.
+
+**5.5 — Graphics.** A separate project, not a phase to estimate now. The PS5 GPU is a different
+generation from the PS4's, so mesa-ps4's kernel-interface replacement needs a second backend. It starts with P5 and with
+measuring `libSceAgc` and `libSceAgcDriver` in orbdata. OpenGothic and RetroArch's GL cores wait for it.
+
+### Work in the other repositories
+
+| repository | needed | for |
+|---|---|---|
+| orbdata / orbatlas | the 25 functions of `orbsdk.list` that PS5 does not declare yet. Take each across from PS4 where the measurements agree | 5.3 |
+| orbdata / orbatlas | the 14 functions PS4 does not declare yet | ORB-79.2 |
+| orbdata / orbatlas | the PS5 kernel error map, once P2 has measured it | 5.3 |
+| orbdata / orbatlas | VideoOut, AudioOut, Pad and UserService on PS5 | 5.4 |
+| orbabi | regenerate and give orbsdk a commit to pin | 5.2 |
+
+### Order against the PS4 work
+
+- **ORB-79.2 and ORB-84 need rewriting before anyone picks them up.** They plan to produce the
+  declarations with sigprobe, and orbabi now does that job. Decision D replaces their method, and PS4
+  then loses its last GPL-3.0 headers through the same lock file.
+- 5.0 and 5.1 depend on nothing open and can start now.
+- ORB-14 (the vcpkg triplet) should follow 5.1, so that the triplet is written once for two targets.
+
+### Risks
+
+- **Everything rests on G3.** That is why 5.2 is built to the smallest thing that can answer it.
+- **A working jailbreak is an input we do not control.** Keep the test console on its firmware.
+- **Two targets double the console work.** Shared code is tested on both before it reaches `main`, or
+  the PS4 products pay for the PS5's progress.
