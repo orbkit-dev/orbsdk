@@ -171,30 +171,31 @@ void* runOnItsOwnAltStack(void* (*fn)(void*), void* arg) {
   return r;
   }
 
-#ifdef __PROSPERO__
-// The destructors of a thread's thread_local objects. FreeBSD's libthr calls this at the end of a thread;
-// libkernel, whose threads these are, does not know it. A key's destructor runs after a return and after
-// pthread_exit. The PlayStation 4 has the same gap (doc-33, section 4).
+// The end of a thread: the destructors of its thread_local objects, then malloc's cache of the thread. FreeBSD's
+// libthr calls both; libkernel, whose threads these are, does not know them. A key's destructor runs after a return
+// and after pthread_exit (doc-33, section 4).
 extern "C" void __cxa_thread_call_dtors(void);
-pthread_key_t  g_dtorsKey;
-pthread_once_t g_dtorsOnce = PTHREAD_ONCE_INIT;
-bool           g_dtorsReady;
-
-void runThreadDtorsAtExit() {
-  pthread_once(&g_dtorsOnce,[]{ g_dtorsReady = pthread_key_create(&g_dtorsKey,[](void*){ __cxa_thread_call_dtors(); })==0; });
-  if(g_dtorsReady)
-    pthread_setspecific(g_dtorsKey,&g_dtorsKey);
+extern "C" void _malloc_thread_cleanup(void);
+void atThreadEnd(void*) {
+  __cxa_thread_call_dtors();
+  _malloc_thread_cleanup();   // malloc still works after it, without a cache
   }
-#else
-void runThreadDtorsAtExit() {}
-#endif
+pthread_key_t  g_endKey;
+pthread_once_t g_endOnce = PTHREAD_ONCE_INIT;
+bool           g_endReady;
+
+void watchThreadEnd() {
+  pthread_once(&g_endOnce,[]{ g_endReady = pthread_key_create(&g_endKey,atThreadEnd)==0; });
+  if(g_endReady)
+    pthread_setspecific(g_endKey,&g_endKey);
+  }
 
 void* threadTrampoline(void* p) {
   StartArg* sa                = static_cast<StartArg*>(p);
   void*   (*fn)(void*)        = sa->fn;
   void*     arg               = sa->arg;
   free(sa);
-  runThreadDtorsAtExit();
+  watchThreadEnd();
 
   // The ground truth rather than what the creator asked for: the interposer may have raised the
   // request, refused to, or stood down entirely. pthread_attr_get_np on self is measured working on

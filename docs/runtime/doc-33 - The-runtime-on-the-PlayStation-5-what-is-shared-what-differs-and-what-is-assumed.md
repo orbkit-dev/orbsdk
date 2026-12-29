@@ -81,18 +81,22 @@ last one is padded to the end of the block.
 The other structures of the kernel are in doc-34. Still taken over from the PS4 without a measurement: jemalloc's
 carve-out sizes (doc-25).
 
-## 4. Two things libkernel does not do for our C library
+## 4. Three things libkernel does not do for our C library
 
 **stdout.** Descriptors 0 to 2 are open on a character device that accepts everything and shows nothing.
 `runtime/libc-fixes/src/orbis_stdout.c` defines `write` and `writev` for the PS5 and sends what goes to 1 and 2 to
 the debug channel, as long as the descriptor is still that device. `isatty(1)` is 0, so stdout is fully buffered, and
 a program that crashes loses what it did not flush. `dup2` onto 1 fails with `EPERM`, as on the PS4.
 
-**Destructors of `thread_local` objects.** Two causes, one behind the other, both fixed for the PS5:
+**Destructors of `thread_local` objects.** Two causes, one behind the other, the same on both consoles:
 
 1. FreeBSD's `libthr` calls `__cxa_thread_call_dtors` at the end of a thread. Threads here are libkernel's, which does
-   not know it. The wrapper of `pthread_create` now sets a key whose destructor calls it.
+   not know it. The wrapper of `pthread_create` sets a key whose destructor calls it.
 2. The libc then skipped each destructor, because it asks the loader whether the module is still loaded, and
-   `_rtld_addr_phdr` says no for every address. `patches/prospero/0001` drops the question.
+   `_rtld_addr_phdr` says no for every address. `runtime/libc/patches/0007` drops the question. This is also what
+   destroys the main thread's objects, in `exit()`.
 
-⚠ **The PS4 has both causes in its code** and no fix yet: the change has to run there first.
+**malloc's cache of a thread.** `libthr` also calls `_malloc_thread_cleanup`, and libkernel does not. Without it 400
+short threads on the PS4 left 51 MB behind, about 128 KiB each. The same key's destructor calls it, after the first.
+
+`tests/thread-local` shows all of this on either console.
