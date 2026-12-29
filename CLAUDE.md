@@ -120,7 +120,6 @@ uses for it — `runtime/` means `runtime/crt`, `runtime/libc`, `runtime/libc-fi
   changes the fact changes the statement. A `decisions-pending/` directory once held a question that had
   been settled two days earlier, because nothing updates a path.
 - **No directory for a single document.** One subject, one directory, from two documents up.
-- **One document at the root**, and only because this file names it: `doc-4`, the console guide.
 - **Cite a document by id, never by path.** That is what keeps a move free — one
   `git mv` and nothing follows it. Anything hard-coding `docs/<dir>/`
   breaks the next layout change and should be refused in review.
@@ -195,7 +194,8 @@ or orbis-tls.ld, and it stays as it is (doc-9).
 
 ## The console
 
-Read doc-4 before building anything that runs on the PlayStation 4. In short: deploy over FTP on
+Read doc-4 before building anything that runs on the PlayStation 4, and doc-29 for the PlayStation 5. On
+the PlayStation 4, in short: deploy over FTP on
 port 2121 to `/data/pkg` and a person installs and launches it; results go to stdout, which is klog,
 and never to files on `/data`; a SIGSYS crash report immediately after the program's last line is
 this console's normal exit, not a failure.

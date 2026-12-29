@@ -84,7 +84,7 @@ export ORBIS_CONSOLE=<the console's address>
 
 > [!NOTE]
 > Returning from `main` ends in a `SIGSYS` crash report. On this console that is a normal exit.
-> [Working with the console](docs/doc-4%20-%20Working-with-the-console-deploy-logs-and-reading-klog.md)
+> [Working with the console](docs/console/doc-4%20-%20Working-with-the-console-deploy-logs-and-reading-klog.md)
 > explains how to read the log.
 
 ## Using it in a project
@@ -171,7 +171,7 @@ run its `install.sh`.
 
 | To | Read |
 |---|---|
-| deploy to a console and read its log | [Working with the console](docs/doc-4%20-%20Working-with-the-console-deploy-logs-and-reading-klog.md) |
+| deploy to a console and read its log | [Working with the console](docs/console/doc-4%20-%20Working-with-the-console-deploy-logs-and-reading-klog.md) |
 | package a program and use the CMake functions | [Packaging and the program API](docs/toolchain/doc-12%20-%20Packaging-deploy-and-the-program-API.md) |
 | build a loadable module | [Loadable modules](docs/toolchain/doc-15%20-%20Loadable-modules-.prx.md) |
 | add or build a library | [Portlibs](docs/ports/doc-13%20-%20Portlibs-the-prefix-the-recipes-and-the-ABI-stamp.md) |

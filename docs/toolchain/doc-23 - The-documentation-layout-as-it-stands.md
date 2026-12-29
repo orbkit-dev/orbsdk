@@ -9,11 +9,11 @@ created_date: '2026-09-23 10:49'
 The rules are in `CLAUDE.md` under "Where a document goes". This is the tree they produce and the
 measurement that made it cheap to change.
 
-## The tree, 2026-09-23
+## The tree, 2026-09-23, with `console/` added on 2026-12-29
 
 ```
 docs/
-  doc-4                                   the console guide, and the only document at the root
+  console/     doc-4, doc-29                           working with the PS4 and the PS5
   abi/         doc-2, doc-5, doc-7, doc-8              what the kernel's boundary looks like
   runtime/     doc-1, doc-6, doc-11, doc-19, doc-20, doc-21    orbsdk's own runtime code
   ports/       doc-13, doc-14                          third-party source and the patches on it
