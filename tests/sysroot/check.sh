@@ -33,8 +33,9 @@ for h in "${LISTED[@]}"; do
 done
 mapfile -t PRESENT < <(cd "${ORBSDK_SYSROOT}/usr/include" && find orbis -name '*.h' | LC_ALL=C sort)
 extra=""
+listed="$(printf '%s\n' "${LISTED[@]}")"  # not a pipe: grep -q closes it early, and pipefail reads that as no match
 for h in "${PRESENT[@]}"; do
-  printf '%s\n' "${LISTED[@]}" | grep -qxF "${h}" || extra+=" ${h}"
+  grep -qxF "${h}" <<< "${listed}" || extra+=" ${h}"
 done
 [[ -z ${extra} ]] || die "in the sysroot and listed by nothing:${extra}"
 (( RC )) || ok "the sysroot holds exactly the ${#LISTED[@]} headers the manifest lists"

@@ -22,7 +22,7 @@ CC="${ORBSDK_LLVM_BIN}/clang"; CXX="${ORBSDK_LLVM_BIN}/clang++"
 [[ -s ${ORBSDK_SYSROOT}/usr/lib/crt1.o ]] || incomplete "no crt; run scripts/build-sysroot.sh"
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 
-DEFS=(-D__PS4__ -DPS4 -D__ORBIS__)
+DEFS=(-D__PS4__ -DPS4 -D__ORBIS__ -D__ORBSDK__)
 ON_SYSROOT=(--target=x86_64-unknown-freebsd11 --sysroot="${SR}" "${DEFS[@]}")
 
 # 1. The declarations real consumers reach for: malloc_usable_size through <stdlib.h>, sigevent's
@@ -70,7 +70,8 @@ printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
 #    jemalloc does, reuse arriving zeroed, and a shadow model that refuses two overlapping live
 #    ranges. The pool was written against musl, which unmapped exactly what it was given; assuming
 #    jemalloc does the same cost a console run (ORB-59).
-"${HOST_CXX:-c++}" -std=c++17 -O1 -I "${LF}/test/shim" -I "${ORBSDK_ROOT}/sysroot/headers" \
+"${HOST_CXX:-c++}" -std=c++17 -O1 -I "${LF}/test/shim" -I "${ORBSDK_ROOT}/runtime/include" \
+  -I "${ORBSDK_ROOT}/sysroot/headers" \
   "${LF}/test/mmap_pool_host.cpp" -o "${WORK}/mmap_pool_host" \
   || die "mmap_pool_host.cpp did not compile for the host"
 "${WORK}/mmap_pool_host" > "${WORK}/mmap_pool_host.log" 2>&1 \
