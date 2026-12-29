@@ -18,11 +18,8 @@
 # The SDK's musl and its libraries, C++ runtime and GPL crt objects are left out (decision-2,
 # decision-4, ORB-5).
 #
-# What is missing is skipped rather than fatal, because the build order is a cycle broken in three
-# passes (doc-10): this script needs a C library and a C++ runtime, the C library is compiled against
-# this sysroot's headers, and the C++ runtime against its headers and its C library. So a first pass
-# gives headers, the crt and the driver; scripts/build-libc.sh then has what it needs;
-# scripts/build-runtimes.sh then has what it needs; and a last pass assembles the whole sysroot.
+# What is missing is skipped rather than fatal, because the build order is a cycle (doc-10).
+# scripts/build-sdk.sh runs it in order.
 set -euo pipefail
 # shellcheck source=env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"

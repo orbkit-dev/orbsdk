@@ -36,7 +36,7 @@ build/sysroot/
 
 The SDK's own libc++ 11 (headers and archives) and its crt objects (GPL-3.0) are left out.
 
-## The build order is a cycle, broken in three passes
+## The build order is a cycle, broken by three passes of one script
 
 Since the C library became orbsdk's own (ORB-18) the order is not a line. This script needs a C
 library and a C++ runtime; the C library is compiled against this sysroot's headers; the C++ runtime
@@ -45,9 +45,13 @@ is compiled against those headers and that C library. So:
 ```sh
 scripts/build-sysroot.sh     # headers, the crt, the driver and its config files
 scripts/build-libc.sh        # libc.a, libm.a, libstdthreads.a, on those headers
+scripts/build-sysroot.sh     # the same with the C library in it, which the C++ runtime is compiled against
 scripts/build-runtimes.sh    # libc++, libc++abi, libunwind, compiler-rt's builtins, liborbis
 scripts/build-sysroot.sh     # the whole sysroot
 ```
+
+`scripts/build-sdk.sh` runs these five. Over an earlier build the middle pass changes nothing, so leaving it out is
+noticed only in a checkout without a build directory.
 
 `build-sysroot.sh` therefore **skips what is missing** instead of refusing to run, and names it at the
 end (`note this sysroot has no ...; run it, then this script again`). The crt is built here rather than

@@ -29,13 +29,7 @@ WORK="${ORBSDK_WORK}/orbsdk-sdk-check"; rm -rf "${WORK}"; mkdir -p "${WORK}"
 treehash() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -c1-16); }
 
 # 1. The same inputs give the same sysroot and the same archive.
-# The whole cycle, in the order doc-10 states: the sysroot's headers, the C library on them, the C++
-# runtime on both, then the sysroot again.
-build_all() {
-  for step in build-sysroot.sh build-libc.sh build-runtimes.sh build-sysroot.sh; do
-    "${ORBSDK_ROOT}/scripts/${step}" >/dev/null || return 1
-  done
-}
+build_all() { "${ORBSDK_ROOT}/scripts/build-sdk.sh" >/dev/null; }
 if (( REBUILD )); then
   build_all || die "first build failed"
   first="$(treehash "${ORBSDK_SYSROOT}")"

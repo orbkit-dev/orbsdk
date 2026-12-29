@@ -55,8 +55,8 @@ if [[ -x ${ORBSDK_LLVM_BIN}/clang ]]; then ok "LLVM ${ORBSDK_LLVM_VERSION}"; els
 # coming from it in ORB-79.3.2 and is its own line below.
 if [[ -d ${ORBSDK_SDK}/include/orbis ]]; then ok "OpenOrbis SDK at ${ORBSDK_SDK} (include/orbis)"; else miss "the OpenOrbis SDK at ${ORBSDK_SDK}" "unpack OpenOrbis v0.5.4 (toolchain-llvm-18.tar.gz) into ${ORBSDK_SDK}, or set OO_PS4_TOOLCHAIN"; fi
 if [[ -x ${ORBSDK_PKGTOOL} ]]; then ok "PkgTool.Core at ${ORBSDK_PKGTOOL}"; else miss "PkgTool.Core, built from orbsdk's LibOrbisPkg fork" "${ORBSDK_ROOT}/scripts/build-pkgtool.sh"; fi
-if [[ -s ${ORBSDK_PREFIX}/lib/liborbis.a ]]; then ok "runtimes in ${ORBSDK_PREFIX}"; else miss "orbsdk's runtimes" "${ORBSDK_ROOT}/scripts/build-runtimes.sh"; fi
-if [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]]; then ok "sysroot at ${ORBSDK_SYSROOT}"; else miss "the sysroot" "${ORBSDK_ROOT}/scripts/build-sysroot.sh"; fi
+if [[ -s ${ORBSDK_PREFIX}/lib/liborbis.a ]]; then ok "runtimes in ${ORBSDK_PREFIX}"; else miss "orbsdk's runtimes" "${ORBSDK_ROOT}/scripts/build-sdk.sh"; fi
+if [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]]; then ok "sysroot at ${ORBSDK_SYSROOT}"; else miss "the sysroot" "${ORBSDK_ROOT}/scripts/build-sdk.sh"; fi
 if [[ $TYPE == vulkan ]]; then
   if "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null 2>&1; then ok "Mesa in ${ORBSDK_PORTLIBS}"; else miss "the Mesa portlib, built on this sysroot" "${ORBSDK_ROOT}/tools/orbis-portlib.sh build orbis-mesa"; fi
 fi

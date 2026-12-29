@@ -10,8 +10,7 @@
 # of machinery in the predecessor overlay exist only because of those four facts.
 #
 # Built against the assembled sysroot, which is FreeBSD 11's headers over orbsdk's own libc since
-# ORB-18 — so this runs after scripts/build-sysroot.sh and scripts/build-libc.sh, and the sysroot is
-# assembled once more afterwards. doc-10 has the order and why it is a cycle.
+# ORB-18 — so the sysroot must hold that libc already. scripts/build-sdk.sh has the order, and doc-10 why.
 set -euo pipefail
 
 # shellcheck source=../scripts/env.sh
@@ -54,7 +53,7 @@ SRC="${ORBSDK_LLVM}/src/runtimes"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]] || incomplete "no pinned clang at ${ORBSDK_LLVM_BIN}/clang; run scripts/fetch-llvm.sh"
 
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -s ${ORBSDK_SYSROOT}/usr/lib/libc.a ]]  || incomplete "the sysroot has no libc; run scripts/build-libc.sh, then scripts/build-sysroot.sh"
+[[ -s ${ORBSDK_SYSROOT}/usr/lib/libc.a ]]  || incomplete "the sysroot has no libc; run scripts/build-sdk.sh"
 
 command -v cmake >/dev/null || incomplete "cmake is not on PATH"
 command -v ninja >/dev/null || incomplete "ninja is not on PATH"

@@ -132,16 +132,10 @@ scripts/fetch-llvm.sh
 scripts/fetch-freebsd.sh
 scripts/fetch-orbabi.sh            # only for the PlayStation 5
 
-scripts/build-sysroot.sh           # headers, startup code, compiler driver
-scripts/build-libc.sh              # the C library
-scripts/build-runtimes.sh          # the C++ runtime
-scripts/build-sysroot.sh           # again, now with the libraries
-
+scripts/build-sdk.sh               # headers, compiler driver, C library, C++ runtime
 scripts/build-pkgtool.sh           # the packager
 tools/orbis-portlib.sh build --all # Mesa, SDL2, zlib, FreeType
 ```
-
-The sysroot script runs twice because the libraries are compiled against the headers it installs.
 
 The packager, Mesa and SDL2 are built from forks, each checked out beside this repository on its `orbsdk`
 branch. [`scripts/env.sh`](scripts/env.sh) lists where each is expected and the variable that moves it.
