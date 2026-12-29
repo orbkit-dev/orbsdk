@@ -719,6 +719,7 @@ measurement differs.
 **5.4 — A title without a GPU.** Packaging through `orbis_create_pkg`, `param.json`, and SDL2 with
 software rendering through VideoOut, audio, pad and the IME dialog. Each function this needs is first
 declared in orbdata; the list goes there as a set, `orbsdk-prospero.list`.
+Picture, sound and pad work without a GPU since 2026-12-29 (doc-35); the picture has to be written in the GPU's tile layout.
 *Done when* one existing SDL2 example runs from one source on both consoles.
 
 **5.5 — Graphics.** A separate project, not a phase to estimate now. The PS5 GPU is a different
