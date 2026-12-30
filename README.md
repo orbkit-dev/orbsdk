@@ -183,7 +183,7 @@ tested on one PlayStation 4, on firmware 11.00.
 |---|---|
 | ✅ Works | C and C++ programs, threads, exceptions, `std::filesystem`, loadable modules, Vulkan, OpenGL ES, SDL2 |
 | 🚧 In progress | replacing the last OpenOrbis headers, a larger catalogue of libraries, binary releases |
-| 📋 Planned | PlayStation 5 as a second target ([plan](plan.md#9-playstation-5-prospero--accepted-2026-12-29)). A first test program runs there; no port does yet |
+| 📋 Planned | PlayStation 5 as a second target ([plan](plan.md#9-playstation-5-prospero--accepted-2026-12-29)). The SDK builds SDL2 and Mesa for it; no port is finished there yet |
 
 ## Related projects
 

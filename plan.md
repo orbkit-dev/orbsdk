@@ -726,6 +726,7 @@ Picture, sound and pad work without a GPU since 2026-12-29 (doc-35); the picture
 **5.5 — Graphics.** A separate project, not a phase to estimate now. The PS5 GPU is a different
 generation from the PS4's, so mesa-ps4's kernel-interface replacement needs a second backend. It starts with P5 and with
 measuring `libSceAgc` and `libSceAgcDriver` in orbdata. OpenGothic and RetroArch's GL cores wait for it.
+The driver exists: mesa-ps passes its CTS list on the PS5, and `ports/orbis-mesa.recipe` builds it for both consoles.
 
 ### Work in the other repositories
 

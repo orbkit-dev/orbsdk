@@ -5,7 +5,7 @@
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
 # meson builds into $ORBSDK_MESA_BUILD with mesa-ps's own options and orbsdk's cross file,
-# <root>/bin/orbis.ini (ORB-13). mesa-ps's build-support/orbis/portlib then installs the archives, Mesa's headers and
+# <root>/bin/<target>.ini (ORB-13). mesa-ps's build-support/orbis/portlib then installs the archives, Mesa's headers and
 # the OrbisMesa and ZLIB packages into $ORBSDK_PORTLIBS; it compiles nothing.
 set -euo pipefail
 
@@ -41,10 +41,10 @@ command -v nix >/dev/null                    || incomplete "nix is not on PATH; 
 mkdir -p "${CROSS}/lib/pkgconfig"
 
 # --- the cross file: orbsdk's own, which names orbis-clang and nothing else (ORB-13) --------------
-CROSSFILE="${ORBSDK_BIN}/orbis.ini"
+CROSSFILE="${ORBSDK_BIN}/${ORBSDK_TARGET}.ini"
+COMMONCFG="${ORBSDK_BIN}/${ORBSDK_TARGET}-common.cfg"
 [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -s ${CROSSFILE} ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-# Mesa sees no portlib: orbis-pkg-config reads ORBSDK_PORTLIBS, pointed here at an empty prefix.
-rm -f "${CROSS}/orbis.ini"
+# Mesa sees no portlib: the target's pkg-config reads ORBSDK_PORTLIBS, pointed here at an empty prefix.
 
 printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" rev-parse --short HEAD)"
 printf 'build    %s\n' "${BUILD}"
@@ -55,7 +55,7 @@ BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)
 # file needs --wipe.
 SETUP=()
 if [[ -f ${BUILD}/build.ninja ]]; then
-  if cmp -s "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini" && cmp -s "${ORBSDK_BIN}/orbis-common.cfg" "${BUILD}/.orbsdk-common.cfg"; then
+  if cmp -s "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini" && cmp -s "${COMMONCFG}" "${BUILD}/.orbsdk-common.cfg"; then
     SETUP=(--reconfigure); else SETUP=(--wipe); fi
 fi
 
@@ -69,7 +69,7 @@ fi
     -Dvideo-codecs= -Dllvm=disabled -Dxmlconfig=disabled -Dbuildtype=release \
     -Dplatforms=console -Dzlib=enabled -Dshader-cache=enabled -Dforce_fallback_for=zlib \
     "-Dradv-build-id=${BUILD_ID}" ) || die "meson setup failed"
-cp "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini"; cp "${ORBSDK_BIN}/orbis-common.cfg" "${BUILD}/.orbsdk-common.cfg"
+cp "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini"; cp "${COMMONCFG}" "${BUILD}/.orbsdk-common.cfg"
 
 grep -q 'Checking for function "sysconf" : YES' "${BUILD}/meson-logs/meson-log.txt" \
   || die "configure did not find sysconf; util/os_misc.c would fail with #error Unsupported *BSD"
@@ -86,7 +86,7 @@ done
 # ⚠ Prove the headers of what was built, not of what was asked for: compile a probe with the
 # compiler meson used for the driver and check sizeof(mode_t).
 printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel'"'"'s");\n_Static_assert(__FreeBSD__ == 11, "the triple is not decision-15s");\n' > "${WORK}/abi-probe.c"
-"${ORBSDK_BIN}/orbis-clang" -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's compiler does not have the kernel's struct stat"
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" -fsyntax-only "${WORK}/abi-probe.c" || die "Mesa's compiler does not have the kernel's struct stat"
 
 : > "${BUILD}/.orbsdk"
 

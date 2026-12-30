@@ -4,11 +4,12 @@
 # A triangle through RADV: ps4-vkloader, Mesa's driver and a swapchain on video-out.
 #
 #   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake
+#   ORBSDK_TARGET=prospero in the environment builds it for the PlayStation 5.
 #
 # Mesa comes from the portlibs prefix: tools/orbis-portlib.sh build orbis-mesa.
 cmake_minimum_required(VERSION 3.16)
 project(orbsdk_triangle C)
-if(NOT PS4 OR NOT ORBSDK_ROOT)
+if(NOT ORBSDK_ROOT)
   message(FATAL_ERROR "configure with -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake")
 endif()
 
@@ -35,4 +36,7 @@ target_link_libraries(triangle PRIVATE ps4-vkloader)
 
 orbsdk_verify()
 orbis_create_eboot(triangle)
-orbis_create_pkg(triangle TITLE_ID ORBS00009 TITLE "orbsdk triangle")
+# A PlayStation 5 title is a folder, not a package; its eboot.bin is this one. See doc-29.
+if(PS4)
+  orbis_create_pkg(triangle TITLE_ID ORBS00009 TITLE "orbsdk triangle")
+endif()

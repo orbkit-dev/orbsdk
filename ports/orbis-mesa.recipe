@@ -1,5 +1,4 @@
 # Mesa for the consoles: EGL, GLES, gallium (zink) and RADV. See doc-13.
-targets: orbis
 upstream: https://gitlab.freedesktop.org/mesa/mesa.git
 ref: mesa-26.3.3
 fork: git@github.com:orbkit-dev/mesa-ps.git branch console-26.3 (60 commits on top of the release mesa-26.3.3)

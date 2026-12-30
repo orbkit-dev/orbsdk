@@ -19,9 +19,14 @@ add_library(ps4-vkloader STATIC
   ${CMAKE_CURRENT_LIST_DIR}/vkthunks.c)
 # PUBLIC: the program must compile against the vulkan_core.h the driver was built with.
 target_include_directories(ps4-vkloader PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${OrbisMesa_INCLUDE_DIR}")
+if(PROSPERO)
+  set(_vkloader_gpu -lSceAgc -lSceAgcDriver)
+else()
+  set(_vkloader_gpu -lSceGnmDriver)
+endif()
 # The whole driver is linked, and its stubs with it; INTERFACE so they reach the executable's link.
 target_link_libraries(ps4-vkloader INTERFACE
   -Wl,--whole-archive "${OrbisMesa_RADV_LIBRARY}" -Wl,--no-whole-archive
   "${OrbisMesa_ZLIB_LIBRARY}"
-  -lSceGnmDriver
+  ${_vkloader_gpu}
   -lSceVideoOut)

@@ -10,7 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(__PS4__) || defined(__ORBIS__)
+#if defined(__PROSPERO__)
+#include <prospero/libkernel.h>
+#elif defined(__ORBIS__)
 #include <orbis/libkernel.h>
 #endif
 
@@ -49,7 +51,7 @@ vkl_log(const char *fmt, const char *a)
     fprintf(lf, "%s\n", line);
     fflush(lf);
     }
-#if defined(__PS4__) || defined(__ORBIS__)
+#if defined(__ORBSDK__)
   // ⚠ THE DEBUG LOG, NOT stdout. A statically linked eboot's stdout goes nowhere unless the title redirected
   // it, and a loader runs before a title has decided anything. sceKernelDebugOutText is the one channel that
   // works from the first instruction.

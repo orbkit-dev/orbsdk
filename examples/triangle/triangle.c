@@ -32,7 +32,11 @@
 #include <unistd.h>
 
 #include <vulkan/vulkan.h>
+#ifdef __PROSPERO__
+#include <prospero/libkernel.h>
+#else
 #include <orbis/libkernel.h>
+#endif
 
 #include "tri_vert_spv.h"
 #include "tri_frag_spv.h"

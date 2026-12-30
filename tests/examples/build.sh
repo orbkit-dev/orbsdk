@@ -6,6 +6,7 @@
 # Built with cmake/orbsdk.cmake on the assembled sysroot (ORB-11), with orbsdk's Mesa. Titles ORBS00008
 # (hello) and ORBS00009 (triangle), set in their CMakeLists, beside the smoke test's ORBS00007.
 # Output in ~/.cache/orbsdk-examples.
+# ORBSDK_TARGET=prospero builds the triangle alone, as an eboot.bin for an installed title (doc-29).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,12 +56,17 @@ build() {
   ninja -C "${b}" >"${b}.build.log" 2>&1 || { tail -20 "${b}.build.log" >&2; die "${name}: build failed"; }
   grep -q 'orbis-tls.ld' "${b}/build.ninja" && die "${name}: the link still names orbis-tls.ld"
   # ORB-13: the flags and the link are orbis-clang's config file, not the build's.
-  grep -q "${ORBSDK_BIN}/orbis-clang" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not compile with orbis-clang"
+  grep -q "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not compile with ${ORBSDK_TARGET}-clang"
   # ORB-11: headers and libraries come from the sysroot alone.
   grep -qE -- '-isysroot|-I[^ ]*(openorbis|orbis-compat)/include|-isystem [^ ]*(openorbis|orbis-compat)' "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" && die "${name}: the build still adds SDK or overlay include paths by hand"
   grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not use the assembled sysroot"
   # ORB-41: the build names nothing in the kit or the overlay.
   grep -qE '/orbis-porting-kit|/orbis-compat' "${b}/build.ninja" "${b}/CMakeFiles/rules.ninja" && die "${name}: the build names orbis-porting-kit or orbis-compat"
+  if [[ ${ORBSDK_TARGET} == prospero ]]; then
+    [[ -s ${b}/eboot.bin ]] || die "${name}: no ${b}/eboot.bin"
+    printf 'ok       %s %s\n' "${name}" "${b}/eboot.bin"
+    return
+  fi
   local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # orbis_create_pkg's output
   [[ -s ${pkg} ]] || die "${name}: no ${pkg}"
   printf 'ok       %s %s\n' "${name}" "${pkg}"
@@ -69,5 +75,10 @@ build() {
   fi
 }
 
+if [[ ${ORBSDK_TARGET} == prospero ]]; then
+  (( ! DEPLOY )) || die "--deploy is for the PlayStation 4; doc-29 says how a PlayStation 5 title gets its eboot.bin"
+  build triangle ORBS00009
+  exit 0
+fi
 build hello    ORBS00008
 build triangle ORBS00009
