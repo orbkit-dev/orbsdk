@@ -197,8 +197,8 @@ or orbis-tls.ld, and it stays as it is (doc-9).
 Read doc-4 before building anything that runs on the PlayStation 4, and doc-29 for the PlayStation 5. On
 the PlayStation 4, in short: deploy over FTP on
 port 2121 to `/data/pkg` and a person installs and launches it; results go to stdout, which is klog,
-and never to files on `/data`; a SIGSYS crash report immediately after the program's last line is
-this console's normal exit, not a failure.
+and never to files on `/data`; a program that ends with status 0 leaves no
+crash report (doc-38).
 
 ## Scope
 

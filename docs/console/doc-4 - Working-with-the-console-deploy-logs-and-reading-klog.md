@@ -66,25 +66,19 @@ late, and every line in it then carries the arrival time. On 2026-09-21 hello lo
 late burst — that is the tell. A gap between two klog lines is not a measurement of the program: take
 `sceKernelGetProcessTimeCounter` inside it and print the difference.
 
-## 3. SIGSYS after the last line is this console's normal exit
+## 3. How a run ends
 
-Every clean exit from `main()` is followed by a kernel crash report:
+A program that ends with `exit(0)` or returns 0 from `main()` leaves no crash report. The log has
+`Kill for LoadExec(...) => 0`, and after it `processSpawn() error: 0x80aa001a`, which is not a fault (doc-38).
 
-    # A user thread receives a fatal signal
-    #
-    # signal: 12 (SIGSYS)
-    # thread name: eboot.bin
+A crash report with `signal: 12 (SIGSYS)` right after the program's last line means one of these:
 
-**Expected, and not a failure of the program.** Judge a run by the lines before it: if it printed its
-last line — the G1 smoke test ends with `done` — and then this appears, the run succeeded.
+- the program ended with a status other than 0, or through `_exit` or `_Exit`;
+- it was built before 2026-12-30, when every exit ended like this.
 
 What *is* a failure: a crash report **before** the final line; **any signal other than SIGSYS**; or no
 final line at all. One deliberate exception, opt-in: under `-DG1_PAGE_PROBE` the smoke test provokes
-a write fault after `done`, and a SIGSEGV right after `page probe` is the answer — 16 KiB pages.
-
-The mechanism is a hypothesis, not a measurement: likely the exit path issuing a system call the
-process may not make, since the `syscall` instruction may only be issued from libkernel's own text
-here. Nothing depends on it; settling it belongs in `abi/measure/` with a probe.
+a write fault after `done`, and a SIGSEGV right after `page probe` is the answer: 16 KiB pages.
 
 ## 4. A crash report with named fields is ours, and si_addr is rip
 

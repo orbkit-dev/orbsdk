@@ -127,8 +127,7 @@ int main(void)
 
     /* your program here */
 
-    /* Returning from main ends in a SIGSYS crash report, which is this console's normal exit
-     * (doc-4). Idle instead if the report is in the way, and close the title from the PS menu. */
+    /* Return 0 here to end the title. This example waits, and is closed from the PS menu. */
     for (;;)
         sleep(1);
 }

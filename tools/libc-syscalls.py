@@ -81,6 +81,10 @@ def spellings(base, name):
     return [n for i, n in enumerate(order) if n not in order[:i]]
 
 
+# Not a syscall and not libkernel's: exit() asks libSceSystemService to end the title (doc-38).
+ELSEWHERE = {"sceSystemServiceLoadExec"}
+
+
 def table():
     fb, build, llvm = env()
     ex = exports()
@@ -137,7 +141,8 @@ def table():
     # and the ENOSYS landing pad - which the libc references weakly and liborbis-compat defines.
     # They are not syscalls and libkernel does not export them, so without this every run reports
     # them as unresolved.
-    left = sorted(n for n in undefined if n not in rows and n not in ex and not n.startswith("__orbsdk_"))
+    left = sorted(n for n in undefined if n not in rows and n not in ex and n not in ELSEWHERE
+                  and not n.startswith("__orbsdk_"))
     return rows, left
 
 

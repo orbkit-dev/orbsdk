@@ -3,9 +3,20 @@ libkernel's and never tells this libc, so with 0 every lock in stdio, the direct
 the resolver would be skipped once a second thread exists: the defect ORB-50 found in musl. The
 locks cost an uncontended atomic when there is one thread. ORB-56.
 
+exit(0) asks the system to end the title (runtime/libc/src/orbis_exit.c). The kernel answers _exit with a SIGSYS
+crash report, and the console shows an error. See doc-38.
+
 --- a/lib/libc/stdlib/exit.c
 +++ b/lib/libc/stdlib/exit.c
-@@ -50,7 +50,7 @@
+@@ -42,6 +42,7 @@
+ #include "libc_private.h"
+ 
+ void (*__cleanup)(void);
++void __orbsdk_exit(int) __dead2;
+ 
+ /*
+  * This variable is zero until a process has created a thread.
+@@ -50,7 +51,7 @@
   * thread-safe, but without a (significant) penalty to non-threaded
   * processes.
   */
@@ -14,3 +25,10 @@ locks cost an uncontended atomic when there is one thread. ORB-56.
  
  /*
   * Exit, flushing stdio buffers if necessary.
+@@ -72,5 +73,5 @@
+ 	__cxa_finalize(NULL);
+ 	if (__cleanup)
+ 		(*__cleanup)();
+-	_exit(status);
++	__orbsdk_exit(status);	/* orbsdk */
+ }

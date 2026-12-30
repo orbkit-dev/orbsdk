@@ -55,21 +55,26 @@ for bad in sc env; do
 done
 printf 'ok      no syscall instruction and no environ of its own; the check refuses both\n'
 
-# 6. The whole archive links against the import stubs with nothing undefined.
-und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libc.so" \
+# 6. The whole archive links against the import stubs with nothing undefined, and exit's request to the system
+# (doc-38) is the only name that libkernel does not have.
+und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/kernel-only.so" \
        --whole-archive "${ORBSDK_BUILD}/libc/libc.a" --no-whole-archive -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
+       | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
+[[ ${und} == "sceSystemServiceLoadExec " ]] || die "the libc wants more of the system than libkernel and sceSystemServiceLoadExec: ${und}"
+und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libc.so" \
+       --whole-archive "${ORBSDK_BUILD}/libc/libc.a" --no-whole-archive -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel -lSceSystemService 2>&1 \
        | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
 [[ -z ${und} ]] || die "linking libc.a against libkernel leaves: ${und}"
 printf 'ok      the whole libc links against libkernel with nothing undefined\n'
 und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libm.so" \
        --whole-archive "${ORBSDK_BUILD}/libc/libm.a" --no-whole-archive "${ORBSDK_BUILD}/libc/libc.a" \
-       -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
+       -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel -lSceSystemService 2>&1 \
        | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
 [[ -z ${und} ]] || die "linking libm.a against the libc and libkernel leaves: ${und}"
 printf 'ok      the whole libm links against the libc and libkernel with nothing undefined\n'
 und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WORK}/libstdthreads.so" \
        --whole-archive "${ORBSDK_BUILD}/libc/libstdthreads.a" --no-whole-archive "${ORBSDK_BUILD}/libc/libc.a" \
-       -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel 2>&1 \
+       -L "${ORBSDK_SYSROOT}/usr/lib" -lkernel -lSceSystemService 2>&1 \
        | sed -nE 's/.*undefined symbol: ([^ ]+).*/\1/p; /undefined symbol/!s/.*(error: .*)/\1/p' | sort -u | tr '\n' ' ' || true)"
 [[ -z ${und} ]] || die "linking libstdthreads.a against the libc and libkernel leaves: ${und}"
 printf 'ok      the whole libstdthreads links against the libc and libkernel with nothing undefined\n'
@@ -78,6 +83,14 @@ printf 'ok      the whole libstdthreads links against the libc and libkernel wit
 # the console by hand: tests/libc/hello/build.sh --deploy --tag <text>.
 bash "${ORBSDK_ROOT}/tests/libc/hello/build.sh" >/dev/null || die "tests/libc/hello does not build"
 printf 'ok      tests/libc/hello builds and packages\n'
+
+# 7a. exit goes through __orbsdk_exit, and that asks the system before it calls _exit (doc-38).
+printf 'int main(void){return 0;}\n' > "${WORK}/end.c"
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/end.c" -o "${WORK}/end.elf" || die "an empty program does not link"
+"${ORBSDK_LLVM_BIN}/llvm-objdump" -d --no-show-raw-insn --disassemble-symbols=exit,__orbsdk_exit "${WORK}/end.elf" > "${WORK}/end.s"
+calls="$(grep -oE '<(__orbsdk_exit|sceSystemServiceLoadExec@plt|_exit@plt)>$' "${WORK}/end.s" | tr -d '\n')"
+[[ ${calls} == "<__orbsdk_exit><sceSystemServiceLoadExec@plt><_exit@plt>" ]] || die "exit ends the title in another way than doc-38 says: ${calls}"
+printf 'ok      a program that returns from main asks the system to end it, and _exit is behind that\n'
 
 # 8. The encoding this libc starts in, read out of the object rather than trusted (ORB-61,
 # decision-27). The startup encoding is decided by nothing but the two static initialisers in

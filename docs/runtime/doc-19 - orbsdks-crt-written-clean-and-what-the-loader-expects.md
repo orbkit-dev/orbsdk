@@ -192,11 +192,10 @@ OpenGothic run.
 
 ## Left open
 
-Registering the loader's `cleanup` (`%rsi` at `_start`) with `atexit`, and the SIGSYS at exit.
+Registering the loader's `cleanup` (`%rsi` at `_start`) with `atexit`. (The SIGSYS at exit is settled: doc-38.)
 `ORBSDK_CRT_ATEXIT_CLEANUP` builds the variant; it has not run. ⚠ **This was assigned to ORB-18, which is
-Done** — the FreeBSD libc landed without touching either question, so both are still open and belong to
-whoever next has a console run to spare. The SIGSYS is this console's normal exit (doc-4), so it is a
-curiosity rather than a defect.
+Done** — the FreeBSD libc landed without touching it, so it is still open and belongs to
+whoever next has a console run to spare.
 
 ## What each part is based on
 

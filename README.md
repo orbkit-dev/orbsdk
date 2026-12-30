@@ -83,7 +83,7 @@ export ORBIS_CONSOLE=<the console's address>
 ```
 
 > [!NOTE]
-> Returning from `main` ends in a `SIGSYS` crash report. On this console that is a normal exit.
+> A program that returns 0 from `main` ends without a crash report. Another status leaves one with `SIGSYS`.
 > [Working with the console](docs/console/doc-4%20-%20Working-with-the-console-deploy-logs-and-reading-klog.md)
 > explains how to read the log.
 

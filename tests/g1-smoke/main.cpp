@@ -13,8 +13,7 @@
  * stream that also carries the kernel's own crash reports, so a result file on /data would show
  * less and be harder to get at.
  *
- * ⚠ A SIGSYS crash dump in klog immediately after "done" is this console's normal exit path, not a
- * failure of the test. Judge the run by the lines before it.
+ * The last line is "done". doc-4, section 3, says how a run ends.
  */
 #include <algorithm>
 #include <atomic>

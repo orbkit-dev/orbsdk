@@ -160,7 +160,7 @@ if stub_names.length() > 0
     command: [python, '@INPUT0@', '@INPUT1@', '@OUTDIR@'])
 endif
 parts += static_library('libc-sys', [stubs, 'src/interposing_table.c', 'src/orbis_libc_thr.c',
-                                     'src/orbis_enosys.c', 'src/orbis_rtld.c'],
+                                     'src/orbis_enosys.c', 'src/orbis_exit.c', 'src/orbis_rtld.c'],
                         include_directories: incs, c_args: c_args)
 
 libc = static_library('c', plain, include_directories: incs, c_args: c_args,

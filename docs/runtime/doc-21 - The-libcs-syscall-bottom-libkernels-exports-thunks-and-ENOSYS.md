@@ -19,7 +19,7 @@ libkernel is FreeBSD's libc bottom half fused with libthr. In a FreeBSD build th
 | `_SPINLOCK`, and the cancellation brackets | `runtime/libc/src/orbis_libc_thr.c` |
 | the ENOSYS body | `runtime/libc/src/orbis_enosys.c` |
 | rtld entry points libkernel does not export | `runtime/libc/src/orbis_rtld.c` |
-| `__isthreaded` starts at 1 | `runtime/libc/patches/0001-isthreaded-from-the-start.patch` |
+| `__isthreaded` starts at 1, and `exit(0)` hands the title back to the system (doc-38) | `runtime/libc/patches/0001-exit.patch`, `runtime/libc/src/orbis_exit.c` |
 | `opendir` does not ask `statfs` whether it is on a union mount | `runtime/libc/patches/0003-opendir-without-statfs.patch` |
 
 ## ⚠ The trap: a name that resolves is not a name that works

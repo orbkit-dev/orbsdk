@@ -309,7 +309,7 @@ includedir=\${prefix}/include
 Name: orbsdk
 Description: PlayStation 4 runtime: liborbis, orbsdk's C++ runtime, libc, libkernel
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment${LINK_HASH:+ -Wl,--hash-style=sysv} -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state${NEED_LIBC} \${libdir}/crt1.o
+Libs: -nostdlib -fuse-ld=lld -pie -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment${LINK_HASH:+ -Wl,--hash-style=sysv} -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -lSceSystemService -Wl,--pop-state${NEED_LIBC} \${libdir}/crt1.o
 Cflags: -fPIC -funwind-tables ${ORBSDK_DEFS}
 EOF
 # A loadable module (.prx): crtlib.o instead of crt1.o, and -shared instead of -pie; a module carries
@@ -330,7 +330,7 @@ includedir=\${prefix}/include
 Name: orbsdk-module
 Description: PlayStation 4 loadable module (.prx) on orbsdk
 Version: 0
-Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment${LINK_HASH:+ -Wl,--hash-style=sysv} -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -Wl,--pop-state \${libdir}/crtlib.o
+Libs: -nostdlib -fuse-ld=lld -shared -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-m,elf_x86_64 -Wl,--script=\${libdir}/ldscripts/${T}.ld -Wl,-z,max-page-size=0x4000 -Wl,--eh-frame-hdr -Wl,--no-rosegment${LINK_HASH:+ -Wl,--hash-style=sysv} -Wl,-z,nodynamic-undefined-weak -L\${libdir} ${FORCE_PC} -lorbis-compat -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel -Wl,--push-state,--as-needed -lSceRandom -lSceSysmodule -lSceSystemService -Wl,--pop-state \${libdir}/crtlib.o
 Cflags: -fPIC -funwind-tables ${ORBSDK_DEFS}
 EOF
 cat > "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake" <<EOF
@@ -469,7 +469,7 @@ link_cfg() {  # $1: exe|module
   # A weak reference nothing provides (the libc's _Block_copy) reads as 0 rather than becoming an
   # import orbis-elf cannot place. doc-21, ORB-26.
   echo "\$-Wl,-z,nodynamic-undefined-weak"
-  echo "${FORCE_CFG} \$-Wl,-lorbis-compat \$-Wl,-lorbis \$-Wl,-lc++ \$-Wl,-lc++abi \$-Wl,-lunwind \$-Wl,-lm \$-Wl,-lstdthreads \$-Wl,-lc \$-Wl,-lclang_rt.builtins-x86_64 \$-Wl,-lkernel \$-Wl,--push-state,--as-needed \$-Wl,-lSceRandom \$-Wl,-lSceSysmodule \$-Wl,--pop-state"
+  echo "${FORCE_CFG} \$-Wl,-lorbis-compat \$-Wl,-lorbis \$-Wl,-lc++ \$-Wl,-lc++abi \$-Wl,-lunwind \$-Wl,-lm \$-Wl,-lstdthreads \$-Wl,-lc \$-Wl,-lclang_rt.builtins-x86_64 \$-Wl,-lkernel \$-Wl,--push-state,--as-needed \$-Wl,-lSceRandom \$-Wl,-lSceSysmodule \$-Wl,-lSceSystemService \$-Wl,--pop-state"
   [[ $1 != exe || -z ${NEED_LIBC} ]] || echo "\$-Wl,${NEED_LIBC# }"
   if [[ $1 == exe ]]; then echo "\$${L}/crt1.o"; else echo "\$${L}/crtlib.o"; fi
 }
