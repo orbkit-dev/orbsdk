@@ -1,139 +1,72 @@
 #!/usr/bin/env bash
-# Build OpenGothic on orbsdk's sysroot with cmake/orbsdk.cmake. ORB-1 criterion 4, ORB-38.
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
 #
-# Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
+# Build OpenGothic for the console that ORBSDK_TARGET names. What a console needs is in the fork, in
+# console/console.cmake; this script chooses the SDK and checks the result.
 #
-# The known-good build lives in ~/.cache/opengothic-ps4 under title TMPS10021 and is not touched: this
-# one builds into a separate directory under a separate title id, so both can be installed side by
-# side and compared on the same console with the same game data.
+#   tests/opengothic/build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]
+#
+# --deploy copies the PlayStation 4 package to the console. TITLE_ID and TITLE name another package.
+# Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 set -euo pipefail
-
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 # shellcheck source=../../scripts/stale-build.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/stale-build.sh"
+source "${ORBSDK_ROOT}/scripts/stale-build.sh"
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
-DEPLOY=0
+DEPLOY=0; TAG=build; HOST="${ORBSDK_CONSOLE:-}"
+TITLE_ID="${TITLE_ID:-TMPS10025}"; TITLE="${TITLE:-OpenGothic slim}"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
+usage() { sed -n '8p' "$0" >&2; exit 2; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --deploy) DEPLOY=1 ;;
-    --tag) shift; TAG="${1:?--tag needs text}" ;;
-    --host)   shift; HOST="${1:?}" ;;
-    --jobs)   shift; JOBS="${1:?}" ;;
-    -h|--help) printf 'usage: build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]\n' >&2; exit 2 ;;
-    *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
+    --tag)    shift; TAG="${1:?--tag needs text}" ;;
+    --host)   shift; HOST="${1:?--host needs an address}" ;;
+    --jobs)   shift; JOBS="${1:?--jobs needs a number}" ;;
+    *) usage ;;
   esac
   shift
 done
-# Installs beside the predecessor's TMPS10021. TMPS10023 was the narrow build's id; it keeps its saves.
-TITLE_ID="${TITLE_ID:-TMPS10023}"; TITLE="${TITLE:-OpenGothic orbsdk}"
-WORK="${ORBSDK_WORK}/opengothic-ps4-orbsdk"
-# A cache configured against another sysroot answers questions about the C library that are no longer
-# true (scripts/stale-build.sh).
+[[ ${DEPLOY} == 0 || ${ORBSDK_TARGET} == orbis ]] || { printf -- '--deploy is for the PlayStation 4 (doc-29)\n' >&2; exit 2; }
+
+SRC="${ORBSDK_OPENGOTHIC}"; WORK="${ORBSDK_WORK}/opengothic-${ORBSDK_TARGET}"
+[[ -f ${SRC}/console/console.cmake ]] || incomplete "${SRC} is not on its orbsdk branch; OPENGOTHIC_DIR names another checkout"
+[[ -f ${SRC}/lib/Tempest/Platforms/SDL2/platform.cpp && -f ${SRC}/lib/ZenKit/CMakeLists.txt ]] \
+  || incomplete "the submodules are not there: git -C ${SRC} submodule update --init --recursive"
+for lib in orbis-mesa sdl2; do
+  "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check "${lib}" >/dev/null \
+    || incomplete "no current ${lib}; run tools/orbis-portlib.sh build ${lib}"
+done
 orbsdk_fresh_build_dir "${WORK}" || exit 4
+printf 'target   %s\nsource   %s\nwork     %s\nportlibs %s\n' "${ORBSDK_TARGET}" "${SRC}" "${WORK}" "${ORBSDK_PORTLIBS}"
 
-[[ -f ${ORBSDK_OPENGOTHIC}/CMakeLists.txt ]]                    || incomplete "no OpenGothic at ${ORBSDK_OPENGOTHIC}"
-# The port's orbsdk branch takes vkloader from orbsdk and has no C++20 shim. Its ps4-support
-# branch builds against the SDK's libc++ 11 and is not what this script builds.
-grep -q 'runtime/vkloader' "${ORBSDK_OPENGOTHIC}/CMakeLists.txt" && [[ ! -d ${ORBSDK_OPENGOTHIC}/ps4/cxx20shim ]] \
-  || incomplete "${ORBSDK_OPENGOTHIC} is not on its orbsdk branch (git -C ${ORBSDK_OPENGOTHIC} switch orbsdk)"
-# Mesa from the portlibs prefix, built on this sysroot's ABI (decision-17).
-"${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \
-  || incomplete "no current Mesa portlib; run tools/orbis-portlib.sh build orbis-mesa"
-printf 'title    %s\n' "${TITLE_ID}"
-printf 'work     %s\n' "${WORK}"
-printf 'portlibs %s\n' "${ORBSDK_PORTLIBS}"
-
-SR="${ORBSDK_SYSROOT}"
-[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -s ${SR}/usr/lib/liborbis.a ]] || incomplete "no liborbis in the sysroot; run scripts/build-runtimes.sh and scripts/build-sysroot.sh"
-
-# The same configure line OpenGothic's own ps4/build.sh uses, with two differences: the toolchain
-# file is orbsdk's sysroot toolchain (ORB-38), and the C++20 shim is off because libc++ 22 has a real <concepts>.
-# ⚠ CMake caches the toolchain and the link flags on first configure, and a changed toolchain file
-# does not reach them. A cache from before ORB-38 names the kit-wrapping toolchain; drop it.
-if [[ -f ${WORK}/CMakeCache.txt ]] && grep -qE 'orbis-tls.ld|orbsdk-runtimes.cmake|liborbis-runtime.a|/orbis-porting-kit|/orbis-compat' "${WORK}/CMakeCache.txt"; then
-  printf 'cache    from the old toolchain; removing CMakeCache.txt\n'
-  rm -f "${WORK}/CMakeCache.txt"
-fi
-# A cache from before orbis-clang (ORB-13), or from another SDK root, keeps that compiler.
-if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qsF "\"${ORBSDK_BIN}/orbis-clang++\"" "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
-  printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
-  rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
-fi
-cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_OPENGOTHIC}" -B "${WORK}" \
-  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
-  ${ORBSDK_BUILD_DATE:+"-DPS4_APP_BUILD_DATE_STICKY=${ORBSDK_BUILD_DATE}"} \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DORBIS_BUILD_PKG=ON \
-  -DZK_BUILD_TESTS=OFF \
-  -DOG_SOUND_NULL=OFF \
-  -DOG_PS4_TITLE_ID="${TITLE_ID}" \
-  "-DOG_PS4_TITLE=${TITLE}" \
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  || die "configure failed"
-
-! grep -q 'orbis-tls.ld' "${WORK}/build.ninja" || die "the link still names orbis-tls.ld (ORB-4)"
-# ORB-13: the flags and the link are orbis-clang's config file, not the build's.
-grep -q "${ORBSDK_BIN}/orbis-clang" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not compile with orbis-clang"
-# ORB-38: headers and libraries from the sysroot alone.
-! grep -qE -- '-isysroot|-isystem [^ ]*(openorbis|orbis-compat)|-I[^ ]*(openorbis|orbis-compat)[^ ]*/include' \
-    "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" \
-  || die "the build still adds SDK or overlay include paths by hand"
-grep -q -- "--sysroot=${SR}" "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not use the sysroot"
-# ORB-41: nothing in the build comes from the kit or the overlay.
-! grep -qE '/orbis-porting-kit|/orbis-compat' "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build names orbis-porting-kit or orbis-compat"
+cmake -G Ninja -S "${SRC}" -B "${WORK}" \
+  -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PROJECT_OpenGothic_INCLUDE="${SRC}/console/console.cmake" \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DORBIS_BUILD_PKG=ON \
+  -DOG_TITLE_ID="${TITLE_ID}" "-DOG_TITLE=${TITLE}" || die "configure failed"
 cmake --build "${WORK}" --target Gothic2Notr -j "${JOBS}" || die "build failed"
 
-ELF="${WORK}/opengothic/Gothic2Notr.elf"
-[[ -s ${ELF} ]] || die "no ${ELF}"
+# The pinned compiler built everything that is in the executable, prebuilt libraries too, and the C++ runtime is in it.
+OUT="${WORK}/opengothic"; ELF="${OUT}/Gothic2Notr.elf"
+[[ -s ${ELF} && -s ${OUT}/eboot.bin ]] || die "no executable in ${OUT}"
+WANT="clang version $(awk -F': *' '/^version:/{print $2; exit}' "${ORBSDK_ROOT}/llvm.lock")"
+IDS="$(strings -a "${ELF}" | grep -oE 'clang version [0-9]+\.[0-9]+\.[0-9]+' | sort -u)"
+[[ ${IDS} == "${WANT}" ]] || die "compilers in the executable: ${IDS//$'\n'/, }; expected only ${WANT}"
+UNDEFINED="$("${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${ELF}")"
+[[ ${UNDEFINED} != *_ZNSt3__1* ]] || die "the C++ runtime is not in the executable"
+printf 'ok       %s\n' "${OUT}/eboot.bin"
+[[ ${ORBSDK_TARGET} == orbis ]] || exit 0
 
-# ⚠ Prove the compiler was the pinned one, from the executable itself. The kit finds clang on PATH,
-# and the first builds through this script were quietly compiled by the host's clang 23. Every
-# object records its compiler in .comment, so the linked executable carries one "clang version"
-# per compiler that touched it — which also covers prebuilt archives linked in. There must be
-# exactly one, and it must be the pinned version. (An earlier version of this check grepped
-# build.ninja, where the Ninja generator does not put the compiler at all — it lives in
-# CMakeFiles/rules.ninja — and so it failed a correct build.)
-#
-# ⚠ "Exactly one" IS the truth now, and the list below is empty on purpose. It used to hold clang
-# 11.0.0 and 18.1.4, the two compiler generations mixed into the SDK's own libc.a; that libc left with
-# musl (ORB-18, ORB-58), and this executable is built entirely by the pinned compiler. A new entry
-# here means a prebuilt input crept back in, so an empty list is what keeps that visible.
-WANT_LLVM="$(awk -F': *' '/^version:/{print $2; exit}' "${ORBSDK_ROOT}/llvm.lock")"
-ACCOUNTED=()
-mapfile -t IDS < <(strings -a "${ELF}" | grep -oE 'clang version [0-9]+\.[0-9]+\.[0-9]+' | sort -u)
-printf '%s\n' "${IDS[@]}" | grep -qx "clang version ${WANT_LLVM}" \
-  || die "the pinned compiler ${WANT_LLVM} built nothing in this executable: ${IDS[*]}"
-for id in "${IDS[@]}"; do
-  [[ ${id} == "clang version ${WANT_LLVM}" ]] && continue
-  printf '%s\n' "${ACCOUNTED[@]}" | grep -qx "${id}" \
-    || die "unaccounted compiler in the executable: ${id} (known: pinned ${WANT_LLVM}, ${ACCOUNTED[*]})"
-done
-printf 'ok       compiled by pinned %s; other identities are accounted prebuilt inputs: %s\n' \
-  "${WANT_LLVM}" "$(printf '%s ' "${IDS[@]}" | sed "s/clang version ${WANT_LLVM} //; s/clang version //g")"
-[[ -s ${ELF} ]] || die "no ${ELF}"
-
-# ⚠ Prove the runtime that got linked is ours. The SDK's libc++ 11 identifies itself through its
-# version-specific symbols; ours is 22. A link that quietly took -lc++ from the SDK would produce a
-# working game that tests nothing.
-if "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${ELF}" | grep -q '_ZNSt3__1'; then
-  die "std:: symbols are still undefined in the executable; the C++ runtime did not link statically"
-fi
-printf 'ok       %s (%s)\n' "${ELF}" "$(du -h "${ELF}" | cut -f1)"
-
-PKG="$(ls -t "${WORK}"/opengothic/IV0000-"${TITLE_ID}"_00-*.pkg 2>/dev/null | head -1 || true)"
-[[ -n ${PKG} && -s ${PKG} ]] || die "no package for ${TITLE_ID} in ${WORK}/opengothic"
-printf 'ok       %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -f1)"
-
-(( DEPLOY )) || { printf 'not deploying; pass --deploy\n'; exit 0; }
-# The console file must say which build it is: <what>-<tag>-<HHMM>-<date>.pkg. See doc-4.
-TAG_SLUG="$(printf '%s' "${TAG:-build}" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//')-$(date '+%H%M')"
-"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "opengothic-${TITLE_ID}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" \
-  || die "deploy failed"
+PKG="$(find "${OUT}" -maxdepth 1 -name "IV0000-${TITLE_ID}_00-*.pkg" -newer "${ELF}" | head -1)"
+[[ -s ${PKG} ]] || die "no package for ${TITLE_ID} in ${OUT}"
+printf 'ok       %s\n' "${PKG}"
+(( DEPLOY )) || exit 0
+SLUG="$(printf '%s' "${TAG}" | tr -cs 'A-Za-z0-9' '-')"
+"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "opengothic-${TITLE_ID}-${SLUG}" --host "${HOST}" || die "deploy failed"
