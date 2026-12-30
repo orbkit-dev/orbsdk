@@ -29,7 +29,7 @@ Ten entries, every package, in this order (the order does not matter — section
 |---|---|---|---|
 | `APP_TYPE` | Integer | 4 | `1` |
 | `APP_VER` | Utf8 | 8 | the version, default `01.00` |
-| `ATTRIBUTE` | Integer | 4 | `0` |
+| `ATTRIBUTE` | Integer | 4 | `0x20`, the console chooses the enter button of the system's dialogs; `0` until 2026-12-30, doc-37 |
 | `CATEGORY` | Utf8 | 4 | `gd` |
 | `CONTENT_ID` | Utf8 | 48 | `IV0000-<TITLE_ID>_00-<16-char label>`, 36 bytes |
 | `DOWNLOAD_DATA_SIZE` | Integer | 4 | `0` |

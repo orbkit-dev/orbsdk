@@ -62,4 +62,9 @@ as it was. `sceImeDialogGetStatus` is 1 while the dialog is open and 2 after it.
 
 ⚠ In this run the dialog had circle to enter a letter and cross to cancel, on a console sold in Europe. That is why the
 step named `confirm` in the log is the cancelled one: the person pressed cross for a letter. The package's `param.sfo`
-had `ATTRIBUTE` 0, as `tools/make-pkg.sh` writes it, and that is the likely cause; it has not been tested.
+had `ATTRIBUTE` 0. With `0x20` the same dialog on the same console entered the letter with cross (2026-12-30, title
+`ORBS00043`), so `tools/make-pkg.sh` writes that. The PS4 Developer Wiki calls `0x20` the button that the system assigns
+and `0x02` cross. `0x02` gave cross too (`ORBS00044`, seen by the person and not logged). A console whose own button is
+circle was not tried.
+
+A game draws its own menus as before: the value is for the system's dialogs.

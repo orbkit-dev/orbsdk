@@ -383,9 +383,15 @@ void dialog() {
   say("sce.note      ime: module 0x%08x, common dialog 0x%08x", unsigned(module), unsigned(common));
   if (module != 0) return;
   static char16_t text[32];
+#ifdef SS_DIALOG_ONLY
+  // Only which of the two buttons enters a letter (orb-misc.11).
+  static const char16_t* const titles[] = {u"Press CROSS once. If a letter appears, press R2"};
+  static const char* const what[] = {"cross"};
+#else
   static const char16_t* const titles[] = {u"1: type a letter and CONFIRM", u"2: CANCEL with circle"};
   static const char* const what[] = {"confirm", "cancel"};
-  for (int i = 0; i < 2; ++i) {
+#endif
+  for (int i = 0; i < int(std::size(what)); ++i) {
     memset(text, 0, sizeof text);
     ImeParam p = {};
     p.user = g_user;
@@ -393,7 +399,7 @@ void dialog() {
     p.text = text;
     p.title = titles[i];
     release();
-    draw(i == 0 ? "Keyboard 1/2\n\nType a letter and CONFIRM (R2)." : "Keyboard 2/2\n\nCANCEL the keyboard (CIRCLE).");
+    draw(std::size(what) == 1 ? "Press CROSS once." : i == 0 ? "Keyboard 1/2\n\nType a letter and CONFIRM (R2)." : "Keyboard 2/2\n\nCANCEL the keyboard (CIRCLE).");
     int32_t rc = -1;
     for (int n = 0; n < 25 && (rc = sceImeDialogInit(&p, nullptr)) != 0; ++n) usleep(200000);
     say("sce.note      ime: %s: init 0x%08x", what[i], unsigned(rc));
@@ -438,6 +444,11 @@ int main() {
   if (!picture) return 1;
   step("flips", flips);
   step("pad", pad_open);
+#ifdef SS_DIALOG_ONLY
+  step("dialog", dialog);
+  sleep(1);
+  return 0;
+#endif
   if (g_pad >= 0) {
     step("buttons", buttons);
     step("positions", positions);

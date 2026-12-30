@@ -651,4 +651,22 @@ else
   printf 'skip     create-fself is gone; the byte comparison has nothing to compare against\n'
 fi
 
+# --- the package's param.sfo: the enter button of the system's dialogs is the console's (doc-37) ----
+mkdir "${W}/pkg"; head -c 4096 /dev/zero > "${W}/pkg/eboot.bin"
+"${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/pkg/eboot.bin" --out-dir "${W}/pkg" --title-id ORBS00007 --title t \
+  >"${W}/pkg/log" 2>&1 || { tail -3 "${W}/pkg/log" >&2; die "make-pkg.sh"; }
+ELF sfo --out "${W}/attribute.sfo" -- ATTRIBUTE Integer 4 32 >/dev/null
+python3 - "${W}/pkg/pkg-stage/sce_sys/param.sfo" "${W}/attribute.sfo" <<'PY' || die "make-pkg.sh does not write ATTRIBUTE 0x20"
+import struct, sys
+def attribute(path):
+    d = open(path, "rb").read()
+    keys, data, n = struct.unpack_from("<III", d, 8)
+    for i in range(n):
+        key, _, _, _, at = struct.unpack_from("<HHIII", d, 20 + 16 * i)
+        if d[keys + key:].startswith(b"ATTRIBUTE\0"):
+            return struct.unpack_from("<I", d, data + at)[0]
+sys.exit(not attribute(sys.argv[1]) == attribute(sys.argv[2]) == 0x20)
+PY
+printf 'ok       a package lets the console choose the enter button of its dialogs\n'
+
 printf 'ok       orbis-elf\n'

@@ -151,11 +151,12 @@ for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
   GP4_FILES+=("$targ")
 done
 
+# ATTRIBUTE 0x20: the console's own enter button in the system's dialogs. With 0 it is circle; doc-37.
 # orbis-elf refuses a value that does not fit, where PkgTool.Core dropped the entry and exited 0 (doc-28).
 python3 "$ORBIS_ELF" sfo --out "$STAGE/sce_sys/param.sfo" -- \
   APP_TYPE           Integer 4   1                \
   APP_VER            Utf8    8   "$VERSION"       \
-  ATTRIBUTE          Integer 4   0                \
+  ATTRIBUTE          Integer 4   32               \
   CATEGORY           Utf8    4   gd               \
   CONTENT_ID         Utf8    48  "$CONTENT_ID"    \
   DOWNLOAD_DATA_SIZE Integer 4   0                \
