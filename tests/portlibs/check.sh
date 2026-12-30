@@ -16,6 +16,17 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check --all >/dev/null || die "tools/orbis-portlib.sh check --all"
 printf 'ok       %s matches every recipe\n' "${ORBSDK_PORTLIBS}"
 
+# 1a. No portlib defines a C11 thread function: the program would get it in place of the SDK's, whose
+# <threads.h> has other constants (doc-13, orb-misc.12). The names are those libstdthreads.a defines.
+defined() { "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only --extern-only "$1" 2>/dev/null | awk 'NF == 3 {print $3}' | sort -u; }
+c11="$(defined "${ORBSDK_SYSROOT}/usr/lib/libstdthreads.a")"
+grep -qx mtx_init <<<"${c11}" || die "libstdthreads.a does not define mtx_init, so the next check would prove nothing"
+for a in "${ORBSDK_PORTLIBS}"/lib/*.a; do
+  both="$(comm -12 <(printf '%s\n' "${c11}") <(defined "${a}") | tr '\n' ' ')"
+  [[ -z ${both} ]] || die "$(basename "${a}") defines C11 thread functions: ${both}"
+done
+printf 'ok       no portlib defines a C11 thread function\n'
+
 # 2. A prefix holding one stamp: the configure passes with this sysroot's ABI and fails with another.
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 mkdir -p "${W}/prefix/share/orbsdk/portlibs" "${W}/src"
