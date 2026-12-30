@@ -70,6 +70,20 @@ Exports are read from `nids/libkernel.yaml`, i.e. `libkernel.sprx`. **`libkernel
 
 Two more are referenced only by libc files that are not built: `__sys_thr_kill` and `__sys_thr_self` (`gen/raise.c`), and `__semctl` (`gen/semctl.c`).
 
+## `getcwd` and `fts` do not work, and nothing shipped needs them
+
+`getcwd` asks `__getcwd`, which is `enosys`, and then walks up `..` with `openat`, which answers EPERM, and `fstatat`, which
+is `enosys`. `getwd`, `realpath` of a relative path, and `current_path`, `absolute` and `canonical` of `std::filesystem`
+stand on it. `fts_open` calls `fstatat` for each entry, and `ftw` and `nftw` call `fts_open`; that was read from the
+source and not run.
+
+On 2026-12-30 (orb-86) no portlib asked for any of these. RetroArch's image had none of them. OpenGothic and
+sonic3air had `getcwd` through libc++, but no function of either game reached it, except one line of OpenGothic's own
+diagnostics.
+
+A port that needs a working directory can use `orbis::anchorRoot()`: it is the directory that a relative path is already
+opened under. If a port needs `getcwd` itself, the answer to give is that same directory.
+
 ## libc files left out because they would shadow libkernel
 
 A weak or strong definition in a static archive beats libkernel's. So these libc files are not built (doc-20 lists them with the rest), and the names resolve to libkernel:

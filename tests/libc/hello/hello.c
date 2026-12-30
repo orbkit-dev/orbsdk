@@ -10,6 +10,8 @@
 #include <sys/mman.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <fts.h>
+#include <limits.h>
 #include <locale.h>
 #include <math.h>
 #include <pthread.h>
@@ -266,6 +268,33 @@ main(int argc, char **argv)
 	char d2[96];
 	snprintf(d2, sizeof d2, "%s, errno %d", cwd ? cwd : "NULL", errno);
 	check(1, "getcwd (reported, not judged; ORB-19)", d2);
+
+	/* What stands on getcwd and fstatat: reported, not judged; orb-86, doc-21. */
+	static char path[PATH_MAX];
+	errno = 0;
+	cwd = getwd(path);
+	snprintf(d2, sizeof d2, "%.60s, errno %d", cwd ? cwd : "NULL", errno);
+	check(1, "getwd (reported)", d2);
+	errno = 0;
+	cwd = realpath("eboot.bin", path);
+	snprintf(d2, sizeof d2, "%.60s, errno %d", cwd ? cwd : "NULL", errno);
+	check(1, "realpath of a relative path (reported)", d2);
+	errno = 0;
+	cwd = realpath("/app0/eboot.bin", path);
+	snprintf(d2, sizeof d2, "%.60s, errno %d", cwd ? cwd : "NULL", errno);
+	check(1, "realpath of an absolute path (reported)", d2);
+	char *roots[] = { "/app0", NULL };
+	errno = 0;
+	FTS *tree = fts_open(roots, FTS_PHYSICAL | FTS_NOCHDIR, NULL);
+	int seen = 0, bad = 0, first = 0;
+	for (FTSENT *e; tree && (e = fts_read(tree)) != NULL && seen < 1000; ++seen)
+		if (e->fts_info == FTS_ERR || e->fts_info == FTS_NS || e->fts_info == FTS_DNR)
+			if (bad++ == 0)
+				first = e->fts_errno;
+	snprintf(d2, sizeof d2, "open %d, %d entries, %d failed, first errno %d", tree != NULL, seen, bad, first);
+	check(1, "fts over /app0 (reported)", d2);
+	if (tree)
+		fts_close(tree);
 
 	struct timespec ts;
 	r = clock_gettime(CLOCK_REALTIME, &ts);
