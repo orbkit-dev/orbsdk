@@ -77,7 +77,6 @@ fi
 [[ -f ${DOC}/known_names.txt && -d ${MODS}/system/common/lib ]] || incomplete "nothing fetched under ${W}; run without --no-fetch"
 
 if [[ ${ORBSDK_TARGET} == prospero ]]; then
-  # No argument counts from the ports' sources: what they declare was written for the PS4.
   python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" bootstrap --console "${MODS}" \
     --ps4libdoc "${DOC}" --ps4libdoc-json "${W}/ps4libdoc-9.00" --orbabi "${ORBABI}" \
     --clang "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" --include "${ORBSDK_SYSROOT}/usr/include" "${FIRMWARE[@]}" \
@@ -85,13 +84,8 @@ if [[ ${ORBSDK_TARGET} == prospero ]]; then
     --out "${ORBSDK_ROOT}/nids/prospero" || die "bootstrap failed"
   exit 0
 fi
-CONSUMERS=()
-for r in "${ORBSDK_RETROARCH}" "${ORBSDK_OPENGOTHIC}" "${ORBSDK_OPENGOTHIC}/lib/Tempest" "${ORBSDK_SONIC3AIR}" \
-         "${ORBSDK_SDL2_SRC}" "${ORBSDK_MESA_SRC}" "${ORBSDK_VKGLCTS}"; do
-  [[ -d ${r} ]] && CONSUMERS+=(--consumer "${r}")
-done
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" bootstrap --console "${MODS}" \
   --ps4libdoc "${DOC}" --ps4libdoc-json "${W}/ps4libdoc-9.00" --orbabi "${ORBABI}" \
-  --clang "${ORBSDK_BIN}/orbis-clang" --include "${ORBSDK_SYSROOT}/usr/include" "${CONSUMERS[@]}" "${FIRMWARE[@]}" \
+  --clang "${ORBSDK_BIN}/orbis-clang" --include "${ORBSDK_SYSROOT}/usr/include" "${FIRMWARE[@]}" \
   --source "ps4libdoc doc@${PS4LIBDOC_DOC:0:7} and 9.00@${PS4LIBDOC_900:0:7}; orbabi@${ORBSDK_ORBABI_COMMIT:0:7}; modules from a console over FTP" \
   --out "${ORBSDK_ROOT}/nids" || die "bootstrap failed"

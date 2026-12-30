@@ -15,18 +15,18 @@ libraries:
   named: 13
   symbols:
   - {"name": "_Z5dummyv", "nid": "AS45QoYHjc4", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotCapture", "nid": "JuMLLmmvRgk", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotDisable", "nid": "tIYf0W5VTi8", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotDisableNotification", "nid": "ysfza71rm9M", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotEnable", "nid": "2xxUtuC-RzE", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotEnableNotification", "nid": "BDUaqlVdSAY", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotGetAppInfo", "nid": "hNmK4SdhPT0", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotGetDrcParam", "nid": "VlAQIgXa2R0", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotIsDisabled", "nid": "-SV-oTNGFQk", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotIsVshScreenCaptureDisabled", "nid": "ICNJ-1POs84", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotSetOverlayImage", "nid": "ahHhOf+QNkQ", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotSetOverlayImageWithOrigin", "nid": "73WQ4Jj0nJI", "type": "function", "args": "unknown"}
-  - {"name": "sceScreenShotSetParam", "nid": "G7KlmIYFIZc", "type": "function", "args": "unknown"}
+  - {"name": "sceScreenShotCapture", "nid": "JuMLLmmvRgk", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (uint32_t, void *, int32_t (*)(void *), void *)"}
+  - {"name": "sceScreenShotDisable", "nid": "tIYf0W5VTi8", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (void)"}
+  - {"name": "sceScreenShotDisableNotification", "nid": "ysfza71rm9M", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (void)"}
+  - {"name": "sceScreenShotEnable", "nid": "2xxUtuC-RzE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (void)"}
+  - {"name": "sceScreenShotEnableNotification", "nid": "BDUaqlVdSAY", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (void)"}
+  - {"name": "sceScreenShotGetAppInfo", "nid": "hNmK4SdhPT0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceScreenShotGetDrcParam", "nid": "VlAQIgXa2R0", "type": "function", "args": 7, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (int32_t, void *, uint64_t, uint32_t *, void *, uint64_t, uint32_t *)"}
+  - {"name": "sceScreenShotIsDisabled", "nid": "-SV-oTNGFQk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceScreenShotIsVshScreenCaptureDisabled", "nid": "ICNJ-1POs84", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceScreenShotSetOverlayImage", "nid": "ahHhOf+QNkQ", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (const char *, int32_t, int32_t)"}
+  - {"name": "sceScreenShotSetOverlayImageWithOrigin", "nid": "73WQ4Jj0nJI", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (const char *, int32_t, int32_t, int32_t)"}
+  - {"name": "sceScreenShotSetParam", "nid": "G7KlmIYFIZc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceScreenShot.h", "sig": "int32_t (const void *)"}
 - library: "libSceScreenShotDrc"
   version: 1
   exported: 1

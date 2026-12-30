@@ -75,7 +75,7 @@ libraries:
   - {"name": "sceLncUtilKillApp", "nid": "SZ2uH5Abws8", "type": "function", "args": "unknown"}
   - {"name": "sceLncUtilKillAppWithReason", "nid": "RBlEzB--JeA", "type": "function", "args": "unknown"}
   - {"name": "sceLncUtilKillLocalProcess", "nid": "IhlLdSAX+Jk", "type": "function", "args": "unknown"}
-  - {"name": "sceLncUtilLaunchApp", "nid": "+nRJUD-7qCk", "type": "function", "args": 3, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (const char *, const char **, LncAppParam *)"}
+  - {"name": "sceLncUtilLaunchApp", "nid": "+nRJUD-7qCk", "type": "function", "args": "unknown"}
   - {"name": "sceLncUtilLoadExec", "nid": "wwpRNgW81Cs", "type": "function", "args": "unknown"}
   - {"name": "sceLncUtilNotifyCoredumpRequestEnd", "nid": "+8LJld9LIt4", "type": "function", "args": "unknown"}
   - {"name": "sceLncUtilNotifyCoredumpRequestProgress", "nid": "HKZmLmGfkd4", "type": "function", "args": "unknown"}
@@ -330,7 +330,7 @@ libraries:
   named: 78
   symbols:
   - {"name": "sceSystemServiceAcquireFb0", "nid": "0z7srulNt7U", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceAddLocalProcess", "nid": "0cl8SuwosPQ", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceAddLocalProcess", "nid": "0cl8SuwosPQ", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t, const char *, char *const *, const void *)"}
   - {"name": "sceSystemServiceAddLocalProcessForPsmKit", "nid": "cltshBrDLC0", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeAcpClock", "nid": "FI+VqGdttvI", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeCpuClock", "nid": "ec72vt3WEQo", "type": "function", "args": "unknown"}
@@ -338,7 +338,7 @@ libraries:
   - {"name": "sceSystemServiceChangeMemoryClock", "nid": "LFo00RWzqRU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeMemoryClockToBaseMode", "nid": "MyBXslDE+2o", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeMemoryClockToDefault", "nid": "qv+X8gozqF4", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceChangeMemoryClockToMultiMediaMode", "nid": "fOsE5pTieqY", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceChangeMemoryClockToMultiMediaMode", "nid": "fOsE5pTieqY", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceChangeNumberOfGpuCu", "nid": "5MLppFJZyX4", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeSamuClock", "nid": "lgTlIAEJ33M", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeUvdClock", "nid": "BQUi7AW+2tQ", "type": "function", "args": "unknown"}
@@ -349,8 +349,8 @@ libraries:
   - {"name": "sceSystemServiceEnablePersonalEyeToEyeDistanceSetting", "nid": "O3irWUQ2s-g", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceEnableSuspendConfirmationDialog", "nid": "Rn32O5PDlmo", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppFocusedAppStatus", "nid": "xjE7xLfrLUk", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetAppIdOfBigApp", "nid": "f4oDTxAJCHE", "type": "function", "args": 0, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (void)"}
-  - {"name": "sceSystemServiceGetAppIdOfMiniApp", "nid": "BBSmGrxok5o", "type": "function", "args": 0, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceGetAppIdOfBigApp", "nid": "f4oDTxAJCHE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceGetAppIdOfMiniApp", "nid": "BBSmGrxok5o", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceGetAppStatus", "nid": "t5ShV0jWEFE", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppType", "nid": "YLbhAXS20C0", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetDisplaySafeAreaInfo", "nid": "1n37q1Bvc5Y", "type": "function", "args": "unknown"}
@@ -359,33 +359,33 @@ libraries:
   - {"name": "sceSystemServiceGetHdrToneMapLuminance", "nid": "mPpPxv5CZt4", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetLocalProcessStatusList", "nid": "ZNIuJjqdtgI", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetPSButtonEvent", "nid": "gbUBqHCEgAI", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetParentSocket", "nid": "UMIlrOlGNQU", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceGetParentSocket", "nid": "UMIlrOlGNQU", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceGetParentSocketForPsmKit", "nid": "4ZYuSI8i2aM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetRenderingMode", "nid": "jA629PcMCKU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetTitleWorkaroundInfo", "nid": "VrvpoJEoSSU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetVersionNumberOfCameraCalibrationData", "nid": "s4OcLqLsKn0", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceHideSplashScreen", "nid": "Vo5V8KAwCmk", "type": "function", "args": 0, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceHideSplashScreen", "nid": "Vo5V8KAwCmk", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceIsAppSuspended", "nid": "d-15YTCUMVU", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceIsBgmPlaying", "nid": "SYqaqLuQU6w", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceIsBgmPlaying", "nid": "SYqaqLuQU6w", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceIsEyeToEyeDistanceAdjusted", "nid": "O4x1B7aXRYE", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsScreenSaverOn", "nid": "bMDbofWFNfQ", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsShellUiFgAndGameBgCpuMode", "nid": "KQFyDkgAjVs", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceKillApp", "nid": "N4RkyJh7FtA", "type": "function", "args": 4, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (uint32_t, int32_t, int32_t, int32_t)"}
+  - {"name": "sceSystemServiceKillApp", "nid": "N4RkyJh7FtA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceSystemServiceKillLocalProcess", "nid": "6jpZY0WUwLM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceKillLocalProcessForPsmKit", "nid": "7cTc7seJLfQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceLaunchApp", "nid": "l4FB3wNa-Ac", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceLaunchApp", "nid": "l4FB3wNa-Ac", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const char *, char *const *, const void *)"}
   - {"name": "sceSystemServiceLaunchEventDetails", "nid": "wX9wVFaegaM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchTournamentList", "nid": "G5AwzWnHxks", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchTournamentsTeamProfile", "nid": "wIc92b0x6hk", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceLoadExec", "nid": "JoBqSQt1yyA", "type": "function", "args": 2, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (const char *, const char **)"}
+  - {"name": "sceSystemServiceLoadExec", "nid": "JoBqSQt1yyA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const char *, char *const *)"}
   - {"name": "sceSystemServiceNavigateToAnotherApp", "nid": "9ScDVErRRgw", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceNavigateToGoBack", "nid": "e4E3MIEAS2A", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceNavigateToGoBackWithValue", "nid": "ZeubLhPDitw", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceNavigateToGoHome", "nid": "x2-o9eBw3ZU", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceParamGetInt", "nid": "fZo48un7LK4", "type": "function", "args": 2, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (int32_t, int32_t *)"}
-  - {"name": "sceSystemServiceParamGetString", "nid": "SsC-m-S9JTA", "type": "function", "args": 3, "args_from": "sysroot:orbis/SystemService.h", "sig": "int32_t (int32_t, char *, size_t)"}
+  - {"name": "sceSystemServiceParamGetInt", "nid": "fZo48un7LK4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceSystemServiceParamGetString", "nid": "SsC-m-S9JTA", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t, char *, size_t)"}
   - {"name": "sceSystemServicePowerTick", "nid": "XbbJC3E+L5M", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceRaiseExceptionLocalProcess", "nid": "2xenlv7M-UU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceReceiveEvent", "nid": "656LMQSrg6U", "type": "function", "args": "unknown"}

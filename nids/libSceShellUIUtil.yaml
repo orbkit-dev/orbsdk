@@ -17,5 +17,5 @@ libraries:
   - {"name": "sceShellUIUtilGetAppUrl", "nid": "EcvEiAbDsyk", "type": "function", "args": "unknown"}
   - {"name": "sceShellUIUtilGetDefaultQueryParameter", "nid": "gJGHdW0bQmw", "type": "function", "args": "unknown"}
   - {"name": "sceShellUIUtilInitialize", "nid": "-htpXyfaKlM", "type": "function", "args": "unknown"}
-  - {"name": "sceShellUIUtilLaunchByUri", "nid": "Ni6j+eh9Hlk", "type": "function", "args": "unknown"}
+  - {"name": "sceShellUIUtilLaunchByUri", "nid": "Ni6j+eh9Hlk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceShellUIUtil.h", "sig": "int32_t (const char *, const void *)"}
   - {"name": "sceShellUIUtilTerminate", "nid": "yrHudi97Mfw", "type": "function", "args": "unknown"}

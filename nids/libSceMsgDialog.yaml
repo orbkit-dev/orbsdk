@@ -14,13 +14,13 @@ libraries:
   exported: 10
   named: 10
   symbols:
-  - {"name": "sceMsgDialogClose", "nid": "HTrcDKlFKuM", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogGetResult", "nid": "Lr8ovHH9l6A", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogGetStatus", "nid": "CWVW78Qc3fI", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogInitialize", "nid": "lDqxaY1UbEo", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogOpen", "nid": "b06Hh0DPEaE", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogProgressBarInc", "nid": "Gc5k1qcK4fs", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogProgressBarSetMsg", "nid": "6H-71OdrpXM", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogProgressBarSetValue", "nid": "wTpfglkmv34", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogTerminate", "nid": "ePw-kqZmelo", "type": "function", "args": "unknown"}
-  - {"name": "sceMsgDialogUpdateStatus", "nid": "6fIC3XKt2k0", "type": "function", "args": "unknown"}
+  - {"name": "sceMsgDialogClose", "nid": "HTrcDKlFKuM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogGetResult", "nid": "Lr8ovHH9l6A", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (void *)"}
+  - {"name": "sceMsgDialogGetStatus", "nid": "CWVW78Qc3fI", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogInitialize", "nid": "lDqxaY1UbEo", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogOpen", "nid": "b06Hh0DPEaE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceMsgDialogProgressBarInc", "nid": "Gc5k1qcK4fs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceMsgDialogProgressBarSetMsg", "nid": "6H-71OdrpXM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (int32_t, const char *)"}
+  - {"name": "sceMsgDialogProgressBarSetValue", "nid": "wTpfglkmv34", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceMsgDialogTerminate", "nid": "ePw-kqZmelo", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogUpdateStatus", "nid": "6fIC3XKt2k0", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceMsgDialog.h", "sig": "int32_t (void)"}

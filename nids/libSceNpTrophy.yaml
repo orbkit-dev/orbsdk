@@ -25,16 +25,16 @@ libraries:
   - {"name": "sceNpTrophyConfigGetTrophySetVersion", "nid": "MW5ygoZqEBs", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyConfigGetTrophyTitleDetails", "nid": "3tWKpNKn5+I", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyConfigHasGroupFeature", "nid": "iqYfxC12sak", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyCreateContext", "nid": "XbkjbobZlCY", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyCreateHandle", "nid": "q7U6tEAQf7c", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyDestroyContext", "nid": "E1Wrwd07Lr8", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyDestroyHandle", "nid": "GNcF4oidY0Y", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyCreateContext", "nid": "XbkjbobZlCY", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t *, int32_t, uint32_t, uint64_t)"}
+  - {"name": "sceNpTrophyCreateHandle", "nid": "q7U6tEAQf7c", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceNpTrophyDestroyContext", "nid": "E1Wrwd07Lr8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceNpTrophyDestroyHandle", "nid": "GNcF4oidY0Y", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceNpTrophyGetGameIcon", "nid": "HLwz1fRIycA", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyGetGameInfo", "nid": "YYP3f2W09og", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyGetGroupIcon", "nid": "w4uMPmErD4I", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyGetGroupInfo", "nid": "wTUwGfspKic", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyGetTrophyIcon", "nid": "eBL+l6HG9xk", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyGetTrophyInfo", "nid": "qqUVGDgQBm0", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyGetTrophyInfo", "nid": "qqUVGDgQBm0", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *, void *)"}
   - {"name": "sceNpTrophyGetTrophyUnlockState", "nid": "LHuSmO3SLd8", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyGroupArrayGetNum", "nid": "Ht6MNTl-je4", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyIntAbortHandle", "nid": "u9plkqa2e0k", "type": "function", "args": "unknown"}
@@ -49,10 +49,10 @@ libraries:
   - {"name": "sceNpTrophyIntNetSyncTitle", "nid": "kF9zjnlAzIA", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyIntNetSyncTitles", "nid": "UXiyfabxFNQ", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyNumInfoGetTotal", "nid": "hvdThnVvwdY", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyRegisterContext", "nid": "TJCAxto9SEU", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyRegisterContext", "nid": "TJCAxto9SEU", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, uint64_t)"}
   - {"name": "sceNpTrophySetInfoGetTrophyFlagArray", "nid": "ITUmvpBPaG0", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophySetInfoGetTrophyNum", "nid": "BSoSgiMVHnY", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyShowTrophyList", "nid": "d9jpdPz5f-8", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyShowTrophyList", "nid": "d9jpdPz5f-8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t)"}
   - {"name": "sceNpTrophySystemAbortHandle", "nid": "JzJdh-JLtu0", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophySystemBuildGroupIconUri", "nid": "z8RCP536GOM", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophySystemBuildNetTrophyIconUri", "nid": "Rd2FBOQE094", "type": "function", "args": "unknown"}
@@ -96,4 +96,4 @@ libraries:
   - {"name": "sceNpTrophySystemRemoveUserData", "nid": "lZSZoN8BstI", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophySystemSetDbgParam", "nid": "nytN-3-pdvI", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophySystemSetDbgParamInt", "nid": "JsRnDKRzvRw", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyUnlockTrophy", "nid": "28xmRUFao68", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyUnlockTrophy", "nid": "28xmRUFao68", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, int32_t, int32_t *)"}

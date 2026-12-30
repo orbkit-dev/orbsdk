@@ -193,10 +193,10 @@ libraries:
   - {"name": "glViewport", "nid": "idWUOMHlXf0", "type": "function", "args": "unknown"}
   - {"name": "scePigletAllocateSystemMemoryEx", "nid": "oXkQEVitkCs", "type": "function", "args": "unknown"}
   - {"name": "scePigletAllocateVideoMemoryEx", "nid": "sDotUt1uEhA", "type": "function", "args": "unknown"}
-  - {"name": "scePigletGetConfigurationVSH", "nid": "3gtNzvkq-XY", "type": "function", "args": "unknown"}
+  - {"name": "scePigletGetConfigurationVSH", "nid": "3gtNzvkq-XY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (void *)"}
   - {"name": "scePigletReleaseSystemMemoryEx", "nid": "T-+xooU3VvQ", "type": "function", "args": "unknown"}
   - {"name": "scePigletReleaseVideoMemoryEx", "nid": "AcruVcmKz78", "type": "function", "args": "unknown"}
-  - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": "unknown"}
+  - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (const void *)"}
   - {"name": "sceSlimglCompositorAllocateIndex", "nid": "mgKTS0PIvd8", "type": "function", "args": "unknown"}
   - {"name": "sceSlimglCompositorCreateIndirectRenderTarget", "nid": "RP5cXUjm48U", "type": "function", "args": "unknown"}
   - {"name": "sceSlimglCompositorDeleteIndirectRenderTarget", "nid": "srJHx3p48v0", "type": "function", "args": "unknown"}

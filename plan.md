@@ -577,6 +577,7 @@ statically is liveness on a decoded CFG; dynamically it is an observation.
 ⚠ **And it closes something ORB-79.2 alone would have left behind.** `nids/` carries 587 `sig` fields
 whose `args_from` reads `sysroot:orbis/<header>` — derived from the OpenOrbis headers and already shipped
 in the artifact under our own BSD-2-Clause. Removing `include/orbis` would not have touched them.
+**Done on 2026-12-30**: Sony's prototypes in `nids/` come from the pinned orbabi alone (doc-18).
 
 ⚠ **ORB-79.2's plan was wrong twice and the second correction is the one to remember.** Extracting the
 required declarations from this tree's own call sites looked like an independent source. It is not: those

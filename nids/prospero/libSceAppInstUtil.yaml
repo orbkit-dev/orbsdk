@@ -22,7 +22,7 @@ libraries:
   - {"name": "sceAppInstUtilAppConvertAppDownloadToDisc", "nid": "x81--PzmGug", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppDestroyMetadata", "nid": "B60nJD7SUE0", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppDestroyPkg", "nid": "ssSRZ-3Dh5w", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppExists", "nid": "kUT4RpxclMQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint8_t *)"}
+  - {"name": "sceAppInstUtilAppExists", "nid": "kUT4RpxclMQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint8_t *)"}
   - {"name": "sceAppInstUtilAppGetAddcontInfo", "nid": "2KNEDy+8OLg", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppGetAddcontInfoByContentId", "nid": "I7DtdmOU3rw", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppGetAddcontListTotalSize", "nid": "rrH0wWxGdLQ", "type": "function", "args": "unknown"}
@@ -39,35 +39,35 @@ libraries:
   - {"name": "sceAppInstUtilAppGetIrremovableAppList2", "nid": "4s4aW4Rnv08", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppGetMoveErrorAppList", "nid": "qz4egqkqF5Y", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppGetNoRelatedAddcontTitleList", "nid": "2emCE6-7fOA", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppGetSize", "nid": "X41cYKFlQv8", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint64_t *)"}
+  - {"name": "sceAppInstUtilAppGetSize", "nid": "X41cYKFlQv8", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint64_t *)"}
   - {"name": "sceAppInstUtilAppGetStorageDestType", "nid": "FXr8AvwdsXM", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppGetStoreCompilationDiscInfo", "nid": "j7cPZ0+LO50", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallAll", "nid": "+scQA5stvjs", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallContentPush", "nid": "gLeVhOUfwKc", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallGetLinkState", "nid": "7xvsKSy+09o", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppInstallPkg", "nid": "bpLyMf0oVwQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint64_t)"}
+  - {"name": "sceAppInstUtilAppInstallPkg", "nid": "bpLyMf0oVwQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint64_t)"}
   - {"name": "sceAppInstUtilAppInstallPs4CloudGame", "nid": "87tCXR9gXkg", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallPsNowIcon", "nid": "mFWjsTgMf2c", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallRequestCompilationDiscApp", "nid": "BwhDEizgtpo", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallSharePlayLink", "nid": "06AROOK-zaY", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppInstallSharePlayLinkByUser", "nid": "ZwXxYEUQQX0", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppIsInInstalling", "nid": "zUgEW9fMnxs", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "_Bool (const char *)"}
-  - {"name": "sceAppInstUtilAppIsInUpdating", "nid": "CjM2EuBIMV0", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint8_t *)"}
+  - {"name": "sceAppInstUtilAppIsInInstalling", "nid": "zUgEW9fMnxs", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "_Bool (const char *)"}
+  - {"name": "sceAppInstUtilAppIsInUpdating", "nid": "CjM2EuBIMV0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint8_t *)"}
   - {"name": "sceAppInstUtilAppProhibitDownloadInstall", "nid": "LLYe0XHcjJI", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppRequestMoveApps", "nid": "eeaW8UsTXwA", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppRequestMoveApps2", "nid": "k1ugAupXfzA", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppSetRemasterInstallType", "nid": "WYIG6fhLh0E", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppStoreCompilationDiscInfo", "nid": "ZiDrp+vWE2I", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppUnInstall", "nid": "Sx4TTyrQccE", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppInstUtilAppUnInstall", "nid": "Sx4TTyrQccE", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *)"}
   - {"name": "sceAppInstUtilAppUnInstall2", "nid": "TmbPSQNxdW0", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppUnInstall3", "nid": "MY+htcCxP0A", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppUnInstall4", "nid": "CkHlIBeTvXs", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppUnInstallAddcont", "nid": "UNREoPNQFas", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, const void *)"}
+  - {"name": "sceAppInstUtilAppUnInstallAddcont", "nid": "UNREoPNQFas", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, const void *)"}
   - {"name": "sceAppInstUtilAppUnInstallForMultiInstall", "nid": "Tp13AgaoLcw", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppUnInstallForRemote", "nid": "O-Q3I-ZthsY", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilAppUnInstallForRemote2", "nid": "lY+UDLhYjhA", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilAppUnInstallPat", "nid": "kUayHU5rWDo", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *)"}
-  - {"name": "sceAppInstUtilAppUnInstallTypes", "nid": "8SXJpzhlCJg", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint32_t)"}
+  - {"name": "sceAppInstUtilAppUnInstallPat", "nid": "kUayHU5rWDo", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppInstUtilAppUnInstallTypes", "nid": "8SXJpzhlCJg", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint32_t)"}
   - {"name": "sceAppInstUtilAppUpdateStartTime", "nid": "-7o1DYzaSuU", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilCancelCheckPatch", "nid": "oEUzwnmTCfo", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilCancelDataDiscCopy", "nid": "i0TT5qPqCYo", "type": "function", "args": "unknown"}
@@ -97,8 +97,8 @@ libraries:
   - {"name": "sceAppInstUtilGetInsertedDiscRoleType", "nid": "+s7Q-UbHJWI", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetInsertedDiscTotal", "nid": "XesihwAcYKE", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetInstallOptions", "nid": "Vqj4OB8pnn0", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilGetInstallProgress", "nid": "NPnv7qm0Bv8", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint32_t *)"}
-  - {"name": "sceAppInstUtilGetInstallProgressInfo", "nid": "lfmhZbzP4AY", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, void *)"}
+  - {"name": "sceAppInstUtilGetInstallProgress", "nid": "NPnv7qm0Bv8", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, uint32_t *)"}
+  - {"name": "sceAppInstUtilGetInstallProgressInfo", "nid": "lfmhZbzP4AY", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, void *)"}
   - {"name": "sceAppInstUtilGetInstallProgressInfoForMultiDisc", "nid": "UAGrjSrAF1Y", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetInstallStatus", "nid": "1wsyLPfjnmg", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetMainAppTitleId", "nid": "8Nq3pmu0zuE", "type": "function", "args": "unknown"}
@@ -107,12 +107,12 @@ libraries:
   - {"name": "sceAppInstUtilGetParentalControlLevel", "nid": "12PV4AVsJCM", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetPatchInstallStatus", "nid": "o3QWhMp98nA", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetPatchInstallStatus2", "nid": "a5SESfNdyL0", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilGetPrimaryAppSlot", "nid": "PFfR4JFlCAM", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, int32_t *)"}
+  - {"name": "sceAppInstUtilGetPrimaryAppSlot", "nid": "PFfR4JFlCAM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (const char *, int32_t *)"}
   - {"name": "sceAppInstUtilGetRestoreState", "nid": "KQXyNTCycW0", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetSubAppTitleId", "nid": "JtBV3RSzmlo", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetSubAppTitleIdForSP", "nid": "lu1qC5eP52A", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilGetWorkspaceStatus", "nid": "WvmOybSZXdo", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilInitialize", "nid": "540lotO7oHE", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (void)"}
+  - {"name": "sceAppInstUtilInitialize", "nid": "540lotO7oHE", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (void)"}
   - {"name": "sceAppInstUtilInstall", "nid": "wzDVSHoU54o", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilInstallAddons", "nid": "7R8PCKh2968", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilInstallByPackage", "nid": "tDtjgaXYmuo", "type": "function", "args": "unknown"}
@@ -133,5 +133,5 @@ libraries:
   - {"name": "sceAppInstUtilStartInstall", "nid": "k4yvkV8yVWU", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilSwitchConfig", "nid": "vk7MRoekMtc", "type": "function", "args": "unknown"}
   - {"name": "sceAppInstUtilSwitchInstallLocation", "nid": "6EA-P4L0s0g", "type": "function", "args": "unknown"}
-  - {"name": "sceAppInstUtilTerminate", "nid": "kLLazhNh6d4", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceAppInstUtil.h", "sig": "int32_t (void)"}
+  - {"name": "sceAppInstUtilTerminate", "nid": "kLLazhNh6d4", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceAppInstUtil.h", "sig": "int32_t (void)"}
   - {"name": "sceAppInstUtilUnmountBdEmu", "nid": "kjokc80XDo0", "type": "function", "args": "unknown"}

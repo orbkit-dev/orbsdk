@@ -31,7 +31,7 @@ libraries:
   - {"name": "sceSysUtilSendSystemNotificationWithDeviceIdRelatedToUser", "nid": "ISeIA7PBwyc", "type": "function", "args": "unknown"}
   - {"name": "sceSysUtilSendSystemNotificationWithErrorCode", "nid": "iSlI1LKy7Bg", "type": "function", "args": "unknown"}
   - {"name": "sceSysUtilSendSystemNotificationWithParams", "nid": "AodT6gE5Qpk", "type": "function", "args": "unknown"}
-  - {"name": "sceSysUtilSendSystemNotificationWithText", "nid": "Btgtlzfk9EQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSysUtil.h", "sig": "void (uint32_t, const char *)"}
+  - {"name": "sceSysUtilSendSystemNotificationWithText", "nid": "Btgtlzfk9EQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSysUtil.h", "sig": "void (uint32_t, const char *)"}
   - {"name": "sceSysUtilSendSystemNotificationWithTextRelatedToUser", "nid": "HJyZ8CZGVoY", "type": "function", "args": "unknown"}
   - {"name": "sceSysUtilSendSystemNotificationWithUserId", "nid": "YbAfwT8fO7Q", "type": "function", "args": "unknown"}
   - {"name": "sceSysUtilSendSystemNotificationWithUserName", "nid": "DC2NSz1IDyk", "type": "function", "args": "unknown"}

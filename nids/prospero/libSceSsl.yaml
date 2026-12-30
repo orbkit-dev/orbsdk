@@ -23,16 +23,16 @@ libraries:
   - {"name": "VLONG_freeVlongQueue", "nid": "wcVuyTUr5ys", "type": "function", "args": "unknown"}
   - {"name": "sceSslCheckRecvPending", "nid": "1VM0h1JrUfA", "type": "function", "args": "unknown"}
   - {"name": "sceSslClose", "nid": "viRXSHZYd0c", "type": "function", "args": "unknown"}
-  - {"name": "sceSslConnect", "nid": "zXvd6iNyfgc", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSsl.h", "sig": "int32_t (int64_t)"}
+  - {"name": "sceSslConnect", "nid": "zXvd6iNyfgc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSsl.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceSslCreateConnection", "nid": "tuscfitnhEo", "type": "function", "args": "unknown"}
   - {"name": "sceSslCreateSslConnection", "nid": "P14ATpXc4J8", "type": "function", "args": "unknown"}
   - {"name": "sceSslDeleteConnection", "nid": "HJ1n138CQ2g", "type": "function", "args": "unknown"}
-  - {"name": "sceSslDeleteSslConnection", "nid": "hwrHV6Pprk4", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSsl.h", "sig": "int32_t (int64_t)"}
-  - {"name": "sceSslDisableOption", "nid": "iLKz4+ukLqk", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSsl.h", "sig": "int32_t (int64_t, int64_t)"}
+  - {"name": "sceSslDeleteSslConnection", "nid": "hwrHV6Pprk4", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSsl.h", "sig": "int32_t (int64_t)"}
+  - {"name": "sceSslDisableOption", "nid": "iLKz4+ukLqk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSsl.h", "sig": "int32_t (int64_t, int64_t)"}
   - {"name": "sceSslDisableOptionInternal", "nid": "-WqxBRAUVM4", "type": "function", "args": "unknown"}
   - {"name": "sceSslDisableOptionInternalInsecure", "nid": "w1+L-27nYas", "type": "function", "args": "unknown"}
   - {"name": "sceSslDisableVerifyOption", "nid": "PwsHbErG+e8", "type": "function", "args": "unknown"}
-  - {"name": "sceSslEnableOption", "nid": "m-zPyAsIpco", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSsl.h", "sig": "int32_t (int64_t, int64_t)"}
+  - {"name": "sceSslEnableOption", "nid": "m-zPyAsIpco", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSsl.h", "sig": "int32_t (int64_t, int64_t)"}
   - {"name": "sceSslEnableOptionInternal", "nid": "g-zCwUKstEQ", "type": "function", "args": "unknown"}
   - {"name": "sceSslEnableVerifyOption", "nid": "po1X86mgHDU", "type": "function", "args": "unknown"}
   - {"name": "sceSslFreeCaCerts", "nid": "qIvLs0gYxi0", "type": "function", "args": "unknown"}
@@ -54,7 +54,7 @@ libraries:
   - {"name": "sceSslGetSerialNumber", "nid": "DOwXL+FQMEY", "type": "function", "args": "unknown"}
   - {"name": "sceSslGetSslError", "nid": "0XcZknp7-Wc", "type": "function", "args": "unknown"}
   - {"name": "sceSslGetSubjectName", "nid": "dQReuBX9sD8", "type": "function", "args": "unknown"}
-  - {"name": "sceSslInit", "nid": "hdpVEUDFW3s", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSsl.h", "sig": "int32_t (uint64_t)"}
+  - {"name": "sceSslInit", "nid": "hdpVEUDFW3s", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSsl.h", "sig": "int32_t (uint64_t)"}
   - {"name": "sceSslLoadCert", "nid": "Ab7+DH+gYyM", "type": "function", "args": "unknown"}
   - {"name": "sceSslLoadRootCACert", "nid": "3-643mGVFJo", "type": "function", "args": "unknown"}
   - {"name": "sceSslRead", "nid": "jltWpVKtetg", "type": "function", "args": "unknown"}
@@ -66,6 +66,6 @@ libraries:
   - {"name": "sceSslSetServerName", "nid": "CpdjdFTGv3U", "type": "function", "args": "unknown"}
   - {"name": "sceSslSetSslVersion", "nid": "bKaEtQnoUuQ", "type": "function", "args": "unknown"}
   - {"name": "sceSslSetVerifyCallback", "nid": "E4a-ahM57QQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSslTerm", "nid": "0K1yQ6Lv-Yc", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSsl.h", "sig": "int32_t (int64_t)"}
+  - {"name": "sceSslTerm", "nid": "0K1yQ6Lv-Yc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSsl.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceSslUnloadCert", "nid": "UQ+3Qu7v3cA", "type": "function", "args": "unknown"}
   - {"name": "sceSslWrite", "nid": "iNjkt9Poblw", "type": "function", "args": "unknown"}

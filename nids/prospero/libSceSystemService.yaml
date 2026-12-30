@@ -295,7 +295,7 @@ libraries:
   symbols:
   - {"name": "sceSystemServiceAcquireBgmCpuBudget", "nid": "M-7b4noXQUE", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceAcquireFb0", "nid": "0z7srulNt7U", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceAddLocalProcess", "nid": "0cl8SuwosPQ", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (int32_t, const char *, char *const *, const void *)"}
+  - {"name": "sceSystemServiceAddLocalProcess", "nid": "0cl8SuwosPQ", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (int32_t, const char *, char *const *, const void *)"}
   - {"name": "sceSystemServiceAddLocalProcessForPsmKit", "nid": "cltshBrDLC0", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceAppGetAppInstallStatus", "nid": "HOSnwjsiZMk", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeAcpClock", "nid": "FI+VqGdttvI", "type": "function", "args": "unknown"}
@@ -313,7 +313,7 @@ libraries:
   - {"name": "sceSystemServiceChangeUvdClock", "nid": "BQUi7AW+2tQ", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeVceClock", "nid": "fzguXBQzNvI", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceDisableMediaPlay", "nid": "64nkF7LGk8w", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceDisableMusicPlayer", "nid": "x1UB9bwDSOw", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceDisableMusicPlayer", "nid": "x1UB9bwDSOw", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceDisableNoticeScreenSkipFlagAutoSet", "nid": "8Lo6Zv94aho", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceDisablePersonalEyeToEyeDistanceSetting", "nid": "Mr1IgQaRff0", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceDisableSuspendConfirmationDialog", "nid": "PQ+SjXAg3EM", "type": "function", "args": "unknown"}
@@ -325,14 +325,14 @@ libraries:
   - {"name": "sceSystemServiceGetAppIdListOfBigApp", "nid": "nvpU78k-5Kc", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppIdOfRunningBigApp", "nid": "NwT2R5lo8P8", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppLaunchedUser", "nid": "BZGAf+F0blI", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetAppStatus", "nid": "t5ShV0jWEFE", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSystemServiceGetAppStatus", "nid": "t5ShV0jWEFE", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void *)"}
   - {"name": "sceSystemServiceGetAppStatusListContainsDaemon", "nid": "O+90p3x1qu4", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppTitleId", "nid": "0YmI09jOP-g", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppType", "nid": "YLbhAXS20C0", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetDisplaySafeAreaInfo", "nid": "1n37q1Bvc5Y", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (float *)"}
+  - {"name": "sceSystemServiceGetDisplaySafeAreaInfo", "nid": "1n37q1Bvc5Y", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (float *)"}
   - {"name": "sceSystemServiceGetEventForDaemon", "nid": "JFg3az5ITN4", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetGpuLoadEmulationMode", "nid": "4imyVMxX5-8", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetHdrToneMapLuminance", "nid": "mPpPxv5CZt4", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (float *)"}
+  - {"name": "sceSystemServiceGetHdrToneMapLuminance", "nid": "mPpPxv5CZt4", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (float *)"}
   - {"name": "sceSystemServiceGetLocalProcessStatusList", "nid": "ZNIuJjqdtgI", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetMainAppTitleId", "nid": "4veE0XiIugA", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetNoticeScreenSkipFlag", "nid": "3RQ5aQfnstU", "type": "function", "args": "unknown"}
@@ -342,32 +342,32 @@ libraries:
   - {"name": "sceSystemServiceGetRemoteplayStatus", "nid": "Getl+RqEhVQ", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetRenderingMode", "nid": "jA629PcMCKU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetSpotifyTitleId", "nid": "MLIJkgKJV4k", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void *)"}
   - {"name": "sceSystemServiceGetSubAppTitleId", "nid": "Ewjywv3W4QA", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetSubAppTitleIdForSP", "nid": "Kc8KQ-sG2uA", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetTitleWorkaroundInfo", "nid": "VrvpoJEoSSU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetUIStatus", "nid": "J8t8t3eVoMg", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetVersionNumberOfCameraCalibrationData", "nid": "s4OcLqLsKn0", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceHideSplashScreen", "nid": "Vo5V8KAwCmk", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceHideSplashScreen", "nid": "Vo5V8KAwCmk", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceInitializePlayerDialogParam", "nid": "m5CYKX20wfg", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsAppSuspended", "nid": "d-15YTCUMVU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsBgmCpuBudgetAvailable", "nid": "1eoAje5ctyA", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceIsBgmPlaying", "nid": "SYqaqLuQU6w", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceIsBgmPlaying", "nid": "SYqaqLuQU6w", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceIsEyeToEyeDistanceAdjusted", "nid": "O4x1B7aXRYE", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsGameLiveStreamingOnAir", "nid": "HGA2SV-Gkq8", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsScreenSaverOn", "nid": "bMDbofWFNfQ", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceIsShellUiFgAndGameBgCpuMode", "nid": "KQFyDkgAjVs", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceKillApp", "nid": "N4RkyJh7FtA", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceSystemServiceKillApp", "nid": "N4RkyJh7FtA", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceSystemServiceKillLocalProcess", "nid": "6jpZY0WUwLM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceKillLocalProcessForPsmKit", "nid": "7cTc7seJLfQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceLaunchApp", "nid": "l4FB3wNa-Ac", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (const char *, char *const *, const void *)"}
+  - {"name": "sceSystemServiceLaunchApp", "nid": "l4FB3wNa-Ac", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (const char *, char *const *, const void *)"}
   - {"name": "sceSystemServiceLaunchEventDetails", "nid": "wX9wVFaegaM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchPlayerDialog", "nid": "uaieF+glFPs", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchSystemDeeplink", "nid": "Q5icOdSR3v8", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchTournamentList", "nid": "G5AwzWnHxks", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchTournamentsTeamProfile", "nid": "wIc92b0x6hk", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (const char *)"}
-  - {"name": "sceSystemServiceLoadExec", "nid": "JoBqSQt1yyA", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (const char *, char *const *)"}
+  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceSystemServiceLoadExec", "nid": "JoBqSQt1yyA", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (const char *, char *const *)"}
   - {"name": "sceSystemServiceNavigateToAnotherApp", "nid": "9ScDVErRRgw", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceNavigateToGoBack", "nid": "e4E3MIEAS2A", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceNavigateToGoBackWithValue", "nid": "ZeubLhPDitw", "type": "function", "args": "unknown"}
@@ -375,13 +375,13 @@ libraries:
   - {"name": "sceSystemServiceNotifyBgmCoreTermination", "nid": "r8QyPRbTAAk", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceOpenChallengeActivity", "nid": "sPuK5ic3GD4", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceOpenTournamentOccurrence", "nid": "gELp9ue2ccQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceParamGetInt", "nid": "fZo48un7LK4", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (int32_t, int32_t *)"}
-  - {"name": "sceSystemServiceParamGetString", "nid": "SsC-m-S9JTA", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (int32_t, char *, uint64_t)"}
-  - {"name": "sceSystemServicePowerTick", "nid": "XbbJC3E+L5M", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceParamGetInt", "nid": "fZo48un7LK4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceSystemServiceParamGetString", "nid": "SsC-m-S9JTA", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (int32_t, char *, uint64_t)"}
+  - {"name": "sceSystemServicePowerTick", "nid": "XbbJC3E+L5M", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceRaiseExceptionLocalProcess", "nid": "2xenlv7M-UU", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceReceiveEvent", "nid": "656LMQSrg6U", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSystemServiceReceiveEvent", "nid": "656LMQSrg6U", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void *)"}
   - {"name": "sceSystemServiceReenableMediaPlay", "nid": "uInYhy7xa+U", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceReenableMusicPlayer", "nid": "9kPCz7Or+1Y", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceReenableMusicPlayer", "nid": "9kPCz7Or+1Y", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceRegisterDaemon", "nid": "Pi3K47Xw0ss", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceReleaseBgmCpuBudget", "nid": "MX9WiAJ36BU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceReleaseFb0", "nid": "Oms065qIClY", "type": "function", "args": "unknown"}
@@ -582,7 +582,7 @@ libraries:
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSystemService.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSystemService.h", "sig": "int32_t (const char *)"}
 - library: "libSceSystemService_jvm"
   version: 1
   exported: 3

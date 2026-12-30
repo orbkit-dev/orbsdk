@@ -8,7 +8,7 @@ Licence: `LICENSE` (BSD-2-Clause), for the files as compiled here. ORB-12.
 |---|---|
 | `module`, `library`, `nid`, `type`, `size`, `version`, `exported` | the export tables of the modules in `/system/common/lib` of a PlayStation 4, read over GoldHEN's FTP (which decrypts them); `firmware` and `sdk_version` say which |
 | `name` | [orbabi](https://github.com/orbkit-dev/orbabi) at the commit in `source`, then [ps4libdoc](https://github.com/idc/ps4libdoc) by idc: `known_names.txt` on its `doc` branch and the names of its `9.00` branch. A name is kept only where its NID is one the console's module exports |
-| `args`, `variadic`, `sig`, `args_from` | C prototypes: the assembled sysroot's headers (`sysroot:<header>`), or a declaration in a consumer's PS4 code (`<repo>/<path>:<line>`); `unknown` where none is prototyped |
+| `args`, `variadic`, `sig`, `args_from` | C prototypes: orbabi's headers for Sony's functions (`orbabi:<header>`), the C library's own for the rest (`sysroot:<header>`); `unknown` where none is prototyped |
 
 **Credit.** Nearly every name in this database was published by ps4libdoc, a public database of PS4 symbol
 names. It carries no licence; orbsdk uses it only as a source of facts (the name that hashes to a
@@ -32,4 +32,4 @@ says that its list comes from the community catalog of [SharpEmu](https://github
 (GPL-2.0). Only names were taken, each checked against its NID; no code, prototype or description was. See
 decision-34. Thank you, claimore22, SharpEmu and their contributors.
 
-`args` come only from the assembled sysroot's headers. No file of the firmware is in this repository.
+`args` have the same two sources. No file of the firmware is in this repository.

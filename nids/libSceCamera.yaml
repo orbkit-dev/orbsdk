@@ -20,9 +20,9 @@ libraries:
   - {"name": "sceCameraAudioGetData2", "nid": "hftC5A1C8OQ", "type": "function", "args": "unknown"}
   - {"name": "sceCameraAudioOpen", "nid": "DhqqFiBU+6g", "type": "function", "args": "unknown"}
   - {"name": "sceCameraAudioReset", "nid": "wyU98EXAYxU", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraChangeAppModuleState", "nid": "Y0pCDajzkVQ", "type": "function", "args": "unknown"}
+  - {"name": "sceCameraChangeAppModuleState", "nid": "Y0pCDajzkVQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int64_t, int64_t)"}
   - {"name": "sceCameraClose", "nid": "OMS9LlcrvBo", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraCloseByHandle", "nid": "ztqH5qNTpTk", "type": "function", "args": "unknown"}
+  - {"name": "sceCameraCloseByHandle", "nid": "ztqH5qNTpTk", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceCameraDeviceOpen", "nid": "nBH6i2s4Glc", "type": "function", "args": "unknown"}
   - {"name": "sceCameraGetAttribute", "nid": "0btIPD5hg5A", "type": "function", "args": "unknown"}
   - {"name": "sceCameraGetAutoExposureGain", "nid": "oEi6vM-3E2c", "type": "function", "args": "unknown"}
@@ -63,7 +63,7 @@ libraries:
   - {"name": "sceCameraSetAttributeInternal", "nid": "96F7zp1Xo+k", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetAutoExposureGain", "nid": "yfSdswDaElo", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetAutoWhiteBalance", "nid": "zIKL4kZleuc", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraSetCalibData", "nid": "LEMk5cTHKEA", "type": "function", "args": "unknown"}
+  - {"name": "sceCameraSetCalibData", "nid": "LEMk5cTHKEA", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int64_t, void *, int64_t, void *)"}
   - {"name": "sceCameraSetConfig", "nid": "VQ+5kAqsE2Q", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetConfigInternal", "nid": "9+SNhbctk64", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetContrast", "nid": "3i5MEzrC1pg", "type": "function", "args": "unknown"}
@@ -81,12 +81,12 @@ libraries:
   - {"name": "sceCameraSetRegister", "nid": "8MjO05qk5hA", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetSaturation", "nid": "bSKEi2PzzXI", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetSharpness", "nid": "P-7MVfzvpsM", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraSetTrackerMode", "nid": "3VJOpzKoIeM", "type": "function", "args": "unknown"}
+  - {"name": "sceCameraSetTrackerMode", "nid": "3VJOpzKoIeM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceCameraSetUacModeInternal", "nid": "nnR7KAIDPv8", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetVideoSync", "nid": "wpeyFwJ+UEI", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetVideoSyncInternal", "nid": "8WtmqmE4edw", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetWhiteBalance", "nid": "k3zPIcgFNv0", "type": "function", "args": "unknown"}
   - {"name": "sceCameraStart", "nid": "9EpRYMy7rHU", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraStartByHandle", "nid": "cLxF1QtHch0", "type": "function", "args": "unknown"}
+  - {"name": "sceCameraStartByHandle", "nid": "cLxF1QtHch0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int64_t, void *)"}
   - {"name": "sceCameraStop", "nid": "2G2C0nmd++M", "type": "function", "args": "unknown"}
   - {"name": "sceCameraStopByHandle", "nid": "+X1Kgnn3bzg", "type": "function", "args": "unknown"}

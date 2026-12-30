@@ -30,7 +30,7 @@ libraries:
   - {"name": "sceAgcAcbDmaDataGetSize", "nid": "M0ttm8h7SKA", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbEventWrite", "nid": "cFazmnXpJOE", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbEventWriteGetSize", "nid": "Y-5vneiBtzk", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcAcbInitializeDefaultHardwareState", "nid": "rPtseVo5ToI", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *)"}
+  - {"name": "sceAgcAcbInitializeDefaultHardwareState", "nid": "rPtseVo5ToI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *)"}
   - {"name": "sceAgcAcbJump", "nid": "e1DFTg+Sd8U", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbJumpGetSize", "nid": "b-oySn+G2tE", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbMemSemaphore", "nid": "q4VuU-QsLOE", "type": "function", "args": "unknown"}
@@ -40,7 +40,7 @@ libraries:
   - {"name": "sceAgcAcbPushMarker", "nid": "cpCILPya5Zk", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbPushMarkerSpan", "nid": "8Kly1JrJUlw", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbQueueEndOfShaderActionGetSize", "nid": "F8NLhWvFemI", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcAcbResetQueue", "nid": "JrtiDtKeS38", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t, uint32_t)"}
+  - {"name": "sceAgcAcbResetQueue", "nid": "JrtiDtKeS38", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t, uint32_t)"}
   - {"name": "sceAgcAcbRewind", "nid": "DwICrVxerkY", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbRewindGetSize", "nid": "0ZOG0jc9nRg", "type": "function", "args": "unknown"}
   - {"name": "sceAgcAcbSetFlip", "nid": "ebixW91gpPw", "type": "function", "args": "unknown"}
@@ -71,10 +71,10 @@ libraries:
   - {"name": "sceAgcCbDispatchGetSize", "nid": "Abendgtz+3o", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCbMemSemaphore", "nid": "vHX9guneRBY", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCbMemsetExclusive", "nid": "6nths4DHNrs", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcCbNop", "nid": "LtTouSCZjHM", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t)"}
+  - {"name": "sceAgcCbNop", "nid": "LtTouSCZjHM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t)"}
   - {"name": "sceAgcCbNopGetSize", "nid": "t7PlZ9nt5Lc", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCbQueueEndOfPipeActionGetSize", "nid": "hL7C0IRpWZI", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcCbReleaseMem", "nid": "wr23dPKyWc0", "type": "function", "args": 12, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint32_t, uint8_t, uint8_t, uint64_t, uint8_t, uint64_t, uint16_t, uint16_t, uint8_t, uint32_t)"}
+  - {"name": "sceAgcCbReleaseMem", "nid": "wr23dPKyWc0", "type": "function", "args": 12, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint32_t, uint8_t, uint8_t, uint64_t, uint8_t, uint64_t, uint16_t, uint16_t, uint8_t, uint32_t)"}
   - {"name": "sceAgcCbSetShRegisterRangeDirect", "nid": "n2fD4A+pb+g", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCbSetShRegisterRangeDirectGetSize", "nid": "bxGoVxpdSPQ", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCbSetShRegistersDirect", "nid": "UZbQjYAwwXM", "type": "function", "args": "unknown"}
@@ -87,15 +87,15 @@ libraries:
   - {"name": "sceAgcCondExecPatchSetEnd", "nid": "ORWsxIbk4TE", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCreateInterpolantMapping", "nid": "pdEV7bI6COI", "type": "function", "args": "unknown"}
   - {"name": "sceAgcCreatePrimState", "nid": "D9sr1xGUriE", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcCreateShader", "nid": "f3dg2CSgRKY", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (void **, void *, const void *)"}
-  - {"name": "sceAgcDcbAcquireMem", "nid": "57labkp+rSQ", "type": "function", "args": 7, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint32_t, uint32_t, uint64_t, uint64_t, uint32_t)"}
+  - {"name": "sceAgcCreateShader", "nid": "f3dg2CSgRKY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (void **, void *, const void *)"}
+  - {"name": "sceAgcDcbAcquireMem", "nid": "57labkp+rSQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint32_t, uint32_t, uint64_t, uint64_t, uint32_t)"}
   - {"name": "sceAgcDcbAcquireMemGetSize", "nid": "-vnlTPPXPrw", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbAtomicGds", "nid": "pH3-dfRpfA0", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbAtomicGdsGetSize", "nid": "1tB0xkLNjcw", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbAtomicMem", "nid": "1-gUn1PI4Sw", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbAtomicMemGetSize", "nid": "oz6zQq1JwCE", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbBeginOcclusionQueryGetSize", "nid": "ms1xVoZ-Vwc", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbClearState", "nid": "PxEFhy0d5v8", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t)"}
+  - {"name": "sceAgcDcbClearState", "nid": "PxEFhy0d5v8", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t)"}
   - {"name": "sceAgcDcbCondExec", "nid": "BIPexNBSGog", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbCondExecGetSize", "nid": "ou16V5hh5sg", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbContextStateOp", "nid": "HabmgqPwPw0", "type": "function", "args": "unknown"}
@@ -104,7 +104,7 @@ libraries:
   - {"name": "sceAgcDcbCopyDataGetSize", "nid": "b5u0Jzm8TF8", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbDispatchIndirect", "nid": "CtB+A9-VxO0", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbDispatchIndirectGetSize", "nid": "w8HVkEeXPv8", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbDmaData", "nid": "WmAc2MEj6Io", "type": "function", "args": 12, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint8_t, uint8_t, uint64_t, uint32_t, uint8_t, uint64_t, uint32_t, uint8_t, uint8_t, uint8_t)"}
+  - {"name": "sceAgcDcbDmaData", "nid": "WmAc2MEj6Io", "type": "function", "args": 12, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint8_t, uint8_t, uint64_t, uint32_t, uint8_t, uint64_t, uint32_t, uint8_t, uint8_t, uint8_t)"}
   - {"name": "sceAgcDcbDmaDataGetSize", "nid": "2ccJz9LQI+w", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbDrawIndex", "nid": "q88lQ+GP5Yk", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbDrawIndexAuto", "nid": "Yw0jKSqop+E", "type": "function", "args": "unknown"}
@@ -123,7 +123,7 @@ libraries:
   - {"name": "sceAgcDcbDrawIndirectMulti", "nid": "kUlvghKs-mA", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbDrawIndirectMultiGetSize", "nid": "pYoKs3lPy88", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbEndOcclusionQueryGetSize", "nid": "P1CugZ99Uzc", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbEventWrite", "nid": "aJf+j5yntiU", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "void *(void *, uint32_t, uint64_t)"}
+  - {"name": "sceAgcDcbEventWrite", "nid": "aJf+j5yntiU", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "void *(void *, uint32_t, uint64_t)"}
   - {"name": "sceAgcDcbEventWriteGetSize", "nid": "C4l9fB17t8w", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbGetLodStats", "nid": "vuSXe69VILM", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbGetLodStatsGetSize", "nid": "rUuVjyR+Rd4", "type": "function", "args": "unknown"}
@@ -136,7 +136,7 @@ libraries:
   - {"name": "sceAgcDcbPushMarker", "nid": "+kSrjIVxKFE", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbPushMarkerSpan", "nid": "N7M3+N-sBCw", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbQueueEndOfShaderActionGetSize", "nid": "zg6u-N6Otxs", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbResetQueue", "nid": "TRO721eVt4g", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t, uint32_t)"}
+  - {"name": "sceAgcDcbResetQueue", "nid": "TRO721eVt4g", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t, uint32_t)"}
   - {"name": "sceAgcDcbRewind", "nid": "zfcxg-ewMK8", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbRewindGetSize", "nid": "QIXCsbipds0", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetBaseDispatchIndirectArgsGetSize", "nid": "9S4noWrUI0s", "type": "function", "args": "unknown"}
@@ -147,9 +147,9 @@ libraries:
   - {"name": "sceAgcDcbSetCfRegisterRangeDirect", "nid": "BVFg3CWU6Eo", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetCxRegisterDirect", "nid": "LHFXRrlTPD8", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetCxRegisterDirectGetSize", "nid": "1DeUNpRIDDA", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbSetCxRegistersIndirect", "nid": "ZvwO9euwYzc", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint64_t, uint32_t)"}
+  - {"name": "sceAgcDcbSetCxRegistersIndirect", "nid": "ZvwO9euwYzc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint64_t, uint32_t)"}
   - {"name": "sceAgcDcbSetCxRegistersIndirectGetSize", "nid": "GBCh3zCihoU", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbSetFlip", "nid": "YUeqkyT7mEQ", "type": "function", "args": 5, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, int32_t, int32_t, int32_t, int64_t)"}
+  - {"name": "sceAgcDcbSetFlip", "nid": "YUeqkyT7mEQ", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, int32_t, int32_t, int32_t, int64_t)"}
   - {"name": "sceAgcDcbSetIndexBuffer", "nid": "l4fM9K-Lyks", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetIndexBufferGetSize", "nid": "j4emHHndCPY", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetIndexCount", "nid": "8N2tmT3jmC8", "type": "function", "args": "unknown"}
@@ -166,11 +166,11 @@ libraries:
   - {"name": "sceAgcDcbSetPredicationDisableGetSize", "nid": "vLrBL8DQiz8", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetShRegisterDirect", "nid": "pFLArOT53+w", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetShRegisterDirectGetSize", "nid": "QhPDD513V0w", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbSetShRegistersIndirect", "nid": "-HOOCn0JY48", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint64_t, uint32_t)"}
+  - {"name": "sceAgcDcbSetShRegistersIndirect", "nid": "-HOOCn0JY48", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint64_t, uint32_t)"}
   - {"name": "sceAgcDcbSetShRegistersIndirectGetSize", "nid": "nNlUtdDDvZ0", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetUcRegisterDirect", "nid": "w4-d0n60hdo", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetUcRegisterDirectGetSize", "nid": "aP1Ki9G3++4", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbSetUcRegistersIndirect", "nid": "hvUfkUIQcOE", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint64_t, uint32_t)"}
+  - {"name": "sceAgcDcbSetUcRegistersIndirect", "nid": "hvUfkUIQcOE", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint64_t, uint32_t)"}
   - {"name": "sceAgcDcbSetUcRegistersIndirectGetSize", "nid": "UQGTw4xRlcM", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetWorkloadComplete", "nid": "hEK26Wdny6s", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbSetWorkloadStreamInactive", "nid": "FneFypEDRgY", "type": "function", "args": "unknown"}
@@ -179,9 +179,9 @@ libraries:
   - {"name": "sceAgcDcbStallCommandBufferParser", "nid": "u2T2DiA5hRI", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbStallCommandBufferParserGetSize", "nid": "+u6dKSLWM2o", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDcbWaitOnAddressGetSize", "nid": "43WJ08sSugE", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcDcbWaitRegMem", "nid": "VmW0Tdpy420", "type": "function", "args": 9, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t, uint8_t, uint8_t, uint8_t, uint64_t, uint64_t, uint64_t, uint32_t)"}
-  - {"name": "sceAgcDcbWaitUntilSafeForRendering", "nid": "MWiElSNE8j8", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, int32_t, int32_t)"}
-  - {"name": "sceAgcDcbWriteData", "nid": "i1jyy49AjXU", "type": "function", "args": 8, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint8_t, uint64_t, const uint32_t *, uint32_t, uint8_t, uint8_t)"}
+  - {"name": "sceAgcDcbWaitRegMem", "nid": "VmW0Tdpy420", "type": "function", "args": 9, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint32_t, uint8_t, uint8_t, uint8_t, uint64_t, uint64_t, uint64_t, uint32_t)"}
+  - {"name": "sceAgcDcbWaitUntilSafeForRendering", "nid": "MWiElSNE8j8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, int32_t, int32_t)"}
+  - {"name": "sceAgcDcbWriteData", "nid": "i1jyy49AjXU", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t *(void *, uint8_t, uint8_t, uint64_t, const uint32_t *, uint32_t, uint8_t, uint8_t)"}
   - {"name": "sceAgcDcbWriteDataGetSize", "nid": "p9tI+yTvx68", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDebugRaiseException", "nid": "T6xuVw0KUJo", "type": "function", "args": "unknown"}
   - {"name": "sceAgcDmaDataPatchSetDstAddressOrOffset", "nid": "IxYiarKlXxM", "type": "function", "args": "unknown"}
@@ -189,23 +189,23 @@ libraries:
   - {"name": "sceAgcFuseShaderHalves", "nid": "nApJjpKNBl4", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetDataPacketPayloadAddress", "nid": "CQsSq6l6+kA", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetDataPacketPayloadRange", "nid": "s+VGAMDQ0AQ", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcGetDefaultCxStateFlat", "nid": "AAeX-U5-P3M", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (uint32_t *, uint32_t, uint32_t, uint32_t)"}
+  - {"name": "sceAgcGetDefaultCxStateFlat", "nid": "AAeX-U5-P3M", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (uint32_t *, uint32_t, uint32_t, uint32_t)"}
   - {"name": "sceAgcGetFusedShaderSize", "nid": "nQT5kYLv0cg", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetGsOversubscription", "nid": "NKIzURsgV7I", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetGsPrimPayload", "nid": "ICkECTBxrMw", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcGetIsTrinityMode", "nid": "BfBDZGbti7A", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "_Bool (_Bool *)"}
-  - {"name": "sceAgcGetPacketSize", "nid": "Lkf86B98qPc", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "uint32_t (const uint32_t *)"}
-  - {"name": "sceAgcGetRegisterDefaults", "nid": "Wi82ArQtAwg", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "const void *(void)"}
-  - {"name": "sceAgcGetRegisterDefaults2", "nid": "2JtWUUiYBXs", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "const void *(uint32_t)"}
+  - {"name": "sceAgcGetIsTrinityMode", "nid": "BfBDZGbti7A", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "_Bool (_Bool *)"}
+  - {"name": "sceAgcGetPacketSize", "nid": "Lkf86B98qPc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "uint32_t (const uint32_t *)"}
+  - {"name": "sceAgcGetRegisterDefaults", "nid": "Wi82ArQtAwg", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "const void *(void)"}
+  - {"name": "sceAgcGetRegisterDefaults2", "nid": "2JtWUUiYBXs", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "const void *(uint32_t)"}
   - {"name": "sceAgcGetRegisterDefaults2Internal", "nid": "wRbq6ZjNop4", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetRegisterDefaultsInternal", "nid": "uIwxsqDlHRc", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetSemaphoreLabel", "nid": "hFQ9pUxoLQ4", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetShaderInstrumentation", "nid": "SwI6QxqwAC0", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetStaticBuffer", "nid": "OXDc0KCnUhs", "type": "function", "args": "unknown"}
   - {"name": "sceAgcGetStaticQword", "nid": "NbiQSQ-UL+M", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcInit", "nid": "kW3GLb7QfPg", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceAgcInit", "nid": "kW3GLb7QfPg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (uint32_t)"}
   - {"name": "sceAgcJumpPatchSetTarget", "nid": "2BS4EtAaF28", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcLinkShaders", "nid": "MqAdbRMdNz4", "type": "function", "args": 6, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (uint32_t *, uint32_t *, const void *, const void *, const void *, uint32_t)"}
+  - {"name": "sceAgcLinkShaders", "nid": "MqAdbRMdNz4", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (uint32_t *, uint32_t *, const void *, const void *, const void *, uint32_t)"}
   - {"name": "sceAgcQueueEndOfPipeActionPatchAddress", "nid": "0fWWK5uG9rQ", "type": "function", "args": "unknown"}
   - {"name": "sceAgcQueueEndOfPipeActionPatchData", "nid": "MlEw1feXcjg", "type": "function", "args": "unknown"}
   - {"name": "sceAgcQueueEndOfPipeActionPatchGcrCntl", "nid": "J8YCgfKAMQs", "type": "function", "args": "unknown"}
@@ -225,12 +225,12 @@ libraries:
   - {"name": "sceAgcSetShaderInstrumentation", "nid": "RTpj-tIlvZc", "type": "function", "args": "unknown"}
   - {"name": "sceAgcSetStaticBuffer", "nid": "-pjHhph0ZUc", "type": "function", "args": "unknown"}
   - {"name": "sceAgcSetStaticQword", "nid": "86rJnbZUpr4", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcSetSubmitMode", "nid": "-DtvmQ-tgEA", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceAgcSetSubmitMode", "nid": "-DtvmQ-tgEA", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (uint32_t)"}
   - {"name": "sceAgcSetUcRegIndirectPatchAddRegisters", "nid": "vRoArM9zaIk", "type": "function", "args": "unknown"}
   - {"name": "sceAgcSetUcRegIndirectPatchSetAddress", "nid": "6lNcCp+fxi4", "type": "function", "args": "unknown"}
   - {"name": "sceAgcSetUcRegIndirectPatchSetNumRegisters", "nid": "fRG-JOH5+sI", "type": "function", "args": "unknown"}
-  - {"name": "sceAgcSuspendPoint", "nid": "h9z6+0hEydk", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (void)"}
-  - {"name": "sceAgcSuspendPointAndCheckStatus", "nid": "b+fis+WZ3Ig", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAgc.h", "sig": "int32_t (uint32_t *)"}
+  - {"name": "sceAgcSuspendPoint", "nid": "h9z6+0hEydk", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (void)"}
+  - {"name": "sceAgcSuspendPointAndCheckStatus", "nid": "b+fis+WZ3Ig", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAgc.h", "sig": "int32_t (uint32_t *)"}
   - {"name": "sceAgcUpdateInterpolantMapping", "nid": "SbuY2jN+axQ", "type": "function", "args": "unknown"}
   - {"name": "sceAgcUpdatePrimState", "nid": "Y3ymLfZ1384", "type": "function", "args": "unknown"}
   - {"name": "sceAgcWaitRegMemPatchAddress", "nid": "3KDcnM3lrcU", "type": "function", "args": "unknown"}

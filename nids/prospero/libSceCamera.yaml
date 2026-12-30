@@ -71,7 +71,7 @@ libraries:
   - {"name": "sceCameraSetAttributeInternal", "nid": "96F7zp1Xo+k", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetAutoExposureGain", "nid": "yfSdswDaElo", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetAutoWhiteBalance", "nid": "zIKL4kZleuc", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraSetCalibData", "nid": "LEMk5cTHKEA", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceCamera.h", "sig": "int32_t (int64_t, void *, int64_t, void *)"}
+  - {"name": "sceCameraSetCalibData", "nid": "LEMk5cTHKEA", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceCamera.h", "sig": "int32_t (int64_t, void *, int64_t, void *)"}
   - {"name": "sceCameraSetCalibDataForEve", "nid": "Jkz3xxMeyIM", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetConfig", "nid": "VQ+5kAqsE2Q", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetConfigInternal", "nid": "9+SNhbctk64", "type": "function", "args": "unknown"}
@@ -91,7 +91,7 @@ libraries:
   - {"name": "sceCameraSetRegister", "nid": "8MjO05qk5hA", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetSaturation", "nid": "bSKEi2PzzXI", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetSharpness", "nid": "P-7MVfzvpsM", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraSetTrackerMode", "nid": "3VJOpzKoIeM", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceCamera.h", "sig": "int32_t (int64_t)"}
+  - {"name": "sceCameraSetTrackerMode", "nid": "3VJOpzKoIeM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceCamera.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceCameraSetUacModeInternal", "nid": "nnR7KAIDPv8", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetVideoSync", "nid": "wpeyFwJ+UEI", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetVideoSyncInternal", "nid": "8WtmqmE4edw", "type": "function", "args": "unknown"}

@@ -14,12 +14,12 @@ libraries:
   exported: 6
   named: 6
   symbols:
-  - {"name": "scePngDecCreate", "nid": "m0uW+8pFyaw", "type": "function", "args": 4, "args_from": "sysroot:prospero/libScePngDec.h", "sig": "int32_t (const void *, void *, uint32_t, void **)"}
-  - {"name": "scePngDecDecode", "nid": "WC216DD3El4", "type": "function", "args": 3, "args_from": "sysroot:prospero/libScePngDec.h", "sig": "int32_t (void *, const void *, void *)"}
+  - {"name": "scePngDecCreate", "nid": "m0uW+8pFyaw", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePngDec.h", "sig": "int32_t (const void *, void *, uint32_t, void **)"}
+  - {"name": "scePngDecDecode", "nid": "WC216DD3El4", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePngDec.h", "sig": "int32_t (void *, const void *, void *)"}
   - {"name": "scePngDecDecodeWithInputControl", "nid": "cJ--1xAbj-I", "type": "function", "args": "unknown"}
-  - {"name": "scePngDecDelete", "nid": "QbD+eENEwo8", "type": "function", "args": 1, "args_from": "sysroot:prospero/libScePngDec.h", "sig": "int32_t (void *)"}
-  - {"name": "scePngDecParseHeader", "nid": "U6h4e5JRPaQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libScePngDec.h", "sig": "int32_t (const void *, void *)"}
-  - {"name": "scePngDecQueryMemorySize", "nid": "-6srIGbLTIU", "type": "function", "args": 1, "args_from": "sysroot:prospero/libScePngDec.h", "sig": "int32_t (const void *)"}
+  - {"name": "scePngDecDelete", "nid": "QbD+eENEwo8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libScePngDec.h", "sig": "int32_t (void *)"}
+  - {"name": "scePngDecParseHeader", "nid": "U6h4e5JRPaQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePngDec.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "scePngDecQueryMemorySize", "nid": "-6srIGbLTIU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libScePngDec.h", "sig": "int32_t (const void *)"}
 - library: "libScePngDec_jvm"
   version: 1
   exported: 1

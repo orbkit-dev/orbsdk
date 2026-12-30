@@ -318,13 +318,13 @@ libraries:
   - {"name": "glWaitSync", "nid": "Ab0R4oOE-DY", "type": "function", "args": "unknown"}
   - {"name": "scePigletAllocateSystemMemoryEx", "nid": "oXkQEVitkCs", "type": "function", "args": "unknown"}
   - {"name": "scePigletAllocateVideoMemoryEx", "nid": "sDotUt1uEhA", "type": "function", "args": "unknown"}
-  - {"name": "scePigletGetConfigurationVSH", "nid": "3gtNzvkq-XY", "type": "function", "args": "unknown"}
-  - {"name": "scePigletGetInteger", "nid": "oWhbxCJiBMM", "type": "function", "args": "unknown"}
+  - {"name": "scePigletGetConfigurationVSH", "nid": "3gtNzvkq-XY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (void *)"}
+  - {"name": "scePigletGetInteger", "nid": "oWhbxCJiBMM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (int32_t, int64_t *)"}
   - {"name": "scePigletGetShaderCacheConfiguration", "nid": "cYSjErZW5gE", "type": "function", "args": "unknown"}
-  - {"name": "scePigletGetUsageVSH", "nid": "6u98-pOEZ7A", "type": "function", "args": "unknown"}
-  - {"name": "scePigletHeapDump", "nid": "BHBgaf-ZEy4", "type": "function", "args": "unknown"}
-  - {"name": "scePigletHeapGetInfo", "nid": "PNO0IUA8nwc", "type": "function", "args": "unknown"}
+  - {"name": "scePigletGetUsageVSH", "nid": "6u98-pOEZ7A", "type": "function", "args": 3, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (int64_t, void *, void *)"}
+  - {"name": "scePigletHeapDump", "nid": "BHBgaf-ZEy4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (FILE *, uint32_t, uint32_t)"}
+  - {"name": "scePigletHeapGetInfo", "nid": "PNO0IUA8nwc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (void *, uint32_t)"}
   - {"name": "scePigletReleaseSystemMemoryEx", "nid": "T-+xooU3VvQ", "type": "function", "args": "unknown"}
   - {"name": "scePigletReleaseVideoMemoryEx", "nid": "AcruVcmKz78", "type": "function", "args": "unknown"}
-  - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": "unknown"}
+  - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (const void *)"}
   - {"name": "scePigletSetShaderCacheConfiguration", "nid": "nXwKrwF-wUM", "type": "function", "args": "unknown"}

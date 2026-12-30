@@ -23,20 +23,20 @@ libraries:
   - {"name": "sceSaveDataDebugProspero", "nid": "ZIao0n0x1-w", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDebugRemoveSaveDataRoot", "nid": "UGTldPVEdB4", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDebugTarget", "nid": "AYBQmnRplrg", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataDelete", "nid": "S1GkePI17zQ", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
-  - {"name": "sceSaveDataDirNameSearch", "nid": "dyIhnXq-0SM", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
-  - {"name": "sceSaveDataGetEventResult", "nid": "j8xKtiFj0SY", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
-  - {"name": "sceSaveDataGetMountInfo", "nid": "65VH0Qaaz6s", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const char *, void *)"}
-  - {"name": "sceSaveDataGetParam", "nid": "XgvSuIdnMlw", "type": "function", "args": 5, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const char *, uint32_t, void *, uint64_t, uint64_t *)"}
-  - {"name": "sceSaveDataGetSaveDataMemory2", "nid": "QwOO7vegnV8", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (void *)"}
-  - {"name": "sceSaveDataInitialize3", "nid": "TywrFKCoLGY", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
-  - {"name": "sceSaveDataLoadIcon", "nid": "cGjO3wM3V28", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const char *, void *)"}
-  - {"name": "sceSaveDataSaveIcon", "nid": "c88Yy54Mx0w", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const char *, const void *)"}
-  - {"name": "sceSaveDataSetParam", "nid": "85zul--eGXs", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const char *, uint32_t, const void *, uint64_t)"}
-  - {"name": "sceSaveDataSetSaveDataMemory2", "nid": "cduy9v4YmT4", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
-  - {"name": "sceSaveDataSetupSaveDataMemory2", "nid": "oQySEUfgXRA", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
-  - {"name": "sceSaveDataSyncSaveDataMemory", "nid": "wiT9jeC7xPw", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
-  - {"name": "sceSaveDataTerminate", "nid": "yKDy8S5yLA0", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceSaveData.h", "sig": "int32_t (void)"}
+  - {"name": "sceSaveDataDelete", "nid": "S1GkePI17zQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceSaveDataDirNameSearch", "nid": "dyIhnXq-0SM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "sceSaveDataGetEventResult", "nid": "j8xKtiFj0SY", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "sceSaveDataGetMountInfo", "nid": "65VH0Qaaz6s", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const char *, void *)"}
+  - {"name": "sceSaveDataGetParam", "nid": "XgvSuIdnMlw", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const char *, uint32_t, void *, uint64_t, uint64_t *)"}
+  - {"name": "sceSaveDataGetSaveDataMemory2", "nid": "QwOO7vegnV8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSaveDataInitialize3", "nid": "TywrFKCoLGY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceSaveDataLoadIcon", "nid": "cGjO3wM3V28", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const char *, void *)"}
+  - {"name": "sceSaveDataSaveIcon", "nid": "c88Yy54Mx0w", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const char *, const void *)"}
+  - {"name": "sceSaveDataSetParam", "nid": "85zul--eGXs", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const char *, uint32_t, const void *, uint64_t)"}
+  - {"name": "sceSaveDataSetSaveDataMemory2", "nid": "cduy9v4YmT4", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceSaveDataSetupSaveDataMemory2", "nid": "oQySEUfgXRA", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "sceSaveDataSyncSaveDataMemory", "nid": "wiT9jeC7xPw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceSaveDataTerminate", "nid": "yKDy8S5yLA0", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceSaveData.h", "sig": "int32_t (void)"}
   - {"name": "sceSaveDataTransferringMount", "nid": "WAzWTZm1H+I", "type": "function", "args": "unknown"}
 - library: "libSceSaveData_native_old_format"
   version: 1

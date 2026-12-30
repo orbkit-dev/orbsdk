@@ -28,7 +28,7 @@ libraries:
   exported: 53
   named: 52
   symbols:
-  - {"name": "sceNetCtlCheckCallback", "nid": "iQw3iQPhvUQ", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlCheckCallback", "nid": "iQw3iQPhvUQ", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceNetCtl.h", "sig": "int32_t (void)"}
   - {"name": "sceNetCtlCheckCallbackForLibIpcInt", "nid": "UF6H6+kjyQs", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlClearEventForLibIpcInt", "nid": "vv6g8zoanL4", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlClearEventIpcInt", "nid": "8OJ86vFucfo", "type": "function", "args": "unknown"}
@@ -36,12 +36,12 @@ libraries:
   - {"name": "sceNetCtlConnectIpcInt", "nid": "ID+Gq3Ddzbg", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlConnectWithRetryIpcInt", "nid": "aPpic8K75YA", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlDisableBandwidthManagementIpcInt", "nid": "9y4IcsJdTCc", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlDisconnectIpcInt", "nid": "qOefcpoSs0k", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlDisconnectIpcInt", "nid": "qOefcpoSs0k", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceNetCtl.h", "sig": "int32_t (void)"}
   - {"name": "sceNetCtlEnableBandwidthManagementIpcInt", "nid": "x9bSmRSE+hc", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetBandwidthInfoIpcInt", "nid": "eCUIlA2t5CE", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetEtherLinkMode", "nid": "2EfjPXVPk3s", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetIfStat", "nid": "teuK4QnJTGg", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetInfo", "nid": "obuxdTiwkF8", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetInfo", "nid": "obuxdTiwkF8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceNetCtl.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceNetCtlGetInfoIpcInt", "nid": "xstcTqAhTys", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetInfoV6", "nid": "Jy1EO5GdlcM", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetInfoV6IpcInt", "nid": "arAQRFlwqaA", "type": "function", "args": "unknown"}
@@ -63,7 +63,7 @@ libraries:
   - {"name": "sceNetCtlGetStateV6", "nid": "+lxqIKeU9UY", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetStateV6IpcInt", "nid": "O8Fk4w5MWss", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetWifiType", "nid": "BXW9b3R1Nw4", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlInit", "nid": "gky0+oaNM4k", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlInit", "nid": "gky0+oaNM4k", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceNetCtl.h", "sig": "int32_t (void)"}
   - {"name": "sceNetCtlIsBandwidthManagementEnabledIpcInt", "nid": "YtAnCkTR0K4", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlRegisterCallback", "nid": "UJ+Z7Q+4ck0", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlRegisterCallbackForLibIpcInt", "nid": "WRvDk2syatE", "type": "function", "args": "unknown"}
@@ -73,7 +73,7 @@ libraries:
   - {"name": "sceNetCtlScanIpcInt", "nid": "reIsHryCDx4", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlSetErrorNotificationEnabledIpcInt", "nid": "LJYiiIS4HB0", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlSetStunWithPaddingFlagIpcInt", "nid": "DjuqqqV08Nk", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlTerm", "nid": "Z4wwCFiBELQ", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlTerm", "nid": "Z4wwCFiBELQ", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceNetCtl.h", "sig": "void (void)"}
   - {"name": "sceNetCtlUnregisterCallback", "nid": "Rqm2OnZMCz0", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlUnregisterCallbackForLibIpcInt", "nid": "urWaUWkEGZg", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlUnregisterCallbackIpcInt", "nid": "by9cbB7JGJE", "type": "function", "args": "unknown"}

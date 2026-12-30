@@ -2,13 +2,12 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Argument counts for the NID database, from C prototypes.
 
-Two sources: the assembled sysroot's headers, parsed as C by clang (-ast-dump=json), and
-declarations of sce* functions in the consumers' sources. An unprototyped `f()` in C says nothing
-about arity and is never counted as 0; only `f(void)` is. See doc-18."""
+Two sources, both parsed as C by clang (-ast-dump=json): the pinned orbabi's headers for Sony's functions,
+and the assembled sysroot's for the C library's. An unprototyped `f()` in C says nothing about arity and is
+never counted as 0; only `f(void)` is. See doc-18 and decision-32."""
 
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -85,16 +84,18 @@ def _walk(node, state, out, root):
 PRELUDE = "#include <stddef.h>\n#include <stdint.h>\n#include <stdbool.h>\n#include <sys/types.h>\n"
 
 
-def from_sysroot(clang, include_root, workdir):
-    """{name: [(count|None, variadic, qualType, header)]} from every header under include_root,
-    each parsed alone as C; and the headers that did not parse cleanly."""
+def from_headers(clang, include_root, workdir, label, only=None, skip=()):
+    """{name: [(count|None, variadic, qualType, "label:header")]} from every header under include_root, each
+    parsed alone as C, and the headers that did not parse cleanly. only and skip are top directories: what a
+    header of another directory declares is left out, also when a header that is read includes it."""
+    def wanted(rel):
+        top = rel.split(os.sep)[0]
+        return top not in skip and (only is None or top == only)
     include_root = os.path.normpath(os.path.realpath(include_root))
     headers = []
     for d, _, fs in os.walk(include_root):
-        rel = os.path.relpath(d, include_root)
-        if rel.split(os.sep)[0] in ("c++",):
-            continue
-        headers += [os.path.relpath(os.path.join(d, f), include_root) for f in fs if f.endswith(".h")]
+        rel = [os.path.relpath(os.path.join(d, f), include_root) for f in fs if f.endswith(".h")]
+        headers += [h for h in rel if wanted(h)]
     found, failed = {}, []
     tu = os.path.join(workdir, "arity-tu.c")
     for h in sorted(headers):
@@ -103,7 +104,7 @@ def from_sysroot(clang, include_root, workdir):
         for prelude in ("", PRELUDE):
             with open(tu, "w") as f:
                 f.write(f"{prelude}#include <{h}>\n")
-            p = subprocess.run([clang, "-x", "c", "-fsyntax-only", "-ferror-limit=0", "-Xclang", "-ast-dump=json", tu],
+            p = subprocess.run([clang, "-x", "c", "-I", include_root, "-fsyntax-only", "-ferror-limit=0", "-Xclang", "-ast-dump=json", tu],
                                capture_output=True)
             if p.returncode == 0:
                 break
@@ -116,60 +117,20 @@ def from_sysroot(clang, include_root, workdir):
         out = []
         _walk(ast, {}, out, include_root)
         for name, qual, hdr in out:
+            if not wanted(hdr):
+                continue
             ft = _fn_type(qual)
-            e = (ft[0] if ft else None, ft[1] if ft else False, qual, hdr)
+            e = (ft[0] if ft else None, ft[1] if ft else False, qual, f"{label}:{hdr}")
             lst = found.setdefault(name, [])
             if e not in lst:
                 lst.append(e)
     return found, failed, len(headers)
 
 
-DECL = re.compile(
-    r"^\s*(?:extern\s+(?:\"C\"\s+)?)?(?:static\s+|inline\s+|__attribute__\(\([^)]*\)\)\s*)*"
-    r"(?:const\s+|unsigned\s+|signed\s+|struct\s+)?[A-Za-z_][\w:]*[\s\*&]+(?:\w+\s+)*\**\s*"
-    r"(sce[A-Z]\w*)\s*\(([^;{}]*)\)\s*(?:__attribute__\(\(.*\)\)\s*)?;")
-SRC_EXT = (".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".inl", ".m")
-PS4_PATH = re.compile(r"ps4|orbis", re.I)
-CXX_EXT = (".cpp", ".cc", ".cxx", ".hpp", ".hh")
-
-
-def from_consumers(roots):
-    """{name: [(count|None, variadic, decl, 'repo/path:line')]} from one-line declarations."""
-    found = {}
-    for root in roots:
-        if not os.path.isdir(root):
-            continue
-        p = subprocess.run(["git", "-C", root, "grep", "-n", "-I", "-E", r"sce[A-Z][A-Za-z0-9_]*\s*\(", "--"]
-                           + [f"*{e}" for e in SRC_EXT], capture_output=True, text=True, errors="replace")
-        for line in p.stdout.splitlines():
-            path, ln, text = line.split(":", 2)
-            # Only PS4 code: RetroArch also carries PSP and Vita code with sce* functions of the
-            # same names and other signatures.
-            if not PS4_PATH.search(path):
-                continue
-            m = DECL.match(text)
-            if not m or re.match(r"\s*(return|if|while|else|case)\b", text):
-                continue
-            name, params = m.group(1), m.group(2).strip()
-            if params == "":
-                ft = (0, False) if path.endswith(CXX_EXT) else None
-            elif params == "void":
-                ft = (0, False)
-            else:
-                parts = _split_params(params)
-                variadic = parts[-1].strip() == "..."
-                ft = (len(parts) - variadic, variadic)
-            src = f"{os.path.basename(os.path.normpath(root))}/{path}:{ln}"
-            found.setdefault(name, []).append((ft[0] if ft else None, ft[1] if ft else False, text.strip(), src))
-    return found
-
-
-def resolve(name, sysroot, consumers):
+def resolve(name, *sources):
     """The database's args fields for one function: a count, or unknown, or both counts if two
     prototyped sources disagree."""
-    sys_p = [e for e in sysroot.get(name, []) if e[0] is not None]
-    con_p = [e for e in consumers.get(name, []) if e[0] is not None]
-    cands = [(e[0], e[1], "sysroot:" + e[3], e[2]) for e in sys_p] + [(e[0], e[1], e[3], e[2]) for e in con_p]
+    cands = [(e[0], e[1], e[3], e[2]) for src in sources for e in src.get(name, []) if e[0] is not None]
     if not cands:
         return {"args": "unknown"}
     counts = {}

@@ -31,7 +31,7 @@ libraries:
   - {"name": "sceUserServiceGetDefaultNewUserGroupName", "nid": "1U5cFdTdso0", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetDeletedUserInfo", "nid": "NiTGNLkBc-Q", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetDiscPlayerFlag", "nid": "RdpmnHZ3Q9M", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetEvent", "nid": "yH17Q6NWtVg", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (OrbisUserServiceEvent *)"}
+  - {"name": "sceUserServiceGetEvent", "nid": "yH17Q6NWtVg", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (void *)"}
   - {"name": "sceUserServiceGetEventCalendarType", "nid": "zs60MvClEkc", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetEventFilterTeamEvent", "nid": "TwELPoqW8tA", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetEventSortEvent", "nid": "ygVuZ1Hb-nc", "type": "function", "args": "unknown"}
@@ -46,7 +46,7 @@ libraries:
   - {"name": "sceUserServiceGetFileSelectorFilter", "nid": "FsOBy3JfbrM", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetFileSelectorSortContent", "nid": "IAB7wscPwio", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetFileSelectorSortTitle", "nid": "6Et3d4p1u8c", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetForegroundUser", "nid": "eNb53LQJmIM", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetForegroundUser", "nid": "eNb53LQJmIM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetFriendCustomListLastFocus", "nid": "eMGF77hKF6U", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetFriendFlag", "nid": "wBGmrRTUC14", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetGlsAccessTokenNiconicoLive", "nid": "64PEUYPuK98", "type": "function", "args": "unknown"}
@@ -98,7 +98,7 @@ libraries:
   - {"name": "sceUserServiceGetHmuBrightness", "nid": "YVzw4T1fnS4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetHmuZoom", "nid": "O8ONJV3b8jg", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetHoldAudioOutDevice", "nid": "VjLkKY0CQew", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetHomeDirectory", "nid": "J-KEr4gUEvQ", "type": "function", "args": "unknown"}
+  - {"name": "sceUserServiceGetHomeDirectory", "nid": "J-KEr4gUEvQ", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int64_t, void *, int64_t)"}
   - {"name": "sceUserServiceGetIPDLeft", "nid": "PQlF4cjUz9U", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetIPDRight", "nid": "UDx67PTzB20", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetImeAutoCapitalEnabled", "nid": "yLNm3n7fgpw", "type": "function", "args": "unknown"}
@@ -108,7 +108,7 @@ libraries:
   - {"name": "sceUserServiceGetImePointerMode", "nid": "NNblpSGxrY8", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetImePredictiveTextEnabled", "nid": "YUhBM-ASEcA", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetImeRunCount", "nid": "IWEla-izyTs", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetInitialUser", "nid": "CdWp0oHWGr0", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetInitialUser", "nid": "CdWp0oHWGr0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetIsFakePlus", "nid": "IKk3EGj+xRI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetIsQuickSignup", "nid": "MzVmbq2IVCo", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetIsRemotePlayAllowed", "nid": "Lgi5A4fQwHc", "type": "function", "args": "unknown"}
@@ -121,13 +121,13 @@ libraries:
   - {"name": "sceUserServiceGetLastLoginOrder", "nid": "4nUbGGBcGco", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetLightBarBaseBrightness", "nid": "q+7UTGELzj4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetLoginFlag", "nid": "QNk7qD4dlD4", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetLoginUserIdList", "nid": "fPhymKNvK-A", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (OrbisUserServiceLoginUserIdList *)"}
+  - {"name": "sceUserServiceGetLoginUserIdList", "nid": "fPhymKNvK-A", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetMicLevel", "nid": "YfDgKz5SolU", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetMouseHandType", "nid": "sukPd-xBDjM", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetMousePointerSpeed", "nid": "Y5zgw69ndoE", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNotificationBehavior", "nid": "3oqgIFPVkV8", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNotificationSettings", "nid": "5iqtUryI-hI", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetNpAccountId", "nid": "6dfDreosXGY", "type": "function", "args": 2, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (const OrbisUserServiceUserId, uint64_t *)"}
+  - {"name": "sceUserServiceGetNpAccountId", "nid": "6dfDreosXGY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t, uint64_t *)"}
   - {"name": "sceUserServiceGetNpAccountUpgradeFlag", "nid": "Veo1PbQZzG4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpAge", "nid": "OySMIASmH0Y", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpAuthErrorFlag", "nid": "nlOWAiRyxkA", "type": "function", "args": "unknown"}
@@ -140,7 +140,7 @@ libraries:
   - {"name": "sceUserServiceGetNpMAccountId", "nid": "j-CnRJn3K+Q", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpNpId", "nid": "5Ds-y6A1nAI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpOfflineAccountAdult", "nid": "auc64RJAcus", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetNpOfflineAccountId", "nid": "fEy0EW0AR18", "type": "function", "args": "unknown"}
+  - {"name": "sceUserServiceGetNpOfflineAccountId", "nid": "fEy0EW0AR18", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int64_t, void *, int64_t)"}
   - {"name": "sceUserServiceGetNpOnlineId", "nid": "if-BeWwY0aU", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpSubAccount", "nid": "wCGnkXhpRL4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPadSpeakerVolume", "nid": "zNvCnHpkPmM", "type": "function", "args": "unknown"}
@@ -154,7 +154,7 @@ libraries:
   - {"name": "sceUserServiceGetPartyMuteList", "nid": "UeIv6aNXlOw", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPartyMuteListA", "nid": "aq1jwlgyOV4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPartySettingFlags", "nid": "yARnQeWzhdM", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetPasscode", "nid": "X5rJZNDZ2Ss", "type": "function", "args": "unknown"}
+  - {"name": "sceUserServiceGetPasscode", "nid": "X5rJZNDZ2Ss", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int64_t, void *, int64_t)"}
   - {"name": "sceUserServiceGetPbtcAdditionalTime", "nid": "m1h-E6BU6CA", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPbtcFlag", "nid": "HsOlaoGngDc", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPbtcFridayDuration", "nid": "3DuTkVXaj9Y", "type": "function", "args": "unknown"}
@@ -185,7 +185,7 @@ libraries:
   - {"name": "sceUserServiceGetPlayTogetherFlags", "nid": "yAWUqugjPvE", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPsnPasswordForDebug", "nid": "VSQR9qYpaCM", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetRegisteredHomeUserIdList", "nid": "OVdVBcejvmQ", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (OrbisUserServiceRegisteredUserIdList *)"}
+  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetSaveDataAutoUpload", "nid": "UxrSdH6jA3E", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetSaveDataSort", "nid": "pVsEKLk5bIA", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetSaveDataTutorialFlag", "nid": "88+nqBN-SQM", "type": "function", "args": "unknown"}
@@ -214,11 +214,11 @@ libraries:
   - {"name": "sceUserServiceGetTopMenuNotificationFlag", "nid": "SykFcJEGvz4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetTopMenuTutorialFlag", "nid": "MG+ObGDYePw", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetTraditionalChineseInputType", "nid": "oXVAQutr3Ns", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetUserColor", "nid": "lUoqwTQu4Go", "type": "function", "args": 2, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (const OrbisUserServiceUserId, OrbisUserServiceUserColor *)"}
+  - {"name": "sceUserServiceGetUserColor", "nid": "lUoqwTQu4Go", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceUserServiceGetUserGroupName", "nid": "1+nxJ4awLH8", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetUserGroupNameList", "nid": "ga2z3AAn8XI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetUserGroupNum", "nid": "xzdhJrL3Hns", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetUserName", "nid": "1xxcMiGu2fo", "type": "function", "args": 3, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (int32_t, char *, const size_t)"}
+  - {"name": "sceUserServiceGetUserName", "nid": "1xxcMiGu2fo", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t, char *, size_t)"}
   - {"name": "sceUserServiceGetUserStatus", "nid": "RJX7T4sjNgI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetVibrationEnabled", "nid": "O0mtfoE5Cek", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetVoiceRecognitionLastUsedOsk", "nid": "T4L2vVa0zuA", "type": "function", "args": "unknown"}
@@ -227,7 +227,7 @@ libraries:
   - {"name": "sceUserServiceGetVolumeForGenericUSB", "nid": "TEsQ0HWJ8R4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetVolumeForMorpheusSidetone", "nid": "r2QuHIT8u9I", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetVolumeForSidetone", "nid": "3UZADLBXpiA", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceInitialize", "nid": "j3YMu1MVNNo", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceUserServiceInitialize", "nid": "j3YMu1MVNNo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (const int32_t *)"}
   - {"name": "sceUserServiceInitialize2", "nid": "az-0R6eviZ0", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceIsGuestUser", "nid": "FnWkLNOmJXw", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceIsKratosPrimaryUser", "nid": "mNnB2PWMSgw", "type": "function", "args": "unknown"}
@@ -451,4 +451,4 @@ libraries:
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "sysroot:orbis/UserService.h", "sig": "int32_t (OrbisUserServiceRegisteredUserIdList *)"}
+  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceUserService.h", "sig": "int32_t (int32_t *)"}

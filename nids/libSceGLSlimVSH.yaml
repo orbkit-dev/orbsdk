@@ -193,10 +193,10 @@ libraries:
   - {"name": "glViewport", "nid": "idWUOMHlXf0", "type": "function", "args": "unknown"}
   - {"name": "scePigletAllocateSystemMemoryEx", "nid": "oXkQEVitkCs", "type": "function", "args": "unknown"}
   - {"name": "scePigletAllocateVideoMemoryEx", "nid": "sDotUt1uEhA", "type": "function", "args": "unknown"}
-  - {"name": "scePigletGetConfigurationVSH", "nid": "3gtNzvkq-XY", "type": "function", "args": "unknown"}
+  - {"name": "scePigletGetConfigurationVSH", "nid": "3gtNzvkq-XY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (void *)"}
   - {"name": "scePigletReleaseSystemMemoryEx", "nid": "T-+xooU3VvQ", "type": "function", "args": "unknown"}
   - {"name": "scePigletReleaseVideoMemoryEx", "nid": "AcruVcmKz78", "type": "function", "args": "unknown"}
-  - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": "unknown"}
+  - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (const void *)"}
   - {"name": "sceSlimglClientLiveTimeout", "nid": "hVDiK6tofnQ", "type": "function", "args": "unknown"}
   - {"name": "sceSlimglClientMonitorServerEnd", "nid": "PgAf0Wwv4ZQ", "type": "function", "args": "unknown"}
   - {"name": "sceSlimglClientMonitorServerStart", "nid": "7O6DI5IiOxQ", "type": "function", "args": "unknown"}

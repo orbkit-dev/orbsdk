@@ -14,12 +14,12 @@ libraries:
   exported: 115
   named: 115
   symbols:
-  - {"name": "sceHttpAbortRequest", "nid": "hvG6GfBMXg8", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceHttpAbortRequest", "nid": "hvG6GfBMXg8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceHttpAbortRequestForce", "nid": "JKl06ZIAl6A", "type": "function", "args": "unknown"}
   - {"name": "sceHttpAbortWaitRequest", "nid": "sWQiqKvYTVA", "type": "function", "args": "unknown"}
   - {"name": "sceHttpAddCookie", "nid": "mNan6QSnpeY", "type": "function", "args": "unknown"}
   - {"name": "sceHttpAddQuery", "nid": "JM58a21mtrQ", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpAddRequestHeader", "nid": "EY28T2bkN7k", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, int32_t)"}
+  - {"name": "sceHttpAddRequestHeader", "nid": "EY28T2bkN7k", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, int32_t)"}
   - {"name": "sceHttpAddRequestHeaderRaw", "nid": "lGAjftanhFs", "type": "function", "args": "unknown"}
   - {"name": "sceHttpAuthCacheExport", "nid": "Y1DCjN-s2BA", "type": "function", "args": "unknown"}
   - {"name": "sceHttpAuthCacheFlush", "nid": "zzB0StvRab4", "type": "function", "args": "unknown"}
@@ -28,14 +28,14 @@ libraries:
   - {"name": "sceHttpCookieExport", "nid": "nOkViL17ZOo", "type": "function", "args": "unknown"}
   - {"name": "sceHttpCookieFlush", "nid": "seCvUt91WHY", "type": "function", "args": "unknown"}
   - {"name": "sceHttpCookieImport", "nid": "pFnXDxo3aog", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpCreateConnection", "nid": "Kiwv9r4IZCc", "type": "function", "args": 5, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, uint16_t, int32_t)"}
-  - {"name": "sceHttpCreateConnectionWithURL", "nid": "qgxDBjorUxs", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, int32_t)"}
+  - {"name": "sceHttpCreateConnection", "nid": "Kiwv9r4IZCc", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, uint16_t, int32_t)"}
+  - {"name": "sceHttpCreateConnectionWithURL", "nid": "qgxDBjorUxs", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, int32_t)"}
   - {"name": "sceHttpCreateEpoll", "nid": "6381dWF+xsQ", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpCreateRequest", "nid": "tsGVru3hCe8", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, const char *, uint64_t)"}
-  - {"name": "sceHttpCreateRequest2", "nid": "rGNm+FjIXKk", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, uint64_t)"}
-  - {"name": "sceHttpCreateRequestWithURL", "nid": "Aeu5wVKkF9w", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, const char *, uint64_t)"}
-  - {"name": "sceHttpCreateRequestWithURL2", "nid": "Cnp77podkCU", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, uint64_t)"}
-  - {"name": "sceHttpCreateTemplate", "nid": "0gYjPTR-6cY", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, int32_t, int32_t)"}
+  - {"name": "sceHttpCreateRequest", "nid": "tsGVru3hCe8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, const char *, uint64_t)"}
+  - {"name": "sceHttpCreateRequest2", "nid": "rGNm+FjIXKk", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, uint64_t)"}
+  - {"name": "sceHttpCreateRequestWithURL", "nid": "Aeu5wVKkF9w", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, const char *, uint64_t)"}
+  - {"name": "sceHttpCreateRequestWithURL2", "nid": "Cnp77podkCU", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, const char *, uint64_t)"}
+  - {"name": "sceHttpCreateTemplate", "nid": "0gYjPTR-6cY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const char *, int32_t, int32_t)"}
   - {"name": "sceHttpDbgEnableProfile", "nid": "Lffcxao-QMM", "type": "function", "args": "unknown"}
   - {"name": "sceHttpDbgGetConnectionStat", "nid": "6gyx-I0Oob4", "type": "function", "args": "unknown"}
   - {"name": "sceHttpDbgGetRequestStat", "nid": "fzzBpJjm9Kw", "type": "function", "args": "unknown"}
@@ -44,40 +44,40 @@ libraries:
   - {"name": "sceHttpDbgShowMemoryPoolStat", "nid": "oEuPssSYskA", "type": "function", "args": "unknown"}
   - {"name": "sceHttpDbgShowRequestStat", "nid": "L2gM3qptqHs", "type": "function", "args": "unknown"}
   - {"name": "sceHttpDbgShowStat", "nid": "pxBsD-X9eH0", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpDeleteConnection", "nid": "P6A3ytpsiYc", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
-  - {"name": "sceHttpDeleteRequest", "nid": "qe7oZ+v4PWA", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
-  - {"name": "sceHttpDeleteTemplate", "nid": "4I8vEpuEhZ8", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceHttpDeleteConnection", "nid": "P6A3ytpsiYc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceHttpDeleteRequest", "nid": "qe7oZ+v4PWA", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceHttpDeleteTemplate", "nid": "4I8vEpuEhZ8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceHttpDestroyEpoll", "nid": "wYhXVfS2Et4", "type": "function", "args": "unknown"}
   - {"name": "sceHttpGetAcceptEncodingGZIPEnabled", "nid": "1rpZqxdMRwQ", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpGetAllResponseHeaders", "nid": "aCYPMSUIaP8", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, char **, size_t *)"}
-  - {"name": "sceHttpGetAuthEnabled", "nid": "9m8EcOGzcIQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
-  - {"name": "sceHttpGetAutoRedirect", "nid": "mmLexUbtnfY", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceHttpGetAllResponseHeaders", "nid": "aCYPMSUIaP8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, char **, size_t *)"}
+  - {"name": "sceHttpGetAuthEnabled", "nid": "9m8EcOGzcIQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceHttpGetAutoRedirect", "nid": "mmLexUbtnfY", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceHttpGetConnectionStat", "nid": "L-DwVoHXLtU", "type": "function", "args": "unknown"}
   - {"name": "sceHttpGetCookie", "nid": "+G+UsJpeXPc", "type": "function", "args": "unknown"}
   - {"name": "sceHttpGetCookieEnabled", "nid": "iSZjWw1TGiA", "type": "function", "args": "unknown"}
   - {"name": "sceHttpGetCookieStats", "nid": "xkymWiGdMiI", "type": "function", "args": "unknown"}
   - {"name": "sceHttpGetEpoll", "nid": "7j9VcwnrZo4", "type": "function", "args": "unknown"}
   - {"name": "sceHttpGetEpollId", "nid": "IQOP6McWJcY", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpGetLastErrno", "nid": "0onIrKx9NIE", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceHttpGetLastErrno", "nid": "0onIrKx9NIE", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceHttpGetMemoryPoolStats", "nid": "16sMmVuOvgU", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpGetNonblock", "nid": "Wq4RNB3snSQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceHttpGetNonblock", "nid": "Wq4RNB3snSQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceHttpGetRegisteredCtxIds", "nid": "hkcfqAl+82w", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpGetResponseContentLength", "nid": "yuO2H2Uvnos", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *, uint64_t *)"}
-  - {"name": "sceHttpGetStatusCode", "nid": "0a2TBNfE3BU", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
-  - {"name": "sceHttpInit", "nid": "A9cVMUtEp4Y", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, size_t)"}
+  - {"name": "sceHttpGetResponseContentLength", "nid": "yuO2H2Uvnos", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *, uint64_t *)"}
+  - {"name": "sceHttpGetStatusCode", "nid": "0a2TBNfE3BU", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceHttpInit", "nid": "A9cVMUtEp4Y", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, size_t)"}
   - {"name": "sceHttpParseResponseHeader", "nid": "hPTXo3bICzI", "type": "function", "args": "unknown"}
   - {"name": "sceHttpParseStatusLine", "nid": "Qq8SfuJJJqE", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpReadData", "nid": "P5pdoykPYTk", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, void *, size_t)"}
+  - {"name": "sceHttpReadData", "nid": "P5pdoykPYTk", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, void *, size_t)"}
   - {"name": "sceHttpRedirectCacheFlush", "nid": "u05NnI+P+KY", "type": "function", "args": "unknown"}
   - {"name": "sceHttpRemoveRequestHeader", "nid": "zNGh-zoQTD0", "type": "function", "args": "unknown"}
   - {"name": "sceHttpRequestGetAllHeaders", "nid": "4fgkfVeVsGU", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpSendRequest", "nid": "1e2BNwI-XzE", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const void *, size_t)"}
+  - {"name": "sceHttpSendRequest", "nid": "1e2BNwI-XzE", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, const void *, size_t)"}
   - {"name": "sceHttpSetAcceptEncodingGZIPEnabled", "nid": "HRX1iyDoKR8", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetAuthEnabled", "nid": "qFg2SuyTJJY", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetAuthInfoCallback", "nid": "jf4TB2nUO40", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetAutoRedirect", "nid": "T-mGo9f3Pu4", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetChunkedTransferEnabled", "nid": "PDxS48xGQLs", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpSetConnectTimeOut", "nid": "0S9tTH0uqTU", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceHttpSetConnectTimeOut", "nid": "0S9tTH0uqTU", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceHttpSetCookieEnabled", "nid": "XNUoD2B9a6A", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetCookieMaxNum", "nid": "pM--+kIeW-8", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetCookieMaxNumPerDomain", "nid": "Kp6juCJUJGQ", "type": "function", "args": "unknown"}
@@ -98,14 +98,14 @@ libraries:
   - {"name": "sceHttpSetRecvBlockSize", "nid": "mMcB2XIDoV4", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetRecvTimeOut", "nid": "yigr4V0-HTM", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetRedirectCallback", "nid": "h9wmFZX4i-4", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpSetRequestContentLength", "nid": "PTiFIUxCpJc", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint64_t)"}
+  - {"name": "sceHttpSetRequestContentLength", "nid": "PTiFIUxCpJc", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint64_t)"}
   - {"name": "sceHttpSetRequestStatusCallback", "nid": "vO4B-42ef-k", "type": "function", "args": "unknown"}
   - {"name": "sceHttpSetResolveRetry", "nid": "K1d1LqZRQHQ", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpSetResolveTimeOut", "nid": "Tc-hAYDKtQc", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceHttpSetResolveTimeOut", "nid": "Tc-hAYDKtQc", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceHttpSetResponseHeaderMaxSize", "nid": "a4VsZ4oqn68", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpSetSendTimeOut", "nid": "xegFfZKBVlw", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceHttpSetSendTimeOut", "nid": "xegFfZKBVlw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceHttpSetSocketCreationCallback", "nid": "POJ0azHZX3w", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpTerm", "nid": "Ik-KpLTlf7Q", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceHttpTerm", "nid": "Ik-KpLTlf7Q", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceHttpTryGetNonblock", "nid": "V-noPEjSB8c", "type": "function", "args": "unknown"}
   - {"name": "sceHttpTrySetNonblock", "nid": "fmOs6MzCRqk", "type": "function", "args": "unknown"}
   - {"name": "sceHttpUnsetEpoll", "nid": "59tL1AQBb8U", "type": "function", "args": "unknown"}
@@ -117,15 +117,15 @@ libraries:
   - {"name": "sceHttpUriSweepPath", "nid": "mUU363n4yc0", "type": "function", "args": "unknown"}
   - {"name": "sceHttpUriUnescape", "nid": "thTS+57zoLM", "type": "function", "args": "unknown"}
   - {"name": "sceHttpWaitRequest", "nid": "qISjDHrxONc", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpsDisableOption", "nid": "mSQCxzWTwVI", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceHttpsDisableOption", "nid": "mSQCxzWTwVI", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceHttpsDisableOptionPrivate", "nid": "zJYi5br6ZiQ", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpsEnableOption", "nid": "f42K37mm5RM", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceHttpsEnableOption", "nid": "f42K37mm5RM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceHttpsEnableOptionPrivate", "nid": "I4+4hKttt1w", "type": "function", "args": "unknown"}
   - {"name": "sceHttpsFreeCaList", "nid": "7WcNoAI9Zcw", "type": "function", "args": "unknown"}
   - {"name": "sceHttpsGetCaList", "nid": "gcUjwU3fa0M", "type": "function", "args": "unknown"}
   - {"name": "sceHttpsGetSslError", "nid": "JBN6N-EY+3M", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpsLoadCert", "nid": "DK+GoXCNT04", "type": "function", "args": 5, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, const void **, const void *, const void *)"}
+  - {"name": "sceHttpsLoadCert", "nid": "DK+GoXCNT04", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, int32_t, const void **, const void *, const void *)"}
   - {"name": "sceHttpsSetMinSslVersion", "nid": "jUjp+yqMNdQ", "type": "function", "args": "unknown"}
-  - {"name": "sceHttpsSetSslCallback", "nid": "htyBOoWeS58", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceHttp.h", "sig": "int32_t (int32_t, void *, void *)"}
+  - {"name": "sceHttpsSetSslCallback", "nid": "htyBOoWeS58", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (int32_t, void *, void *)"}
   - {"name": "sceHttpsSetSslVersion", "nid": "U5ExQGyyx9s", "type": "function", "args": "unknown"}
   - {"name": "sceHttpsUnloadCert", "nid": "zXqcE0fizz0", "type": "function", "args": "unknown"}

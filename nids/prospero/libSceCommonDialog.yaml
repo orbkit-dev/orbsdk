@@ -29,5 +29,5 @@ libraries:
   - {"name": "_ZNK3sce16CommonDialogUtil6Client8isFinishEv", "nid": "87GekE1nowg", "type": "function", "args": "unknown"}
   - {"name": "_ZNK3sce16CommonDialogUtil6Client9getResultEv", "nid": "6ljeTSi+fjs", "type": "function", "args": "unknown"}
   - {"name": "_ZTVN3sce16CommonDialogUtil6ClientE", "nid": "W2MzrWix2mM", "type": "object", "size": 72}
-  - {"name": "sceCommonDialogInitialize", "nid": "uoUpLGNkygk", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceCommonDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceCommonDialogIsUsed", "nid": "BQ3tey0JmQM", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceCommonDialog.h", "sig": "_Bool (void)"}
+  - {"name": "sceCommonDialogInitialize", "nid": "uoUpLGNkygk", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceCommonDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceCommonDialogIsUsed", "nid": "BQ3tey0JmQM", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceCommonDialog.h", "sig": "_Bool (void)"}

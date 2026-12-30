@@ -14,8 +14,8 @@ libraries:
   exported: 5
   named: 5
   symbols:
-  - {"name": "sceZlibFinalize", "nid": "6na+Sa-B83w", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceZlib.h", "sig": "int32_t (void)"}
-  - {"name": "sceZlibGetResult", "nid": "2eDcGHC0YaM", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceZlib.h", "sig": "int32_t (uint64_t, uint32_t *, int32_t *)"}
-  - {"name": "sceZlibInflate", "nid": "TLar1HULv1Q", "type": "function", "args": 5, "args_from": "sysroot:prospero/libSceZlib.h", "sig": "int32_t (const void *, uint32_t, void *, uint32_t, uint64_t *)"}
-  - {"name": "sceZlibInitialize", "nid": "m1YErdIXCp4", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceZlib.h", "sig": "int32_t (const void *, uint64_t)"}
-  - {"name": "sceZlibWaitForDone", "nid": "uB8VlDD4e0s", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceZlib.h", "sig": "int32_t (uint64_t *, uint32_t *)"}
+  - {"name": "sceZlibFinalize", "nid": "6na+Sa-B83w", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceZlib.h", "sig": "int32_t (void)"}
+  - {"name": "sceZlibGetResult", "nid": "2eDcGHC0YaM", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceZlib.h", "sig": "int32_t (uint64_t, uint32_t *, int32_t *)"}
+  - {"name": "sceZlibInflate", "nid": "TLar1HULv1Q", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceZlib.h", "sig": "int32_t (const void *, uint32_t, void *, uint32_t, uint64_t *)"}
+  - {"name": "sceZlibInitialize", "nid": "m1YErdIXCp4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceZlib.h", "sig": "int32_t (const void *, uint64_t)"}
+  - {"name": "sceZlibWaitForDone", "nid": "uB8VlDD4e0s", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceZlib.h", "sig": "int32_t (uint64_t *, uint32_t *)"}

@@ -14,50 +14,50 @@ libraries:
   exported: 47
   named: 47
   symbols:
-  - {"name": "sceRtcCheckValid", "nid": "lPEBYdVX0XQ", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *)"}
-  - {"name": "sceRtcCompareTick", "nid": "fNaZ4DbzHAE", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *, const uint64_t *)"}
-  - {"name": "sceRtcConvertLocalTimeToUtc", "nid": "8Yr143yEnRo", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *, uint64_t *)"}
-  - {"name": "sceRtcConvertUtcToLocalTime", "nid": "M1TvFst-jrM", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *, uint64_t *)"}
-  - {"name": "sceRtcEnd", "nid": "8SljQx6pDP8", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (void)"}
-  - {"name": "sceRtcFormatRFC2822", "nid": "eiuobaF-hK4", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcFormatRFC2822LocalTime", "nid": "AxHBk3eat04", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *)"}
-  - {"name": "sceRtcFormatRFC3339", "nid": "WJ3rqFwymew", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcFormatRFC3339LocalTime", "nid": "DwuHIlLGW8I", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *)"}
-  - {"name": "sceRtcFormatRFC3339Precise", "nid": "lja0nNPWojg", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t, int32_t)"}
-  - {"name": "sceRtcFormatRFC3339PreciseLocalTime", "nid": "tOZ6fwwHZOA", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcGetCurrentAdNetworkTick", "nid": "LN3Zcb72Q0c", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
-  - {"name": "sceRtcGetCurrentClock", "nid": "8lfvnRMqwEM", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, int32_t)"}
-  - {"name": "sceRtcGetCurrentClockLocalTime", "nid": "ZPD1YOKI+Kw", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *)"}
-  - {"name": "sceRtcGetCurrentDebugNetworkTick", "nid": "Ot1DE3gif84", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
-  - {"name": "sceRtcGetCurrentNetworkTick", "nid": "zO9UL3qIINQ", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
-  - {"name": "sceRtcGetCurrentRawNetworkTick", "nid": "HWxHOdbM-Pg", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
-  - {"name": "sceRtcGetCurrentTick", "nid": "18B2NS1y9UU", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
-  - {"name": "sceRtcGetDayOfWeek", "nid": "CyIK-i4XdgQ", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}
-  - {"name": "sceRtcGetDaysInMonth", "nid": "3O7Ln8AqJ1o", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (int32_t, int32_t)"}
-  - {"name": "sceRtcGetDosTime", "nid": "E7AR4o7Ny7E", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, uint32_t *)"}
-  - {"name": "sceRtcGetTick", "nid": "8w-H19ip48I", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, uint64_t *)"}
-  - {"name": "sceRtcGetTickResolution", "nid": "jMNwqYr4R-k", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "uint32_t (void)"}
-  - {"name": "sceRtcGetTime_t", "nid": "BtqmpTRXHgk", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, int64_t *)"}
-  - {"name": "sceRtcGetWin32FileTime", "nid": "jfRO0uTjtzA", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, uint64_t *)"}
-  - {"name": "sceRtcInit", "nid": "LlodCMDbk3o", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (void)"}
-  - {"name": "sceRtcIsLeapYear", "nid": "Ug8pCwQvh0c", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (int32_t)"}
-  - {"name": "sceRtcParseDateTime", "nid": "NxEI1KByvCI", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const char *)"}
-  - {"name": "sceRtcParseRFC3339", "nid": "99bMGglFW3I", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const char *)"}
-  - {"name": "sceRtcSetConf", "nid": "fFLgmNUpChg", "type": "function", "args": 4, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t, uint64_t, int32_t, int32_t)"}
-  - {"name": "sceRtcSetCurrentAdNetworkTick", "nid": "sV2tK+yOhBU", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
-  - {"name": "sceRtcSetCurrentDebugNetworkTick", "nid": "VLDUPKmw5L8", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
-  - {"name": "sceRtcSetCurrentNetworkTick", "nid": "qhDBtIo+auw", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
-  - {"name": "sceRtcSetCurrentTick", "nid": "d4fHLCGmY80", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
-  - {"name": "sceRtcSetDosTime", "nid": "aYPCd1cChyg", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, uint32_t)"}
-  - {"name": "sceRtcSetTick", "nid": "ueega6v3GUw", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, const uint64_t *)"}
-  - {"name": "sceRtcSetTime_t", "nid": "bDEVVP4bTjQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, int64_t)"}
-  - {"name": "sceRtcSetWin32FileTime", "nid": "n5JiAJXsbcs", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, uint64_t)"}
-  - {"name": "sceRtcTickAddDays", "nid": "NR1J0N7L2xY", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcTickAddHours", "nid": "MDc5cd8HfCA", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcTickAddMicroseconds", "nid": "XPIiw58C+GM", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
-  - {"name": "sceRtcTickAddMinutes", "nid": "mn-tf4QiFzk", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
-  - {"name": "sceRtcTickAddMonths", "nid": "CL6y9q-XbuQ", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcTickAddSeconds", "nid": "07O525HgICs", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
-  - {"name": "sceRtcTickAddTicks", "nid": "AqVMssr52Rc", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
-  - {"name": "sceRtcTickAddWeeks", "nid": "gI4t194c2W8", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
-  - {"name": "sceRtcTickAddYears", "nid": "-5y2uJ62qS8", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcCheckValid", "nid": "lPEBYdVX0XQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *)"}
+  - {"name": "sceRtcCompareTick", "nid": "fNaZ4DbzHAE", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *, const uint64_t *)"}
+  - {"name": "sceRtcConvertLocalTimeToUtc", "nid": "8Yr143yEnRo", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *, uint64_t *)"}
+  - {"name": "sceRtcConvertUtcToLocalTime", "nid": "M1TvFst-jrM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *, uint64_t *)"}
+  - {"name": "sceRtcEnd", "nid": "8SljQx6pDP8", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (void)"}
+  - {"name": "sceRtcFormatRFC2822", "nid": "eiuobaF-hK4", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcFormatRFC2822LocalTime", "nid": "AxHBk3eat04", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *)"}
+  - {"name": "sceRtcFormatRFC3339", "nid": "WJ3rqFwymew", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcFormatRFC3339LocalTime", "nid": "DwuHIlLGW8I", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *)"}
+  - {"name": "sceRtcFormatRFC3339Precise", "nid": "lja0nNPWojg", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t, int32_t)"}
+  - {"name": "sceRtcFormatRFC3339PreciseLocalTime", "nid": "tOZ6fwwHZOA", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (char *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcGetCurrentAdNetworkTick", "nid": "LN3Zcb72Q0c", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
+  - {"name": "sceRtcGetCurrentClock", "nid": "8lfvnRMqwEM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, int32_t)"}
+  - {"name": "sceRtcGetCurrentClockLocalTime", "nid": "ZPD1YOKI+Kw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *)"}
+  - {"name": "sceRtcGetCurrentDebugNetworkTick", "nid": "Ot1DE3gif84", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
+  - {"name": "sceRtcGetCurrentNetworkTick", "nid": "zO9UL3qIINQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
+  - {"name": "sceRtcGetCurrentRawNetworkTick", "nid": "HWxHOdbM-Pg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
+  - {"name": "sceRtcGetCurrentTick", "nid": "18B2NS1y9UU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *)"}
+  - {"name": "sceRtcGetDayOfWeek", "nid": "CyIK-i4XdgQ", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}
+  - {"name": "sceRtcGetDaysInMonth", "nid": "3O7Ln8AqJ1o", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (int32_t, int32_t)"}
+  - {"name": "sceRtcGetDosTime", "nid": "E7AR4o7Ny7E", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, uint32_t *)"}
+  - {"name": "sceRtcGetTick", "nid": "8w-H19ip48I", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, uint64_t *)"}
+  - {"name": "sceRtcGetTickResolution", "nid": "jMNwqYr4R-k", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "uint32_t (void)"}
+  - {"name": "sceRtcGetTime_t", "nid": "BtqmpTRXHgk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, int64_t *)"}
+  - {"name": "sceRtcGetWin32FileTime", "nid": "jfRO0uTjtzA", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const SceRtcDateTime *, uint64_t *)"}
+  - {"name": "sceRtcInit", "nid": "LlodCMDbk3o", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (void)"}
+  - {"name": "sceRtcIsLeapYear", "nid": "Ug8pCwQvh0c", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceRtcParseDateTime", "nid": "NxEI1KByvCI", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const char *)"}
+  - {"name": "sceRtcParseRFC3339", "nid": "99bMGglFW3I", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const char *)"}
+  - {"name": "sceRtcSetConf", "nid": "fFLgmNUpChg", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t, uint64_t, int32_t, int32_t)"}
+  - {"name": "sceRtcSetCurrentAdNetworkTick", "nid": "sV2tK+yOhBU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
+  - {"name": "sceRtcSetCurrentDebugNetworkTick", "nid": "VLDUPKmw5L8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
+  - {"name": "sceRtcSetCurrentNetworkTick", "nid": "qhDBtIo+auw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
+  - {"name": "sceRtcSetCurrentTick", "nid": "d4fHLCGmY80", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (const uint64_t *)"}
+  - {"name": "sceRtcSetDosTime", "nid": "aYPCd1cChyg", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, uint32_t)"}
+  - {"name": "sceRtcSetTick", "nid": "ueega6v3GUw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, const uint64_t *)"}
+  - {"name": "sceRtcSetTime_t", "nid": "bDEVVP4bTjQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, int64_t)"}
+  - {"name": "sceRtcSetWin32FileTime", "nid": "n5JiAJXsbcs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (SceRtcDateTime *, uint64_t)"}
+  - {"name": "sceRtcTickAddDays", "nid": "NR1J0N7L2xY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcTickAddHours", "nid": "MDc5cd8HfCA", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcTickAddMicroseconds", "nid": "XPIiw58C+GM", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
+  - {"name": "sceRtcTickAddMinutes", "nid": "mn-tf4QiFzk", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
+  - {"name": "sceRtcTickAddMonths", "nid": "CL6y9q-XbuQ", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcTickAddSeconds", "nid": "07O525HgICs", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
+  - {"name": "sceRtcTickAddTicks", "nid": "AqVMssr52Rc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int64_t)"}
+  - {"name": "sceRtcTickAddWeeks", "nid": "gI4t194c2W8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}
+  - {"name": "sceRtcTickAddYears", "nid": "-5y2uJ62qS8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceRtc.h", "sig": "int32_t (uint64_t *, const uint64_t *, int32_t)"}

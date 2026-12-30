@@ -134,7 +134,7 @@ libraries:
   - {"name": "_sceNpManagerReallocImpl", "nid": "PIYEFT1iG0Y", "type": "function", "args": "unknown"}
   - {"name": "sceNpAbortRequest", "nid": "OzKvTvg3ZYU", "type": "function", "args": "unknown"}
   - {"name": "sceNpAsmAbort", "nid": "JrXA7baBMPQ", "type": "function", "args": "unknown"}
-  - {"name": "sceNpAsmClientAbortRequest", "nid": "0cn2c-bk8wA", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceNpManager.h", "sig": "int32_t (int64_t)"}
+  - {"name": "sceNpAsmClientAbortRequest", "nid": "0cn2c-bk8wA", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNpManager.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceNpAsmClientClearNpTitleToken", "nid": "coT6qsU5t9M", "type": "function", "args": "unknown"}
   - {"name": "sceNpAsmClientClearNpTitleTokenA", "nid": "zHxRg0AUZm8", "type": "function", "args": "unknown"}
   - {"name": "sceNpAsmClientCreateRequest2", "nid": "tOJ-WGFDt-Y", "type": "function", "args": "unknown"}
@@ -191,7 +191,7 @@ libraries:
   - {"name": "sceNpCheckCallback", "nid": "3Zl8BePTh9Y", "type": "function", "args": "unknown"}
   - {"name": "sceNpCheckCallbackForLib", "nid": "JELHf4xPufo", "type": "function", "args": "unknown"}
   - {"name": "sceNpCheckNpAvailability", "nid": "2rsFmlGWleQ", "type": "function", "args": "unknown"}
-  - {"name": "sceNpCheckNpAvailabilityA", "nid": "8Z2Jc5GvGDI", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceNpManager.h", "sig": "int32_t (int32_t, int32_t)"}
+  - {"name": "sceNpCheckNpAvailabilityA", "nid": "8Z2Jc5GvGDI", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNpManager.h", "sig": "int32_t (int32_t, int32_t)"}
   - {"name": "sceNpCheckNpReachability", "nid": "KfGZg2y73oM", "type": "function", "args": "unknown"}
   - {"name": "sceNpCheckPlus", "nid": "r6MyYJkryz8", "type": "function", "args": "unknown"}
   - {"name": "sceNpCheckPremium", "nid": "O80NrhUOPGY", "type": "function", "args": "unknown"}
@@ -212,7 +212,7 @@ libraries:
   - {"name": "sceNpGetGamePresenceStatusA", "nid": "oPO9U42YpgI", "type": "function", "args": "unknown"}
   - {"name": "sceNpGetNpId", "nid": "p-o74CnoNzY", "type": "function", "args": "unknown"}
   - {"name": "sceNpGetNpReachabilityState", "nid": "e-ZuhGEoeC4", "type": "function", "args": "unknown"}
-  - {"name": "sceNpGetOnlineId", "nid": "XDncXQIJUSk", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceNpManager.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceNpGetOnlineId", "nid": "XDncXQIJUSk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNpManager.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceNpGetParentalControlInfo", "nid": "ilwLM4zOmu4", "type": "function", "args": "unknown"}
   - {"name": "sceNpGetParentalControlInfoA", "nid": "m9L3O6yst-U", "type": "function", "args": "unknown"}
   - {"name": "sceNpGetState", "nid": "eQH7nWPcAgc", "type": "function", "args": "unknown"}
@@ -241,7 +241,7 @@ libraries:
   - {"name": "sceNpIntGetGamePresenceStatus", "nid": "SdNiYQWjU6E", "type": "function", "args": "unknown"}
   - {"name": "sceNpIntGetNpTitleId", "nid": "H0n1QHWdVwQ", "type": "function", "args": "unknown"}
   - {"name": "sceNpIntGetNpTitleIdSecret", "nid": "LtYqw9M23hw", "type": "function", "args": "unknown"}
-  - {"name": "sceNpIntRegisterCheckCallback", "nid": "fkUIszBPm4g", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceNpManager.h", "sig": "int32_t (void *, void *)"}
+  - {"name": "sceNpIntRegisterCheckCallback", "nid": "fkUIszBPm4g", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNpManager.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceNpIntRegisterGamePresenceCallback", "nid": "bZ2mBvP79d8", "type": "function", "args": "unknown"}
   - {"name": "sceNpIntUnregisterCheckCallback", "nid": "IS5vEAFgl0c", "type": "function", "args": "unknown"}
   - {"name": "sceNpIsPlusMember", "nid": "Ybu6AxV6S0o", "type": "function", "args": "unknown"}
@@ -268,7 +268,7 @@ libraries:
   - {"name": "sceNpManagerIntCreateLocalSandboxAdminLoginContext", "nid": "WM9LDa0us3s", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntCreateLoginContext", "nid": "6n8NT1pHW9g", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntCreateLoginRequest", "nid": "CdQg39qlfgY", "type": "function", "args": "unknown"}
-  - {"name": "sceNpManagerIntCreateRequest", "nid": "xZk+QcivrFE", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceNpManager.h", "sig": "int32_t (void)"}
+  - {"name": "sceNpManagerIntCreateRequest", "nid": "xZk+QcivrFE", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNpManager.h", "sig": "int32_t (void)"}
   - {"name": "sceNpManagerIntDeleteLoginContext", "nid": "EgmlHG93Tpw", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntDeleteRequest", "nid": "HneC+SpeLwc", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntGetAccessTokenViaImplicitFlow", "nid": "tea1EXJiSB8", "type": "function", "args": "unknown"}
@@ -288,7 +288,7 @@ libraries:
   - {"name": "sceNpManagerIntGetAuthServerErrorFlag", "nid": "HkUgFhrpAD4", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntGetAuthorizationCode", "nid": "BoD6du5+wxo", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntGetAuthorizationCodeWithPsnoUri", "nid": "xPvV6oMKOWY", "type": "function", "args": "unknown"}
-  - {"name": "sceNpManagerIntGetBcAccessToken", "nid": "odAzwN-S9G4", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceNpManager.h", "sig": "int32_t (int64_t, int64_t, void *)"}
+  - {"name": "sceNpManagerIntGetBcAccessToken", "nid": "odAzwN-S9G4", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNpManager.h", "sig": "int32_t (int64_t, int64_t, void *)"}
   - {"name": "sceNpManagerIntGetBcAccessTokenWithCheck", "nid": "vuAkL6Dj-JA", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntGetCachedAccountInfo", "nid": "mZV+Pm4hvbI", "type": "function", "args": "unknown"}
   - {"name": "sceNpManagerIntGetClientCredentialAccessToken", "nid": "TXzpCgPmXEQ", "type": "function", "args": "unknown"}

@@ -15,44 +15,44 @@ libraries:
   named: 33
   symbols:
   - {"name": "_Z5dummyv", "nid": "AS45QoYHjc4", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAddcontDelete", "nid": "ZiATpP9gEkA", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAddcontEnqueueDownload", "nid": "7gxh+5QubhY", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAddcontEnqueueDownloadSp", "nid": "TVM-aYIsG9k", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAddcontMount", "nid": "VANhIWcqYak", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAddcontShrink", "nid": "D3H+cjfzzFY", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAddcontUnmount", "nid": "3rHWaV-1KC4", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAppParamGetInt", "nid": "99b82IKXpH4", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentAppParamGetString", "nid": "+OlXCu8qxUk", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentDownload0Expand", "nid": "gpGZDB4ZlrI", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentDownload0Shrink", "nid": "S5eMvWnbbXg", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentDownload1Expand", "nid": "B5gVeVurdUA", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentDownload1Shrink", "nid": "kUeYucqnb7o", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentDownloadDataFormat", "nid": "CN7EbEV7MFU", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentDownloadDataGetAvailableSpaceKb", "nid": "Gl6w5i0JokY", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetAddcontDownloadProgress", "nid": "5bvvbUSiFs4", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetAddcontInfo", "nid": "m47juOmH0VE", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetAddcontInfoList", "nid": "xnd8BJzAxmk", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetEntitlementKey", "nid": "XTWR0UXvcgs", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetGameTrialsFlag", "nid": "1saJukIkcKw", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetPlayableStatus", "nid": "y8meQn-Qy5c", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentGetRegion", "nid": "74-1x3lyZK8", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentInitialize", "nid": "R9lA82OraNs", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentRequestPatchInstall", "nid": "bVtF7v2uqT0", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentSmallSharedDataFormat", "nid": "9Gq5rOkWzNU", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentSmallSharedDataGetAvailableSpaceKb", "nid": "xhb-r8etmAA", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentSmallSharedDataMount", "nid": "QuApZnMo9MM", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentSmallSharedDataUnmount", "nid": "EqMtBHWu-5M", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentTemporaryDataFormat", "nid": "a5N7lAG0y2Q", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentTemporaryDataGetAvailableSpaceKb", "nid": "SaKib2Ug0yI", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentTemporaryDataMount", "nid": "7bOLX66Iz-U", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentTemporaryDataMount2", "nid": "buYbeLOGWmA", "type": "function", "args": "unknown"}
-  - {"name": "sceAppContentTemporaryDataUnmount", "nid": "bcolXMmp6qQ", "type": "function", "args": "unknown"}
+  - {"name": "sceAppContentAddcontDelete", "nid": "ZiATpP9gEkA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *)"}
+  - {"name": "sceAppContentAddcontEnqueueDownload", "nid": "7gxh+5QubhY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *)"}
+  - {"name": "sceAppContentAddcontEnqueueDownloadSp", "nid": "TVM-aYIsG9k", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *)"}
+  - {"name": "sceAppContentAddcontMount", "nid": "VANhIWcqYak", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *, char *)"}
+  - {"name": "sceAppContentAddcontShrink", "nid": "D3H+cjfzzFY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *)"}
+  - {"name": "sceAppContentAddcontUnmount", "nid": "3rHWaV-1KC4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppContentAppParamGetInt", "nid": "99b82IKXpH4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceAppContentAppParamGetString", "nid": "+OlXCu8qxUk", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (int32_t, char *, uint64_t)"}
+  - {"name": "sceAppContentDownload0Expand", "nid": "gpGZDB4ZlrI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint64_t)"}
+  - {"name": "sceAppContentDownload0Shrink", "nid": "S5eMvWnbbXg", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint64_t)"}
+  - {"name": "sceAppContentDownload1Expand", "nid": "B5gVeVurdUA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint64_t)"}
+  - {"name": "sceAppContentDownload1Shrink", "nid": "kUeYucqnb7o", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint64_t)"}
+  - {"name": "sceAppContentDownloadDataFormat", "nid": "CN7EbEV7MFU", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppContentDownloadDataGetAvailableSpaceKb", "nid": "Gl6w5i0JokY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *, uint64_t *)"}
+  - {"name": "sceAppContentGetAddcontDownloadProgress", "nid": "5bvvbUSiFs4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *, void *)"}
+  - {"name": "sceAppContentGetAddcontInfo", "nid": "m47juOmH0VE", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *, void *)"}
+  - {"name": "sceAppContentGetAddcontInfoList", "nid": "xnd8BJzAxmk", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, void *, uint32_t, uint32_t *)"}
+  - {"name": "sceAppContentGetEntitlementKey", "nid": "XTWR0UXvcgs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *, void *)"}
+  - {"name": "sceAppContentGetGameTrialsFlag", "nid": "1saJukIkcKw", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t *)"}
+  - {"name": "sceAppContentGetPlayableStatus", "nid": "y8meQn-Qy5c", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *, uint32_t *)"}
+  - {"name": "sceAppContentGetRegion", "nid": "74-1x3lyZK8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t *)"}
+  - {"name": "sceAppContentInitialize", "nid": "R9lA82OraNs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "sceAppContentRequestPatchInstall", "nid": "bVtF7v2uqT0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppContentSmallSharedDataFormat", "nid": "9Gq5rOkWzNU", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppContentSmallSharedDataGetAvailableSpaceKb", "nid": "xhb-r8etmAA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *, uint64_t *)"}
+  - {"name": "sceAppContentSmallSharedDataMount", "nid": "QuApZnMo9MM", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, const void *, uint64_t, char *)"}
+  - {"name": "sceAppContentSmallSharedDataUnmount", "nid": "EqMtBHWu-5M", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppContentTemporaryDataFormat", "nid": "a5N7lAG0y2Q", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
+  - {"name": "sceAppContentTemporaryDataGetAvailableSpaceKb", "nid": "SaKib2Ug0yI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *, uint64_t *)"}
+  - {"name": "sceAppContentTemporaryDataMount", "nid": "7bOLX66Iz-U", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (char *)"}
+  - {"name": "sceAppContentTemporaryDataMount2", "nid": "buYbeLOGWmA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t, char *)"}
+  - {"name": "sceAppContentTemporaryDataUnmount", "nid": "bcolXMmp6qQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (const char *)"}
 - library: "libSceAppContentGameTrials"
   version: 1
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceAppContentGetGameTrialsFlag", "nid": "1saJukIkcKw", "type": "function", "args": "unknown"}
+  - {"name": "sceAppContentGetGameTrialsFlag", "nid": "1saJukIkcKw", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAppContent.h", "sig": "int32_t (uint32_t *)"}
 - library: "libSceAppContentIro"
   version: 1
   exported: 4

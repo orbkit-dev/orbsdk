@@ -27,7 +27,7 @@ libraries:
   - {"name": "sceApplicationExitSpawn2", "nid": "0Ygl1mtSLhg", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationExitSpawn3", "nid": "45owwvXWN+o", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationFinalize", "nid": "SfPuQO4vW9M", "type": "function", "args": "unknown"}
-  - {"name": "sceApplicationGetAppInfoByAppId", "nid": "kMaBFIQNsSI", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceSysCore.h", "sig": "int32_t (uint32_t, void *)"}
+  - {"name": "sceApplicationGetAppInfoByAppId", "nid": "kMaBFIQNsSI", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceSysCore.h", "sig": "int32_t (uint32_t, void *)"}
   - {"name": "sceApplicationGetAppPackageInfoForCoredump", "nid": "rFCJnwsHUYA", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationGetCompiledSdkVersionByAppId", "nid": "hlrJvAkqZxM", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationGetCoredumpDirAndFileName", "nid": "f+HdRtISAvw", "type": "function", "args": "unknown"}

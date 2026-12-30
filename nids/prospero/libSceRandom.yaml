@@ -14,4 +14,4 @@ libraries:
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceRandomGetRandomNumber", "nid": "PI7jIZj4pcE", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceRandom.h", "sig": "int32_t (void *, size_t)"}
+  - {"name": "sceRandomGetRandomNumber", "nid": "PI7jIZj4pcE", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceRandom.h", "sig": "int32_t (void *, size_t)"}

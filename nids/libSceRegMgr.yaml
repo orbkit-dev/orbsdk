@@ -31,11 +31,11 @@ libraries:
   - {"name": "sceRegMgrDrvGetUpdateCnt", "nid": "NwwkHSVFYBA", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrEvtGetCnt", "nid": "grCFSFvMxgU", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrEvtGetRegId", "nid": "djHSzoTfixE", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrGetBin", "nid": "NqxMleeTiLs", "type": "function", "args": "unknown"}
+  - {"name": "sceRegMgrGetBin", "nid": "NqxMleeTiLs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (uint32_t, void *, uint64_t)"}
   - {"name": "sceRegMgrGetBinInitVal", "nid": "dhuH8HjNhUY", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrGetInt", "nid": "mPYKD12UDQI", "type": "function", "args": "unknown"}
+  - {"name": "sceRegMgrGetInt", "nid": "mPYKD12UDQI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (uint32_t, int32_t *)"}
   - {"name": "sceRegMgrGetIntInitVal", "nid": "i64ig3BF6f8", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrGetStr", "nid": "CTplLrrndUg", "type": "function", "args": "unknown"}
+  - {"name": "sceRegMgrGetStr", "nid": "CTplLrrndUg", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (uint32_t, char *, uint64_t)"}
   - {"name": "sceRegMgrGetStrInitVal", "nid": "jqyhb1oMgHw", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrGetVersion", "nid": "q+lPgqZniW4", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrIsChange", "nid": "xhrI4zhlBuA", "type": "function", "args": "unknown"}
@@ -52,16 +52,16 @@ libraries:
   - {"name": "sceRegMgrPrintInfo", "nid": "hApQ4NmZ0IU", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrRecoverRegNvs", "nid": "Xf2JqV9Xj2w", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrResetVal", "nid": "eL7sMZaIdac", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrSetBin", "nid": "eXxrXkrLXa4", "type": "function", "args": "unknown"}
+  - {"name": "sceRegMgrSetBin", "nid": "eXxrXkrLXa4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (uint32_t, const void *, uint64_t)"}
   - {"name": "sceRegMgrSetInitLevel", "nid": "YRPHqS8TcnI", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrSetInt", "nid": "khaYelw1Ytc", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrSetStr", "nid": "ffInidSqRss", "type": "function", "args": "unknown"}
+  - {"name": "sceRegMgrSetInt", "nid": "khaYelw1Ytc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (uint32_t, int32_t)"}
+  - {"name": "sceRegMgrSetStr", "nid": "ffInidSqRss", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (uint32_t, const char *, uint64_t)"}
   - {"name": "sceRegMgrSrvCnvRegionInt", "nid": "CUSk0qEDj7s", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrSrvCnvRegionStr", "nid": "PwmjM-dGut4", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrSrvGetMachineType", "nid": "04zv+0zNJkg", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrSrvGetQAFforReg", "nid": "wQlp94zzrWg", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrSrvGetRealMachineType", "nid": "x0oTVOySvTU", "type": "function", "args": "unknown"}
-  - {"name": "sceRegMgrSrvGetRegion", "nid": "sywg-RnhZMA", "type": "function", "args": "unknown"}
+  - {"name": "sceRegMgrSrvGetRegion", "nid": "sywg-RnhZMA", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceRegMgr.h", "sig": "int32_t (void)"}
   - {"name": "sceRegMgrSrvGetRegionStr", "nid": "xCxMQ7Efh4k", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrToolDataCheckGet", "nid": "VmQkpRjBp3s", "type": "function", "args": "unknown"}
   - {"name": "sceRegMgrToolGetEntryCnt", "nid": "voOYmhF1vsQ", "type": "function", "args": "unknown"}

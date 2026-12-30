@@ -14,11 +14,11 @@ libraries:
   exported: 8
   named: 8
   symbols:
-  - {"name": "sceErrorDialogClose", "nid": "ekXHb1kDBl0", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceErrorDialogGetStatus", "nid": "t2FvHRXzgqk", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceErrorDialogInitialize", "nid": "I88KChlynSs", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceErrorDialogOpen", "nid": "M2ZF-ClLhgY", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (const void *)"}
-  - {"name": "sceErrorDialogOpenDetail", "nid": "jrpnVQfJYgQ", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceErrorDialogOpenWithReport", "nid": "wktCiyWoDTI", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceErrorDialogTerminate", "nid": "9XAxK2PMwk8", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceErrorDialogUpdateStatus", "nid": "WWiGuh9XfgQ", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogClose", "nid": "ekXHb1kDBl0", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogGetStatus", "nid": "t2FvHRXzgqk", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogInitialize", "nid": "I88KChlynSs", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogOpen", "nid": "M2ZF-ClLhgY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceErrorDialogOpenDetail", "nid": "jrpnVQfJYgQ", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogOpenWithReport", "nid": "wktCiyWoDTI", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogTerminate", "nid": "9XAxK2PMwk8", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceErrorDialogUpdateStatus", "nid": "WWiGuh9XfgQ", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceErrorDialog.h", "sig": "int32_t (void)"}

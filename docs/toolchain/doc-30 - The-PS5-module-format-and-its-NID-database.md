@@ -68,8 +68,7 @@ A library without a named export gets no entry. Two of orbabi's lists do not rea
 `libkernel_sys` is the system's own and no program loads it. `libSceSaveData` is the file for PS4 programs, and a
 PS5 program gets `libSceSaveData_native`.
 
-Argument counts come only from the sysroot's headers. The ports' sources, which the PS4 database also
-reads, declare the PS4's functions.
+Argument counts come from orbabi's headers and from the C library's; doc-18.
 
 To make it again:
 

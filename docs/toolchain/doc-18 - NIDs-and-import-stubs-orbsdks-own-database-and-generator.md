@@ -3,7 +3,7 @@ id: doc-18
 title: 'NIDs and import stubs: orbsdk''s own database and generator'
 type: specification
 created_date: '2026-09-22 13:18'
-updated_date: '2026-09-23 09:54'
+updated_date: '2026-12-30 12:00'
 ---
 ORB-12. Written under the clean-room rule (CLAUDE.md) by a fresh agent; what it was given and forbidden
 is at the end.
@@ -43,7 +43,7 @@ libraries:
   exported: 15        # exports of this library on the console
   named: 14           # of which ps4libdoc names; only these are listed
   symbols:
-  - {"name": "sceMouseOpen", "nid": "RaqxZIf6DvE", "type": "function", "args": 4, "args_from": "RetroArch/input/drivers/ps4_input.c:102", "sig": "..."}
+  - {"name": "sceMouseOpen", "nid": "RaqxZIf6DvE", "type": "function", "args": "unknown"}
 ```
 
 Libraries taken from a variant file carry `file:`. Objects and TLS objects carry `size`.
@@ -53,20 +53,20 @@ Mono and system-internal C++). For the libraries programs here use:
 
 | module | library | exported | named | functions with a count |
 |---|---|---|---|---|
-| libkernel | libkernel | 1027 | 1009 | 490 of 1004 |
-| libSceVideoOut | libSceVideoOut | 141 | 131 | 11 of 131 |
-| libSceGnmDriver | libSceGnmDriver | 238 | 205 | 14 of 205 |
-| libSceSysmodule | libSceSysmodule | 17 | 16 | 5 of 16 |
+| libkernel | libkernel | 1027 | 1014 | 568 of 1009 |
+| libSceVideoOut | libSceVideoOut | 141 | 131 | 18 of 131 |
+| libSceGnmDriver | libSceGnmDriver | 238 | 205 | 18 of 205 |
+| libSceSysmodule | libSceSysmodule | 17 | 16 | 6 of 16 |
 | libSceRandom | libSceRandom | 1 | 1 | 0 of 1 |
-| libSceNet | libSceNet | 217 | 216 | 35 of 208 |
-| libScePad | libScePad | 94 | 87 | 16 of 87 |
-| libSceUserService | libSceUserService | 422 | 417 | 9 of 417 |
-| libSceSystemService | libSceSystemService | 82 | 78 | 7 of 78 |
+| libSceNet | libSceNet | 217 | 216 | 38 of 208 |
+| libScePad | libScePad | 94 | 88 | 27 of 88 |
+| libSceUserService | libSceUserService | 422 | 418 | 12 of 418 |
+| libSceSystemService | libSceSystemService | 82 | 78 | 12 of 78 |
 | libSceAudioOut | libSceAudioOut | 66 | 66 | 11 of 66 |
-| libSceImeDialog | libSceImeDialog | 15 | 15 | 2 of 15 |
-| libSceCommonDialog | libSceCommonDialog | 28 | 17 | 0 of 16 |
-| libSceKeyboard | libSceKeyboard | 22 | 16 | 16 of 16 |
-| libSceMouse | libSceMouse | 15 | 14 | 4 of 14 (the 4 from consumers) |
+| libSceImeDialog | libSceImeDialog | 15 | 15 | 9 of 15 |
+| libSceCommonDialog | libSceCommonDialog | 28 | 17 | 1 of 16 |
+| libSceKeyboard | libSceKeyboard | 22 | 18 | 16 of 18 |
+| libSceMouse | libSceMouse | 15 | 15 | 0 of 15 |
 
 Every import of every test program is a named NID of its library in this database
 (`orbis-nids.py check`).
@@ -78,8 +78,8 @@ Every import of every test program is a named NID of its library in this databas
 | symbol names, first source | [orbabi](https://github.com/orbkit-dev/orbabi), `include/orbis/*.names.h`; decision-34 | `orbabi.lock` |
 | symbol names | [ps4libdoc](https://github.com/idc/ps4libdoc) by idc: `known_names.txt` (branch `doc`) and every name in branch `9.00` | doc `8bff486`, 9.00 `a71315e` (both 2022-07-10) |
 | NIDs, libraries, modules, symbol types and sizes | the export tables of `/system/common/lib/*.sprx` on a console | firmware 11.00, fetched 2026-09-22 |
-| argument counts | C prototypes in `build/sysroot/usr/include` (clang `-ast-dump=json`, parsed as C) | sysroot ABI `9c79a29170b0b8a5` |
-| argument counts, second source | one-line `sce*` declarations in the PS4 code (paths matching `ps4` or `orbis`) of RetroArch `38da6be4e1`, OpenGothic `c547b31f`, Tempest `58b40b15`, sonic3air `91ad2f44`, SDL2 `1b154653c`, mesa-ps4 `12aa654213f`, VK-GL-CTS-orbsdk `0ababaf1a` (all on `orbsdk`) | |
+| argument counts of Sony's functions | orbabi's C prototypes (clang `-ast-dump=json`, parsed as C) | `orbabi.lock` |
+| argument counts of the C library's | C prototypes in `build/sysroot/usr/include`, without `orbis/` and `prospero/` | the sysroot |
 | SCE dynamic tags, PT_SCE_* | public descriptions (psdevwiki and similar), confirmed on the console's modules | |
 
 ps4libdoc has no licence. It is used as a source of facts: which name hashes to a NID. Only names whose
@@ -149,24 +149,29 @@ both `libkernel` and `libScePosix`).
 
 ## Argument counts
 
-`args` is the number of fixed parameters, `variadic: true` for `...`, `args_from` the source, `sig` its
-type. Sources, in order: a prototype in a sysroot header (`sysroot:<path>`), a one-line declaration in a
-consumer's PS4 code (`<repo>/<path>:<line>`). ⚠ An unprototyped C declaration
-(`void sceMouseOpen();`, clang's FunctionNoProtoType) counts as nothing, never as 0; only `f(void)` is 0.
-A consumer's prototype therefore wins over an SDK placeholder; if two prototyped sources disagreed, both
-counts would be kept (`args: [a, b]`, `args_conflict: true`).
+`args` is the number of fixed parameters, `variadic: true` for `...`, `args_from` the source, `sig` its type. There are
+two sources, and each is a C prototype in a header (`<source>:<path>`):
 
-- 650 sysroot headers parsed one at a time as C; a header that fails alone is retried after
-  `<stddef.h> <stdint.h> <stdbool.h> <sys/types.h>` (many SDK headers use `size_t`/`bool` without
-  including them), and if it still fails, the declarations clang did parse are used, invalid ones
-  dropped. 81 headers had errors either way (mostly C++-only: liborbis's own, SDL's test and GL extension
-  headers; of the SDK's: `orbis/Font.h`, `FontFt.h`, `JpegEnc.h`, `LibcInternal.h`, `SysCore.h`,
-  `Usbd.h`, `libc.h`, `libmonovm.h`). 13,523 functions declared.
-- Consumer declarations: 5 functions (`sceMouseInit/Open/Close/Read` in RetroArch and Tempest,
-  `sceKernelGetProcessTime` in SDL2). ⚠ Paths are limited to PS4 code because RetroArch also carries PSP
-  and Vita code declaring `sce*` functions of the same names with other signatures.
-- **Result: 2,907 of 33,414 functions have a count (2,903 from sysroot headers, 4 from consumers);
-  30,507 are `unknown`; 0 conflicts.**
+- `orbabi`: the pinned orbabi's headers, for Sony's functions. Nothing else says anything about them (decision-32).
+- `sysroot`: the C library's own headers, FreeBSD's and orbsdk's. The sysroot's `orbis/` or `prospero/` is not read.
+
+⚠ An unprototyped C declaration (`int32_t f();`, clang's FunctionNoProtoType) counts as nothing, never as 0; only
+`f(void)` is 0. orbabi declares a function that way when its arguments are not known. If two prototyped sources disagree,
+both counts are kept (`args: [a, b]`, `args_conflict: true`).
+
+Each header is parsed alone as C. One that fails is retried after `<stddef.h> <stdint.h> <stdbool.h> <sys/types.h>`, and if
+it still fails, the declarations that clang did parse are used, invalid ones dropped.
+
+| database | functions | with a count | from orbabi | from the C library | conflicts |
+|---|---|---|---|---|---|
+| PS4 | 33,430 | 2,418 | 741 | 1,677 | 10 |
+| PS5 | 28,756 | 2,151 | 973 | 1,178 | 5 |
+
+No tool here reads the counts: the stubs and the images need only names, NIDs, types and sizes.
+
+**Until 2026-12-30** the PS4's database had 349 prototypes from the OpenOrbis headers, which are GPL-3.0, and 4 from a
+port's source. They were replaced and not converted: 401 functions got a count for the first time, 13 lost theirs because
+orbabi does not declare their arguments yet, and 16 changed. ⚠ The repository's history still has the old files (orb-84).
 
 ## The stubs
 
@@ -305,7 +310,7 @@ computes NIDs; create-fself's source. NID/stub tooling in `../orbis-compat` and 
    console.
 2. The baseline eboots (built with the SDK stubs, before the switch) were read with readoelf and with
    `orbis-nids.py imports`. That is the comparison the task asks for.
-3. The argument counts come from the sysroot's headers, which merge the OpenOrbis SDK's `include/`.
-   Headers are not stubs or NID tooling; the coordinator directed this source.
+3. The argument counts came from the sysroot's headers, which merge the OpenOrbis SDK's `include/`.
+   Headers are not stubs or NID tooling; the coordinator directed this source. It was replaced on 2026-12-30.
 4. `abi/measure/libkernel-exports.json` (ps4libdoc data already in this repository) was the first NID
    check, before the 9.00 branch was fetched.

@@ -29,7 +29,7 @@ libraries:
   - {"name": "sceApplicationExitSpawn", "nid": "b6KysZfpTwE", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationExitSpawn2", "nid": "0Ygl1mtSLhg", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationFinalize", "nid": "SfPuQO4vW9M", "type": "function", "args": "unknown"}
-  - {"name": "sceApplicationGetAppInfoByAppId", "nid": "kMaBFIQNsSI", "type": "function", "args": "unknown"}
+  - {"name": "sceApplicationGetAppInfoByAppId", "nid": "kMaBFIQNsSI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSysCore.h", "sig": "int32_t (uint32_t, void *)"}
   - {"name": "sceApplicationGetAppPackageInfoForCoredump", "nid": "rFCJnwsHUYA", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationGetCanvasHandle", "nid": "wkO4Gn84wrs", "type": "function", "args": "unknown"}
   - {"name": "sceApplicationGetCanvasHandleByApplicationLocalPid", "nid": "P5b86RAAMx4", "type": "function", "args": "unknown"}

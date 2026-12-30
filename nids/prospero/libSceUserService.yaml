@@ -49,7 +49,7 @@ libraries:
   - {"name": "sceUserServiceGetDefaultNewUserGroupName", "nid": "1U5cFdTdso0", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetDeletedUserInfo", "nid": "NiTGNLkBc-Q", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetDiscPlayerFlag", "nid": "RdpmnHZ3Q9M", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetEvent", "nid": "yH17Q6NWtVg", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceUserServiceGetEvent", "nid": "yH17Q6NWtVg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (void *)"}
   - {"name": "sceUserServiceGetEventCalendarType", "nid": "zs60MvClEkc", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetEventFilterTeamEvent", "nid": "TwELPoqW8tA", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetEventSortEvent", "nid": "ygVuZ1Hb-nc", "type": "function", "args": "unknown"}
@@ -58,7 +58,7 @@ libraries:
   - {"name": "sceUserServiceGetEventVsh", "nid": "3wTtZ3c2+0A", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetFaceRecognitionDeleteCount", "nid": "uRU0lQe+9xY", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetFaceRecognitionRegisterCount", "nid": "fbCC0yo2pVQ", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetForegroundUser", "nid": "eNb53LQJmIM", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetForegroundUser", "nid": "eNb53LQJmIM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetFriendCustomListLastFocus", "nid": "eMGF77hKF6U", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetFriendFlag", "nid": "wBGmrRTUC14", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetGamePresets", "nid": "-sD02mFDBh4", "type": "function", "args": "unknown"}
@@ -144,7 +144,7 @@ libraries:
   - {"name": "sceUserServiceGetImeInputType", "nid": "zru8Zhuy1UY", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetImeLastUnit", "nid": "2-b8QbU+HNc", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetImePointerMode", "nid": "NNblpSGxrY8", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetInitialUser", "nid": "CdWp0oHWGr0", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetInitialUser", "nid": "CdWp0oHWGr0", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetIsCronosEnabled", "nid": "Dj7OdPACkhg", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetIsFakePlus", "nid": "IKk3EGj+xRI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetIsFakePremium", "nid": "BJFI-smifyM", "type": "function", "args": "unknown"}
@@ -161,7 +161,7 @@ libraries:
   - {"name": "sceUserServiceGetLastLoginOrder", "nid": "4nUbGGBcGco", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetLightBarBaseBrightness", "nid": "q+7UTGELzj4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetLoginFlag", "nid": "QNk7qD4dlD4", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetLoginUserIdList", "nid": "fPhymKNvK-A", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetLoginUserIdList", "nid": "fPhymKNvK-A", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetMicLevel", "nid": "YfDgKz5SolU", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetMonoOutput", "nid": "JqLjFqjdpDs", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetMouseHandType", "nid": "sukPd-xBDjM", "type": "function", "args": "unknown"}
@@ -173,7 +173,7 @@ libraries:
   - {"name": "sceUserServiceGetNotificationSettings_2", "nid": "52xo6EJ+8O8", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNotificationSettings_3", "nid": "NfpZWHee0EA", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNotificationSettings_4", "nid": "yUJo-ds9Rks", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetNpAccountId", "nid": "6dfDreosXGY", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t, uint64_t *)"}
+  - {"name": "sceUserServiceGetNpAccountId", "nid": "6dfDreosXGY", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t, uint64_t *)"}
   - {"name": "sceUserServiceGetNpAccountUpgradeFlag", "nid": "Veo1PbQZzG4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpAge", "nid": "OySMIASmH0Y", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetNpAuthErrorFlag", "nid": "nlOWAiRyxkA", "type": "function", "args": "unknown"}
@@ -245,7 +245,7 @@ libraries:
   - {"name": "sceUserServiceGetPsCloudFeedbackTime", "nid": "y5Nw8zzFKoE", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetPsnPasswordForDebug", "nid": "VSQR9qYpaCM", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetRegisteredHomeUserIdList", "nid": "OVdVBcejvmQ", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceUserServiceGetSaveDataAutoSync", "nid": "HM2shAIRvv4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetSaveDataAutoUpload", "nid": "UxrSdH6jA3E", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetSaveDataSort", "nid": "pVsEKLk5bIA", "type": "function", "args": "unknown"}
@@ -271,11 +271,11 @@ libraries:
   - {"name": "sceUserServiceGetTraditionalChineseInputType", "nid": "oXVAQutr3Ns", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetTriggerEffectEnabled", "nid": "VGamqBWI3xE", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetTriggerEffectStrength", "nid": "sq-XofudYqA", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetUserColor", "nid": "lUoqwTQu4Go", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceUserServiceGetUserColor", "nid": "lUoqwTQu4Go", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceUserServiceGetUserGroupName", "nid": "1+nxJ4awLH8", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetUserGroupNameList", "nid": "ga2z3AAn8XI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetUserGroupNum", "nid": "xzdhJrL3Hns", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceGetUserName", "nid": "1xxcMiGu2fo", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t, char *, size_t)"}
+  - {"name": "sceUserServiceGetUserName", "nid": "1xxcMiGu2fo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t, char *, size_t)"}
   - {"name": "sceUserServiceGetUserNumber", "nid": "qbwy0Ub8b3M", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetUserStatus", "nid": "RJX7T4sjNgI", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetUserWithHearingAssist", "nid": "ftL6C7eQsNE", "type": "function", "args": "unknown"}
@@ -297,7 +297,7 @@ libraries:
   - {"name": "sceUserServiceGetVolumeForGenericUSB", "nid": "TEsQ0HWJ8R4", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetVolumeForMorpheusSidetone", "nid": "r2QuHIT8u9I", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceGetVolumeForSidetone", "nid": "3UZADLBXpiA", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceInitialize", "nid": "j3YMu1MVNNo", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (const int32_t *)"}
+  - {"name": "sceUserServiceInitialize", "nid": "j3YMu1MVNNo", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (const int32_t *)"}
   - {"name": "sceUserServiceInitialize2", "nid": "az-0R6eviZ0", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceIsGuestUser", "nid": "FnWkLNOmJXw", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceIsKratosPrimaryUser", "nid": "mNnB2PWMSgw", "type": "function", "args": "unknown"}
@@ -560,7 +560,7 @@ libraries:
   - {"name": "sceUserServiceSetVolumeForGenericUSB", "nid": "bkQ7aNx62Qg", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceSetVolumeForMorpheusSidetone", "nid": "7EnjUtnAN+o", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceSetVolumeForSidetone", "nid": "WQ-l-i2gJko", "type": "function", "args": "unknown"}
-  - {"name": "sceUserServiceTerminate", "nid": "bwFjS+bX9mA", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (void)"}
+  - {"name": "sceUserServiceTerminate", "nid": "bwFjS+bX9mA", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (void)"}
   - {"name": "sceUserServiceUnregisterEventCallback", "nid": "spW--yoLQ9o", "type": "function", "args": "unknown"}
   - {"name": "sceUserServiceUpdateCronosCountryList", "nid": "5L4LnPyrTJY", "type": "function", "args": "unknown"}
 - library: "libSceUserServiceForNpToolkit"
@@ -582,4 +582,4 @@ libraries:
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceUserServiceGetRegisteredUserIdList", "nid": "5EiQCnL2G1Y", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUserService.h", "sig": "int32_t (int32_t *)"}

@@ -70,7 +70,7 @@ EOF
 
 # 2. The committed databases: every NID is its name's, and no library is in two modules.
 for d in nids nids/prospero; do
-  python3 - "${ORBSDK_ROOT}/${d}" <<'EOF' && ok "${d}: every NID is its name's" || die "${d}"
+  python3 - "${ORBSDK_ROOT}/${d}" <<'EOF' && ok "${d}: every NID is its name's, and every prototype is from orbabi or the C library" || die "${d}"
 import sys, db
 from nid import nid
 libs, n = {}, 0
@@ -82,6 +82,10 @@ for m, mod in db.read_all(sys.argv[1]).items():
         for s in lib["symbols"]:
             n += 1
             assert nid(s["name"]) == s["nid"], s
+            # Sony's prototypes are orbabi's, the C library's are the sysroot's; doc-18, decision-32.
+            at = s.get("args_from", [])
+            for src in at if isinstance(at, list) else [at]:
+                assert src.startswith("orbabi:") or src.startswith("sysroot:") and not src.startswith(("sysroot:orbis/", "sysroot:prospero/")), s
 assert n > 30000, f"only {n} symbols"
 EOF
 done

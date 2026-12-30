@@ -14,7 +14,7 @@ libraries:
   exported: 15
   named: 15
   symbols:
-  - {"name": "sceMouseClose", "nid": "cAnT0Rw-IwU", "type": "function", "args": 1, "args_from": "RetroArch/input/drivers/ps4_input.c:103", "sig": "int32_t sceMouseClose(int32_t handle);"}
+  - {"name": "sceMouseClose", "nid": "cAnT0Rw-IwU", "type": "function", "args": "unknown"}
   - {"name": "sceMouseConnectPort", "nid": "Ymyy1HSSJLQ", "type": "function", "args": "unknown"}
   - {"name": "sceMouseDebugGetDeviceId", "nid": "BRXOoXQtb+k", "type": "function", "args": "unknown"}
   - {"name": "sceMouseDeviceOpen", "nid": "WiGKINCZWkc", "type": "function", "args": "unknown"}
@@ -22,10 +22,10 @@ libraries:
   - {"name": "sceMouseDisconnectPort", "nid": "jJP1vYMEPd4", "type": "function", "args": "unknown"}
   - {"name": "sceMouseGetDeviceInfo", "nid": "QA9Qupz3Zjw", "type": "function", "args": "unknown"}
   - {"name": "sceMouseGetHandle", "nid": "P+9UQOe1F2g", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseInit", "nid": "Qs0wWulgl7U", "type": "function", "args": 0, "args_from": "RetroArch/input/drivers/ps4_input.c:101", "sig": "int32_t sceMouseInit(void);"}
+  - {"name": "sceMouseInit", "nid": "Qs0wWulgl7U", "type": "function", "args": "unknown"}
   - {"name": "sceMouseMbusInit", "nid": "1FeceR5YhAo", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseOpen", "nid": "RaqxZIf6DvE", "type": "function", "args": 4, "args_from": "RetroArch/input/drivers/ps4_input.c:102", "sig": "int32_t sceMouseOpen(int32_t user_id, int32_t type, int32_t index, void *param);"}
-  - {"name": "sceMouseRead", "nid": "x8qnXqh-tiM", "type": "function", "args": 3, "args_from": "RetroArch/input/drivers/ps4_input.c:104", "sig": "int32_t sceMouseRead(int32_t handle, void *data, int32_t num);"}
+  - {"name": "sceMouseOpen", "nid": "RaqxZIf6DvE", "type": "function", "args": "unknown"}
+  - {"name": "sceMouseRead", "nid": "x8qnXqh-tiM", "type": "function", "args": "unknown"}
   - {"name": "sceMouseSetHandType", "nid": "crkFfp-cmFo", "type": "function", "args": "unknown"}
   - {"name": "sceMouseSetPointerSpeed", "nid": "ghLUU2Z5Lcg", "type": "function", "args": "unknown"}
   - {"name": "sceMouseSetProcessPrivilege", "nid": "6aANndpS0Wo", "type": "function", "args": "unknown"}

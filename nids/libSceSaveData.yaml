@@ -22,7 +22,7 @@ libraries:
   - {"name": "sceSaveDataChangeInternal", "nid": "G0hFeOdRCUs", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataCheckBackupData", "nid": "RQOqDbk3bSU", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataCheckBackupDataForCdlg", "nid": "rYvLW1z2poM", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataCheckBackupDataInternal", "nid": "v1TrX+3ZB10", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataCheckBackupDataInternal", "nid": "v1TrX+3ZB10", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (void *)"}
   - {"name": "sceSaveDataCheckCloudData", "nid": "-eczr5e4dsI", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataCheckIpmiIfSize", "nid": "4OPOZxfVkHA", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataCheckSaveDataBroken", "nid": "1i0rfc+mfa8", "type": "function", "args": "unknown"}
@@ -38,12 +38,12 @@ libraries:
   - {"name": "sceSaveDataDebugGetThreadId", "nid": "5yHFvMwZX2o", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDebugRemoveSaveDataRoot", "nid": "UGTldPVEdB4", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDebugTarget", "nid": "AYBQmnRplrg", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataDelete", "nid": "S1GkePI17zQ", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataDelete", "nid": "S1GkePI17zQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const void *)"}
   - {"name": "sceSaveDataDelete5", "nid": "SQWusLoK8Pw", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDeleteAllUser", "nid": "pJrlpCgR8h4", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDeleteCloudData", "nid": "fU43mJUgKcM", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDeleteUser", "nid": "uZqc4JpFdeY", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataDirNameSearch", "nid": "dyIhnXq-0SM", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataDirNameSearch", "nid": "dyIhnXq-0SM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
   - {"name": "sceSaveDataDirNameSearchInternal", "nid": "xJ5NFWC3m+k", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataDownload", "nid": "h1nP9EYv3uc", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetAllSize", "nid": "A1ThglSGUwA", "type": "function", "args": "unknown"}
@@ -54,31 +54,31 @@ libraries:
   - {"name": "sceSaveDataGetBoundPsnAccountCount", "nid": "PzDtD6eBXIM", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetClientThreadPriority", "nid": "tu0SDPl+h88", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetCloudQuotaInfo", "nid": "6lZYZqQPfkY", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataGetDataBaseFilePath", "nid": "CWlBd2Ay1M4", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataGetDataBaseFilePath", "nid": "CWlBd2Ay1M4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (int64_t, void *, int64_t)"}
   - {"name": "sceSaveDataGetEventInfo", "nid": "eBSSNIG6hMk", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetEventResult", "nid": "j8xKtiFj0SY", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetFormat", "nid": "UMpxor4AlKQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataGetMountInfo", "nid": "65VH0Qaaz6s", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataGetMountInfo", "nid": "65VH0Qaaz6s", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const char *, void *)"}
   - {"name": "sceSaveDataGetMountedSaveDataCount", "nid": "pc4guaUPVqA", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataGetParam", "nid": "XgvSuIdnMlw", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataGetProgress", "nid": "ANmSWUiyyGQ", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataGetParam", "nid": "XgvSuIdnMlw", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const char *, uint32_t, void *, uint64_t, uint64_t *)"}
+  - {"name": "sceSaveDataGetProgress", "nid": "ANmSWUiyyGQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (float *)"}
   - {"name": "sceSaveDataGetSaveDataCount", "nid": "SN7rTPHS+Cg", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetSaveDataMemory", "nid": "7Bt5pBC-Aco", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetSaveDataMemory2", "nid": "QwOO7vegnV8", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataGetSaveDataRootDir", "nid": "+bRDRotfj0Y", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataGetSaveDataRootDir", "nid": "+bRDRotfj0Y", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (int64_t, void *)"}
   - {"name": "sceSaveDataGetSaveDataRootPath", "nid": "3luF0xq0DkQ", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetSaveDataRootUsbPath", "nid": "DwAvlQGvf1o", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetSavePoint", "nid": "kb24-4DLyNo", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetUpdatedDataCount", "nid": "OYmnApJ9q+U", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataInitialize", "nid": "ZkZhskCPXFw", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataInitialize2", "nid": "l1NmDeDpNGU", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataInitialize3", "nid": "TywrFKCoLGY", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataInitialize3", "nid": "TywrFKCoLGY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const void *)"}
   - {"name": "sceSaveDataInitializeForCdlg", "nid": "g9uwUI3BlQ8", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataIsDeletingUsbDb", "nid": "voAQW45oKuo", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataIsMounted", "nid": "ieP6jP138Qo", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataLoadIcon", "nid": "cGjO3wM3V28", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataMount", "nid": "32HQAQdwM2o", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataMount2", "nid": "0z45PIH+SNI", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataLoadIcon", "nid": "cGjO3wM3V28", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const char *, void *)"}
+  - {"name": "sceSaveDataMount", "nid": "32HQAQdwM2o", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "sceSaveDataMount2", "nid": "0z45PIH+SNI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const void *, void *)"}
   - {"name": "sceSaveDataMount5", "nid": "xz0YMi6BfNk", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataMountInternal", "nid": "msCER7Iibm8", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataMountSys", "nid": "-XYmdxjOqyA", "type": "function", "args": "unknown"}
@@ -88,10 +88,10 @@ libraries:
   - {"name": "sceSaveDataRestoreBackupData", "nid": "lU9YRFsgwSU", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataRestoreBackupDataForCdlg", "nid": "HuToUt1GQ8w", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataRestoreLoadSaveDataMemory", "nid": "aoZKKNjlq3Y", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataSaveIcon", "nid": "c88Yy54Mx0w", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataSaveIcon", "nid": "c88Yy54Mx0w", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const char *, const void *)"}
   - {"name": "sceSaveDataSetAutoUploadSetting", "nid": "0VFHv-Fa4w8", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataSetEventInfo", "nid": "52pL2GKkdjA", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataSetParam", "nid": "85zul--eGXs", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataSetParam", "nid": "85zul--eGXs", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const char *, uint32_t, const void *, uint64_t)"}
   - {"name": "sceSaveDataSetSaveDataLibraryUser", "nid": "v3vg2+cooYw", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataSetSaveDataMemory", "nid": "h3YURzXGSVQ", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataSetSaveDataMemory2", "nid": "cduy9v4YmT4", "type": "function", "args": "unknown"}
@@ -103,7 +103,7 @@ libraries:
   - {"name": "sceSaveDataSyncSaveDataMemory", "nid": "wiT9jeC7xPw", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataTerminate", "nid": "yKDy8S5yLA0", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataTransferringMount", "nid": "WAzWTZm1H+I", "type": "function", "args": "unknown"}
-  - {"name": "sceSaveDataUmount", "nid": "BMR4F-Uek3E", "type": "function", "args": "unknown"}
+  - {"name": "sceSaveDataUmount", "nid": "BMR4F-Uek3E", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (const char *)"}
   - {"name": "sceSaveDataUmountSys", "nid": "2-8NWLS8QSA", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataUmountWithBackup", "nid": "VwadwBBBJ80", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataUnregisterEventCallback", "nid": "v-AK1AxQhS0", "type": "function", "args": "unknown"}

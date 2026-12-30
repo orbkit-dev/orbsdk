@@ -18,7 +18,7 @@ libraries:
   - {"name": "sceAudioOutAssignHRTF", "nid": "WprqEZQd8e0", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutAttachToApplicationByPid", "nid": "WBAO6-n0-4M", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutChangeAppModuleState", "nid": "O3FM2WXIJaI", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutClose", "nid": "s1--uE9mBFw", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceAudioOutClose", "nid": "s1--uE9mBFw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceAudioOutCustomHrtfIsExist", "nid": "ZRVeKvNn4VI", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutDetachFromApplicationByPid", "nid": "ol4LbeTG8mc", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutEnable3DAudioByArbitration", "nid": "iMTLCDuquQk", "type": "function", "args": "unknown"}
@@ -44,21 +44,21 @@ libraries:
   - {"name": "sceAudioOutGetHandleStatusInfo", "nid": "Y3lXfCFEWFY", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetInfo", "nid": "-00OAutAw+c", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetInfoOpenNum", "nid": "RqmKxBqB8B4", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutGetLastOutputTime", "nid": "Ptlts326pds", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, uint64_t *)"}
-  - {"name": "sceAudioOutGetPortState", "nid": "GrQ9s4IrNaQ", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceAudioOutGetLastOutputTime", "nid": "Ptlts326pds", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, uint64_t *)"}
+  - {"name": "sceAudioOutGetPortState", "nid": "GrQ9s4IrNaQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceAudioOutGetSimulatedBusUsableStatusByBusType", "nid": "c7mVozxJkPU", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetSimulatedHandleStatusInfo", "nid": "pWmS7LajYlo", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetSimulatedHandleStatusInfo2", "nid": "oPLghhAWgMM", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutGetSystemState", "nid": "R5hemoKKID8", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (void *)"}
-  - {"name": "sceAudioOutInit", "nid": "JfEPXVxhFqA", "type": "function", "args": 0, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (void)"}
-  - {"name": "sceAudioOutMasteringGetState", "nid": "r+qKw+ueD+Q", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (void *)"}
-  - {"name": "sceAudioOutMasteringInit", "nid": "xX4RLegarbg", "type": "function", "args": 1, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceAudioOutGetSystemState", "nid": "R5hemoKKID8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (void *)"}
+  - {"name": "sceAudioOutInit", "nid": "JfEPXVxhFqA", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (void)"}
+  - {"name": "sceAudioOutMasteringGetState", "nid": "r+qKw+ueD+Q", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (void *)"}
+  - {"name": "sceAudioOutMasteringInit", "nid": "xX4RLegarbg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceAudioOutMasteringSetParam", "nid": "4055yaUg3EY", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutMasteringTerm", "nid": "RVWtUgoif5o", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutOpen", "nid": "ekNvsT22rsY", "type": "function", "args": 6, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, uint32_t, uint32_t, uint32_t)"}
+  - {"name": "sceAudioOutOpen", "nid": "ekNvsT22rsY", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, uint32_t, uint32_t, uint32_t)"}
   - {"name": "sceAudioOutOpenEx", "nid": "qLpSK75lXI4", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutOutput", "nid": "QOQtbeDqsT4", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, const void *)"}
-  - {"name": "sceAudioOutOutputs", "nid": "w3PdaSTSwGE", "type": "function", "args": 2, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (const void *, uint32_t)"}
+  - {"name": "sceAudioOutOutput", "nid": "QOQtbeDqsT4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, const void *)"}
+  - {"name": "sceAudioOutOutputs", "nid": "w3PdaSTSwGE", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (const void *, uint32_t)"}
   - {"name": "sceAudioOutPtClose", "nid": "MapHTgeogbk", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutPtGetLastOutputTime", "nid": "YZaq+UKbriQ", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutPtOpen", "nid": "xyT8IUCL3CI", "type": "function", "args": "unknown"}
@@ -73,7 +73,7 @@ libraries:
   - {"name": "sceAudioOutSetRecMode", "nid": "ae-IVPMSWjU", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSetSparkEQ", "nid": "cg84SbpLeac", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSetUsbVolume", "nid": "X7Cfsiujm8Y", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutSetVolume", "nid": "b+uAV89IlxE", "type": "function", "args": 3, "args_from": "sysroot:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, int32_t, const int32_t *)"}
+  - {"name": "sceAudioOutSetVolume", "nid": "b+uAV89IlxE", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceAudioOut.h", "sig": "int32_t (int32_t, int32_t, const int32_t *)"}
   - {"name": "sceAudioOutSetVolumeDown", "nid": "rho9DH-0ehs", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSysClose", "nid": "pKY2S4K-6Mg", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSysConfigureOutput", "nid": "ktdp5iauPQc", "type": "function", "args": "unknown"}

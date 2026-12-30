@@ -186,7 +186,7 @@ libraries:
   - {"name": "getCertSigAlgo", "nid": "pOmcRglskbI", "type": "function", "args": "unknown"}
   - {"name": "sceSslCheckRecvPending", "nid": "1VM0h1JrUfA", "type": "function", "args": "unknown"}
   - {"name": "sceSslClose", "nid": "viRXSHZYd0c", "type": "function", "args": "unknown"}
-  - {"name": "sceSslConnect", "nid": "zXvd6iNyfgc", "type": "function", "args": "unknown"}
+  - {"name": "sceSslConnect", "nid": "zXvd6iNyfgc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceSslCreateSslConnection", "nid": "P14ATpXc4J8", "type": "function", "args": "unknown"}
   - {"name": "sceSslDeleteSslConnection", "nid": "hwrHV6Pprk4", "type": "function", "args": "unknown"}
   - {"name": "sceSslDisableOption", "nid": "iLKz4+ukLqk", "type": "function", "args": "unknown"}
@@ -209,7 +209,7 @@ libraries:
   - {"name": "sceSslGetSerialNumber", "nid": "DOwXL+FQMEY", "type": "function", "args": "unknown"}
   - {"name": "sceSslGetSslError", "nid": "0XcZknp7-Wc", "type": "function", "args": "unknown"}
   - {"name": "sceSslGetSubjectName", "nid": "dQReuBX9sD8", "type": "function", "args": "unknown"}
-  - {"name": "sceSslInit", "nid": "hdpVEUDFW3s", "type": "function", "args": "unknown"}
+  - {"name": "sceSslInit", "nid": "hdpVEUDFW3s", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (uint64_t)"}
   - {"name": "sceSslLoadCert", "nid": "Ab7+DH+gYyM", "type": "function", "args": "unknown"}
   - {"name": "sceSslLoadRootCACert", "nid": "3-643mGVFJo", "type": "function", "args": "unknown"}
   - {"name": "sceSslRecv", "nid": "hi0veU3L2pU", "type": "function", "args": "unknown"}
