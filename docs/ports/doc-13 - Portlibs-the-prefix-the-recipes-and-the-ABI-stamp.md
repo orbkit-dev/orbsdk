@@ -28,6 +28,8 @@ a header by path, an archive by its `-l` name. See decision-26 and doc-10.
 
 Why headers only: a static portlib's objects depend on the layouts and constants they were compiled with, not on the sysroot's archives, which are linked into the final program. Why every header: a comment change is a false alarm that costs a rebuild; a missed layout change is decision-16's two-layouts-in-one-program failure, which links cleanly and fails on the console.
 
+`tests/pins/check.sh` asks each remote whether the commit that a recipe, `scripts/build-pkgtool.sh` or a lock file pins is on the branch it names. It needs the network. Run it before a merge that moves a pin.
+
 `tests/portlibs/check.sh` checks the real prefix and runs the negative control on a scratch prefix: a current stamp configures, `0000000000000000` does not, and the failure is the stamp's.
 
 ## Recipes

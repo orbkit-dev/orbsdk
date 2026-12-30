@@ -25,6 +25,7 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 # this build writes is byte-identical to one the release binary writes from the same .gp4 and files —
 # measured for two passcodes. Moving the pin gives that up until it is measured again.
 FORK="git@github.com:orbis-ports/LibOrbisPkg.git"
+FORK_BRANCH=orbsdk   # tests/pins/check.sh looks for the pin on it
 PIN=2fa9c8894cf60690e27b8e884d322bd84d1291a4
 SRC="${ORBSDK_LIBORBISPKG_SRC}"
 OUT="${ORBSDK_BUILD}/libexec/liborbispkg"
