@@ -49,7 +49,7 @@ the RW PT_LOAD begins on a 16 KiB boundary.
 
 CMake caches them on the first configure, and a changed toolchain file does not reach an existing
 cache. An OpenGothic build directory from before ORB-4 went on linking with orbis-tls.ld silently.
-`tests/opengothic/build.sh` now deletes a cache that names orbis-tls.ld, and both it and
+`ports/opengothic/build.sh` now deletes a cache that names orbis-tls.ld, and both it and
 `tests/examples/build.sh` refuse to build when the generated link still names it.
 
 ## How it was written (clean room)

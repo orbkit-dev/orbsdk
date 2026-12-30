@@ -1,0 +1,10 @@
+# The library that reads the game's archives, a submodule of the game.
+
+upstream: https://github.com/GothicKit/ZenKit.git
+ref: ddf27decd5eeb48ec715e6e66e5f5072c51d88ee
+into: lib/ZenKit
+
+patch: 0001-read-mounted-files-when-they-are-opened.patch
+  exit: upstream (candidate)
+  exit-why: src/Vfs.cc - the PlayStation 4 reads a mapped file whole, so 3 GB of archives do not fit; behind ZK_ENABLE_LAZY_VFS
+  upstream-status: local

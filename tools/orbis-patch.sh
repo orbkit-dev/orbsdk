@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Apply orbsdk's patch series (ports/patches) to a checkout, or check that they still apply. doc-14.
+# Apply orbsdk's patch series to a checkout, or check that they still apply. doc-14. A series is
+# ports/patches/<family>/<project> or, for a program of ours, ports/<program>/patches/<project>.
 #
 #   tools/orbis-patch.sh apply  <family>/<project> <srcdir>   apply every patch SERIES names, in order
 #   tools/orbis-patch.sh check  <family>/<project>            shallow-clone SERIES' ref and dry-run
@@ -15,7 +16,7 @@
 set -euo pipefail
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
-REG="${ORBSDK_ROOT}/ports/patches"
+REG="${ORBSDK_ROOT}/ports"
 [[ -d "$REG" ]] || { echo "orbis-patch: no patch registry at $REG" >&2; exit 2; }
 # One temporary root, removed on exit (a RETURN trap on a local fires again in the caller).
 TMPROOT="$(mktemp -d)"
@@ -33,8 +34,10 @@ series_patches(){ # <series file> -> patch file names in order
   sed -n 's/[[:space:]]*#.*//; s/^patch:[[:space:]]*//p' "$1" | sed '/^$/d'
 }
 
+series_name(){ sed 's|^\./||; s|^patches/||; s|/patches/|/|; s|/SERIES$||'; } # <path of a SERIES> -> <family>/<project>
 resolve(){ # <family>/<project>
-  local d="$REG/$1"
+  local d="$REG/patches/$1"
+  [[ -d "$d" ]] || d="$REG/${1%%/*}/patches/${1#*/}"
   [[ -d "$d" ]] || { err "no such series: $1 (looked in $d)"; exit 2; }
   [[ -f "$d/SERIES" ]] || { err "$1 has no SERIES file"; exit 2; }
   printf '%s\n' "$d"
@@ -76,7 +79,11 @@ cmd_check_one(){
   else
     clone_args+=(--recurse-submodules=no)
   fi
-  if ! git clone -q "${clone_args[@]}" "$up" "$tmp/src" 2>"$tmp/clone.log"; then
+  if [[ $ref =~ ^[0-9a-f]{40}$ ]]; then   # a commit; no series that names one patches a submodule of it
+    if ! { git init -q "$tmp/src" && git -C "$tmp/src" fetch -q --depth 1 "$up" "$ref" && git -C "$tmp/src" checkout -q FETCH_HEAD; } 2>"$tmp/clone.log"; then
+      err "$1: fetch failed - $(tail -1 "$tmp/clone.log")"; return 3
+    fi
+  elif ! git clone -q "${clone_args[@]}" "$up" "$tmp/src" 2>"$tmp/clone.log"; then
     err "$1: clone failed - $(tail -1 "$tmp/clone.log")"; return 3
   fi
   local sha; sha="$(git -C "$tmp/src" rev-parse --short HEAD)"
@@ -98,7 +105,7 @@ cmd_debt(){
   local total=0 leaving=0
   printf '%-34s %-30s %s\n' SERIES EXIT PATCH
   while read -r sf; do
-    local proj; proj="$(dirname "${sf#./}")"
+    local proj; proj="$(series_name <<<"$sf")"
     local patch="" route=""
     while IFS= read -r line; do
       case "$line" in
@@ -131,7 +138,7 @@ cmd_check_all(){
         rc=1
       fi
       }
-  done < <(cd "$REG" && find . -name SERIES -print | sed 's|^\./||; s|/SERIES$||' | LC_ALL=C sort)
+  done < <(cd "$REG" && find . -name SERIES -print | series_name | LC_ALL=C sort)
   [[ $rc -eq 3 ]] && err "at least one upstream could not be reached - this run proved nothing about those series"
   return $rc
 }

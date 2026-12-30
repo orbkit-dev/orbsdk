@@ -2,10 +2,11 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Build OpenGothic for the console that ORBSDK_TARGET names. What a console needs is in the fork, in
-# console/console.cmake; this script chooses the SDK and checks the result.
+# Build OpenGothic for the console that ORBSDK_TARGET names. The sources are upstream's at the pinned commit with the
+# patches beside this script; what a console needs is in console.cmake. OPENGOTHIC_DIR names another checkout, which is
+# built as it is.
 #
-#   tests/opengothic/build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]
+#   ports/opengothic/build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]
 #
 # --deploy copies the PlayStation 4 package to the console. TITLE_ID and TITLE name another package.
 # Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
@@ -21,7 +22,7 @@ TITLE_ID="${TITLE_ID:-TMPS10025}"; TITLE="${TITLE:-OpenGothic slim}"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
-usage() { sed -n '8p' "$0" >&2; exit 2; }
+usage() { sed -n '9p' "$0" >&2; exit 2; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -35,10 +36,12 @@ while [[ $# -gt 0 ]]; do
 done
 [[ ${DEPLOY} == 0 || ${ORBSDK_TARGET} == orbis ]] || { printf -- '--deploy is for the PlayStation 4 (doc-29)\n' >&2; exit 2; }
 
-SRC="${ORBSDK_OPENGOTHIC}"; WORK="${ORBSDK_WORK}/opengothic-${ORBSDK_TARGET}"
-[[ -f ${SRC}/console/console.cmake ]] || incomplete "${SRC} is not on its orbsdk branch; OPENGOTHIC_DIR names another checkout"
-[[ -f ${SRC}/lib/Tempest/Platforms/SDL2/platform.cpp && -f ${SRC}/lib/ZenKit/CMakeLists.txt ]] \
+PORT="${ORBSDK_ROOT}/ports/opengothic"; WORK="${ORBSDK_WORK}/opengothic-${ORBSDK_TARGET}"
+SRC="${OPENGOTHIC_DIR:-}"
+[[ -n ${SRC} ]] || SRC="$("${ORBSDK_ROOT}/scripts/port-source.sh" opengothic)" || exit $?
+[[ -f ${SRC}/lib/Tempest/Engine/CMakeLists.txt && -f ${SRC}/lib/ZenKit/CMakeLists.txt ]] \
   || incomplete "the submodules are not there: git -C ${SRC} submodule update --init --recursive"
+"${ORBSDK_ROOT}/scripts/fetch-x11.sh" >/dev/null || exit $?
 for lib in orbis-mesa sdl2; do
   "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check "${lib}" >/dev/null \
     || incomplete "no current ${lib}; run tools/orbis-portlib.sh build ${lib}"
@@ -48,7 +51,7 @@ printf 'target   %s\nsource   %s\nwork     %s\nportlibs %s\n' "${ORBSDK_TARGET}"
 
 cmake -G Ninja -S "${SRC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PROJECT_OpenGothic_INCLUDE="${SRC}/console/console.cmake" \
+  -DCMAKE_PROJECT_OpenGothic_INCLUDE="${PORT}/console.cmake" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DORBIS_BUILD_PKG=ON \
   -DOG_TITLE_ID="${TITLE_ID}" "-DOG_TITLE=${TITLE}" || die "configure failed"
 cmake --build "${WORK}" --target Gothic2Notr -j "${JOBS}" || die "build failed"

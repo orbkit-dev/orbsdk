@@ -27,9 +27,11 @@ CHECKS="- abi/check.sh
 - tests/target/check.sh
 orbis tests/portlibs/check.sh
 orbis tests/vkloader/check.sh
+orbis tests/x11/check.sh
 orbis tests/examples/build.sh
 prospero tests/portlibs/check.sh
 prospero tests/vkloader/check.sh
+prospero tests/x11/check.sh
 prospero tests/orbabi/check.sh
 prospero tests/prospero-abi/check.sh
 prospero tests/prospero-elf/check.sh

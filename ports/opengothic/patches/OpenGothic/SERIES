@@ -1,0 +1,11 @@
+# The game. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources.
+
+upstream: https://github.com/Try/OpenGothic.git
+ref: 4b89de6add3d80ec77a7eb6e887764e5715a2c1d
+into: .
+submodules: recursive
+
+patch: 0001-a-save-without-a-name-gets-the-world-and-the-day.patch
+  exit: upstream (candidate)
+  exit-why: common/ui/gamemenu.cpp - the game ignores a save without a name, and a controller cannot type one
+  upstream-status: local

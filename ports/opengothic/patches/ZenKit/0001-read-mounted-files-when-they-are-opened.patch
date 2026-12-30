@@ -1,0 +1,213 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c2dee15..17145bd 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -10,6 +10,7 @@ option(ZK_BUILD_SHARED "ZenKit: Build a shared library." OFF)
+ option(ZK_ENABLE_ASAN "ZenKit: Enable sanitizers in debug builds." ON)
+ option(ZK_ENABLE_DEPRECATION "ZenKit: Enable deprecation warnings." ON)
+ option(ZK_ENABLE_INSTALL "ZenKit: Enable CMake install target creation." ON)
++option(ZK_ENABLE_LAZY_VFS "ZenKit: Read mounted files when they are opened, not when they are mounted." OFF)
+ option(ZK_ENABLE_MMAP "ZenKit: Build ZenKit with memory-mapping support." ON)
+ option(ZK_ENABLE_ZIPPED_VDF "ZenKit: Build with support for reading and writing compressed VDF files (Union ZippedStream format)." OFF)
+ option(ZK_ENABLE_FUTURE "ZenKit: Enable breaking changes to be release in a future version" OFF)
+@@ -116,6 +117,13 @@ else ()
+ endif()
+ bs_select_cflags(${ZK_ENABLE_ASAN} _ZK_COMPILE_FLAGS _ZK_LINK_FLAGS)
+ 
++if (ZK_ENABLE_LAZY_VFS)
++    if (ZK_ENABLE_ZIPPED_VDF)
++        message(FATAL_ERROR "ZenKit: ZK_ENABLE_LAZY_VFS does not support ZK_ENABLE_ZIPPED_VDF")
++    endif ()
++    target_compile_definitions(zenkit PRIVATE _ZK_WITH_LAZY_VFS=1)
++endif ()
++
+ bs_check_posix_mmap(_ZK_HAS_MMAP_POSIX)
+ bs_check_win32_mmap(_ZK_HAS_MMAP_WIN32)
+ 
+diff --git a/include/zenkit/Vfs.hh b/include/zenkit/Vfs.hh
+index 2d326eb..c9b14cf 100644
+--- a/include/zenkit/Vfs.hh
++++ b/include/zenkit/Vfs.hh
+@@ -42,6 +42,11 @@ namespace zenkit {
+ 		std::size_t raw_size; ///< The catalog entry size (uncompressed size for zipped files).
+ 		bool zipped;          ///< Whether the file data is stored as a Union ZippedStream.
+ 
++		/// \brief The disk or host file to read from when the file is opened, or `nullptr` if it is in \p memory.
++		///        It has to stay at this path for as long as the node is used.
++		std::shared_ptr<std::filesystem::path const> disk {};
++		std::size_t disk_offset = 0;
++
+ 		VfsFileDescriptor(std::byte const* mem, size_t len, bool del, bool zipped = false, size_t raw_size = 0);
+ 		VfsFileDescriptor(VfsFileDescriptor const& cpy);
+ 		~VfsFileDescriptor() noexcept;
+@@ -207,7 +212,10 @@ namespace zenkit {
+ #endif
+ 
+ 	private:
+-		ZKINT void mount_disk(std::byte const* buf, std::size_t size, VfsOverwriteBehavior overwrite);
++		ZKINT void mount_disk(std::byte const* buf,
++		                      std::size_t size,
++		                      VfsOverwriteBehavior overwrite,
++		                      std::shared_ptr<std::filesystem::path const> const& disk = nullptr);
+ 		ZKINT void save_internal(Write* w, GameVersion version, time_t unix_t, bool compressed) const;
+ 
+ 		VfsNode _m_root;
+diff --git a/src/Vfs.cc b/src/Vfs.cc
+index 690a702..cd794ad 100644
+--- a/src/Vfs.cc
++++ b/src/Vfs.cc
+@@ -42,7 +42,8 @@ namespace zenkit {
+ 	    : memory(mem), size(len), raw_size(raw == 0 ? len : raw), zipped(zip), refcnt(del ? new size_t(1) : nullptr) {}
+ 
+ 	VfsFileDescriptor::VfsFileDescriptor(VfsFileDescriptor const& cpy)
+-	    : memory(cpy.memory), size(cpy.size), raw_size(cpy.raw_size), zipped(cpy.zipped), refcnt(cpy.refcnt) {
++	    : memory(cpy.memory), size(cpy.size), raw_size(cpy.raw_size), zipped(cpy.zipped), disk(cpy.disk),
++	      disk_offset(cpy.disk_offset), refcnt(cpy.refcnt) {
+ 		if (this->refcnt == nullptr) return;
+ 		*this->refcnt += 1;
+ 	}
+@@ -123,9 +124,30 @@ namespace zenkit {
+ 		return true;
+ 	}
+ 
++	static VfsFileDescriptor
++	vfs_file_on_disk(std::shared_ptr<std::filesystem::path const> disk, std::size_t offset, std::size_t size) {
++		VfsFileDescriptor fd {nullptr, size, false};
++		fd.disk = std::move(disk);
++		fd.disk_offset = offset;
++		return fd;
++	}
++
++	static std::unique_ptr<Read> vfs_read_from_disk(VfsFileDescriptor const& fd) {
++		std::vector<std::byte> data(fd.size);
++		std::vector<char> buffer(64 * 1024); // the default one is 4 KiB
++		std::ifstream stream;
++		stream.rdbuf()->pubsetbuf(buffer.data(), static_cast<std::streamsize>(buffer.size()));
++		stream.open(*fd.disk, std::ios::in | std::ios::binary);
++		stream.seekg(static_cast<std::streamoff>(fd.disk_offset));
++		stream.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
++
++		if (!stream) throw std::runtime_error {"Failed to read from " + fd.disk->string()};
++		return Read::from(std::move(data));
++	}
++
+ 	std::unique_ptr<Read> VfsNode::open_read() const {
+ 		auto fd = std::get<VfsFileDescriptor>(_m_data);
+-		auto reader = Read::from(fd.memory, fd.size);
++		auto reader = fd.disk ? vfs_read_from_disk(fd) : Read::from(fd.memory, fd.size);
+ 
+ #ifdef _ZK_WITH_ZIPPED_VDF
+ 		if (fd.zipped) {
+@@ -404,7 +426,10 @@ namespace zenkit {
+ 	}
+ 
+ 	void Vfs::mount_disk(std::filesystem::path const& host, VfsOverwriteBehavior overwrite) {
+-#ifdef _ZK_WITH_MMAP
++#if defined(_ZK_WITH_LAZY_VFS)
++		auto size = std::filesystem::file_size(host);
++		this->mount_disk(nullptr, size, overwrite, std::make_shared<std::filesystem::path const>(host));
++#elif defined(_ZK_WITH_MMAP)
+ 		auto& mem = _m_data_mapped.emplace_back(host);
+ 		this->mount_disk(mem.data(), mem.size(), overwrite);
+ #else
+@@ -543,7 +568,7 @@ namespace zenkit {
+ 		auto root = VfsNode::directory(sourcePath.filename().string());
+ 
+ 		std::function<void(VfsNode*, std::filesystem::path const&)> load_directory =
+-		    [this, &load_directory](VfsNode* parent, std::filesystem::path const& host) {
++		    [&](VfsNode* parent, std::filesystem::path const& host) {
+ 			    for (auto const& ref : std::filesystem::directory_iterator(host)) {
+ 				    auto const& path = ref.path();
+ 				    auto time =
+@@ -553,7 +578,12 @@ namespace zenkit {
+ 					    VfsNode* newP = parent->create(VfsNode::directory(path.filename().string(), time.count()));
+ 					    load_directory(newP, path);
+ 				    } else if (ref.file_size() > 0) {
+-#ifdef _ZK_WITH_MMAP
++#if defined(_ZK_WITH_LAZY_VFS)
++					    auto disk = std::make_shared<std::filesystem::path const>(path);
++					    parent->create(VfsNode::file(path.filename().string(),
++					                                 vfs_file_on_disk(std::move(disk), 0, ref.file_size()),
++					                                 time.count()));
++#elif defined(_ZK_WITH_MMAP)
+ 					    auto& mem = this->_m_data_mapped.emplace_back(path);
+ 					    parent->create(VfsNode::file(path.filename().string(),
+ 					                                 VfsFileDescriptor {mem.data(), mem.size(), false},
+@@ -581,8 +611,13 @@ namespace zenkit {
+ 		}
+ 	}
+ 
+-	void Vfs::mount_disk(std::byte const* buf, std::size_t size, VfsOverwriteBehavior overwrite) {
+-		auto r = Read::from(buf, size);
++	void Vfs::mount_disk(std::byte const* buf,
++	                     std::size_t size,
++	                     VfsOverwriteBehavior overwrite,
++	                     std::shared_ptr<std::filesystem::path const> const& disk) {
++		std::ifstream stream;
++		if (disk) stream.open(*disk, std::ios::in | std::ios::binary);
++		auto r = disk ? Read::from(&stream) : Read::from(buf, size);
+ 
+ 		auto comment = r->read_string(256);
+ 		auto signature = r->read_string(16);
+@@ -625,13 +660,18 @@ namespace zenkit {
+ 		}
+ 
+ 		std::function<bool(VfsNode*)> load_entry =
+-		    [&load_entry, overwrite, catalog_offset, timestamp, zipped, &r, buf, size](VfsNode* parent) {
++		    [&load_entry, overwrite, catalog_offset, timestamp, zipped, &r, buf, size, &disk, &stream](VfsNode* parent) {
+ 			    auto e_name = r->read_string(64);
+ 			    auto e_offset = r->read_uint();
+ 			    auto e_size = r->read_uint();
+ 			    auto e_type = r->read_uint();
+ 			    [[maybe_unused]] auto attributes = r->read_uint();
+ 
++			    if (!stream) {
++				    ZKLOGE("Vfs", "The catalog of %s is damaged", disk->string().c_str());
++				    return true;
++			    }
++
+ 			    // Find the first non-space char from the end (refer #77)
+ 			    auto it = std::find_if(e_name.rbegin(), e_name.rend(), [](char c) {
+ 				    return !std::isspace(static_cast<unsigned char>(c));
+@@ -718,10 +758,9 @@ namespace zenkit {
+ 				    // so ReadZipped can read the compressed stream. raw_size preserves
+ 				    // the catalog entry size for fallback (e.g. raw audio files).
+ 				    auto desc_size = zipped ? (size - e_offset) : static_cast<std::size_t>(e_size);
+-				    (void) parent->create(
+-				        VfsNode::file(e_name,
+-				                      VfsFileDescriptor {buf + e_offset, desc_size, false, zipped, e_size},
+-				                      timestamp));
++				    auto fd = disk ? vfs_file_on_disk(disk, e_offset, e_size)
++				                   : VfsFileDescriptor {buf + e_offset, desc_size, false, zipped, e_size};
++				    (void) parent->create(VfsNode::file(e_name, fd, timestamp));
+ 			    }
+ 
+ 			    return last;
+diff --git a/tests/TestVfs.cc b/tests/TestVfs.cc
+index 9b1edf9..8de4311 100644
+--- a/tests/TestVfs.cc
++++ b/tests/TestVfs.cc
+@@ -9,6 +9,14 @@
+ #include <string>
+ #include <vector>
+ 
++static std::string read_all(zenkit::Read* r) {
++	r->seek(0, zenkit::Whence::END);
++	std::string s(r->tell(), '\0');
++	r->seek(0, zenkit::Whence::BEG);
++	r->read(s.data(), s.size());
++	return s;
++}
++
+ void check_vfs(zenkit::Vfs const& vdf) {
+ 	// Checks if all entries are here
+ 
+@@ -18,6 +26,8 @@ void check_vfs(zenkit::Vfs const& vdf) {
+ 	auto const* config_yml = vdf.find("config.yml");
+ 	CHECK_NE(config_yml, nullptr);
+ 	CHECK(config_yml->type() == zenkit::VfsNodeType::FILE);
++	CHECK_EQ(read_all(config_yml->open_read().get()),
++	         read_all(zenkit::Read::from("./samples/basic.vdf.dir/config.yml").get()));
+ 
+ 	auto const* readme_md = vdf.find("readme.md");
+ 	CHECK_NE(readme_md, nullptr);

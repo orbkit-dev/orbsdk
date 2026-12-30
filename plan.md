@@ -112,6 +112,9 @@ fixes its SDK and the file is deleted") depends on an event with no evidence of 
 | decision-31 | The PS5 deliverable is an installed native title; a payload is only a probe. | accepted, conditional on gate G3 |
 | decision-32 | Sony's declarations come from orbabi, pinned, for both targets. | accepted |
 | decision-33 | Tasks live in beads, not in commits; decisions and documents are markdown under `docs/`. | accepted |
+| decision-34 | The names behind the stubs come from orbabi first, `ps5rs`'s included. | accepted |
+| decision-35 | A program is built from `ports/<program>`; a fork is for a large change. | accepted |
+| decision-36 | Programs get the X11 they expect, over SDL2. | accepted |
 
 The decision records themselves live in `docs/decisions/`, tracked in git, one file each with
 context, decision and consequences. This table is a pointer, not the content.

@@ -1,0 +1,22 @@
+# X.Org's headers, for the X11 that programs get from runtime/x11. See decision-36.
+#
+# scripts/fetch-x11.sh takes the headers below from these release archives and nothing else.
+
+archive: https://www.x.org/releases/individual/proto/xorgproto-2026.1.tar.gz 7fa90e48cbaca6bc4c99d176e88c5c147ab0ed42358e14a0869ee9c8a610ae7e
+archive: https://www.x.org/releases/individual/lib/libX11-1.8.14.tar.gz ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6
+archive: https://www.x.org/releases/individual/lib/libXcursor-1.2.3.tar.xz fde9402dd4cfe79da71e2d96bb980afc5e6ff4f8a7d74c159e1966afb2b2c2c0
+
+header: X11/X.h
+header: X11/Xarch.h
+header: X11/Xatom.h
+header: X11/Xdefs.h
+header: X11/Xfuncproto.h
+header: X11/Xlib.h
+header: X11/Xmd.h
+header: X11/Xos.h
+header: X11/Xosdefs.h
+header: X11/Xresource.h
+header: X11/Xutil.h
+header: X11/keysym.h
+header: X11/keysymdef.h
+header: X11/Xcursor/Xcursor.h

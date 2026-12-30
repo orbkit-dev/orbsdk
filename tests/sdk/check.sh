@@ -85,10 +85,10 @@ OUTS=(tests/g1-smoke/build/g1smoke.elf tests/g1-smoke/build/eboot.bin tests/g1-s
 build_products() {  # $1: label; the rest: the environment
   local label="$1"; shift
   rm -rf "${PW}" "${ORBSDK_ROOT}/tests/g1-smoke/build"
-  for t in g1-smoke examples opengothic; do
+  for t in tests/g1-smoke tests/examples ports/opengothic; do
     env -i HOME="${HOME}" ORBSDK_WORK="${PW}" "ORBSDK_BUILD_DATE=2000-01-01 00:00" "$@" \
-      "${BASH}" "${ORBSDK_ROOT}/tests/${t}/build.sh" > "${WORK}/${label}-${t}.log" 2>&1 \
-      || { tail -5 "${WORK}/${label}-${t}.log" >&2; die "${t} does not build ${label}"; }
+      "${BASH}" "${ORBSDK_ROOT}/${t}/build.sh" > "${WORK}/${label}-${t##*/}.log" 2>&1 \
+      || { tail -5 "${WORK}/${label}-${t##*/}.log" >&2; die "${t} does not build ${label}"; }
   done
   mkdir -p "${WORK}/${label}"
   local i=0

@@ -55,7 +55,9 @@ rm -f "${STAGE}/bin/orbis-create-fself"
 # --- share/orbsdk: what cmake/orbsdk.cmake and the tools find beside themselves -----------------
 S="${STAGE}/share/orbsdk"
 cp -R "${ORBSDK_ROOT}/cmake" "${S}/cmake"
-cp -R "${ORBSDK_ROOT}/runtime/ps4-app" "${ORBSDK_ROOT}/runtime/vkloader" "${S}/runtime/"
+cp -R "${ORBSDK_ROOT}/runtime/ps4-app" "${ORBSDK_ROOT}/runtime/vkloader" "${ORBSDK_ROOT}/runtime/x11" "${S}/runtime/"
+"${ORBSDK_ROOT}/scripts/fetch-x11.sh" >&2
+cp -R "${ORBSDK_BUILD}/x11/include" "${ORBSDK_BUILD}/x11/licenses" "${S}/runtime/x11/"
 cp "${ORBSDK_ROOT}"/tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh,orbis-elf.py,orbis-nids.py} "${S}/tools/"
 # orbis-elf.py imports the NID readers from tools/nids and reads the database from ../nids, the same
 # two relative paths it uses in a checkout (ORB-26, ORB-12).

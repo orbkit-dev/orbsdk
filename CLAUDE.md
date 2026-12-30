@@ -202,25 +202,21 @@ crash report (doc-38).
 
 ## Scope
 
-Task tracking for the product forks (RetroArch, OpenGothic, sonic3air, mesa-ps, SDL2) lives **here**,
+Task tracking for the programs and forks (RetroArch, OpenGothic, sonic3air, mesa-ps, SDL2) lives **here**,
 labelled, not in those repositories. They carry upstream history and are rebased onto it; task churn
 in a rebased branch costs on every rebase.
 
-### Porting a fork onto orbsdk
+### Programs, and the forks that stay
 
-Each product fork gets a branch named **`orbsdk`**, cut from its current PS4 branch (usually
-`ps4-support`). Everything that makes the port build and run on orbsdk goes there — and only there.
+What a program needs from us is in `ports/<program>/`: the pinned commit of upstream, patches, the console's files and
+`build.sh`. A fork is for a large change only. See decision-35; `ports/opengothic` is the example.
 
-- **The PS4 branch is not touched.** It still builds against the predecessor SDK and is what the
-  known-good release comes from. Both must be installable side by side on the console, so the orbsdk
-  build uses its own title id (OpenGothic: `TMPS10023` beside `TMPS10021`).
-- **The orbsdk branch may drop the predecessor.** It does not have to keep building against the SDK's
-  libc++ 11 or the overlay's workarounds. When orbsdk makes a workaround unnecessary, delete it there
-  (OpenGothic's `ps4/cxx20shim/` was deleted this way) rather than guarding it with a switch.
-- **The orbsdk build is driven from this repository** (`tests/<port>/build.sh`), which refuses to run
-  unless the fork is on its orbsdk branch.
-- **Merge the orbsdk branch into the PS4 branch** when the port runs on orbsdk on hardware and the
-  maintainer decides the predecessor build is no longer needed. That merge is the port's migration.
+- **Code that several programs can use goes to `runtime/`**, not into a program's directory.
+- **A fork of ours has the branch `orbsdk`**, which is its default branch. What was there before is `orbsdk_old`. Mesa is
+  the exception: its branch is the one that `ports/orbis-mesa.recipe` pins.
+- **A new build of a program does not replace a version that works** until it is at least as good. Until then it has its
+  own title id, so that both can be installed.
+- **Nothing is sent to an upstream project without the maintainer's consent.**
 
 Repositories this one absorbs — `orbis-compat`, `orbis-porting-kit` — are not forks and get no orbsdk
 branch; their workarounds are removed when they merge in (ORB-22).

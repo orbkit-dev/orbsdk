@@ -16,6 +16,10 @@ of the project, and a fork lives on only when a patch genuinely cannot do the jo
     patches/<family>/<project>/NNNN-<slug>.patch
     patches/<family>/<project>/SERIES
 
+A program that this repository builds itself keeps its series beside its other files, one for each upstream project:
+`ports/<program>/patches/<project>/` (decision-35). `ref:` is then a commit, and `into:` says where in the program's
+sources the project is. `tools/orbis-patch.sh` reads both places.
+
 A family is just a directory: a plain engine, an SDL game or a submodule of a submodule goes beside
 `libretro/` under a name that says where it came from.
 

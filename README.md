@@ -43,7 +43,7 @@ that installs on a console able to run homebrew.
   [`abi/orbis_abi.h`](abi/orbis_abi.h), so a wrong header fails the build and not your program.
 - **One reproducible archive.** The same inputs give the same SDK, byte for byte.
 
-These run on hardware with it: [OpenGothic](https://github.com/orbis-ports/OpenGothic),
+These run on hardware with it: [OpenGothic](ports/opengothic),
 [Sonic 3 A.I.R.](https://github.com/orbis-ports/sonic3air) and
 [RetroArch](https://github.com/orbis-ports/RetroArch) with libretro cores.
 

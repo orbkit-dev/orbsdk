@@ -64,7 +64,7 @@ The members that defined only `orbis_*` names — orbis_env, orbis_log, orbis_sy
 
 Every object in an orbsdk program is built by the pinned compiler, and nothing else. Measured 2026-09-23: `llvm-readelf -p .comment tests/g1-smoke/build/g1smoke.elf` gives `clang version 22.1.8` and no other. Host clang 23.1.1 went with ORB-38; 11.0.0 and 18.1.4 came from the SDK's prebuilt musl `libc.a` and the `libc16_*.o` objects cut out of it, and left with musl (ORB-18, ORB-58).
 
-`tests/opengothic/build.sh` is the check: every `clang version` in the linked executable must be the pinned one, and its list of accounted prebuilt inputs is empty on purpose, so one creeping back in is visible. That script, `tests/sonic3air` and `tests/vkglcts` also fail if the build so much as names `orbis-porting-kit` or `orbis-compat`; nothing is read from either checkout any more (ORB-40, ORB-41).
+`ports/opengothic/build.sh` is the check: every `clang version` in the linked executable must be the pinned one, and its list of accounted prebuilt inputs is empty on purpose, so one creeping back in is visible. That script, `tests/sonic3air` and `tests/vkglcts` also fail if the build so much as names `orbis-porting-kit` or `orbis-compat`; nothing is read from either checkout any more (ORB-40, ORB-41).
 
 `orbis_stat.h` stays in `sysroot/headers`, because OpenGothic's boot probe uses its offset constants. The two functions it declares (`rawKernelFstat`, `sonyStatQword`) were defined in a deleted member and nothing in orbsdk calls them.
 
