@@ -2,8 +2,8 @@
 targets: orbis
 upstream: https://gitlab.freedesktop.org/mesa/mesa.git
 ref: mesa-26.3.3
-fork: git@github.com:orbkit-dev/mesa-ps.git branch console-26.3 (36 commits on top of the release mesa-26.3.3)
-pin: 8ac0b8941f0458376de95c6788473d57a9ab04aa
+fork: git@github.com:orbkit-dev/mesa-ps.git branch console-26.3 (60 commits on top of the release mesa-26.3.3)
+pin: 82c18e921d2166afc9d116f1069324d0004fa30d
 patches: fork - see the branch; the base is named above
 source: $ORBSDK_MESA_SRC
 
