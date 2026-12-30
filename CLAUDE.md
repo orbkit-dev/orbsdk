@@ -202,7 +202,7 @@ this console's normal exit, not a failure.
 
 ## Scope
 
-Task tracking for the product forks (RetroArch, OpenGothic, sonic3air, mesa-ps4, SDL2) lives **here**,
+Task tracking for the product forks (RetroArch, OpenGothic, sonic3air, mesa-ps, SDL2) lives **here**,
 labelled, not in those repositories. They carry upstream history and are rebased onto it; task churn
 in a rebased branch costs on every rebase.
 

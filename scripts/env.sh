@@ -14,7 +14,7 @@
 #   ORBSDK_ROOT        this checkout
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
 #   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
-#   ORBSDK_MESA_SRC    mesa-ps4 checkout                override: ORBIS_MESA_SRC
+#   ORBSDK_MESA_SRC    mesa-ps checkout                 override: ORBIS_MESA_SRC
 #   ORBSDK_SDL2_SRC    SDL2 checkout (orbis-2.32)       override: ORBIS_SDL2_DIR
 #   ORBSDK_LIBORBISPKG_SRC  LibOrbisPkg fork checkout   override: LIBORBISPKG_DIR
 #   ORBSDK_OPENGOTHIC  OpenGothic checkout              override: OPENGOTHIC_DIR
@@ -103,7 +103,7 @@ if [[ -n ${ORBIS_SDK:-} ]]; then
 fi
 
 ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
-ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps4}"
+ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps}"
 ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
 ORBSDK_LIBORBISPKG_SRC="${LIBORBISPKG_DIR:-${ORBSDK_PORTS}/LibOrbisPkg}"
 ORBSDK_OPENGOTHIC="${OPENGOTHIC_DIR:-${ORBSDK_PORTS}/OpenGothic}"

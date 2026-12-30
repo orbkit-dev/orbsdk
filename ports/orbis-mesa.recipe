@@ -1,20 +1,20 @@
-# Mesa for the PS4: EGL, GLES, gallium (zink) and RADV. See doc-13.
+# Mesa for the consoles: EGL, GLES, gallium (zink) and RADV. See doc-13.
 targets: orbis
 upstream: https://gitlab.freedesktop.org/mesa/mesa.git
-ref: main
-fork: git@github.com:orbis-ports/mesa-ps4.git branch orbsdk (from orbis, 52 commits on top of ac2f18a914963e, upstream main 2026-08-04)
-pin: fbae286fd75643f0ee99bfcd7d102f675cfd6996
+ref: mesa-26.3.3
+fork: git@github.com:orbkit-dev/mesa-ps.git branch console-26.3 (36 commits on top of the release mesa-26.3.3)
+pin: 8ac0b8941f0458376de95c6788473d57a9ab04aa
 patches: fork - see the branch; the base is named above
 source: $ORBSDK_MESA_SRC
 
-# meson into $ORBSDK_MESA_BUILD, then mesa-ps4's packaging project (compiles nothing) into the prefix.
+# meson into $ORBSDK_MESA_BUILD, then mesa-ps's packaging project (compiles nothing) into the prefix.
 build: $ORBSDK_ROOT/ports/orbis-mesa.sh
 
 # Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
 # against (ORB-58).
 build-dir: $ORBSDK_WORK/orbsdk-mesa
 
-version: 26.3.0-devel
+version: 26.3.3
 version-from: lib/pkgconfig/orbis-mesa-gl.pc
 
 find-package: OrbisMesa

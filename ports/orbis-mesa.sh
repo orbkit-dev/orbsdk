@@ -4,8 +4,8 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# meson builds into $ORBSDK_MESA_BUILD with mesa-ps4's own options and orbsdk's cross file,
-# <root>/bin/orbis.ini (ORB-13). mesa-ps4's build-support/orbis/portlib then installs the archives, Mesa's headers and
+# meson builds into $ORBSDK_MESA_BUILD with mesa-ps's own options and orbsdk's cross file,
+# <root>/bin/orbis.ini (ORB-13). mesa-ps's build-support/orbis/portlib then installs the archives, Mesa's headers and
 # the OrbisMesa and ZLIB packages into $ORBSDK_PORTLIBS; it compiles nothing.
 set -euo pipefail
 
@@ -33,7 +33,10 @@ CROSS="${WORK}/cross"
 [[ -s ${PREFIX}/lib/libc++.a ]]              || incomplete "no runtimes; run scripts/build-runtimes.sh"
 [[ -x ${ORBSDK_LLVM_BIN}/clang ]]                        || incomplete "no pinned clang; run scripts/fetch-llvm.sh"
 command -v nix >/dev/null                    || incomplete "nix is not on PATH; Mesa's host build tools come from nixpkgs#mesa"
-[[ -d ${ORBSDK_MESA_SRC}/subprojects/zlib-1.3.1 ]]      || incomplete "zlib subproject missing; run mesa-ps4's own build once"
+# The setup below runs with nodownload, so a fresh checkout gets zlib here; the wrap file has its hash.
+[[ -d ${ORBSDK_MESA_SRC}/subprojects/zlib-1.3.1 ]] \
+  || ( cd "${ORBSDK_MESA_SRC}" && nix develop nixpkgs#mesa --command meson subprojects download zlib ) \
+  || incomplete "meson could not download the zlib subproject"
 
 mkdir -p "${CROSS}/lib/pkgconfig"
 
@@ -46,7 +49,7 @@ rm -f "${CROSS}/orbis.ini"
 printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" rev-parse --short HEAD)"
 printf 'build    %s\n' "${BUILD}"
 
-# --- configure: mesa-ps4's own options ------------------------------------------------
+# --- configure: mesa-ps's own options ------------------------------------------------
 BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" sysroot | shasum -a 256 | cut -c1-40)"
 # meson --reconfigure keeps the link arguments of the cross file it was set up with; a changed cross
 # file needs --wipe.
@@ -64,7 +67,7 @@ fi
     -Dopengl=true -Dgles1=enabled -Dgles2=enabled \
     -Degl=enabled -Dglx=disabled -Dgbm=disabled -Dglvnd=disabled \
     -Dvideo-codecs= -Dllvm=disabled -Dxmlconfig=disabled -Dbuildtype=release \
-    -Dplatforms=orbis -Dzlib=enabled -Dshader-cache=enabled -Dforce_fallback_for=zlib \
+    -Dplatforms=console -Dzlib=enabled -Dshader-cache=enabled -Dforce_fallback_for=zlib \
     "-Dradv-build-id=${BUILD_ID}" ) || die "meson setup failed"
 cp "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini"; cp "${ORBSDK_BIN}/orbis-common.cfg" "${BUILD}/.orbsdk-common.cfg"
 
@@ -87,7 +90,7 @@ printf '#include <sys/types.h>\n_Static_assert(sizeof(mode_t) == 2, "mode_t is n
 
 : > "${BUILD}/.orbsdk"
 
-# --- install: mesa-ps4's packaging project ---------------------------------------------------------
+# --- install: mesa-ps's packaging project ---------------------------------------------------------
 PKGB="${WORK}/portlib"
 rm -rf "${PKGB}"
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_MESA_SRC}/build-support/orbis/portlib" -B "${PKGB}" \

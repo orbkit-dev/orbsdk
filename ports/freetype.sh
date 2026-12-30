@@ -8,7 +8,7 @@
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
 # ⚠ THIS IS THE FIRST PORTLIB THAT FETCHES ITS OWN SOURCE. Mesa and SDL2 build from sibling
-# checkouts this project maintains (mesa-ps4, SDL2), and zlib rides along inside Mesa's wrap. There
+# checkouts this project maintains (mesa-ps, SDL2), and zlib rides along inside Mesa's wrap. There
 # is no orbis-ports FreeType fork and nothing here needs one: FreeType builds on this sysroot
 # unpatched. So the source arrives the way the pinned LLVM and FreeBSD do — a tarball, a recorded
 # sha256, and an extraction under ORBIS_CACHE that no repository sees.

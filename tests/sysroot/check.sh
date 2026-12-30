@@ -87,7 +87,7 @@ scan() { grep -rhoE '#include <orbis/[A-Za-z0-9_/]+\.h>' "$1" \
          | sed 's/.*<//; s/>//' | LC_ALL=C sort -u; }
 want="${W}/want"; : > "${want}"
 scan "${ORBSDK_ROOT}" >> "${want}"
-for d in RetroArch OpenGothic sonic3air mesa-ps4 SDL2; do
+for d in RetroArch OpenGothic sonic3air mesa-ps SDL2; do
   p="${ORBSDK_PORTS}/${d}"
   if [[ ! -d ${p} ]]; then note "${d} is not checked out; its includes were not scanned"; continue; fi
   br="$(git -C "${p}" branch --show-current 2>/dev/null || true)"
