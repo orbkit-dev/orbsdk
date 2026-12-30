@@ -3,7 +3,7 @@ id: doc-29
 title: 'Working with the PS5 console: services, launch, and reading klog'
 type: guide
 created_date: '2026-12-29 13:10'
-updated_date: '2026-12-29 13:10'
+updated_date: '2026-12-30 12:00'
 ---
 **Status: measured on one PS5 on firmware 13.60, on 2026-12-29, with two titles orbsdk did not build and with
 orbsdk's own `tests/prospero-hello`.**
@@ -172,7 +172,18 @@ what each field means.
 **A title that returns from `main` ends as on the PS4**: klog has `calls exit() exit_value=0`, then a crash report with
 `SIGSYS`, and the console shows an error. That report is not a failure of the program.
 
-## 7. Still open
+## 7. Many small writes to a file are slowed down
+
+**Buffer a log before writing it to `/data`.** The Vulkan CTS flushed its log after every element, which made about 700 small
+`sceKernelWrite` calls per second. For about 30 s that worked. Then one write in every 0.96 s blocked for about 0.5 s, and of
+56 s of the run 46 s were file writes. With one flush for each test, all 1148 tests ran in 25 s; before that they took 20
+minutes. Measured on 2026-12-30.
+
+Where the limit is was not measured, neither for the number of calls nor for their size.
+
+A program that uses the GPU also has to give the system a point where it may suspend it (doc-36, section 3).
+
+## 8. Still open
 
 - Whether a `.pkg` written by us installs.
 - Which fields of `param.json` are needed. Ours has `0x0` for both versions.

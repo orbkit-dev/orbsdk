@@ -3,7 +3,7 @@ id: doc-4
 title: 'Working with the console: deploy, logs, and reading klog'
 type: guide
 created_date: '2026-09-21 07:33'
-updated_date: '2026-09-23 12:21'
+updated_date: '2026-12-30 12:00'
 ---
 How a build gets onto the PlayStation 4, how its output gets back, and how to read what comes back.
 Every rule was learned rather than assumed — the first G1 runs on 2026-09-21, and the crash reports
@@ -154,6 +154,25 @@ loader's behaviour: `libc.sprx` naming `libSceFios2.prx` does not say the loader
 it in `/app0` rather than beside it in `/system/common/lib`. That part came from a package that failed on
 hardware against a control package that did not. Read the graph first; it narrows what the run has to
 answer, and it does not replace it.
+
+## 6. A program that uses the GPU has to say when a frame is complete
+
+The system stops the GPU only where the program called `sceGnmSubmitDone`. If the program never does, closing it from the
+menu ends in a crash report, seen on 2026-09-20 and again on 2026-12-29:
+
+    ### Can't suspend pid:<pid>. submitDone() is not called. <numbers>
+    # exception: 0xa0d0c00a (CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC)
+
+With the call, the system suspended the program in 99 ms. Measured on 2026-12-29 with a program written for this:
+
+- The call takes about 14 us, and small work finishes sooner after it: one small submission took 75 us until the program saw its
+  end, and 903 us without the call.
+- The next submission waits until the GPU has finished the earlier work. With the call after each of eight fills of 128 MiB, a
+  submission took 985 us, against 15 us without it. So call it once for a frame, not after each submission.
+
+The numbers are from the Mesa work's recordings `ps4-submitdone-1.log` and `ps4-submitdone-2.log`, which stay outside the
+repository. The Mesa fork does it since commit `4fb02e37677`. The PlayStation 5 has another call for this, `sceAgcSuspendPoint`
+(doc-36, section 3).
 
 ## Related
 
