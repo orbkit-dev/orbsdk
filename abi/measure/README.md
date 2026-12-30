@@ -13,6 +13,7 @@ build input. It is kept so that a claim can be checked without repeating the wor
 | `prospero-runtime-2026-12-29.klog` | `tests/prospero-runtime` on a PS5, firmware 13.60, in the folder of the G3 title. Reduced to the program's own lines and its end | doc-33 |
 | `prospero-abi-2026-12-29.klog` | `tests/prospero-abi` on a PS5, firmware 13.60, in the folder of the G3 title. Reduced to the program's own lines and its end | doc-34 |
 | `ucontext-2026-12-29.klog` | `tests/ucontext` on a PS4 and a PS5: the signal frame. Reduced to the program's own lines. On the PS5 it still checked `mc_fsbase`, hence its two failures | doc-34 |
+| `sony-structs-2026-12-30.klog` | `tests/sony-structs` (`a6d3c00`) on a PS4, firmware 11.00, with a person at the pad. Reduced to the program's own lines. ⚠ The three `turn` lines prove nothing; doc-37 | doc-37 |
 
 ## What these establish
 

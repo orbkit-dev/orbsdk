@@ -1,0 +1,159 @@
+stamp    commit a6d3c00   package sony-structs-ORBS00041   title ORBS00041
+stamp    firmware 11.008.001 (0x11008001), rc 0
+sce.step      begin control
+sce.sigempty  rc 0/0, wrote [0, 16) = 16 bytes of a 1024-byte buffer; 0 hole(s) totalling 0 bytes; 0 byte(s) in the 0xAA run only, 0 in the 0x55 run only
+sce.note      sigempty: returned 0x00000000 errno 0, then 0x00000000 errno 0
+sce.sigempty  0000: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa
+sce.note      user service 0x00000000, initial user 0x00000000
+sce.step      begin video
+sce.note      video: open 0x4e110100, memory 0x00000000
+sce.flip0     rc 0/0, wrote [0, 60) = 60 bytes of a 1024-byte buffer; 1 hole(s) totalling 8 bytes; 0 byte(s) in the 0xAA run only, 0 in the 0x55 run only
+sce.note      flip0: returned 0x00000000 errno 0, then 0x00000000 errno 0
+sce.flip0     0000: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ff ff ff ff ff ff ff ff
+sce.flip0     0020: 00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa  00 00 00 00 00 00 00 00  ff ff ff ff aa aa aa aa
+sce.note      video: register 0x00000000
+sce.step      begin flips
+sce.note      flips: before: time 1625665 us, tsc 3c40f2698ab: +00=0 +08=0 +10=0 +18=ffffffffffffffff +20=0 +28=0 +30=0 +38=ffffffff
+sce.note      flips: submitted buffer 0, argument 0xa0b0c0d00000000 at 1625677 us, tsc 3c40f26e47f, rc 0x00000000
+sce.note      flips: changed: time 1625792 us, tsc 3c40f29b017: +00=0 +08=0 +10=0 +18=ffffffffffffffff +20=0 +28=0 +30=100000000 +38=ffffffff
+sce.note      flips: changed: time 1629736 us, tsc 3c40f899d6d: +00=1 +08=18dd47 +10=3c40f842477 +18=a0b0c0d00000000 +20=3c40f270cdf +28=0 +30=0 +38=0
+sce.note      flips: submitted buffer 0, argument 0xa0b0c0d00000010 at 1746708 us, tsc 3c41aa64963, rc 0x00000000
+sce.note      flips: submitted buffer 1, argument 0xa0b0c0d00000011 at 1746784 us, tsc 3c41aa81d7a, rc 0x00000000
+sce.note      flips: submitted buffer 0, argument 0xa0b0c0d00000012 at 1746807 us, tsc 3c41aa8af4e, rc 0x00000000
+sce.note      flips: changed: time 1746841 us, tsc 3c41aa98410: +00=1 +08=18dd47 +10=3c40f842477 +18=a0b0c0d00000000 +20=3c40f270cdf +28=0 +30=300000000 +38=0
+sce.note      flips: changed: time 1763720 us, tsc 3c41c43ffcb: +00=2 +08=1ae6a3 +10=3c41c31f662 +18=a0b0c0d00000010 +20=3c41aa6b525 +28=0 +30=200000000 +38=0
+sce.note      flips: changed: time 1779810 us, tsc 3c41dcb4db3: +00=3 +08=1b27cc +10=3c41dc7a517 +18=a0b0c0d00000011 +20=3c41aa84964 +28=0 +30=100000000 +38=1
+sce.note      flips: changed: time 1796741 us, tsc 3c41f670e5d: +00=4 +08=1b68f6 +10=3c41f5d5790 +18=a0b0c0d00000012 +20=3c41aa8cee6 +28=0 +30=0 +38=0
+sce.flip      rc 0/0, wrote [0, 60) = 60 bytes of a 1024-byte buffer; 1 hole(s) totalling 8 bytes; 0 byte(s) in the 0xAA run only, 0 in the 0x55 run only
+sce.note      flip: returned 0x00000000 errno 0, then 0x00000000 errno 0
+sce.flip      0000: 04 00 00 00 00 00 00 00  f6 68 1b 00 00 00 00 00  90 57 5d 1f c4 03 00 00  12 00 00 00 0d 0c 0b 0a
+sce.flip      0020: e6 ce a8 1a c4 03 00 00  aa aa aa aa aa aa aa aa  00 00 00 00 00 00 00 00  00 00 00 00 aa aa aa aa
+sce.vblank    rc 0/0, wrote [0, 33) = 33 bytes of a 1024-byte buffer; 1 hole(s) totalling 8 bytes; 0 byte(s) in the 0xAA run only, 0 in the 0x55 run only
+sce.note      vblank: returned 0x00000000 errno 0, then 0x00000000 errno 0
+sce.vblank    0000: 0f 00 00 00 00 00 00 00  a3 6d 1c 00 00 00 00 00  63 3a b4 25 c4 03 00 00  aa aa aa aa aa aa aa aa
+sce.vblank    0020: 00 aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa  aa aa aa aa aa aa aa aa
+sce.note      vblank: time 1867885 us, tsc 3c4262937cd: +00=f +08=1c6da3 +10=3c425b43a63 +18=0 +20=0
+sce.note      vblank: time 2118708 us, tsc 3c43dfd0821: +00=1e +08=203f2a +10=3c43d7a0cc5 +18=0 +20=0
+sce.note      vblank: time 2369717 us, tsc 3c455d55f41: +00=2d +08=2410b7 +10=3c45540003a +18=0 +20=0
+sce.note      vblank: time 2620708 us, tsc 3c46dad4a65: +00=3c +08=27e240 +10=3c46d05e26c +18=0 +20=0
+sce.step      begin pad
+sce.note      pad: init 0x00000000, open 0x03120700
+sce.padinfo   rc 0/0, wrote [0, 28) = 28 bytes of a 1024-byte buffer; 0 hole(s) totalling 0 bytes; 0 byte(s) in the 0xAA run only, 0 in the 0x55 run only
+sce.note      padinfo: returned 0x00000000 errno 0, then 0x00000000 errno 0
+sce.padinfo   0000: a4 70 33 42 80 07 ae 03  0d 0d 00 01 01 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 aa aa aa aa
+sce.padstate  rc 0/0, wrote [0, 120) = 120 bytes of a 1024-byte buffer; 0 hole(s) totalling 0 bytes; 0 byte(s) in the 0xAA run only, 0 in the 0x55 run only
+sce.note      padstate: returned 0x00000000 errno 0, then 0x00000000 errno 0
+sce.padstate  0000: 00 00 00 00 85 7b 7c 7b  00 00 00 00 7c d0 a6 b8  c7 9b 0e b9 fd 1a 82 b8  00 00 80 3f 7e 09 e6 3d
+sce.padstate  0020: 97 f2 76 3f 81 97 e1 3d  db 9b 0d bb 0d a5 8a ba  2f af 86 ba 00 00 00 00  00 00 00 00 00 00 00 00
+sce.padstate  0040: 00 00 00 00 00 00 00 00  00 00 00 00 01 00 00 00  cd 69 30 00 00 00 00 00  00 00 00 00 00 00 00 00
+sce.padstate  0060: 00 00 00 00 00 00 00 00  01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  aa aa aa aa aa aa aa aa
+sce.step      begin buttons
+sce.note      button: CROSS: bits 0x00004000, most at +08 0, at +09 0
+sce.note      button: CIRCLE: bits 0x00002000, most at +08 0, at +09 0
+sce.note      button: SQUARE: bits 0x00008000, most at +08 0, at +09 0
+sce.note      button: TRIANGLE: bits 0x00001000, most at +08 0, at +09 0
+sce.note      button: UP: bits 0x00000010, most at +08 0, at +09 0
+sce.note      button: RIGHT: bits 0x00000020, most at +08 0, at +09 0
+sce.note      button: DOWN: bits 0x00000040, most at +08 0, at +09 0
+sce.note      button: LEFT: bits 0x00000080, most at +08 0, at +09 0
+sce.note      button: L1: bits 0x00000400, most at +08 0, at +09 0
+sce.note      button: R1: bits 0x00000800, most at +08 0, at +09 0
+sce.note      button: L2 (all the way): bits 0x00000100, most at +08 255, at +09 0
+sce.note      button: R2 (all the way): bits 0x00000200, most at +08 0, at +09 255
+sce.note      button: L3 (press the left stick): bits 0x00000002, most at +08 0, at +09 0
+sce.note      button: R3 (press the right stick): bits 0x00000004, most at +08 0, at +09 0
+sce.note      button: OPTIONS: bits 0x00000008, most at +08 0, at +09 0
+sce.note      button: the TOUCH PAD (click it): bits 0x00100000, most at +08 0, at +09 0
+sce.step      begin positions
+sce.note      position 1: Lay the pad flat on a table.
+sce.note      position 1: state at 38053723 us
+sce.note      position 1: +00 00 40 00 00  85 7d 7d 7d  00 00 00 00  a6 12 41 bd  b8 26 94 be  ca f8 c7 bd
+sce.note      position 1: +18 b3 78 73 3f  0b 78 0a 3d  36 55 73 3f  e2 2b 3d 3e  ed 11 9a b8  8f bc 95 ba
+sce.note      position 1: +30 3e b8 4c ba  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 1: +48 00 00 00 00  01 00 00 00  e8 a4 44 02  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 1: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 2: Hold the pad upright: the light bar points UP to the ceiling.
+sce.note      position 2: state at 47446729 us
+sce.note      position 2: +00 00 40 00 00  85 7d 7d 7d  00 00 00 00  fb 13 33 3f  78 eb 4e be  e7 7d ae 3d
+sce.note      position 2: +18 ea 1c 2e 3f  19 f7 0a 3d  21 05 63 3e  ad 41 82 bf  50 04 96 3d  c4 6c 01 bd
+sce.note      position 2: +30 3c fe 53 3d  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 2: +48 00 00 00 00  01 00 00 00  46 f6 d3 02  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 2: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 3: Hold the pad on its LEFT side: the left grip is DOWN.
+sce.note      position 3: state at 54943754 us
+sce.note      position 3: +00 00 40 00 00  85 7d 7d 7d  00 00 00 00  59 a7 a7 3e  f4 53 62 3e  86 a5 23 3f
+sce.note      position 3: +18 7e e6 28 3f  24 73 80 3f  50 ae 75 3d  78 82 cc 3c  35 45 63 bc  ff 41 14 3a
+sce.note      position 3: +30 a6 5d 33 bc  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 3: +48 00 00 00 00  01 00 00 00  16 5c 46 03  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 3: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 4: Push the LEFT stick fully to the LEFT.
+sce.note      position 4: state at 62265731 us
+sce.note      position 4: +00 00 40 00 00  00 8c 7d 7d  00 00 00 00  a7 3b d7 3e  61 7b 96 be  fd c5 0c 3d
+sce.note      position 4: +18 e3 94 5b 3f  79 70 8e 3d  b2 66 1e 3f  36 e4 3e bf  12 7d 10 be  0c 43 03 3d
+sce.note      position 4: +30 dd 86 af be  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 4: +48 00 00 00 00  01 00 00 00  c5 11 b6 03  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 4: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 5: Push the LEFT stick fully UP.
+sce.note      position 5: state at 66191726 us
+sce.note      position 5: +00 00 40 00 00  78 00 7d 7d  00 00 00 00  bc b0 d5 3e  02 82 92 be  cd 51 35 3d
+sce.note      position 5: +18 12 83 5c 3f  42 74 8c 3d  0e a4 2f 3f  87 07 3d bf  c7 70 5b 3c  1d 36 43 ba
+sce.note      position 5: +30 55 0c 66 be  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 5: +48 00 00 00 00  01 00 00 00  34 00 f2 03  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 5: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 6: Push the RIGHT stick fully to the LEFT.
+sce.note      position 6: state at 71213725 us
+sce.note      position 6: +00 00 40 00 00  83 7a 01 8a  00 00 00 00  ae bf ee 3e  1e e7 a5 be  eb 66 b2 3d
+sce.note      position 6: +18 8e 8a 51 3f  17 54 9d 3d  2c aa 22 3f  e1 3c 52 bf  eb 70 cc 3d  5e 9e 8f 3d
+sce.note      position 6: +30 9c 19 55 bd  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 6: +48 00 00 00 00  01 00 00 00  67 a1 3e 04  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 6: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 7: Push the RIGHT stick fully UP.
+sce.note      position 7: state at 73518830 us
+sce.note      position 7: +00 00 40 00 00  83 7a 7d 00  00 00 00 00  22 2f f1 3e  cc 92 a0 be  1e 9f c7 3d
+sce.note      position 7: +18 34 95 51 3f  19 36 70 3d  19 18 26 3f  f1 0e 53 bf  1c 4e 88 bd  87 06 1f bd
+sce.note      position 7: +30 5e a9 0d be  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 7: +48 00 00 00 00  01 00 00 00  89 ce 61 04  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 7: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 8: Hold one finger in the TOP LEFT corner of the touch pad.
+sce.note      position 8: state at 84611830 us
+sce.note      position 8: +00 00 40 00 00  83 7a 82 7c  00 00 00 00  0e 8b f1 3e  16 73 52 be  2d 02 92 3d
+sce.note      position 8: +18 88 be 5a 3f  06 ec 53 3e  a7 c1 de 3e  c0 9b 4e bf  a0 b1 f8 3d  6b 1a f1 3d
+sce.note      position 8: +30 5a 4b de bd  01 00 00 00  00 00 00 00  6b 00 79 00  29 00 00 00  00 00 00 00
+sce.note      position 8: +48 00 00 00 00  01 00 00 00  d4 0a 0b 05  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 8: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 9: Hold one finger in the BOTTOM RIGHT corner of the touch pad.
+sce.note      position 9: state at 88124723 us
+sce.note      position 9: +00 00 40 00 00  83 7a 82 7d  00 00 00 00  fb 1a 00 3f  6e 51 77 be  63 7b 11 3e
+sce.note      position 9: +18 62 b6 51 3f  c9 9a 2a 3e  4b b5 96 3e  d0 70 4d bf  00 83 f2 bd  79 f2 ad 3d
+sce.note      position 9: +30 99 7b 04 bf  01 00 00 00  00 00 00 00  07 07 60 03  2a 00 00 00  00 00 00 00
+sce.note      position 9: +48 00 00 00 00  01 00 00 00  6b a3 40 05  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 9: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 10: Hold TWO fingers on the touch pad.
+sce.note      position 10: state at 92132723 us
+sce.note      position 10: +00 00 40 00 00  82 7a 82 7d  00 00 00 00  b3 4c 00 3f  7e fe 6d be  56 42 bc 3d
+sce.note      position 10: +18 8d 16 54 3f  ab e0 d9 3d  6a 12 0a 3f  14 5c 6b bf  b3 19 6a be  79 f2 ad 3d
+sce.note      position 10: +30 d5 78 00 bc  02 00 00 00  00 00 00 00  a1 04 69 02  2d 00 00 00  68 01 4d 01
+sce.note      position 10: +48 2e 00 00 00  01 00 00 00  1c d5 7d 05  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      position 10: +60 00 00 00 00  00 00 00 00  01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00
+sce.note      turn: Tilt the light bar UP, fast. largest at +28 -0.279, +2c -0.086, +30 -0.122
+sce.note      turn: Turn the pad LEFT like a steering wheel, fast. largest at +28 7.332, +2c 16.965, +30 10.813
+sce.note      turn: Turn the pad LEFT flat on the table, fast. largest at +28 -8.979, +2c -0.775, +30 -1.566
+sce.step      begin light-motors
+sce.note      light: byte 0 is 255: rc 0x00000000, the person says: red
+sce.note      light: byte 1 is 255: rc 0x00000000, the person says: green
+sce.note      light: byte 2 is 255: rc 0x00000000, the person says: blue
+sce.note      motor: byte 0 is 255: rc 0x00000000, the person says: cannot tell
+sce.note      motor: byte 1 is 255: rc 0x00000000, the person says: right
+sce.step      begin dialog
+sce.note      ime: module 0x00000000, common dialog 0x00000000
+sce.note      ime: confirm: init 0x00000000
+sce.note      ime: confirm: status 1 at 214232644 us
+sce.note      ime: confirm: status 2 at 218547796 us
+sce.note      ime: confirm: result rc 0x00000000, words 1 0 0 0 | 0 0 0 0, 0 characters in the buffer
+sce.note      ime: confirm: term 0x00000000
+sce.note      ime: cancel: init 0x00000000
+sce.note      ime: cancel: status 1 at 218914027 us
+sce.note      ime: cancel: status 2 at 223644806 us
+sce.note      ime: cancel: result rc 0x00000000, words 0 0 0 0 | 0 0 0 0, 1 characters in the buffer
+sce.note      ime: cancel: term 0x00000000
+sce.step      done
