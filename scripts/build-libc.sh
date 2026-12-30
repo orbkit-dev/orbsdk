@@ -43,6 +43,12 @@ fi
 # ⚠ THE PATCH LIST IS READ AT CONFIGURE TIME, so a new patch in runtime/libc/patches reaches nothing
 # until meson reconfigures — and the build then succeeds, quietly compiling the pinned source. That
 # cost one console run. The stamp is over the patches' names and contents. ORB-58.
+# Another FreeBSD or another compiler: start again, because the build directory remembers both.
+WANT_SOURCES="$(cat "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/llvm.lock")"
+if [[ -d ${OUT} && $(cat "${OUT}/.orbsdk-sources" 2>/dev/null) != "${WANT_SOURCES}" ]]; then
+  printf 'sources  the FreeBSD or LLVM pin changed; removing %s\n' "${OUT}"
+  rm -rf "${OUT}"
+fi
 patch_stamp() { find "${ORBSDK_ROOT}/runtime/libc/patches" -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-16; }
 WANT_PATCHES="$(patch_stamp)"
 if [[ -f ${OUT}/build.ninja && $(cat "${OUT}/.orbsdk-patches" 2>/dev/null) != "${WANT_PATCHES}" ]]; then
@@ -55,6 +61,7 @@ if [[ ! -f ${OUT}/build.ninja ]]; then
     "${MESON[@]}" >/dev/null || die "meson setup failed; see ${OUT}/meson-logs"
 fi
 printf '%s\n' "${WANT_PATCHES}" > "${OUT}/.orbsdk-patches"
+printf '%s\n' "${WANT_SOURCES}" > "${OUT}/.orbsdk-sources"
 ninja -C "${OUT}" >"${OUT}/ninja.log" 2>&1 || { tail -40 "${OUT}/ninja.log" >&2; die "the libc does not build; the whole log is ${OUT}/ninja.log"; }
 [[ -s ${OUT}/libc.a ]] || die "no libc.a in ${OUT}"
 

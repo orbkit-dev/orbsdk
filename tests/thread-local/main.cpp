@@ -99,10 +99,52 @@ void* detached(void* flag) {
   return nullptr;
 }
 
+// What pthread_create does with the caller's attributes, when it makes the stack larger and when it fails.
+void* own_policy(void* out) {
+  int* v = static_cast<int*>(out);
+  sched_param p = {};
+  v[2] = pthread_getschedparam(pthread_self(), &v[0], &p);
+  v[1] = p.sched_priority;
+  return nullptr;
+}
+void attributes() {
+  pthread_attr_t a;
+  pthread_t t;
+  int main_policy = 0, seen[3] = {-1, -1, -1};
+  sched_param p = {};
+  pthread_getschedparam(pthread_self(), &main_policy, &p);
+  const int wanted = p.sched_priority + 1;
+  p.sched_priority = wanted;
+  pthread_attr_init(&a);
+  const int r1 = pthread_attr_setschedpolicy(&a, main_policy);
+  const int r2 = pthread_attr_setschedparam(&a, &p);
+  const int r3 = pthread_attr_setinheritsched(&a, PTHREAD_EXPLICIT_SCHED);
+  const int rc = pthread_create(&t, &a, own_policy, seen);
+  if (rc == 0) pthread_join(t, nullptr);
+  say("     asked for policy %d priority %d (rc %d %d %d), created %d, has policy %d priority %d (rc %d)",
+      main_policy, wanted, r1, r2, r3, rc, seen[0], seen[1], seen[2]);
+  check(rc == 0 && seen[1] == wanted, "a thread has the priority its creator chose");
+  pthread_attr_destroy(&a);
+}
+// The last thing this program does with threads: the thread library moves the place for the next stack by the size it
+// was asked for, after a failure too, so nothing can be created afterwards.
+void impossible_stack() {
+  pthread_attr_t a;
+  pthread_t t;
+  int seen[3];
+  pthread_attr_init(&a);
+  pthread_attr_setstacksize(&a, size_t(1) << 46);
+  const int failed = pthread_create(&t, &a, own_policy, seen);
+  say("     a stack of 64 TiB: %d (0x%x)", failed, unsigned(failed));
+  check(failed > 0 && failed < 200, "a thread that cannot be made gives an errno");
+  pthread_attr_destroy(&a);
+}
+
 }  // namespace
 
 int main() {
   say("begin %s", TL_BUILD);
+  attributes();
 
   std::thread([] { object.text = "returns"; }).join();
   check(dropped == 1, "a thread that returns destroys its object once");
@@ -142,6 +184,8 @@ int main() {
   const size_t after = memory("after 400 threads");
   check(dropped == 400, "400 threads destroy 400 objects");
   check(before != 0 && after < before + 1024 * 1024, "and leave less than 1 MiB in malloc");
+
+  impossible_stack();
 
   at_exit.used = true;
   say("main returns with %d failed; without a line about exit() the main thread's object is a failure too", failures.load());

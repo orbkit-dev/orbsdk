@@ -115,6 +115,8 @@ function(orbis_create_pkg target)
     --icon     "${_icon}")
   foreach(_extra IN LISTS ARG_EXTRA_FILES)
     list(APPEND _args --extra "${_extra}")
+    string(REGEX REPLACE ":.*" "" _extra "${_extra}")
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${_extra}")
   endforeach()
   add_custom_command(TARGET ${target} POST_BUILD
     COMMAND "${ORBSDK_TOOLS}/make-pkg.sh" ${_args}

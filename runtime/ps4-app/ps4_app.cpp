@@ -295,8 +295,8 @@ static bool frameKlogWanted() {
 void formatLine(char* buf, size_t sz, const char* fmt, va_list ap) {
   const int n = vsnprintf(buf,sz-2,fmt,ap);
   size_t len = (n<0) ? 0u : size_t(n);
-  if(len>sz-2)
-    len = sz-2;
+  if(len>sz-3)   // vsnprintf cut it: sz-3 characters and a zero
+    len = sz-3;
   if(len==0 || buf[len-1]!='\n') {
     buf[len] = '\n';
     ++len;

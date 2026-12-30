@@ -297,7 +297,7 @@ static void ps4SignalAction(int sig, siginfo_t* info, void* uctx) {
     // sixteen lines of hex and the investigation it was built to end cost a second console run
     // instead. Either anchor agreeing is enough, and the line says which one did, because a reader
     // who knows si_addr is rip reads the dump differently from one who thinks it is the fault.
-    const uint64_t si = (uint64_t)(uintptr_t)info->si_addr;
+    const uint64_t si = info_is_pointer ? (uint64_t)(uintptr_t)info->si_addr : 0;
     const bool addr_agrees = (mc >= 0) && info_is_pointer && (w[mc + MC_ADDR] == si);
     const bool rip_agrees  = (mc >= 0) && info_is_pointer && (w[mc + MC_RIP] == si);
 

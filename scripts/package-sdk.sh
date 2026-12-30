@@ -23,7 +23,7 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 (( ! ORBSDK_INSTALLED )) || die "ORBIS_SDK is set or this is an installed SDK; package from a checkout"
 [[ ${ORBSDK_TARGET} == orbis ]] || incomplete "the ${ORBSDK_TARGET} SDK cannot be packaged until it can link a program (ORB-99, ORB-100)"
-[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -x ${ORBSDK_BIN}/orbis-clang && -s ${ORBSDK_SYSROOT}/sce_module/libc.prx ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
 command -v zstd >/dev/null || incomplete "zstd is not on PATH"
 [[ -x ${ORBSDK_PKGTOOL} && -f $(dirname "${ORBSDK_PKGTOOL}")/NOTICE ]] \
   || incomplete "no PkgTool.Core at ${ORBSDK_PKGTOOL}; run scripts/build-pkgtool.sh"
@@ -42,7 +42,8 @@ cp -R "${ORBSDK_BIN}" "${STAGE}/bin"
 # The portlibs built on this sysroot (decision-17): Mesa, SDL2, zlib, FreeType. ORBSDK_PORTLIBS still
 # overrides. Each carries its own licence under share/licenses, which is how FreeType's obligation is met
 # in the shipped archive (ORB-89, decision-28).
-[[ -d ${ORBSDK_PORTLIBS}/lib ]] || incomplete "no portlibs; run tools/orbis-portlib.sh build --all"
+"${ORBSDK_ROOT}/tools/orbis-portlib.sh" check --all >&2 \
+  || incomplete "the portlibs are missing or were built on another sysroot; run tools/orbis-portlib.sh build --all"
 cp -R "${ORBSDK_PORTLIBS}" "${STAGE}/portlibs"
 rm "${STAGE}/bin/llvm"; ln -s ../llvm "${STAGE}/bin/llvm"   # install.sh puts the LLVM at <root>/llvm
 # ⚠ AND NOT THE WRAPPER FOR THE TOOL orbis-elf REPLACED. orbis-create-fself stays in the checkout

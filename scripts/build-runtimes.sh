@@ -124,7 +124,7 @@ TRIPLE="x86_64-unknown-freebsd11"
 # The general implementation walks with directory_iterator and calls remove, and both of those are
 # measured working here: tests/g1-smoke iterates a directory, and runtime/libc-fixes/src/orbis_paths.cpp
 # implements remove on sceKernelUnlink/sceKernelRmdir. This define is also what removes openat and
-# unlinkat from libc++.a's undefined symbols, which tests/runtimes/check.sh asserts.
+# unlinkat from libc++.a's undefined symbols, which tests/libc-fixes/check.sh asserts.
 #
 # ⚠ The cost, in libc++'s own words: the directory_iterator implementation "is vulnerable to some race
 # conditions, see https://reviews.llvm.org/D118134". Another process swapping a directory for a symlink

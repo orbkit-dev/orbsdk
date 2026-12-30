@@ -221,7 +221,21 @@ int createThread(pthread_t* thread, const pthread_attr_t* attr,
     reportPoolFailure("scePthreadCreate",rc,
                       g_createFailed.fetch_add(1,std::memory_order_relaxed)+1);
     }
-  return rc;
+  // libkernel's own form of an errno; pthread_create returns the errno.
+  return (unsigned(rc)>>16)==0x8002u ? (rc & 0xffff) : rc;
+  }
+
+// What the caller chose, except the stack. The affinity is not here: nobody has measured what an attr without one
+// reads as on the console, and a wrong mask would make the creation fail.
+void copyAttributes(pthread_attr_t* to, const pthread_attr_t* from) {
+  int         n     = 0;
+  size_t      guard = 0;
+  sched_param param = {};
+  if(pthread_attr_getdetachstate(from,&n)==0)     pthread_attr_setdetachstate(to,n);
+  if(pthread_attr_getguardsize(from,&guard)==0)   pthread_attr_setguardsize(to,guard);
+  if(pthread_attr_getschedpolicy(from,&n)==0)     pthread_attr_setschedpolicy(to,n);
+  if(pthread_attr_getschedparam(from,&param)==0)  pthread_attr_setschedparam(to,&param);
+  if(pthread_attr_getinheritsched(from,&n)==0)    pthread_attr_setinheritsched(to,n);
   }
 
 }
@@ -290,7 +304,12 @@ extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
   if(attr!=nullptr && pthread_attr_getstacksize(attr,&want)!=0)
     want = 0;
 
-  if(want>=floor)
+  void*  stack     = nullptr;   // the caller's own memory cannot be made larger
+  size_t stackSize = 0;
+  if(attr!=nullptr && pthread_attr_getstack(attr,&stack,&stackSize)!=0)
+    stack = nullptr;
+
+  if(want>=floor || stack!=nullptr)
     return createThread(thread,attr,entry,entryArg,sa);
 
   // Raise it. The caller's attr is const and may be reused for other threads, so the change goes on
@@ -303,14 +322,8 @@ extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
     return createThread(thread,attr,entry,entryArg,sa);
     }
 
-  if(attr!=nullptr) {
-    // Carry across what the caller DID choose. Anything not copied here is left at this platform's
-    // default, which is what the caller would have got had it passed no attr at all.
-    int    detach = 0;
-    size_t guard  = 0;
-    if(pthread_attr_getdetachstate(attr,&detach)==0) pthread_attr_setdetachstate(&raised,detach);
-    if(pthread_attr_getguardsize(attr,&guard)==0)    pthread_attr_setguardsize(&raised,guard);
-    }
+  if(attr!=nullptr)
+    copyAttributes(&raised,attr);
 
   const int rcSet = pthread_attr_setstacksize(&raised,floor);
   const int rc    = (rcSet==0) ? createThread(thread,&raised,entry,entryArg,sa)

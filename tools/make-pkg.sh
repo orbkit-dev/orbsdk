@@ -137,7 +137,8 @@ else
   done
 fi
 
-if [[ -n "$ICON" && -f "$ICON" ]]; then
+[[ -z "$ICON" || -f "$ICON" ]] || die "icon not found: $ICON"
+if [[ -n "$ICON" ]]; then
   cp -f "$ICON" "$STAGE/sce_sys/icon0.png"
   GP4_FILES+=("sce_sys/icon0.png")
 fi

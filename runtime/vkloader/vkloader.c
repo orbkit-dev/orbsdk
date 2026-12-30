@@ -16,11 +16,8 @@
 #include <orbis/libkernel.h>
 #endif
 
-// The instance every non-global resolve needs. One driver, one instance: the engine creates exactly one, and a
-// second would want its own table - which is a loader's job and this is not one, so it says so rather than
-// pretending.
-static VkInstance g_instance;
-static unsigned   g_instances;
+// The instances that are alive. The driver is static, so an entry point resolved through one works for all.
+static VkInstance g_live[16];
 
 /* ⚠ A FILE TOO, BECAUSE klog IS NOT WHERE THIS PROJECT READS. vkl_missing aborts, and until now it said so only
  * through sceKernelDebugOutText - so a run that died on a missing entry point looked, in every log this project
@@ -76,7 +73,10 @@ vkl_missing(const char *name)
 PFN_vkVoidFunction
 vkl_resolve(const char *name)
 {
-  PFN_vkVoidFunction p = vk_icdGetInstanceProcAddr(g_instance, name);
+  VkInstance instance = VK_NULL_HANDLE;
+  for(size_t i = 0; i < sizeof(g_live)/sizeof(g_live[0]) && instance == VK_NULL_HANDLE; ++i)
+    instance = g_live[i];
+  PFN_vkVoidFunction p = vk_icdGetInstanceProcAddr(instance, name);
   if(p == NULL)
     vkl_log("vkloader: %s unresolved - the driver does not export it", name);
   return p;
@@ -84,9 +84,9 @@ vkl_resolve(const char *name)
 
 // ---------------------------------------------------------------- the global entry points
 //
-// These three are hand-written because the generator cannot help with them: they are the ones the ICD answers
+// These are hand-written because the generator cannot help with them: they are the ones the ICD answers
 // with a NULL instance, they are called BEFORE any instance exists, and vkCreateInstance additionally has to
-// record the handle every later resolve depends on. Everything else is in vkthunks.c and is generated.
+// record the handle every later resolve depends on, which vkDestroyInstance takes back. Everything else is in vkthunks.c and is generated.
 
 VKAPI_ATTR VkResult VKAPI_CALL
 vkCreateInstance(const VkInstanceCreateInfo *pCreateInfo, const VkAllocationCallbacks *pAllocator,
@@ -102,14 +102,28 @@ vkCreateInstance(const VkInstanceCreateInfo *pCreateInfo, const VkAllocationCall
   if(r != VK_SUCCESS)
     return r;
 
-  ++g_instances;
-  if(g_instances > 1)
-    // Not fatal: the second instance works, and only calls made through the pointers this file caches would go
-    // to the first. Said out loud because it is a limit rather than a bug, and a silent one would be a bug.
-    vkl_log("vkloader: instance #%s created - later resolves still use the first", "2+");
+  size_t i = 0;
+  while(i < sizeof(g_live)/sizeof(g_live[0]) && g_live[i] != VK_NULL_HANDLE)
+    ++i;
+  if(i < sizeof(g_live)/sizeof(g_live[0]))
+    g_live[i] = *pInstance;
   else
-    g_instance = *pInstance;
+    vkl_log("vkloader: %s: too many instances; this one is not used to resolve", "vkCreateInstance");
   return r;
+}
+
+VKAPI_ATTR void VKAPI_CALL
+vkDestroyInstance(VkInstance instance, const VkAllocationCallbacks *pAllocator)
+{
+  if(instance == VK_NULL_HANDLE)
+    return;
+  PFN_vkDestroyInstance pfn = (PFN_vkDestroyInstance)vk_icdGetInstanceProcAddr(instance, "vkDestroyInstance");
+  if(pfn == NULL)
+    vkl_missing("vkDestroyInstance");
+  for(size_t i = 0; i < sizeof(g_live)/sizeof(g_live[0]); ++i)
+    if(g_live[i] == instance)
+      g_live[i] = VK_NULL_HANDLE;
+  pfn(instance, pAllocator);
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL

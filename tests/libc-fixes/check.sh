@@ -105,32 +105,12 @@ printf 'ok       open reaches the kernel without going through _open\n'
 #    cannot be, because libc++ picks them from AT_FDCWD/AT_SYMLINK_NOFOLLOW and UTIME_OMIT, which
 #    this sysroot defines, so orbis_paths.cpp implements them restricted to AT_FDCWD.
 #
-#    THE CONTROL IS THE POINT HERE: compiling the same file twice, with the define and without,
-#    shows that the define is what removes those two names and nothing else. Without the pair this
-#    section would pass on a libc++ that never had them.
-# The pinned LLVM's source, beside its toolchain: ORBSDK_LLVM_BIN is <cache>/llvm/<ver>/<host>/bin and
-# fetch-llvm.sh unpacks the matching source at <cache>/llvm/<ver>/src (scripts/fetch-llvm.sh:57).
-LIBCXX_OPS="$(dirname "$(dirname "${ORBSDK_LLVM_BIN}")")/src/libcxx/src/filesystem/operations.cpp"
-if [[ ! -f ${LIBCXX_OPS} ]]; then
-  printf 'skip     libc++ source is not fetched; run scripts/fetch-llvm.sh --source-only\n'
-else
-  for def in without with; do
-    d=(); [[ ${def} == with ]] && d=(-DREMOVE_ALL_USE_DIRECTORY_ITERATOR)
-    "${CXX}" "${ON_SYSROOT[@]}" -nostdinc++ -isystem "${SR}/usr/include/c++/v1" \
-      -I"$(dirname "$(dirname "${LIBCXX_OPS}")")" "${d[@]}" -std=c++23 -O1 -fPIC \
-      -c "${LIBCXX_OPS}" -o "${WORK}/ops-${def}.o" 2>/dev/null \
-      || die "libc++'s operations.cpp does not compile ${def} the define"
-    eval "at_${def}=\"\$("${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${WORK}/ops-${def}.o" \
-      | grep -oE 'openat|unlinkat|fchmodat|utimensat' | sort -u | tr '\n' ' ')\""
-  done
-  # The control: without the define all four are there. If this stops being true the check below
-  # proves nothing, because there would be nothing for the define to remove.
-  [[ ${at_without} == "fchmodat openat unlinkat utimensat " ]] \
-    || die "without the define operations.cpp wants '${at_without}', expected all four — the check below is vacuous"
-  [[ ${at_with} == "fchmodat utimensat " ]] \
-    || die "with the define operations.cpp wants '${at_with}', expected fchmodat and utimensat only (ORB-82)"
-  printf 'ok       the define removes openat and unlinkat from std::filesystem, and only those\n'
-fi
+#    The library that ships is what is read; scripts/build-runtimes.sh passes the define.
+at="$("${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${SR}/usr/lib/libc++.a" 2>/dev/null \
+  | grep -oE '\b(openat|unlinkat|fchmodat|utimensat)$' | sort -u | tr '\n' ' ')"
+[[ ${at} == "fchmodat utimensat " ]] \
+  || die "libc++.a wants '${at}', expected fchmodat and utimensat only: was it built without REMOVE_ALL_USE_DIRECTORY_ITERATOR (ORB-82)?"
+printf 'ok       std::filesystem in libc++.a does not use openat or unlinkat\n'
 
 # 7b. And the two that remain are defined by us rather than left as ENOSYS stubs. Checked in the
 #     archive, because that is what the link sees: a declaration in a header would satisfy a compile

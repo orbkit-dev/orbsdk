@@ -13,6 +13,8 @@
 set -uo pipefail
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+# shellcheck source=../scripts/stale-build.sh
+source "${ORBSDK_ROOT}/scripts/stale-build.sh"
 
 REG="${ORBSDK_ROOT}/ports"
 PREFIX="${ORBSDK_PORTLIBS}"
@@ -43,7 +45,7 @@ cmd_list() {
 }
 
 cmd_show() {
-  local f; f="$(recipe "$1")"
+  local f; f="$(recipe "$1")" || exit 2
   local k; for k in upstream ref fork pin patches source depends built-by version find-package; do
     printf '%-13s %s\n' "$k:" "$(rget "$f" "$k")"
   done
@@ -55,31 +57,17 @@ BUILT=" "
 build_one() {
   local name="$1" f owner dep line
   [[ $BUILT == *" $name "* ]] && return 0
-  f="$(recipe "$name")"
+  f="$(recipe "$name")" || exit 2
   for_target "$name" || { err "$name is not built for ${ORBSDK_TARGET}"; return 1; }
   owner="$(rget "$f" built-by)"
   if [[ -n $owner ]]; then build_one "$owner" || return 1; BUILT+="$name "; return 0; fi
   local deps; deps="$(rlist "$f" depends; rlist "$f" "depends-${ORBSDK_TARGET}")"
   for dep in $deps; do build_one "$dep" || return 1; done
   printf '== build %s\n' "$name"
-  # ⚠ A BUILD DIRECTORY THAT SURVIVES A SYSROOT CHANGE IS A PORTLIB COMPILED AGAINST THE OLD HEADERS.
-  # Neither meson nor CMake can see it: the sysroot path does not change, only what is inside it, so
-  # the generator finds every object up to date and relinks the archive from objects that carry the
-  # previous C library's struct layouts. It is checked against the stamp rather than always wiped,
-  # because a full Mesa build is 20 minutes and an incremental one is seconds. ORB-58, decision-17.
-  local bdir stamped
-  bdir="$(rget "$f" build-dir)"
-  stamped="$(head -1 "$STAMPS/$name.abi" 2>/dev/null || true)"
-  if [[ -n $bdir ]]; then
-    bdir="$(eval "printf '%s' \"$bdir\"")"
-    if [[ -d $bdir && -n $stamped && $stamped != "$(abi)" ]]; then
-      printf '   the sysroot ABI changed (%s -> %s); removing %s\n' "$stamped" "$(abi)" "$bdir"
-      rm -rf "$bdir"
-    fi
-  elif [[ -n $stamped && $stamped != "$(abi)" ]]; then
-    err "$name: the sysroot ABI changed and the recipe has no build-dir: to remove"
-    return 1
-  fi
+  # The build directory records its sysroot itself, so it is right after a build that failed as well. doc-13.
+  local bdir; bdir="$(rget "$f" build-dir)"
+  [[ -n $bdir ]] || { err "$name: the recipe has no build-dir:"; return 1; }
+  orbsdk_fresh_build_dir "$(eval "printf '%s' \"$bdir\"")" || exit 4
   # Dropped BEFORE the build, so a build that fails partway cannot leave the previous stamp behind
   # looking like a current one. It is rewritten only after every recipe line has succeeded.
   rm -f "$STAMPS/$name.abi"

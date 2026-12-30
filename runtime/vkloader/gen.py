@@ -23,11 +23,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Hand-written in vkloader.c, and they have to be: these are the ones the ICD answers with a NULL instance
-# because they are called before an instance exists, plus vkCreateInstance, which additionally records the
-# handle every later resolve needs, plus vkEnumerateInstanceLayerProperties, which is answered locally because
+# because they are called before an instance exists, plus vkCreateInstance and vkDestroyInstance, which record
+# the handles every later resolve needs, plus vkEnumerateInstanceLayerProperties, which is answered locally because
 # layers are a loader mechanism and there is no loader.
 HAND_WRITTEN = {
     "vkCreateInstance",
+    "vkDestroyInstance",
     "vkEnumerateInstanceExtensionProperties",
     "vkEnumerateInstanceLayerProperties",
     "vkGetInstanceProcAddr",

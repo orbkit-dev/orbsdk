@@ -19,13 +19,15 @@
 # decision-4, ORB-5).
 #
 # What is missing is skipped rather than fatal, because the build order is a cycle (doc-10).
-# scripts/build-sdk.sh runs it in order.
+# scripts/build-sdk.sh runs it in order, the last time with --final: then a missing part is a failure.
 set -euo pipefail
 # shellcheck source=env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
 
+FINAL=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --final) FINAL=1 ;;
     -h|--help) sed -n '2,16p' "$0" >&2; exit 2 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -508,19 +510,27 @@ Assembled by orbsdk's scripts/build-sysroot.sh.
 | usr/include, third layer | FreeBSD stable/11 at ${reldate:+__FreeBSD_version ${reldate}, }$(awk -F': *' '/^commit:/{print substr($2,1,12); exit}' "${ORBSDK_ROOT}/freebsd.lock"), with orbsdk's patches (sysroot/patches/freebsd) | BSD (each file's own header) |
 | usr/include/orbis | the OpenOrbis PS4 Toolchain, include/orbis — release toolchain-llvm-18.tar.gz, recorded by orbsdk as v0.5.4; the tree's own CHANGELOG stops at ${OO_VER}. ⚠ A SUBSET: ${orbis_n} of that tree's ${ORBIS_AVAILABLE} headers, listed in orbsdk's sysroot/orbis-headers.txt — 13 are included by name and 15 are reached only from those 13 (ORB-92). ORB-79.2 replaces them | the OpenOrbis toolchain's terms (its LICENSE, GPL-3.0) |
 | usr/include/stb | stb, as redistributed in that toolchain's include/ | public domain, or MIT at the user's option — each file states its own terms inline |
-| usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
+| usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libc++experimental.a, libunwind.a, libclang_rt.builtins-x86_64.a | LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk | Apache-2.0 WITH LLVM-exception |
 | usr/lib/libc.a, libm.a, libstdthreads.a | FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc) | BSD (each file's own header) |
 | usr/lib/lib*.so (import stubs) | generated from orbsdk nids/ (doc-18) | BSD-2-Clause |
 | usr/lib/crt1.o, crtlib.o | orbsdk runtime/crt (doc-19) | BSD-2-Clause |
 | usr/lib/liborbis.a | orbsdk runtime/liborbis | MIT |
+| usr/lib/liborbis-compat.a | orbsdk runtime/libc-fixes | MIT / BSD-2-Clause (each file's own header) |
+| usr/lib/cmake, usr/lib/ldscripts, usr/lib/pkgconfig; empty libdl.a, libpthread.a, librt.a | orbsdk scripts/build-sysroot.sh and sysroot/ | orbsdk (MIT / BSD-2-Clause) |
+| sce_module | orbsdk runtime/sce-module | BSD-2-Clause |
 NOTICE
 if [[ ${T} != orbis ]]; then
-  # Nothing here comes from OpenOrbis, or from liborbis yet.
-  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer|lib\/liborbis)/d; s/nids\/ \(doc-18\)/nids\/prospero (doc-30)/' "${OUT}/NOTICE.md"
+  # Nothing here comes from OpenOrbis, nor do liborbis's own headers.
+  sed -i.bak -E '/^\| usr\/(include\/(orbis|stb) |include, second layer)/d; s/nids\/ \(doc-18\)/nids\/prospero (doc-30)/' "${OUT}/NOTICE.md"
   rm "${OUT}/NOTICE.md.bak"
   printf '| usr/include/%s | [orbabi](https://github.com/orbkit-dev/orbabi) at %s, generated from measurements of the console (decision-32) | Unlicense; the descriptions marked FreeBSD are under usr/include/%s/LICENSE-FreeBSD |\n' \
     "${T}" "${ORBSDK_ORBABI_COMMIT}" "${T}" >> "${OUT}/NOTICE.md"
 fi
+
+for f in "${OUT}"/usr/lib/*; do
+  f="$(basename "${f}")"
+  [[ ${f} == *.so ]] || grep -qE "(^|[ /])${f//+/\\+}[ ,;]" "${OUT}/NOTICE.md" || die "NOTICE.md has no row for usr/lib/${f}"
+done
 
 # The ABI stamp: usr/include and usr/lib, by path and content. Portlibs record it (decision-17), and
 # scripts/abi-stamp.py is the one definition so that a test cannot drift from the build.
@@ -536,6 +546,8 @@ ABI="$(python3 "${ORBSDK_ROOT}/scripts/abi-stamp.py" "${OUT}")" || die "the ABI 
 printf 'set(ORBSDK_SYSROOT_ABI "%s")\n' "${ABI}" >> "${OUT}/usr/lib/cmake/orbsdk/orbsdk-config.cmake"
 printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 : > "${OUT}/.orbsdk-sysroot"
+# What fails below leaves a sysroot that nothing accepts.
+trap 'rc=$?; (( rc == 0 )) || rm -f "${OUT}/.orbsdk-sysroot"' EXIT
 
 # --- what a package ships in sce_module/ (ORB-79.4) -----------------------------------------------
 #
@@ -545,7 +557,8 @@ printf '%s\n' "${ABI}" > "${OUT}/.orbsdk-abi"
 # and its own prerequisite check reads .orbsdk-sysroot, so running it earlier skips it every time with a
 # note that looks like a missing prerequisite rather than a script ordered wrong. Skipped rather than
 # fatal, like everything else here (doc-10's three passes).
-if ! bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" >/dev/null 2>&1; then
+if ! log="$(bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" 2>&1)"; then
+  (( ! FINAL )) || die "sce_module does not build: ${log}"
   MISSING+=("sce_module/libc.prx (runtime/sce-module/build.sh)")
 fi
 
@@ -564,6 +577,7 @@ printf 'ok       %s: %s headers, %s libraries, ABI %s\n' "${OUT}" \
 for m in "${MISSING[@]:-}"; do
   [[ -n ${m} ]] || continue
   if [[ ${m} == *"(ORB-"* ]]; then printf 'note     this sysroot has no %s; %s does not have it yet\n' "${m}" "${T}"
+  elif (( FINAL )); then die "this sysroot has no ${m}"
   else printf 'note     this sysroot has no %s; run it, then this script again\n' "${m}"; fi
 done
 exit 0

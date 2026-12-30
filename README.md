@@ -160,7 +160,7 @@ run its `install.sh`.
 | [`nids/`](nids) | the names and identifiers of the console's system functions |
 | [`ports/`](ports) | recipes for the ported libraries |
 | [`tools/`](tools) | post-link conversion, packaging, deployment, logs, project creation |
-| [`examples/`](examples), [`tests/`](tests) | example programs, and the checks |
+| [`examples/`](examples), [`tests/`](tests) | example programs, and the checks; `tests/run.sh` runs all that need no console |
 
 ## Documentation
 

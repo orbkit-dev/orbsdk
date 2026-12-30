@@ -34,6 +34,8 @@ extern "C" {
 static size_t g_direct_total = 4ull * 1024 * 1024 * 1024;
 static std::map<off_t, size_t> g_phys;   // phys offset -> length, for the release path
 static off_t g_next_phys = 0x1000000;
+static const size_t ArenaBytes = 3ull * 1024 * 1024 * 1024;
+static char *g_arena = nullptr, *g_next_va = nullptr;
 
 int32_t sceKernelAllocateDirectMemory(off_t start, off_t end, size_t len, size_t align,
                                       int type, off_t *physOut) {
@@ -49,11 +51,17 @@ int32_t sceKernelAllocateDirectMemory(off_t start, off_t end, size_t len, size_t
 int32_t sceKernelMapDirectMemory(void **addr, size_t len, int prot, int flags, off_t phys,
                                  size_t align) {
   (void)prot; (void)flags; (void)phys;
-  // Over-map and trim, so that the answer is aligned the way the console's is.
-  void *raw = mmap(nullptr, len + align, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-  if (raw == MAP_FAILED) return 0x80020000;
-  uintptr_t base = ((uintptr_t)raw + align - 1) & ~(uintptr_t)(align - 1);
-  *addr = (void *)base;
+  // Every carve-out starts where the one before it ends, which is the hardest case for an unmap. Below the first
+  // one is ordinary memory, for the same reason.
+  if (g_arena == nullptr) {
+    void *raw = mmap(nullptr, ArenaBytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    if (raw == MAP_FAILED) return 0x80020000;
+    g_arena = (char *)(((uintptr_t)raw + 2 * align - 1) & ~(uintptr_t)(align - 1));
+    g_next_va = g_arena;
+  }
+  if (((uintptr_t)g_next_va & (align - 1)) != 0 || g_next_va + len > g_arena + ArenaBytes - 2 * align) return 0x80020000;
+  *addr = g_next_va;
+  g_next_va += len;
   return 0;
 }
 int32_t sceKernelReleaseDirectMemory(off_t phys, size_t len) { (void)phys; (void)len; return 0; }
@@ -193,21 +201,10 @@ int main(void) {
     printf("ok      split: a hole in the middle leaves both ends intact\n");
   }
 
-  // 5. What the pool still refuses: a range that runs past the end of the carve-out it points into.
-  //    A range that covers memory already free is handled and reported instead, because after
-  //    jemalloc merges extents that is a disagreement worth a line rather than a refusal.
+  // 5. A range that covers memory already free is handled and reported.
   {
     void *a = pool_map(Chunk);
     if (a == nullptr) { fail("the pool refused a chunk"); return 1; }
-    const uintptr_t base = (uintptr_t)a;
-    // The carve-out is 128 MiB; a length past its end from here cannot be inside it. The hook still
-    // answers 1 - "this was ours, do not munmap it" - and says so in the log instead of freeing.
-    const unsigned beforePast = g_logged;
-    if (!__orbsdk_pages_unmap((void *)base, (size_t)CarveBytes + Chunk))
-      fail("a range inside the carve-out was disowned");
-    if (g_logged == beforePast) fail("a range running past the carve-out was accepted silently");
-    fill(a, Chunk, 0x5A);
-    if (!all(a, Chunk, 0x5A)) fail("the refused range stopped being usable");
     const unsigned before = g_logged;
     // Free it twice: the second unmap covers memory that is already free.
     __orbsdk_pages_unmap(a, Chunk);
@@ -215,7 +212,7 @@ int main(void) {
     if (!__orbsdk_pages_unmap(a, Chunk)) fail("a second unmap of the same range was disowned");
     if (g_logged == before) fail("an unmap over free memory was not reported");
     check_disjoint("after the refusals");
-    printf("ok      past the carve-out is refused; over free memory is reported\n");
+    printf("ok      over free memory is reported\n");
   }
 
   // 5b. jemalloc coalesces adjacent free extents and unmaps the merged span, so one unmap can cover
@@ -241,6 +238,28 @@ int main(void) {
     if (back == nullptr) fail("the merged span did not come back as one range");
     else if (!all(back, 6 * Chunk, 0)) fail("the merged span came back dirty");
     printf("ok      merged span: one unmap over used, free and used, and it comes back as one\n");
+  }
+
+  // 5c. One range over the end of ordinary memory, a whole carve-out and the start of the next one. It gives back
+  //     exactly the live bytes in it, and the memory comes back from the pool afterwards.
+  {
+    while (carves < 2) if (pool_map(CarveBytes / 2) == nullptr) { fail("no second carve-out"); return 1; }
+    for (const Live &l : g_live) __orbsdk_pages_unmap((void *)l.base, l.len);
+    g_live.clear();
+    if (liveBytes.load() != 0) fail("bytes are still live after everything was unmapped");
+    if (carve[1].va != carve[0].va + carve[0].size) fail("the carve-outs are not neighbours");
+    void *first = pool_map(carve[0].size), *second = pool_map(4 * Chunk);
+    if (first != carve[0].va || second != carve[1].va) fail("the mappings are not at the start of the carve-outs");
+    g_live.clear();
+    const unsigned before = g_logged;
+    if (!__orbsdk_pages_unmap(carve[0].va - Page, Page + carve[0].size + Chunk)) fail("a range over two carve-outs was disowned");
+    if (g_logged != before) fail("a range over two carve-outs was reported as a fault");
+    if (liveBytes.load() != 3 * Chunk) fail("a range over two carve-outs did not free what it covers");
+    if (pool_map(carve[0].size) != carve[0].va) fail("the first carve-out did not come back");
+    if (__orbsdk_pages_unmap(carve[0].va - 2 * Page, Page)) fail("ordinary memory was claimed");
+    __orbsdk_pages_unmap(carve[0].va, carve[0].size + 4 * Chunk);
+    g_live.clear();
+    printf("ok      one range over ordinary memory and two carve-outs\n");
   }
 
   // 6. Torture: random sizes, random partial frees, the invariant checked throughout.

@@ -71,7 +71,7 @@ build() {
   [[ -s ${pkg} ]] || die "${name}: no ${pkg}"
   printf 'ok       %s %s\n' "${name}" "${pkg}"
   if (( DEPLOY )); then
-    "${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${pkg}" --name "orbsdk-${name}-${title_id}-${TAG_SLUG}" --host "${ORBSDK_CONSOLE}" || die "${name}: deploy failed"
+    "${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${pkg}" --name "orbsdk-${name}-${title_id}-${TAG_SLUG}" --host "${HOST:-${ORBSDK_CONSOLE}}" || die "${name}: deploy failed"
   fi
 }
 

@@ -232,5 +232,5 @@ printf 'ok       pkg %s (%s)\n' "$(basename "${PKG}")" "$(du -h "${PKG}" | cut -
 # the point of ORB-91 is that the stamp and the filename cannot disagree. Only the minute is added
 # here, for the reason stated where PKG_STEM is built; deploy.sh then appends the date, so what lands
 # is <PKG_STEM>-<HHMM>-<YYYYMMDD>.pkg. See doc-4.
-"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "${PKG_STEM}-$(date '+%H%M')" --host "${ORBSDK_CONSOLE}" \
+"${ORBSDK_ROOT}/tools/deploy.sh" --pkg "${PKG}" --name "${PKG_STEM}-$(date '+%H%M')" --host "${HOST:-${ORBSDK_CONSOLE}}" \
   || die "deploy failed"

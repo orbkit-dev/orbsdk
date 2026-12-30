@@ -5290,18 +5290,6 @@ vkDestroyIndirectExecutionSetEXT(VkDevice device, VkIndirectExecutionSetEXT indi
 }
 
 __attribute__((weak)) VKAPI_ATTR void VKAPI_CALL
-vkDestroyInstance(VkInstance instance, const VkAllocationCallbacks* pAllocator)
-{
-  static PFN_vkDestroyInstance pfn;
-  if(pfn == NULL) {
-    pfn = (PFN_vkDestroyInstance)vkl_resolve("vkDestroyInstance");
-    if(pfn == NULL)
-      vkl_missing("vkDestroyInstance");
-    }
-  pfn(instance, pAllocator);
-}
-
-__attribute__((weak)) VKAPI_ATTR void VKAPI_CALL
 vkDestroyMicromapEXT(VkDevice device, VkMicromapEXT micromap, const VkAllocationCallbacks* pAllocator)
 {
   static PFN_vkDestroyMicromapEXT pfn;

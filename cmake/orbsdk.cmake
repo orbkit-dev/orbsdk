@@ -67,7 +67,7 @@ _orbsdk_default(ORBSDK_SYSROOT    ORBSDK_SYSROOT    "${ORBSDK_BUILD}/sysroot")
 _orbsdk_default(ORBSDK_PORTLIBS   ORBSDK_PORTLIBS   "${ORBSDK_BUILD}/portlibs")
 # try_compile projects re-read this file without the outer -D values.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-     ORBSDK_TARGET ORBSDK_ROOT ORBSDK_SYSROOT ORBSDK_PORTLIBS)
+     ORBSDK_TARGET ORBSDK_ROOT ORBSDK_BUILD ORBSDK_SYSROOT ORBSDK_PORTLIBS)
 
 if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
   message(FATAL_ERROR "orbsdk: no sysroot at ${ORBSDK_SYSROOT}; run scripts/build-sysroot.sh")

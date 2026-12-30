@@ -23,7 +23,8 @@ orbsdk_fresh_build_dir() {
     printf 'no sysroot ABI stamp at %s; run scripts/build-sysroot.sh\n' "${ORBSDK_SYSROOT}" >&2
     return 4
   }
-  abi="$(cat "${ORBSDK_SYSROOT}/.orbsdk-abi")"
+  # Two checkouts can have one work directory and equal sysroots, and the paths in a build directory are one's.
+  abi="$(cat "${ORBSDK_SYSROOT}/.orbsdk-abi") ${ORBSDK_SYSROOT}"
   if [[ -d ${dir} ]]; then
     stamped="$(cat "${dir}/.orbsdk-abi" 2>/dev/null || true)"
     if [[ ${stamped} != "${abi}" ]]; then

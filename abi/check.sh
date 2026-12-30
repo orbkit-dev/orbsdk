@@ -94,12 +94,14 @@ ${out}"
   printf 'ok      without %s the header state fails, on %s\n' "$5" "$4"
 }
 without() { # <file under sysroot/headers> <expected message> <what it corrects>
-  rm -rf "${WORK}/headers-without" && cp -R "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-without" \
+  rm -rf "${WORK}/headers-without" && mkdir "${WORK}/headers-without" \
+    && cp -R "${ORBSDK_ROOT}/sysroot/headers/." "${WORK}/headers-without" \
     && rm "${WORK}/headers-without/$1"
   control "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-without" "$2" "$3" "sysroot/headers/$1"
 }
 unpatched() { # <patch under sysroot/patches/freebsd> <expected message> <what it corrects>
-  rm -rf "${WORK}/freebsd-without" && cp -R "${FBINC}" "${WORK}/freebsd-without" \
+  rm -rf "${WORK}/freebsd-without" && mkdir "${WORK}/freebsd-without" \
+    && cp -R "${FBINC}/." "${WORK}/freebsd-without" \
     && patch -s -R -p1 -d "${WORK}/freebsd-without" < "${ORBSDK_ROOT}/sysroot/patches/freebsd/$1" \
     || die "cannot reverse $1 on the staged headers"
   control "${FBINC}" "${WORK}/freebsd-without" "$2" "$3" "sysroot/patches/freebsd/$1"

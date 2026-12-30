@@ -81,7 +81,7 @@ OUTS=(tests/g1-smoke/build/g1smoke.elf tests/g1-smoke/build/eboot.bin tests/g1-s
       tests/g1-smoke/build/g1probe.prx
       "${PW}/orbsdk-examples/hello/hello" "${PW}/orbsdk-examples/hello/eboot.bin"
       "${PW}/orbsdk-examples/triangle/triangle" "${PW}/orbsdk-examples/triangle/eboot.bin"
-      "${PW}/opengothic-ps4-orbsdk/opengothic/Gothic2Notr.elf" "${PW}/opengothic-ps4-orbsdk/opengothic/eboot.bin")
+      "${PW}/opengothic-orbis/opengothic/Gothic2Notr.elf" "${PW}/opengothic-orbis/opengothic/eboot.bin")
 build_products() {  # $1: label; the rest: the environment
   local label="$1"; shift
   rm -rf "${PW}" "${ORBSDK_ROOT}/tests/g1-smoke/build"

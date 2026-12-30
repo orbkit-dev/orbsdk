@@ -10,6 +10,7 @@
 // Declared here, not reached through libc++: the SDK's libc++ 11 pulled it in from <atomic>, libc++ 22 does not.
 #include <orbis_system.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <cstdint>
@@ -350,6 +351,14 @@ Carve* carveOfLocked(const void* p) {
   return nullptr;
   }
 
+// Where the first carve-out in [p, end) starts, or end.
+uint8_t* nextCarveLocked(uint8_t* p, uint8_t* end) {
+  for(uint32_t i=0; i<carves; ++i)
+    if(carve[i].va>=p && carve[i].va<end)
+      end = carve[i].va;
+  return end;
+  }
+
 void* mapOwned(size_t len, uint64_t align) {
   const uint64_t want = alignUp(uint64_t(len),Page);
   uint8_t*       out  = nullptr;
@@ -546,14 +555,22 @@ __orbsdk_pages_map(size_t len, int commit)
 extern "C" int
 __orbsdk_pages_unmap(void* addr, size_t len)
 {
+  // jemalloc merges free chunks by address alone, so one range can cover the end of a carve-out, the start of the
+  // next one and ordinary mappings around them.
   Guard g;
-  Carve* c = carveOfLocked(addr);
-  if(c==nullptr)
+  uint8_t*       p   = reinterpret_cast<uint8_t*>(addr);
+  uint8_t* const end = p+alignUp(uint64_t(len),Page);
+  if(carveOfLocked(p)==nullptr && nextCarveLocked(p,end)==end)
     return 0;   // not ours; jemalloc calls munmap
-  if(freeInLocked(*c,reinterpret_cast<uint8_t*>(addr),alignUp(uint64_t(len),Page)))
-    return 1;
-  // Ours, and not a range we handed out. freeInLocked has already said so loudly; the block is
-  // leaked rather than guessed at, and the caller must not go on to munmap direct memory.
+  while(p<end) {
+    Carve*   c    = carveOfLocked(p);
+    uint8_t* stop = c!=nullptr ? std::min(end,c->va+c->size) : nextCarveLocked(p,end);
+    if(c!=nullptr)
+      freeInLocked(*c,p,uint64_t(stop-p));   // it reports what it refuses
+    else
+      munmap(p,size_t(stop-p));
+    p = stop;
+    }
   return 1;
 }
 
