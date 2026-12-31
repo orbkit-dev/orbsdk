@@ -73,6 +73,12 @@ module() { # module <name> <link input>...
 }
 module testmod "${W}/module.o" "${W}/module_cxx.o"
 module importer "${W}/importer.o" -L"${W}/stubs" -ltesthost
+FRESH=()
+for n in 24 200; do
+  "${CC}" "${FLAGS[@]}" -DFRESH_SIZE=${n} -c "${HERE}/module/fresh.c" -o "${W}/fresh${n}.o"
+  module "fresh${n}" "${W}/fresh${n}.o"
+  FRESH+=(--extra "${W}/fresh${n}.prx:fresh${n}.prx")
+done
 
 "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/eboot.bin" --out-dir "${W}" --title-id ORBS00041 --title "orbsdk console test" \
-  --extra "${W}/testmod.prx:testmod.prx" --extra "${W}/importer.prx:importer.prx" | sed -n 's/^pkg: /ok       /p'
+  --extra "${W}/testmod.prx:testmod.prx" --extra "${W}/importer.prx:importer.prx" "${FRESH[@]}" | sed -n 's/^pkg: /ok       /p'

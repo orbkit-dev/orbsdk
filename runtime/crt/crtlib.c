@@ -62,12 +62,21 @@ extern const orbsdk_fn __fini_array_end[] __attribute__((weak, visibility("hidde
    With no dso every handler runs: the list belongs to this module alone. */
 extern void __cxa_finalize(void *) __attribute__((weak, visibility("hidden")));
 
+/* What a module has only when it uses it: thread-local variables (crttls.o), malloc and a recompiler, whose memory nobody
+ * else can release. The library's function replaces the empty one here. */
+#define OPTIONAL __attribute__((weak, visibility("hidden")))
+OPTIONAL void __orbsdk_tls_begin(void) {}
+OPTIONAL void __orbsdk_tls_finish(void) {}
+OPTIONAL void __orbsdk_pages_release(void) {}
+OPTIONAL void __orbsdk_jit_release(void) {}
+
 static int constructed, destructed;
 
 __attribute__((noinline)) static void run_constructors(void)
 {
 	if (__atomic_exchange_n(&constructed, 1, __ATOMIC_ACQ_REL))
 		return;
+	__orbsdk_tls_begin();
 	for (const orbsdk_fn *f = __init_array_start; f < __init_array_end; f++)
 		(*f)();
 }
@@ -88,6 +97,9 @@ void _fini(void)
 		__cxa_finalize(0);
 	for (const orbsdk_fn *f = __fini_array_end; f > __fini_array_start;)
 		(*--f)();
+	__orbsdk_jit_release();
+	__orbsdk_pages_release();
+	__orbsdk_tls_finish();
 }
 
 /* For a loader that does not call DT_INIT; returns 0. Safe after _init. */

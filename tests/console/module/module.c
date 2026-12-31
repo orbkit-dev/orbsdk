@@ -57,3 +57,14 @@ __attribute__((visibility("default"))) int testmod_tls_check(unsigned long mark)
 
 	return got;
 }
+
+/* Memory that the module never frees itself: malloc's, and a recompiler's. */
+#include <orbis_jit.h>
+__attribute__((visibility("default"))) int testmod_keep_memory(void)
+{
+	char *p = malloc(3 << 20), *code = orbis_jit_alloc(4096, 0);
+	if (!p || !code)
+		return 0;
+	memset(p, 1, 3 << 20);
+	return 1;
+}

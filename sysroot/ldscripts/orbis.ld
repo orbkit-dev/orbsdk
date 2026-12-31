@@ -86,8 +86,12 @@ SECTIONS
   /* After PROGBITS sections, so the TLS segment's file offset stays congruent to its address. */
   /* The loader places the executable's static TLS block 32-byte aligned below the thread pointer;
    * lld's local-exec offsets agree only if PT_TLS is aligned the same (ORB-57, doc-19). */
-  .tdata : ALIGN(32) { *(.tdata .tdata.*) }
-  .tbss  : { *(.tbss .tbss.*) *(.tcommon) }
+  .tdata : ALIGN(32) {
+    PROVIDE_HIDDEN(__orbsdk_tls_start = .);      /* for a module's own copy, decision-37 */
+    *(.tdata .tdata.*)
+    PROVIDE_HIDDEN(__orbsdk_tls_image_end = .);
+  }
+  .tbss  : { *(.tbss .tbss.*) *(.tcommon) PROVIDE_HIDDEN(__orbsdk_tls_end = .); }
   .dynamic : { *(.dynamic) }
   /* Page-aligned for the same reason as .got.plt below: the two sit either side of the RELRO
      boundary the post-link step looks for, and a segment edge has to land on a 16 KiB page. */

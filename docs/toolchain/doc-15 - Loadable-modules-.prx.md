@@ -63,7 +63,7 @@ Exported functions are default-visibility globals, and since the module is a sha
 `.dynsym` as well as `.symtab` — `llvm-readelf --dyn-syms g1mod.elf` gives **1445** defined dynamic
 symbols where the `-pie` link gave none. `orbis-elf` publishes the export library from `.symtab`'s
 globals and `sceKernelDlsym` finds them; what `.dynsym` now also carries is the module's *imports* bound
-by the loader, including `__tls_get_addr` from libkernel.
+by the loader. `__tls_get_addr` is not one of them: a module keeps its own thread-local variables (decision-37).
 
 RetroArch's `ps4/orbis-module.ld` is a GPL-3.0 derivative of OpenOrbis's `link.x` and is not used
 (clean-room rule).

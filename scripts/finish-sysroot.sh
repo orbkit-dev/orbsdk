@@ -41,7 +41,7 @@ own="orbsdk (MIT or BSD-2-Clause, in each file)"
   row "usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libc++experimental.a, libunwind.a, libclang_rt.builtins-x86_64.a" "LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk" "Apache-2.0 WITH LLVM-exception"
   row "usr/lib/libc.a, libm.a, libstdthreads.a" "FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc)" "BSD (in each file)"
   row "usr/lib/lib*.so (import stubs)" "generated from orbsdk's nids/" "BSD-2-Clause"
-  row "usr/lib/crt1.o, crtlib.o, ldscripts, sce_module" "orbsdk" "${own}"
+  row "usr/lib/crt1.o, crtlib.o, crttls.o, ldscripts, sce_module" "orbsdk" "${own}"
   row "usr/lib/liborbis.a, liborbsdk-overrides.a, and the empty libdl.a, libpthread.a, librt.a" "orbsdk" "${own}"
 } > "${OUT}/NOTICE.md"
 for f in "${OUT}"/usr/lib/*; do

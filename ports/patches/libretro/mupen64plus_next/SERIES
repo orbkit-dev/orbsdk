@@ -6,7 +6,7 @@ ref: develop
 
 patch: 0001-orbis-executable-memory-for-the-recompiler.patch
   exit: overlay:orbis_jit (wired)
-  exit-why: new_dynarec.c CALLS orbis_jit_protect since 2026-09-19; the buffer is g_dev.r4300.extra_memory and the arm that promotes it is all that is left
+  exit-why: new_dynarec.c CALLS orbis_jit_protect since 2026-09-19; the buffer is g_dev.r4300.extra_memory; what is left is the arm that makes it executable and the one that keeps it so in new_dynarec_cleanup
   upstream-status: local
 patch: 0003-orbis-executable-memory-for-the-rsp-jit.patch
   exit: overlay:orbis_jit (wired)

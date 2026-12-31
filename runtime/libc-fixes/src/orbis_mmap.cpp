@@ -18,6 +18,7 @@
 extern "C" void* __orbsdk_pages_map(size_t len, int commit);
 extern "C" int   __orbsdk_pages_unmap(void* addr, size_t len);
 extern "C" int   __orbsdk_pages_owned(const void* addr);
+extern "C" void  __orbsdk_pages_release(void);
 
 namespace {
 
@@ -37,6 +38,7 @@ struct Block {
 struct Carve {
   uint8_t* va;
   uint64_t size;
+  off_t    phys;
   uint32_t n;
   Block    blk[MaxBlocks];
   };
@@ -165,6 +167,7 @@ bool addCarveLocked(uint64_t need, Event& event) {
   Carve& c = carve[carves];
   c.va     = static_cast<uint8_t*>(va);
   c.size   = len;
+  c.phys   = phys;
   c.n      = 1;
   c.blk[0] = {0,len,0};
   ++carves;                    // last: mmapDirectDescribe reads the table without the lock
@@ -320,4 +323,16 @@ extern "C" int __orbsdk_pages_unmap(void* addr, size_t len) {
 extern "C" int __orbsdk_pages_owned(const void* addr) {
   Guard g;
   return carveOfLocked(addr)!=nullptr ? 1 : 0;
+  }
+
+// The end of a module (runtime/crt/crtlib.c): nothing of it runs any more, and its malloc is gone with it.
+extern "C" void __orbsdk_pages_release(void) {
+  Guard g;
+  while(carves>0) {
+    const Carve& c = carve[--carves];
+    sceKernelMunmap(c.va,size_t(c.size));
+    sceKernelReleaseDirectMemory(c.phys,size_t(c.size));
+    }
+  heldBytes.store(0,std::memory_order_relaxed);
+  liveBytes.store(0,std::memory_order_relaxed);
   }

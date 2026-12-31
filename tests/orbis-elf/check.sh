@@ -528,7 +528,7 @@ NM="${ORBSDK_LLVM_BIN}/llvm-nm"
 tls_counts() {  # $1: an .elf -> "<fs accesses> <tls_get_addr calls> <dtpmod> <dtpoff> <tpoff>"
   local fs gd dm do_ tp
   fs=$("${NM%nm}objdump" -d "$1" | grep -c '%fs:' || true)
-  gd=$("${NM%nm}objdump" -d "$1" | grep -c 'tls_get_addr' || true)
+  gd=$("${NM%nm}objdump" -d "$1" | grep -c 'call.*<__tls_get_addr' || true)
   dm=$("${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_DTPMOD64' || true)
   do_=$("${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_DTPOFF64' || true)
   tp=$("${NM%nm}readobj" -r "$1" | grep -c 'R_X86_64_TPOFF64' || true)
@@ -586,9 +586,9 @@ read -r e_fs e_gd e_dm e_do e_tp <<<"$(tls_counts "${W}/exe.elf")"
 (( e_gd == 0 && e_dm == 0 && e_do == 0 )) \
   || die "the executable went through __tls_get_addr; an executable should keep local-exec"
 # The relocations must survive into the .oelf's SCE table, not just exist in the .elf, and the module
-# must import the one function that resolves them.
+# has its own function that uses them (decision-37).
 ELF dump "${W}/mod.prx" > "${W}/mod-dump.txt" 2>&1 || die "dump of the module failed"
-grep -q '__tls_get_addr' "${W}/mod-dump.txt" || die "the module does not import __tls_get_addr"
+grep -q '__tls_get_addr' "${W}/mod-dump.txt" && die "the module takes __tls_get_addr from libkernel, not its own (decision-37)"
 python3 - "${W}/mod.oelf" <<'PY' || die "the .oelf lost its TLS relocations"
 import struct, sys
 d = open(sys.argv[1], "rb").read()

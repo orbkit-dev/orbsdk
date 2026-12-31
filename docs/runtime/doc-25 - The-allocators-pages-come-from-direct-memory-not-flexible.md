@@ -146,3 +146,18 @@ re-verified against FreeBSD's libc; ORB-19.
 Until 2026-12-31 the pool mapped flexible memory itself when it could not serve a request, and unmapped it again. Now
 the hook returns null and jemalloc maps the pages. Messages are recorded under the lock and written after it is
 released, because the logger is a program's function and may allocate.
+
+## when a module is unloaded
+
+Direct memory belongs to the process, so the kernel does not take it back with the module. Each module has its own malloc,
+whose first use takes a carve-out of 128 MiB. A module that uses `orbis_jit_alloc` also takes 16 MiB for each arena.
+
+`crtlib.o` releases both at the end of `_fini`, after the last destructor: `__orbsdk_jit_release`, then
+`__orbsdk_pages_release`, then the thread-local blocks (decision-37). A module without malloc or a recompiler has empty
+functions in their place. An executable does not do this, because its memory ends with the process.
+
+**Memory from a module's malloc is not valid after the unload.** A program copies what it wants to keep.
+
+Measured on the PlayStation 4 on 2026-12-31. Before the change, RetroArch could not start a second game in the core
+`mupen64plus_next`: the arena's allocation failed with `0x80020023`. With it, the console test loads a module 40 times, each
+time with 3 MiB of malloc and one arena, and the largest free piece of direct memory is 4350 MiB before and after.

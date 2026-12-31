@@ -598,3 +598,17 @@ int orbis_jit_state(void)
 {
    return s_state;
 }
+
+/* The end of a module (runtime/crt/crtlib.c). */
+void __orbsdk_jit_release(void);
+void __orbsdk_jit_release(void)
+{
+   orbis_jit_lock();
+   while (s_arenas)
+   {
+      const orbis_jit_arena *const a = &s_arena[--s_arenas];
+      sceKernelMunmap(a->base, a->size);
+      sceKernelReleaseDirectMemory(a->phys, a->size);
+   }
+   orbis_jit_unlock();
+}

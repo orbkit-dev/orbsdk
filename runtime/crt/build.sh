@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# Build the crt: <outdir>/crt1.o for executables, <outdir>/crtlib.o for modules. doc-19, doc-31.
+# Build the crt: <outdir>/crt1.o for executables, <outdir>/crtlib.o for modules, and
+# <outdir>/crttls.o for a module with thread-local variables. doc-19, doc-31, decision-37.
 #
 #   runtime/crt/build.sh <outdir>
 set -euo pipefail
@@ -22,3 +23,4 @@ CC=("${ORBSDK_LLVM_BIN}/clang" --target=x86_64-unknown-freebsd11 -ffreestanding 
 "${CC[@]}" -fomit-frame-pointer -c "${SRC}/crt1.c" -o "${TMP}/crt1c.o"
 "${ORBSDK_LLVM_BIN}/ld.lld" -r "${TMP}/start.o" "${TMP}/crt1c.o" -o "${OUTDIR}/crt1.o"
 "${CC[@]}" -c "${SRC}/crtlib.c" -o "${OUTDIR}/crtlib.o"
+"${CC[@]}" -fomit-frame-pointer -c "${SRC}/crttls.c" -o "${OUTDIR}/crttls.o"

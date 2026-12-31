@@ -1,37 +1,24 @@
 diff --git a/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c b/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c
-index 8b0df16..82f1a83 100644
+index 1e8f261..f577c7b 100644
 --- a/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c
 +++ b/mupen64plus-core/src/device/r4300/new_dynarec/new_dynarec.c
-@@ -53,6 +53,14 @@
+@@ -63,6 +63,10 @@
  #endif // HAVE_LIBNX
  #endif
  
 +#ifdef __ORBIS__
-+/* ⚠ INCLUDED, NOT DECLARED. This was a hand-written extern for RetroArch/ps4/orbis_exec_mem.c,
-+ * a file in the frontend's tree that ships no header - so a standalone build of this core on
-+ * this console had nothing to link against. orbis_jit.h is orbis-compat's and is on every
-+ * build's -isystem line here. */
 +#include <orbis_jit.h>
 +#endif
 +
  #if defined(RECOMPILER_DEBUG) && !defined(RECOMP_DBG)
  void recomp_dbg_init(void);
  void recomp_dbg_cleanup(void);
-@@ -8705,6 +8713,21 @@ void new_dynarec_init(void)
-   BOOL res=VirtualProtect((void*)g_dev.r4300.extra_memory, 33554432, PAGE_EXECUTE_READWRITE, &dummy);
-   assert(res!=0);
+@@ -8777,6 +8781,12 @@ void new_dynarec_init(void)
+   DWORD dummy;
+   VirtualProtect((void*)g_dev.r4300.extra_memory, 33554432, PAGE_EXECUTE_READWRITE, &dummy);
    base_addr = base_addr_rx = (void*)g_dev.r4300.extra_memory;
 +#elif defined(__ORBIS__)
-+  /* ⚠ THE PROMOTION GOES THROUGH THE PLATFORM CALL AND IS THEN PROVED BY RUNNING SOMETHING.
-+   * This console's mprotect is a thin and occasionally wrong layer over sceKernelMprotect, and
-+   * sceKernelQueryMemoryProtection reports what a range was MAPPED with rather than what
-+   * mprotect has since made it - so neither the return code nor a read-back is evidence.
-+   * orbis_jit_protect promotes in 16 KiB granules rounded OUTWARDS, which this buffer needs
-+   * because it is declared ALIGN(4096) and rounding up would leave the first pages - the ones
-+   * the recompiler writes first - unpromoted; then it calls six bytes it wrote into the block.
-+   * It is idempotent per range, so the earlier ask in libretro.c costs nothing here.
-+   * A refusal is picked up in libretro.c, which clamps the CPU core to the interpreter rather
-+   * than let the recompiler write into pages it cannot run. */
++  /* libretro.c asked for the same memory already, and takes the interpreter when it is refused. */
 +  if (!orbis_jit_protect(g_dev.r4300.extra_memory, 1<<TARGET_SIZE_2))
 +    DebugMessage(M64MSG_ERROR, "no executable memory for the recompiler");
 +  base_addr = g_dev.r4300.extra_memory;
@@ -39,3 +26,12 @@ index 8b0df16..82f1a83 100644
  #else
    mprotect ((u_char *)g_dev.r4300.extra_memory, 1<<TARGET_SIZE_2,
              PROT_READ | PROT_WRITE | PROT_EXEC);
+@@ -8844,6 +8854,8 @@ void new_dynarec_cleanup(void)
+     VirtualFree(base_addr, 0, MEM_RELEASE);
+   #elif NEW_DYNAREC == NEW_DYNAREC_ARM64 && CACHE_ADDR!=FIXED_CACHE_ADDR
+     if (munmap (base_addr_rx, 1<<TARGET_SIZE_2) < 0) {DebugMessage(M64MSG_ERROR, "munmap() failed");}
++  #elif defined(__ORBIS__)
++    /* The memory stays executable: orbis_jit_protect does not ask twice, and a reset comes here too. */
+   #else
+     mprotect(base_addr, 1<<TARGET_SIZE_2, PROT_READ | PROT_WRITE);
+   #endif

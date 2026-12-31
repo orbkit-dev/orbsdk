@@ -93,8 +93,12 @@ SECTIONS
   .got     : { *(.got) *(.igot) }
   .got.plt : { *(.got.plt) *(.igot.plt) }
   /* 32 is what the PS4's loader needs (doc-19); the PS5's is not measured (P3). */
-  .tdata : ALIGN(32) { *(.tdata .tdata.*) } :relro :gnurelro :tls
-  .tbss  : { *(.tbss .tbss.*) *(.tcommon) } :relro :gnurelro :tls
+  .tdata : ALIGN(32) {
+    PROVIDE_HIDDEN(__orbsdk_tls_start = .);      /* for a module's own copy, decision-37 */
+    *(.tdata .tdata.*)
+    PROVIDE_HIDDEN(__orbsdk_tls_image_end = .);
+  } :relro :gnurelro :tls
+  .tbss  : { *(.tbss .tbss.*) *(.tcommon) PROVIDE_HIDDEN(__orbsdk_tls_end = .); } :relro :gnurelro :tls
   /* The segment ends on a page, and the file does not grow for it. */
   .relro_end (NOLOAD) : { . = ALIGN(0x4000); } :relro :gnurelro
 

@@ -15,6 +15,8 @@
 
 extern "C" int32_t sceKernelLoadStartModule(const char*, size_t, const void*, uint32_t, void*, void*);
 extern "C" int32_t sceKernelStopUnloadModule(int32_t, size_t, const void*, uint32_t, void*, int32_t*);
+extern "C" int32_t sceKernelAvailableDirectMemorySize(int64_t, int64_t, size_t, int64_t*, size_t*);
+extern "C" int64_t sceKernelGetDirectMemorySize(void);
 extern "C" int32_t sceKernelDlsym(int32_t, const char*, void**);
 
 namespace {
@@ -90,6 +92,44 @@ void thread_locals() {
   }
 }
 
+// A module gets the first values of its thread-local variables, not what an unloaded module left in the same place.
+void first_values() {
+  Caller older;
+  int wrong = 0;
+  for (const char* path : {"/app0/fresh24.prx", "/app0/fresh200.prx", "/app0/fresh24.prx", "/app0/fresh24.prx"}) {
+    const int32_t h = load(path);
+    auto* f = h < 0 ? nullptr : symbol<int(unsigned long)>(h, "fresh_check");
+    const int here = f ? f(0) : -1, there = f ? older.ask(f) : -1;
+    if (here || there) say("     %s: %d wrong bytes in this thread, %d in an older one", path, here, there);
+    wrong |= here | there;
+    if (h >= 0) unload(h);
+  }
+  check(wrong == 0, "a module's thread-local variables start with their first values after another module was unloaded");
+}
+
+// The largest free piece of direct memory, where a module's malloc gets its pages.
+size_t free_memory() {
+  int64_t at = 0;
+  size_t  size = 0;
+  sceKernelAvailableDirectMemorySize(0, sceKernelGetDirectMemorySize(), 0x4000, &at, &size);
+  return size;
+}
+
+void memory() {
+  const size_t before = free_memory();
+  int loads = 0;
+  for (; loads < 40; ++loads) {
+    const int32_t h = load("/app0/testmod.prx");
+    auto* f = h < 0 ? nullptr : symbol<int()>(h, "testmod_keep_memory");
+    const bool good = f && f();
+    if (h >= 0) unload(h);
+    if (!good) break;
+  }
+  const size_t after = free_memory();
+  say("     %d loads; free before %zu MiB, after %zu MiB", loads, before >> 20, after >> 20);
+  check(loads == 40 && after + (1 << 20) >= before, "unloading a module gives its memory back");
+}
+
 void imports() {
   const int32_t h = load("/app0/importer.prx");
   auto* f = h < 0 ? nullptr : symbol<int(char*, int)>(h, "importer_host");
@@ -102,6 +142,8 @@ void imports() {
 void test_modules() {
   contents();
   thread_locals();
+  first_values();
+  memory();
   imports();
 }
 #endif

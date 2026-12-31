@@ -1556,7 +1556,10 @@ def main():
         a.paid = DEFAULT_PAID[a.target] if a.paid is None else a.paid
         if bool(a.eboot) == bool(a.prx):
             p.error("exactly one of --eboot (an executable) and --prx (a module)")
-    sys.exit(a.fn(a) or 0)
+    try:
+        sys.exit(a.fn(a) or 0)
+    except OSError as e:
+        die(f"{e.filename}: {e.strerror}" if e.filename else str(e))
 
 
 if __name__ == "__main__":
