@@ -1,0 +1,6 @@
+# OpenTyrian. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources. Upstream builds for the
+# consoles without a patch.
+
+upstream: https://github.com/opentyrian/opentyrian.git
+ref: 26e40a2012903812f16aae5dd6af2be50b96b5cb
+into: .
