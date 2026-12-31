@@ -21,8 +21,8 @@ set(ALSOFT_DLOPEN OFF CACHE INTERNAL "")
 set(ZK_ENABLE_LAZY_VFS ON CACHE INTERNAL "")
 set(ZK_BUILD_TESTS OFF CACHE INTERNAL "")
 
-set(OG_TITLE_ID "TMPS10025" CACHE STRING "Title id")
-set(OG_TITLE "OpenGothic slim" CACHE STRING "Title")
+set(OG_TITLE_ID "ORBS10002" CACHE STRING "Title id")
+set(OG_TITLE "OpenGothic" CACHE STRING "Title")
 
 # Sound, and what X11 is made of. Found here so that OpenAL's directory and the final link see it too.
 set(SDL2_ORBIS_NO_GL_STACK ON)

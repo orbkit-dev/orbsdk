@@ -18,7 +18,7 @@ source "${ORBSDK_ROOT}/scripts/stale-build.sh"
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu) || nproc || echo 4)"
 DEPLOY=0; TAG=build; HOST="${ORBSDK_CONSOLE:-}"
-TITLE_ID="${TITLE_ID:-TMPS10025}"; TITLE="${TITLE:-OpenGothic slim}"
+TITLE_ID="${TITLE_ID:-ORBS10002}"; TITLE="${TITLE:-OpenGothic}"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
