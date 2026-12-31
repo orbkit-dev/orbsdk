@@ -5,7 +5,7 @@ upstream: https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.ta
 ref: VER-2-14-3
 upstream-sha256: 36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
 patches: FreeType builds on this sysroot unmodified. The tarball is fetched and
-# verified by the build script, which holds the same version and hash.
+# verified by scripts/fetch-release.sh.
 patches: none
 source: $ORBSDK_CACHE/src/freetype-2.14.3
 

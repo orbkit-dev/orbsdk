@@ -7,7 +7,7 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-# FreeType needs no change, so its source is a release archive with a recorded hash, kept in the cache.
+# FreeType needs no change, so its source is upstream's release archive.
 set -euo pipefail
 
 # shellcheck source=../scripts/env.sh
@@ -26,18 +26,7 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 RECIPE="${ORBSDK_ROOT}/ports/freetype.recipe"
 VERSION="$(sed -n 's/^version: *//p' "${RECIPE}")"
-SHA256="$(sed -n 's/^upstream-sha256: *//p' "${RECIPE}")"
-[[ -n ${VERSION} && ${#SHA256} -eq 64 ]] || incomplete "ports/freetype.recipe has no version or hash"
-TARBALL="freetype-${VERSION}.tar.xz"
-URL="https://download.savannah.gnu.org/releases/freetype/${TARBALL}"
-
-SRC="${ORBSDK_CACHE}/src/freetype-${VERSION}"
 BUILD="${ORBSDK_WORK}/orbsdk-freetype"
-
-if   command -v sha256sum >/dev/null 2>&1; then sha256() { sha256sum "$1" | cut -d' ' -f1; }
-elif command -v shasum    >/dev/null 2>&1; then sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
-else incomplete "neither sha256sum nor shasum is available; cannot verify a download"
-fi
 
 # --- what must already be there ---------------------------------------------------------------------
 
@@ -47,40 +36,7 @@ command -v ninja >/dev/null                || incomplete "ninja is not on PATH"
 [[ -s ${ORBSDK_PORTLIBS}/lib/libz.a && -f ${ORBSDK_PORTLIBS}/include/zlib.h ]] \
   || incomplete "no zlib in ${ORBSDK_PORTLIBS}; run tools/orbis-portlib.sh build zlib"
 
-# --- fetch ------------------------------------------------------------------------------------------
-
-fetch() {
-  local dl="${ORBSDK_CACHE}/downloads/${TARBALL}" top got
-  if [[ -f ${SRC}/CMakeLists.txt ]]; then printf 'have     %s\n' "${SRC}"; return 0; fi
-
-  mkdir -p "${ORBSDK_CACHE}/downloads"
-  if [[ -e ${dl} ]] && got="$(sha256 "${dl}")" && [[ ${got} == "${SHA256}" ]]; then
-    printf 'have     %s (cached archive)\n' "${TARBALL}"
-  else
-    printf 'fetch    %s\n' "${URL}"
-    curl --fail --location --retry 3 --output "${dl}.part" "${URL}" || die "download failed"
-    mv "${dl}.part" "${dl}"
-    got="$(sha256 "${dl}")"
-    [[ ${got} == "${SHA256}" ]] || die "checksum mismatch for ${TARBALL}
-  expected ${SHA256}
-  got      ${got}
-The file is left at ${dl} for inspection. Delete it to retry."
-  fi
-
-  printf 'unpack   %s\n' "${TARBALL}"
-  mkdir -p "${ORBSDK_CACHE}/src"
-  stage="$(mktemp -d "${ORBSDK_CACHE}/.ft-stage.XXXXXX")"
-  trap 'rm -rf "${stage}"' EXIT
-  tar -xf "${dl}" -C "${stage}"
-  top="$(find "${stage}" -mindepth 1 -maxdepth 1)"
-  [[ $(printf '%s\n' "${top}" | wc -l) -eq 1 ]] || die "${TARBALL} has more than one top-level entry"
-  [[ -f ${top}/CMakeLists.txt && -f ${top}/LICENSE.TXT ]] || die "${TARBALL} is not a FreeType release tree"
-  rm -rf "${SRC}"
-  mv "${top}" "${SRC}"
-  printf 'ok       %s\n' "${SRC}"
-}
-
-fetch
+SRC="$("${ORBSDK_ROOT}/scripts/fetch-release.sh" freetype)" || exit $?
 
 # --- configure --------------------------------------------------------------------------------------
 

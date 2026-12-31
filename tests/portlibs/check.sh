@@ -119,6 +119,35 @@ cmake -S "${ORBSDK_ROOT}/examples/opengl" -B "${W}/gl" "${GLX[@]}" >"${W}/gl.log
   || { tail -6 "${W}/gl.log" >&2; die "pkg-config sdl2 gl does not build a program"; }
 printf 'ok       libGL has %s commands, and a program links them through find_package and through pkg-config\n' "$(wc -l <<<"${want}" | tr -d ' ')"
 
+# 4c. SDL2_mixer is consumable on both routes, and it has the formats that doc-48 lists.
+mkdir -p "${W}/mix"
+cat > "${W}/mix/main.c" <<'EOF'
+#include <SDL.h>
+#include <SDL_mixer.h>
+int main(int argc, char **argv) {
+  (void)argc; (void)argv;
+  return Mix_Init(MIX_INIT_MP3 | MIX_INIT_OGG | MIX_INIT_FLAC | MIX_INIT_MID) == 0 || Mix_OpenAudio(48000, AUDIO_S16SYS, 2, 1024) != 0;
+}
+EOF
+cat > "${W}/mix/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.16)
+project(mix_probe C CXX)
+find_package(SDL2 CONFIG REQUIRED)
+find_package(SDL2_mixer CONFIG REQUIRED)
+add_executable(mix_probe main.c)
+target_link_libraries(mix_probe PRIVATE SDL2_mixer::SDL2_mixer-static SDL2::SDL2-static)
+EOF
+cmake -S "${W}/mix" -B "${W}/mix/b" "${GLX[@]}" >"${W}/mix.log" 2>&1 && cmake --build "${W}/mix/b" >>"${W}/mix.log" 2>&1 \
+  || { tail -6 "${W}/mix.log" >&2; die "find_package(SDL2_mixer) does not build a program"; }
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${W}/mix/main.c" \
+  $("${ORBSDK_BIN}/${ORBSDK_TARGET}-pkg-config" --cflags --libs SDL2_mixer) -lc++ -lm -o "${W}/mix/pc-probe" >"${W}/mix.log" 2>&1 \
+  || { tail -6 "${W}/mix.log" >&2; die "pkg-config SDL2_mixer does not build a program"; }
+mixer="$(defined "${ORBSDK_PORTLIBS}/lib/libSDL2_mixer.a")"
+for i in WAV OGG MINIMP3 DRFLAC TIMIDITY; do
+  grep -qx "Mix_MusicInterface_${i}" <<<"${mixer}" || die "SDL2_mixer has no ${i}"
+done
+printf 'ok       SDL2_mixer has WAV, OGG, MP3, FLAC and MIDI, and a program links it on both routes\n'
+
 # 5. What the stamp is a hash OF. decision-17, ORB-90.
 #
 # ⚠ SECTION 2 CHECKS THAT A STALE STAMP STOPS A BUILD; it says nothing about whether the stamp changes

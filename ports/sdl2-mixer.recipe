@@ -1,0 +1,23 @@
+# SDL2_mixer, from an upstream release. See doc-48 for the formats that it reads.
+targets: orbis prospero
+upstream: https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz
+ref: release-2.8.2
+upstream-sha256: 938dff531d00ace2296557a6599abe6f34599e2f34f0a4a08a397e2ccac8b8f7
+patches: none
+source: $ORBSDK_CACHE/src/SDL2_mixer-2.8.2
+
+depends: sdl2
+build: $ORBSDK_ROOT/ports/sdl2-mixer.sh
+
+build-dir: $ORBSDK_WORK/orbsdk-sdl2-mixer
+
+version: 2.8.2
+version-from: lib/pkgconfig/SDL2_mixer.pc
+
+# A CMake program must call find_package(SDL2) first.
+find-package: SDL2_mixer
+resolves: SDL2_mixer_DIR
+
+provides: lib/libSDL2_mixer.a
+provides: lib/pkgconfig/SDL2_mixer.pc
+provides: include/SDL2/SDL_mixer.h
