@@ -1,7 +1,7 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-// The path functions. A title has no working directory and the kernel refuses a relative path, so each of them puts
-// the title's own directory in front of one. They go to libkernel's sceKernel* functions, because the POSIX names
+// The path functions. The kernel refuses a relative path and a change of the working directory, so the directory is kept
+// here: chdir() sets it, getcwd() gives it, and the others put it in front of a relative path. They go to libkernel's sceKernel* functions, because the POSIX names
 // are the ones defined here. doc-6.
 #include "orbis_paths.h"
 
@@ -18,7 +18,9 @@
 #include <cerrno>
 #include <cstdarg>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <string>
 
 extern "C" {
 int32_t sceKernelOpen(const char*, int32_t, uint16_t);
@@ -38,6 +40,9 @@ constexpr size_t MaxPath = 1024;
 
 char              rootOverride[MaxPath] = {};
 std::atomic<bool> rootDecided{false};
+
+// Where chdir() went, with a slash at the end. Null before the first one. Never freed: another thread can be reading it.
+std::atomic<const std::string*> working{nullptr};
 
 // "/data/<title id>/", or nothing when the console gives no usable id. The id becomes a directory's name, so it must
 // be letters and digits only.
@@ -116,8 +121,59 @@ bool atIsPossible(int fd, const char* path, int flag) {
 
 // Never destroyed: a destructor that runs at exit can still open a file.
 const std::string& orbis::anchorRoot() {
+  if(const std::string* w = working)
+    return *w;
   static const std::string& root = *new std::string(decideRoot());
   return root;
+  }
+
+// The kernel looks at no "." or "..", so they are taken out here.
+extern "C" int chdir(const char* path) {
+  char        buf[MaxPath];
+  const char* p = anchorPath(path,buf);
+  if(p==nullptr)
+    return -1;
+  std::string at = p[0]!='\0' ? "/" : "";
+  while(*p!='\0') {
+    const size_t n = std::strcspn(p,"/");
+    if(n==2 && p[0]=='.' && p[1]=='.') {
+      if(at.size()>1)
+        at.erase(at.rfind('/',at.size()-2)+1);
+      }
+    else if(n>0 && !(n==1 && p[0]=='.'))
+      at.append(p,n) += '/';
+    p += n+(p[n]=='/' ? 1 : 0);
+    }
+  struct stat st;
+  if(stat((at.size()>1 ? at.substr(0,at.size()-1) : at).c_str(),&st)!=0)
+    return -1;
+  if(!S_ISDIR(st.st_mode)) {
+    errno = ENOTDIR;
+    return -1;
+    }
+  if(at.size()+1>MaxPath) {
+    errno = ENAMETOOLONG;
+    return -1;
+    }
+  rootDecided = true;
+  const std::string* old = working;
+  if(old==nullptr || *old!=at)
+    working = new std::string(at);
+  return 0;
+  }
+
+extern "C" char* getcwd(char* out, size_t size) {
+  const std::string& root = orbis::anchorRoot();
+  const size_t       n    = root.size()>1 ? root.size()-1 : 1;
+  if(out!=nullptr && size<=n) {
+    errno = size==0 ? EINVAL : ERANGE;
+    return nullptr;
+    }
+  if(out==nullptr && (out = static_cast<char*>(std::malloc(size>n ? size : n+1)))==nullptr)
+    return nullptr;
+  std::memcpy(out,root.data(),n);
+  out[n] = '\0';
+  return out;
   }
 
 extern "C" void orbis_set_anchor_root(const char* path) {

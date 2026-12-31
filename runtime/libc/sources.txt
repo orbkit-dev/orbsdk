@@ -198,7 +198,6 @@ lib/libc/gen/ftw.c
 lib/libc/gen/getbootfile.c
 lib/libc/gen/getbsize.c
 lib/libc/gen/getcap.c
-lib/libc/gen/getcwd.c
 lib/libc/gen/getdomainname.c
 lib/libc/gen/getgrent.c
 lib/libc/gen/getgrouplist.c

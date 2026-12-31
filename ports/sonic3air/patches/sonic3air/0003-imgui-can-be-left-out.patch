@@ -1,0 +1,17 @@
+Fix for compile error when building without ImGui support
+
+Upstream 87fed540.
+
+diff --git a/Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiIntegration.cpp b/Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiIntegration.cpp
+index 159b27c..16cf083 100644
+--- a/Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiIntegration.cpp
++++ b/Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiIntegration.cpp
+@@ -389,7 +389,7 @@ void ImGuiIntegration::onWindowRecreated(bool useOpenGL)  {}
+ void ImGuiIntegration::buildContents()  {}
+ bool ImGuiIntegration::isCapturingMouse()  { return false; }
+ bool ImGuiIntegration::isCapturingKeyboard()  { return false; }
+-bool ImGuiIntegration::hasBlockingImGuiWindow()  { return false; }
++bool ImGuiIntegration::hasBlockingImGuiWindow() const  { return false; }
+ void ImGuiIntegration::refreshImGuiStyle()  {}
+ void ImGuiIntegration::saveIniSettings()  {}
+ 

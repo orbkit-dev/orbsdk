@@ -1,0 +1,15 @@
+FreeBSD is built as Linux is
+
+diff --git a/librmx/source/PlatformDefinitions.h b/librmx/source/PlatformDefinitions.h
+index fd1f5ed..4cd9c42 100644
+--- a/librmx/source/PlatformDefinitions.h
++++ b/librmx/source/PlatformDefinitions.h
+@@ -27,7 +27,7 @@
+ 		#define USE_UTF8_PATHS
+ 	#endif
+ 
+-#elif __linux__ && !__ANDROID__
++#elif (__linux__ && !__ANDROID__) || __FreeBSD__
+ 	#define PLATFORM_LINUX
+ 	#define USE_UTF8_PATHS		// Linux supports UTF-8 file names instead of wchar_t
+ 

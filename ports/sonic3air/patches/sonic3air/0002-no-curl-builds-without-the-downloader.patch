@@ -1,0 +1,15 @@
+NO_CURL builds without the downloader
+
+diff --git a/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp b/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp
+index fc0a031..b79d4a1 100644
+--- a/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp
++++ b/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp
+@@ -21,7 +21,7 @@
+ 	#pragma comment(lib, "wldap32.lib")
+ 	#pragma comment(lib, "crypt32.lib")
+ 
+-#elif defined(PLATFORM_LINUX) || defined(PLATFORM_MAC)
++#elif (defined(PLATFORM_LINUX) || defined(PLATFORM_MAC)) && !defined(NO_CURL)
+ 	#define PLATFORM_SUPPORTS_DOWNLOADER
+ 	#define USING_CURL
+ 

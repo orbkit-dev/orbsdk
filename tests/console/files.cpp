@@ -78,6 +78,13 @@ void relative() {
   good &= rename("sdk-test/file", "sdk-test/moved") == 0 && access("sdk-test/file", F_OK) == -1 && errno == ENOENT;
   good &= remove("sdk-test/moved") == 0 && rmdir("sdk-test") == 0 && stat("sdk-test", &st) == -1;
   check(good, "every function takes a relative path");
+  char before[PATH_MAX] = {}, now[PATH_MAX] = {}, small[2];
+  good = getcwd(before, sizeof before) != nullptr && before[0] == '/' && getcwd(small, 2) == nullptr && errno == ERANGE;
+  good &= chdir((dir.string() + "/./sub/../sub//").c_str()) == 0 && getcwd(now, sizeof now) != nullptr && dir / "sub" == now;
+  good &= chdir("..") == 0 && fs::current_path() == dir && access("map.bin", R_OK) == 0 && fs::absolute("sub") == dir / "sub";
+  good &= chdir("map.bin") == -1 && errno == ENOTDIR && chdir("no-such") == -1 && errno == ENOENT && fs::current_path() == dir;
+  good &= chdir("/app0/") == 0 && access("eboot.bin", F_OK) == 0 && chdir(before) == 0;
+  check(good, "chdir changes where a relative path goes, and getcwd tells it");
   check(open(std::string(2000, 'x').c_str(), O_RDONLY) == -1 && errno == ENAMETOOLONG, "a path that is too long is refused as one");
 }
 }  // namespace

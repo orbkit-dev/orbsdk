@@ -1,0 +1,21 @@
+# Sonic 3 A.I.R. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources. The commit is that of
+# upstream's release v26.08.15.0-test, whose data build.sh takes.
+
+upstream: https://github.com/Eukaryot/sonic3air.git
+ref: 016d72f82613e8632882e057d72c6cebbaf2e372
+into: .
+
+patch: 0001-freebsd-is-built-as-linux-is.patch
+  exit: upstream (candidate)
+  exit-why: librmx/source/PlatformDefinitions.h - upstream has no name for FreeBSD and stops there
+  upstream-status: local
+
+patch: 0002-no-curl-builds-without-the-downloader.patch
+  exit: overlay:curl
+  exit-why: oxygen/download/Downloader.cpp - Linux means curl there, and the SDK has none; it fetches the remastered soundtrack
+  upstream-status: local
+
+patch: 0003-imgui-can-be-left-out.patch
+  exit: upstream
+  exit-why: ImGuiIntegration.cpp - fixed there by 87fed540, after the release that is pinned
+  upstream-status: merged 87fed540

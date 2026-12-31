@@ -111,6 +111,11 @@ With FreeBSD's `lib/libc` over libkernel:
   `rename`, `stat` and `lstat` did it, so `std::filesystem::create_directory` failed on a relative path that `open`
   accepted. Now every call of the C library that takes a path does: also `mkdir`, `rmdir`, `access`, `chmod`,
   `truncate`, `utimes`, `fchmodat` and `utimensat`.
+- **`chdir` and `getcwd` work since 2026-12-31**, in the same file. The kernel answers EPERM to `chdir`, and Sonic 3 A.I.R. ended
+  there at its start, because it goes to the directory of its program. `chdir` now keeps the directory for the functions above,
+  after it took `.` and `..` out of the path and checked that the directory is there. The directory is the program's: a module
+  that brings its own copy of the C library has its own.
+  `pathconf` is beside them, because `std::filesystem::current_path` asks it for the longest path before it calls `getcwd`.
 - The smoke test's `stat_rd` line no longer calls `__map_file`, which was musl's internal. It opens the
   file, reads `st_size` with `fstat` and maps that many bytes — the same question, asked of the C
   library that is actually there.
