@@ -1,0 +1,11 @@
+# Augustus, the Caesar III engine. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources. The
+# commit is release 4.0.0.
+
+upstream: https://github.com/Keriew/augustus.git
+ref: 3edf0f889c977a63117c555d4ef3d0891d797664
+into: .
+
+patch: 0001-the-controller-of-the-PlayStation.patch
+  exit: upstream (candidate)
+  exit-why: src/platform/joystick.c - upstream lists the consoles by name
+  upstream-status: local
