@@ -4,8 +4,8 @@ title: 'SDL2_mixer: the formats and how a program uses it'
 type: guide
 created_date: '2026-12-31 20:45'
 ---
-**A library of the SDK for both consoles, from upstream's release without a patch. No program has played with it on a console
-yet (2026-12-31).**
+**A library of the SDK for both consoles, from upstream's release without a patch. Heroes of Might and Magic II plays its sound
+with it on each (doc-49, 2026-12-31). OGG, MP3 and FLAC have not been heard on a console yet.**
 
 | format | what reads it |
 |---|---|

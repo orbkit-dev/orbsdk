@@ -16,7 +16,7 @@ static const char settings[] =
   "fullscreen = on\n"
   "videomode = 960x540:1920x1080\n"
   "cursor soft rendering = on\n"
-  "controller pointer speed = 40\n";
+  "controller pointer speed = 20\n";
 
 int __wrap_main(int argc, char **argv)
 {

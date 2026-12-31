@@ -37,5 +37,5 @@ it. **The README of the instruments allows no commercial use of drum set 25 and 
 The buttons stand for keys, so they do something else in some menus.
 
 **The speed of the cursor is `controller pointer speed` in the settings file**, from 1 to 100; the game has no menu for it.
-Upstream's 10 needs 4.3 seconds from the left edge to the right one at 960x540 and 8.6 seconds at 1920x1080. The first settings
-have 40 and 960x540, which makes it 1.1 seconds. The game asks for the resolution at its first start.
+Upstream's 10 needs 4.3 seconds from the left edge to the right one at 960x540 and 8.6 seconds at 1920x1080. On a
+television 10 was too slow and 40 too fast, so the first settings have 20. The game asks for the resolution at its first start.
