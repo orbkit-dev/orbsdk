@@ -1343,7 +1343,7 @@ def gp4_rootdir(paths):
         parts = p.split("/")[:-1]
         for i in range(len(parts)):
             dirs.add("/".join(parts[:i + 1]))
-    order = sorted(dirs)
+    order = sorted(dirs, key=lambda d: d.split("/"))  # by name, so that a-b does not come between a and a/c
     parent = {d for d in order for o in order if o.startswith(d + "/")}
     lines, stack = [], []
     for d in order:

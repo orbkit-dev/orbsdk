@@ -336,7 +336,7 @@ printf 'ok       refused: no parameter block, an --export nothing defines, an ET
 # --- 8. the .gp4: the rootdir is derived from the file list, which is the bug it replaces ----------
 python3 "${ELFTOOL}" gp4 --out "${W}/pkg.gp4" --content-id IV0000-ORBS00000_00-ORBS000000000000 \
   --file eboot.bin --file sce_sys/param.sfo --file sce_module/libc.prx \
-  --file assets/audio/deep/one.wav >/dev/null || die "gp4 failed"
+  --file assets/audio/deep/one.wav --file assets/audio-hd/two.wav >/dev/null || die "gp4 failed"
 python3 - "${W}" <<'PY' || die "the .gp4 does not declare every directory its files live in"
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1] + "/pkg.gp4").getroot()
