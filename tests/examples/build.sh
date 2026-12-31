@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Build the examples with cmake/orbsdk.cmake, as a project outside this repository would: a package each on the
-# PlayStation 4, an eboot.bin on the PlayStation 5. The titles are in their CMakeLists.txt.
+# PlayStation 4, a title's folder each on the PlayStation 5. The titles are in their CMakeLists.txt.
 #
 #   tests/examples/build.sh [--deploy --host <address>] [--tag <text>]
 #
@@ -58,11 +58,12 @@ build() {
   ninja -C "${b}" >"${b}.build.log" 2>&1 || { tail -20 "${b}.build.log" >&2; die "${name}: build failed"; }
   grep -q "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${b}/CMakeFiles/rules.ninja" || die "${name}: the build does not compile with ${ORBSDK_TARGET}-clang"
   if [[ ${ORBSDK_TARGET} == prospero ]]; then
-    [[ -s ${b}/eboot.bin ]] || die "${name}: no ${b}/eboot.bin"
-    printf 'ok       %s %s\n' "${name}" "${b}/eboot.bin"
+    [[ -s ${b}/${title_id}/eboot.bin ]] || die "${name}: no ${b}/${title_id}/eboot.bin"
+    printf 'ok       %s %s\n' "${name}" "${b}/${title_id}"
+    (( ! DEPLOY )) || "${ORBSDK_ROOT}/tools/deploy.sh" --app "${b}/${title_id}" --host "${HOST:-${ORBSDK_CONSOLE}}" || die "${name}: deploy failed"
     return
   fi
-  local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # orbis_create_pkg's output
+  local pkg="${b}/IV0000-${title_id}_00-${title_id}0000000.pkg"   # orbis_create_app's output
   [[ -s ${pkg} ]] || die "${name}: no ${pkg}"
   printf 'ok       %s %s\n' "${name}" "${pkg}"
   if (( DEPLOY )); then
@@ -70,7 +71,6 @@ build() {
   fi
 }
 
-[[ ${ORBSDK_TARGET} == orbis ]] || (( ! DEPLOY )) || die "--deploy is for the PlayStation 4; doc-29 says how a PlayStation 5 title gets its eboot.bin"
 build hello    ORBS00008
 build triangle ORBS00009
 build sdl2     ORBS00032

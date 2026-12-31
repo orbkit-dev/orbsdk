@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Finish an unpacked orbsdk: put the pinned LLVM at <root>/llvm and create <root>/portlibs. ORB-16.
+# Finish an unpacked orbsdk: put the pinned LLVM at <root>/llvm. ORB-16.
 #
 #   tar -xf orbsdk-<version>-<host>.tar.zst && orbsdk-<version>-<host>/install.sh
 #
@@ -51,7 +51,6 @@ else
   mv "${ROOT}/llvm.part" "${ROOT}/llvm"
 fi
 
-mkdir -p "${ROOT}/portlibs"   # present already when the archive carries the portlibs
-"${ROOT}/bin/orbis-clang" --version >/dev/null || die "orbis-clang does not run"
+for c in bin/orbis-clang prospero/bin/prospero-clang; do "${ROOT}/${c}" --version >/dev/null || die "${c} does not run"; done
 printf 'ok       orbsdk %s at %s\n' "$(cat "${ROOT}/share/orbsdk/VERSION")" "${ROOT}"
-printf '         %s/bin/orbis-cmake -S <project> -B build  ·  CC=%s/bin/orbis-clang\n' "${ROOT}" "${ROOT}"
+printf '         start a project: %s/bin/orbis-new mygame\n' "${ROOT}"

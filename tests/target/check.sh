@@ -28,7 +28,7 @@ w="$(get prospero ORBSDK_WORK)"
 # 2. Anything else is refused by name, by the shell and by CMake.
 out="$(ORBSDK_TARGET=ps5 bash -c "set -e; . '${ROOT}/scripts/env.sh'; echo REACHED" 2>&1)" && die "the shell accepts ORBSDK_TARGET=ps5"
 [[ ${out} == *"ORBSDK_TARGET=ps5 is not a target"* && ${out} != *REACHED* ]] || die "the shell's refusal says: ${out}"
-printf 'cmake_minimum_required(VERSION 3.16)\nproject(p C)\nadd_library(p STATIC p.c)\nif(PROJ)\norbis_create_eboot(p)\nendif()\nif(PKG)\norbis_create_pkg(p)\nendif()\n' > "${W}/CMakeLists.txt"
+printf 'cmake_minimum_required(VERSION 3.16)\nproject(p C)\nadd_library(p STATIC p.c)\nif(PROJ)\norbis_create_eboot(p)\nendif()\n' > "${W}/CMakeLists.txt"
 printf 'int p;\n' > "${W}/p.c"
 conf() { rm -rf "${W}/b"; cmake -G Ninja -S "${W}" -B "${W}/b" -DCMAKE_TOOLCHAIN_FILE="${ROOT}/cmake/orbsdk.cmake" "$@" > "${W}/log" 2>&1; }
 conf -DORBSDK_TARGET=ps5 && die "CMake accepts ORBSDK_TARGET=ps5"
@@ -62,8 +62,7 @@ for t in orbis prospero; do
 done
 (( RC )) || ok "a portlib built for the other target stops the configure"
 
-# 5. A build directory keeps its target, an eboot is written by the target's own driver, and the PS4's
-# package writer refuses the PS5.
+# 5. A build directory keeps its target, and an eboot is written by the target's own driver.
 conf -DORBSDK_TARGET=prospero && ORBSDK_TARGET=orbis cmake "${W}/b" > "${W}/log" 2>&1 && cmake --build "${W}/b" > "${W}/log" 2>&1 \
   || die "a prospero library does not build: $(tail -3 "${W}/log")"
 grep -q '^ORBSDK_TARGET:STRING=prospero$' "${W}/b/CMakeCache.txt" || die "the environment changed a configured directory's target"
@@ -72,9 +71,7 @@ for t in orbis prospero; do
   grep -q "/bin/${t}-elf build " "${W}/b/build.ninja" || die "an eboot for ${t} is not written by ${t}-elf"
   ! grep -qe '--paid' "${W}/b/build.ninja" || die "CMake passes an authority id, which is ${t}-elf's to choose"
 done
-conf -DORBSDK_TARGET=prospero -DPKG=1 && die "orbis_create_pkg accepts a prospero target"
-grep -q 'packages for orbis only' "${W}/log" || die "orbis_create_pkg does not say why it refuses"
-(( RC )) || ok "a configured directory keeps its target, each target has its own image writer, and orbis_create_pkg refuses prospero"
+(( RC )) || ok "a configured directory keeps its target, and each target has its own image writer"
 
 (( RC == 0 )) && printf 'PASS    targets\n'
 exit "${RC}"

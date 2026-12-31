@@ -2,16 +2,18 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Start a PlayStation 4 project on orbsdk, or report what is missing. See doc-12.
+# Start a project for the PlayStation 4 and the PlayStation 5, or report what is missing. See doc-12.
 #
-#   tools/orbis-new.sh --check                 report what is missing, change nothing
-#   tools/orbis-new.sh mygame                  a C project in ./mygame
-#   tools/orbis-new.sh mygame --type cpp       C++ instead
-#   tools/orbis-new.sh mygame --type vulkan    C with RADV, a swapchain and a triangle
-#   tools/orbis-new.sh mygame --dir ~/src      somewhere other than the current directory
+#   orbis-new --check                 report what is missing, change nothing
+#   orbis-new mygame                  a C project in ./mygame
+#   orbis-new mygame --type cpp       C++ instead
+#   orbis-new mygame --type vulkan    C with a Vulkan triangle
+#   orbis-new mygame --type sdl2      C with SDL2: picture, sound and controller
+#   orbis-new mygame --dir ~/src      somewhere other than the current directory
 #
 # Exit codes: 0 ok · 1 something is missing or the project exists · 2 usage
 set -euo pipefail
+export ORBSDK_TARGET=orbis   # the directory of the PlayStation 5 is inside this one's
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 
@@ -19,15 +21,16 @@ NAME=""; TYPE="c"; DEST="$PWD"; CHECK_ONLY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --check) CHECK_ONLY=1; shift ;;
-    --type)  TYPE="${2:-}"; shift 2 ;;
-    --dir)   DEST="${2:-}"; shift 2 ;;
+    --type)  TYPE="${2:-}"; shift 2 || { echo "--type needs a word" >&2; exit 2; } ;;
+    --dir)   DEST="${2:-}"; shift 2 || { echo "--dir needs a directory" >&2; exit 2; } ;;
     -h|--help) orbsdk_usage "$0"; exit 0 ;;
     -*)      echo "unknown option: $1" >&2; exit 2 ;;
     *)       NAME="$1"; shift ;;
   esac
 done
-[[ -z $NAME || $NAME =~ ^[A-Za-z][A-Za-z0-9_-]*$ ]] || { echo "a project name is letters, digits, - and _" >&2; exit 2; }
-case "$TYPE" in c|cpp|vulkan) ;; *) echo "--type must be c, cpp or vulkan" >&2; exit 2 ;; esac
+[[ -z $NAME || $NAME =~ ^[A-Za-z][A-Za-z0-9_-]*$ ]] || { echo "a project name is letters, digits, - and _, and starts with a letter" >&2; exit 2; }
+case "$TYPE" in c|cpp|vulkan|sdl2) ;; *) echo "--type must be c, cpp, vulkan or sdl2" >&2; exit 2 ;; esac
+case "$NAME" in test|install|all|clean|help|package|edit_cache|rebuild_cache) echo "CMake keeps the name $NAME for itself" >&2; exit 2 ;; esac
 
 ok()   { printf '  ok       %s\n' "$*"; }
 TODO=()
@@ -39,15 +42,22 @@ for t in cmake ninja python3 lftp; do
   if have "$t"; then ok "$t"; else miss "$t" "install $t"; fi
 done
 if [[ $TYPE == vulkan ]]; then
-  if have glslangValidator; then ok glslangValidator; else miss "glslangValidator, which compiles the shaders at build time" "install glslang"; fi
+  if have glslangValidator || have glslang; then ok glslang; else miss "glslang, which compiles the shaders at build time" "install glslang"; fi
 fi
 
 echo "orbsdk"
-if [[ -x ${ORBSDK_LLVM_BIN}/clang ]]; then ok "LLVM ${ORBSDK_LLVM_VERSION}"; else miss "the pinned LLVM ${ORBSDK_LLVM_VERSION}" "${ORBSDK_ROOT}/scripts/fetch-llvm.sh"; fi
-if [[ -x ${ORBSDK_PKGTOOL} ]]; then ok "PkgTool.Core at ${ORBSDK_PKGTOOL}"; else miss "PkgTool.Core, built from orbsdk's LibOrbisPkg fork" "${ORBSDK_ROOT}/scripts/build-pkgtool.sh"; fi
-if [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]]; then ok "sysroot at ${ORBSDK_SYSROOT}"; else miss "the sysroot" "${ORBSDK_ROOT}/scripts/build-sdk.sh"; fi
-if [[ $TYPE == vulkan ]]; then
-  if [[ -s ${ORBSDK_PORTLIBS}/lib/libvulkan_radeon.a ]]; then ok "Mesa in ${ORBSDK_PORTLIBS}"; else miss "the Mesa portlib, built on this sysroot" "${ORBSDK_ROOT}/tools/orbis-portlib.sh build orbis-mesa"; fi
+if (( ORBSDK_INSTALLED )); then
+  if [[ -x ${ORBSDK_LLVM_BIN}/clang ]]; then ok "LLVM ${ORBSDK_LLVM_VERSION}"; else miss "LLVM ${ORBSDK_LLVM_VERSION}" "${ORBSDK_BUILD}/install.sh"; fi
+else
+  if [[ -x ${ORBSDK_LLVM_BIN}/clang ]]; then ok "LLVM ${ORBSDK_LLVM_VERSION}"; else miss "LLVM ${ORBSDK_LLVM_VERSION}" "${ORBSDK_ROOT}/scripts/fetch-llvm.sh"; fi
+  if [[ -x ${ORBSDK_PKGTOOL} ]]; then ok "PkgTool.Core"; else miss "PkgTool.Core, which packs for the PlayStation 4" "${ORBSDK_ROOT}/scripts/build-pkgtool.sh"; fi
+  for t in orbis prospero; do
+    b="${ORBSDK_BUILD}"; [[ $t == orbis ]] || b+="/$t"
+    if [[ -f $b/sysroot/.orbsdk-sysroot ]]; then ok "sysroot for $t"; else miss "the sysroot for $t" "ORBSDK_TARGET=$t ${ORBSDK_ROOT}/scripts/build-sdk.sh"; fi
+    lib=""
+    case "$TYPE" in vulkan) lib=orbis-mesa; file=libvulkan_radeon.a ;; sdl2) lib=sdl2; file=libSDL2.a ;; esac
+    [[ -z $lib ]] || if [[ -s $b/portlibs/lib/$file ]]; then ok "$lib for $t"; else miss "$lib for $t" "ORBSDK_TARGET=$t ${ORBSDK_ROOT}/tools/orbis-portlib.sh build $lib"; fi
+  done
 fi
 
 echo
@@ -58,80 +68,72 @@ if (( ${#TODO[@]} )); then
 fi
 echo "everything needed is present."
 (( CHECK_ONLY )) && exit 0
-[[ -n $NAME ]] || { echo "give it a project name: $0 <name> [--type c|cpp|vulkan]"; exit 2; }
+[[ -n $NAME ]] || { echo "give it a project name: orbis-new <name> [--type c|cpp|vulkan|sdl2]"; exit 2; }
 
 PROJ="$DEST/$NAME"
 [[ -e $PROJ ]] && { echo "$PROJ already exists; refusing to write into it" >&2; exit 1; }
 mkdir -p "$PROJ"
-# A random title id; two packages with the same one replace each other on the console.
-TITLEID="TMPS$(printf '%05d' $(( (RANDOM % 89999) + 10000 )))"
-SRC="main.c"; LANGS="C"; [[ $TYPE == cpp ]] && { SRC="main.cpp"; LANGS="CXX"; }
+# A random title id; two programs with the same one replace each other on the console.
+TITLEID="TMPS$(printf '%05d' $(( (RANDOM * 32768 + RANDOM) % 90000 + 10000 )))"
 
-{
-  echo "cmake_minimum_required(VERSION 3.16)"
-  echo "project($NAME $LANGS)"
-  echo 'if(NOT PS4 OR NOT ORBSDK_ROOT)'
-  echo '  message(FATAL_ERROR "configure with -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake")'
-  echo 'endif()'
-  echo
-  echo "add_executable($NAME $SRC)"
-  if [[ $TYPE == vulkan ]]; then
-    cat <<'CMAKE'
-find_program(GLSLANG NAMES glslangValidator glslang REQUIRED)
-function(orbis_spv stem)
-  add_custom_command(
-    OUTPUT  "${CMAKE_CURRENT_BINARY_DIR}/tri_${stem}_spv.h"
-    COMMAND "${GLSLANG}" -V "${CMAKE_CURRENT_LIST_DIR}/tri.${stem}"
-            --vn "tri_${stem}_spv" -o "${CMAKE_CURRENT_BINARY_DIR}/tri_${stem}_spv.h"
-    DEPENDS "${CMAKE_CURRENT_LIST_DIR}/tri.${stem}")
-endfunction()
-orbis_spv(vert)
-orbis_spv(frag)
-CMAKE
-    echo "target_sources($NAME PRIVATE \"\${CMAKE_CURRENT_BINARY_DIR}/tri_vert_spv.h\" \"\${CMAKE_CURRENT_BINARY_DIR}/tri_frag_spv.h\")"
-    echo "target_include_directories($NAME PRIVATE \"\${CMAKE_CURRENT_BINARY_DIR}\")"
-    echo 'add_subdirectory("${ORBSDK_ROOT}/runtime/vkloader" ps4-vkloader)'
-    echo "target_link_libraries($NAME PRIVATE ps4-vkloader)"
-  fi
-  echo
-  echo "orbsdk_verify()"
-  echo "orbis_create_eboot($NAME)"
-  echo "orbis_create_pkg($NAME TITLE_ID $TITLEID TITLE \"$NAME\")"
-} > "$PROJ/CMakeLists.txt"
-
-if [[ $TYPE == vulkan ]]; then
-  cp "${ORBSDK_ROOT}/examples/triangle/tri.vert" "${ORBSDK_ROOT}/examples/triangle/tri.frag" "$PROJ/"
-  cp "${ORBSDK_ROOT}/examples/triangle/triangle.c" "$PROJ/main.c"
-else
-  cat > "$PROJ/$SRC" <<SRCF
-/* $NAME: a PlayStation 4 program on orbsdk. */
+# The project is an example with another name.
+case "$TYPE" in c|cpp) EXAMPLE=hello ;; vulkan) EXAMPLE=triangle ;; sdl2) EXAMPLE=sdl2 ;; esac
+python3 - "${ORBSDK_ROOT}/examples/$EXAMPLE" "$PROJ" "$NAME" "$TITLEID" "$TYPE" <<'PY'
+import os, re, shutil, sys
+source, project, name, title_id, kind = sys.argv[1:]
+example = os.path.basename(source)
+main = "main.cpp" if kind == "cpp" else "main.c"
+for f in os.listdir(source):
+    if f == "CMakeLists.txt":
+        text = open(os.path.join(source, f), encoding="utf-8").read()
+        text = text[text.index("cmake_minimum_required"):]
+        text = re.sub(r"\b%s\.c\b" % example, main, text)
+        text = re.sub(r"\borbsdk_%s C\b" % example, "%s %s" % (name, "CXX" if kind == "cpp" else "C"), text)
+        text = re.sub(r'TITLE_ID \w+ TITLE "[^"]*"', 'TITLE_ID %s TITLE "%s"' % (title_id, name), text)
+        text = re.sub(r"\b%s\b" % example, name, text)
+        open(os.path.join(project, f), "w", encoding="utf-8").write(text)
+    elif f.endswith(".c"):
+        shutil.copyfile(os.path.join(source, f), os.path.join(project, main))
+    else:
+        shutil.copyfile(os.path.join(source, f), os.path.join(project, f))
+PY
+if [[ $EXAMPLE == hello ]]; then
+  cat > "$PROJ"/main.* <<SRC
+/* What a program prints goes to the console's log. */
 #include <stdio.h>
 
 int main(void)
 {
-    /* stdout goes to klog; tools/logs.sh klog shows it. */
     printf("$NAME: hello\\n");
     return 0;
 }
-SRCF
+SRC
 fi
 
-cat > "$PROJ/build.sh" <<BUILDSH
+cat > "$PROJ/build.sh" <<'BUILD'
 #!/usr/bin/env bash
-# Build and package $NAME; --deploy puts the package on the console.
+# Build this program for a console; --deploy copies it there. ORBIS_CONSOLE is the console's address.
+#
+#   ./build.sh ps4|ps5 [--deploy]
+#
+# The SDK is the directory that ORBSDK names, or the one in the file .orbsdk, which belongs to this computer only.
 set -euo pipefail
-HERE="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-ORBSDK_ROOT="\${ORBSDK_ROOT:-${ORBSDK_ROOT}}"
-cmake -G Ninja -S "\$HERE" -B "\$HERE/build" -DCMAKE_TOOLCHAIN_FILE="\$ORBSDK_ROOT/cmake/orbsdk.cmake" -DCMAKE_BUILD_TYPE=Release
-cmake --build "\$HERE/build"
-pkg="\$HERE/build/IV0000-${TITLEID}_00-${TITLEID}0000000.pkg"
-echo "package: \$pkg"
-if [[ "\${1:-}" == --deploy ]]; then
-  "\$ORBSDK_ROOT/tools/deploy.sh" --pkg "\$pkg" --name "$NAME-${TITLEID}-\$(date +%H%M)"
-fi
-BUILDSH
+cd "$(dirname "${BASH_SOURCE[0]}")"
+[[ -n ${ORBSDK:-} || ! -f .orbsdk ]] || ORBSDK="$(cat .orbsdk)"
+[[ -x ${ORBSDK:-}/bin/orbis-cmake ]] || { echo "set ORBSDK to the directory of orbsdk" >&2; exit 1; }
+case "${1:-}" in
+  ps4) cmake="$ORBSDK/bin/orbis-cmake" ;;
+  ps5) cmake="$ORBSDK/prospero/bin/prospero-cmake" ;;
+  *) echo "usage: ./build.sh ps4|ps5 [--deploy]" >&2; exit 2 ;;
+esac
+case "${2:-}" in ''|--deploy) ;; *) echo "usage: ./build.sh ps4|ps5 [--deploy]" >&2; exit 2 ;; esac
+"$cmake" -G Ninja -S . -B "build/$1" -DCMAKE_BUILD_TYPE=Release
+cmake --build "build/$1"
+[[ ${2:-} != --deploy ]] || cmake --build "build/$1" --target deploy
+BUILD
 chmod +x "$PROJ/build.sh"
-printf 'build/\n' > "$PROJ/.gitignore"
+printf '%s\n' "${ORBSDK_BUILD}" > "$PROJ/.orbsdk"
+printf 'build/\n.orbsdk\n' > "$PROJ/.gitignore"
 
 echo "created $PROJ (title id $TITLEID)"
-echo "  cd $PROJ && ./build.sh --deploy"
+echo "  cd $PROJ && ./build.sh ps4        # or ps5; --deploy copies it to the console at ORBIS_CONSOLE"

@@ -2,12 +2,15 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Put a .pkg on the console over FTP and verify its size from the console's listing. See doc-4 and
-# doc-12. (The .pkg itself is never read back - only --also files small enough to compare are.)
+# Put a .pkg, or a PlayStation 5 title's folder, on the console over FTP and verify each size from the console's
+# listing. See doc-4, doc-12 and doc-29. (Only --also files small enough to compare are read back.)
 #
 #   tools/deploy.sh --pkg <file> --name <short> [--host <ip>] [--also <file>:<remote>]...
+#   tools/deploy.sh --app <folder> [--host <ip>]
 #
 #   --pkg    the package; it lands at /data/pkg/<name>-YYYYMMDD.pkg, the only place the console installs from
+#   --app    the folder that make-pkg.sh made, named by its title id; it lands in /data/homebrew. Files that are only
+#            on the console stay there
 #   --name   what the package is; name the build exactly (<what>-<title>-<tag>-<HHMM>)
 #   --also   an extra file, as <local>:<remote>; verified byte for byte when under 1 MiB AND not a
 #            SELF, by size otherwise - GoldHEN's FTP decrypts a SELF on the way back (see below)
@@ -19,12 +22,13 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 # GNU stat, then BSD stat.
 orbis_size() { stat -Lc%s "$1" 2>/dev/null || stat -Lf%z "$1"; }
 
-PKG=""; NAME=""; HOST="${ORBSDK_CONSOLE}"; PORT="${ORBIS_FTP_PORT:-2121}"
+PKG=""; APP=""; NAME=""; HOST="${ORBSDK_CONSOLE}"; PORT="${ORBIS_FTP_PORT:-2121}"
 ALSO=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --pkg)  PKG="$2"; shift 2 ;;
+    --app)  APP="${2%/}"; shift 2 ;;
     --name) NAME="$2"; shift 2 ;;
     --host) HOST="$2"; shift 2 ;;
     --also) ALSO+=("$2"); shift 2 ;;
@@ -66,10 +70,12 @@ put() {
   lftp_do "mkdir -p -f \"$(dirname "${remote_f}")\"; put \"${local_f}\" -o \"${remote_f}\"" >/dev/null
 }
 
-# This FTP server answers only `cls -l <directory>`; the size is field 4, checked to be a number.
+# The consoles' FTP servers answer only `cls -l <directory>`. Before the name, which may have spaces, are the size, the
+# month, the day and the time; what is before the size is different on each console.
 remote_size() {
   local remote_f="$1" v
-  v="$(lftp_do "cls -l \"$(dirname "${remote_f}")/\"" | awk -v n="${remote_f}" '$NF == n { print $4 }' | head -1)"
+  v="$(lftp_do "cls -l \"$(dirname "${remote_f}")/\"" | awk -v n=" ${remote_f}" \
+    'length($0) > length(n) && substr($0, length($0) - length(n) + 1) == n { $0 = substr($0, 1, length($0) - length(n)); print $(NF - 3); exit }')"
   [[ "${v}" =~ ^[0-9]+$ ]] || return 1
   printf '%s' "${v}"
 }
@@ -97,6 +103,18 @@ verify_bytes() {
   echo "   verified: identical byte for byte"
 }
 
+if [[ -n "${APP}" ]]; then
+  [[ -z "${PKG}" ]] || die "--pkg is for one console and --app for the other"
+  TITLE_ID="$(basename "${APP}")"
+  [[ "${TITLE_ID}" =~ ^[A-Z]{4}[0-9]{5}$ && -f "${APP}/sce_sys/param.json" ]] || die "${APP} is not a title's folder"
+  while IFS= read -r f; do
+    put "${APP}/${f}" "/data/homebrew/${TITLE_ID}/${f}"
+    verify_size "${APP}/${f}" "/data/homebrew/${TITLE_ID}/${f}"
+  done < <(cd "${APP}" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+  echo
+  echo "== RUN: start ${TITLE_ID} from the home screen. A new title needs ShadowMountPlus to be running (doc-29)."
+fi
+
 for spec in ${ALSO[@]+"${ALSO[@]}"}; do
   l="${spec%%:*}"; r="${spec#*:}"
   [[ -f "$l" ]] || die "no such file: $l"
@@ -117,10 +135,12 @@ if [[ -n "${PKG}" ]]; then
   echo "   Install ${REMOTE} on the console, then start it."
   echo "   ⚠ An older package under the same title id is already installed; without installing"
   echo "     this one the run uses the old binary and ignores everything built above."
+elif [[ -n "${APP}" ]]; then
+  :
 elif [[ ${#ALSO[@]} -gt 0 ]]; then
   echo
   echo "== RUN, no install"
   echo "   Only configuration changed; the installed package is unaffected."
 else
-  die "nothing to do - pass --pkg and/or --also"
+  die "nothing to do - pass --pkg, --app or --also"
 fi

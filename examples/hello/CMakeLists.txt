@@ -9,7 +9,4 @@ project(orbsdk_hello C)
 
 add_executable(hello hello.c)
 orbsdk_verify()
-orbis_create_eboot(hello)
-if(ORBSDK_TARGET STREQUAL "orbis")
-  orbis_create_pkg(hello TITLE_ID ORBS00008 TITLE "orbsdk hello")
-endif()
+orbis_create_app(hello TITLE_ID ORBS00008 TITLE "orbsdk hello")

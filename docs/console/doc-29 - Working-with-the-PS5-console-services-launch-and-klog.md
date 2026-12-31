@@ -47,6 +47,8 @@ A folder at `/data/homebrew/<title id>/` with these files appears on the home sc
     sce_sys/param.json
     sce_sys/icon0.png
 
+`orbis_create_app` in CMake makes this folder, and `tools/deploy.sh --app <folder>` copies it (doc-12).
+
 ShadowMountPlus registers it under `/user/app/<title id>/`, which holds a copy of `sce_sys` and a
 `mount.lnk`. A folder is the shortest way to a first launch, because no package writer is needed. Whether a
 `.pkg` made by us installs is a separate question, and nothing here answers it.

@@ -38,7 +38,7 @@ that installs on a console able to run homebrew. `ORBSDK_TARGET=prospero` choose
   headers.
 - **Graphics.** Vulkan (RADV) and OpenGL ES through a [Mesa port](https://github.com/orbkit-dev/mesa-ps),
   and SDL2 on top of it.
-- **From source to package.** `orbis_create_pkg()` in CMake links, converts and packages your program.
+- **From source to package.** `orbis_create_app()` in CMake links, converts and packages your program.
 - **An ABI that is measured.** Structure layouts are read off a console and checked by the compiler in
   [`abi/orbis_abi.h`](abi/orbis_abi.h), so a wrong header fails the build and not your program.
 - **One reproducible archive.** The same inputs give the same SDK, byte for byte.
@@ -52,9 +52,9 @@ These run on hardware with it: [OpenGothic](ports/opengothic),
 There is no binary release yet, so [build the SDK](#building-the-sdk) first. Then create a project:
 
 ```sh
-tools/orbis-new.sh mygame          # C; --type cpp or --type vulkan for the others
+tools/orbis-new.sh mygame          # C; --type cpp, vulkan or sdl2 for the others
 cd mygame
-./build.sh                         # writes the .pkg under build/
+./build.sh ps4                     # or ps5; what the console installs is under build/
 ```
 
 `tools/orbis-new.sh --check` lists anything missing on your machine and how to get it.
@@ -75,7 +75,7 @@ To run it, send the package to a console with an FTP server on port 2121, instal
 
 ```sh
 export ORBIS_CONSOLE=<the console's address>
-./build.sh --deploy                       # uploads to /data/pkg
+./build.sh ps4 --deploy                   # uploads to /data/pkg, for the PS5 to /data/homebrew
 <orbsdk>/tools/logs.sh klog               # shows the program's output
 ```
 
@@ -86,14 +86,13 @@ export ORBIS_CONSOLE=<the console's address>
 
 ## Using it in a project
 
-**CMake.** Three calls turn an executable into a package:
+**CMake.** Two calls turn an executable into a package, or into a PlayStation 5 title's folder:
 
 ```cmake
 add_executable(mygame main.c)
 
 orbsdk_verify()
-orbis_create_eboot(mygame)
-orbis_create_pkg(mygame TITLE_ID TMPS12144 TITLE "mygame")
+orbis_create_app(mygame TITLE_ID TMPS12144 TITLE "mygame")
 ```
 
 ```sh

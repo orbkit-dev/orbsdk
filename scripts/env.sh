@@ -73,10 +73,6 @@ if [[ -n ${ORBIS_SDK:-} ]]; then
     printf 'ORBIS_SDK=%s is not an installed orbsdk\n' "${ORBIS_SDK}" >&2
     return 4 2>/dev/null || exit 4
   fi
-  if [[ ${ORBSDK_TARGET} != orbis ]]; then
-    printf 'ORBIS_SDK=%s is an SDK for orbis, and ORBSDK_TARGET is %s\n' "${ORBIS_SDK}" "${ORBSDK_TARGET}" >&2
-    return 4 2>/dev/null || exit 4
-  fi
   ORBSDK_INSTALLED=1
   ORBIS_SDK="$(cd "${ORBIS_SDK}" && pwd)"
   ORBIS_BUILD="${ORBIS_SDK}"
@@ -133,7 +129,7 @@ ORBSDK_LLVM="${ORBSDK_CACHE}/llvm/${ORBSDK_LLVM_VERSION}"
 ORBSDK_FREEBSD="${ORBSDK_CACHE}/src/freebsd-${ORBSDK_FREEBSD_COMMIT}"
 ORBSDK_ORBABI="${ORBSDK_CACHE}/src/orbabi-${ORBSDK_ORBABI_COMMIT}"
 ORBSDK_LLVM_BIN="${ORBSDK_LLVM}/${ORBSDK_HOSTARCH}/bin"
-(( ORBSDK_INSTALLED )) && ORBSDK_LLVM_BIN="${ORBSDK_BUILD}/llvm/bin"
+(( ORBSDK_INSTALLED )) && ORBSDK_LLVM_BIN="${ORBIS_SDK}/llvm/bin"
 
 ORBSDK_PREFIX="${ORBSDK_BUILD}/prefix"
 ORBSDK_SYSROOT="${ORBSDK_BUILD}/sysroot"

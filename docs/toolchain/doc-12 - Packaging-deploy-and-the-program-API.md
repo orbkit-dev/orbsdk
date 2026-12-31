@@ -12,13 +12,13 @@ tool. The tools came from orbis-porting-kit at 88508eb; their long comments were
 
 | path | what |
 |---|---|
-| `cmake/orbsdk/package.cmake` | `orbsdk_verify`, `orbis_create_eboot`, `orbis_create_pkg`; included by `cmake/Platform/Orbis.cmake` (`CMAKE_SYSTEM_NAME Orbis`) |
+| `cmake/orbsdk/package.cmake` | `orbsdk_verify`, `orbis_create_app`, `orbis_create_eboot`; included by `cmake/Platform/Orbis.cmake` (`CMAKE_SYSTEM_NAME Orbis`) |
 | `toolchain/` | the compiler driver, `pkg-config`, `cmake`, `elf` and the meson cross file, copied into `<root>/bin` under the console's name with the generated config files (doc-16) |
 | `runtime/ps4-app` | the log sink and run-config policy, built by the consumer (ORB-40) |
 | `runtime/vkloader` | `ps4-vkloader`, the vk* entry points over RADV |
 | `examples/hello`, `examples/triangle` | ORBS00008 and ORBS00009; `tests/examples/build.sh` builds them |
-| `tools/make-pkg.sh` | eboot.bin to .pkg |
-| `tools/deploy.sh` | .pkg to `/data/pkg` over FTP, verified |
+| `tools/make-pkg.sh` | eboot.bin to a .pkg, or to a PlayStation 5 title's folder |
+| `tools/deploy.sh` | a .pkg to `/data/pkg`, or a title's folder to `/data/homebrew`, over FTP, verified |
 | `tools/logs.sh` | klog over TCP, or `/data/*.log` over FTP |
 | `tools/gen-icon0.py` | icon0.png without ImageMagick |
 | `tools/orbis-new.sh` | checks the host, then writes a project skeleton |
@@ -36,11 +36,16 @@ member of the SDK's `libc.a` — ORB-58 deleted both the members and the check, 
 ## The CMake API
 
 - `orbsdk_verify()` belongs in the project, after `project()`: it compiles a test program, and while a toolchain file is read there is no compiler to compile it with. It asserts four cheap discriminators with the project's own flags — `sizeof(pthread_mutex_t) == sizeof(void *)` (FreeBSD's thread types are opaque pointers, where musl's were inline structs), `sizeof(mode_t) == 2`, `SIGUSR1 == 30` and `PAGE_SIZE == 16384` — so an `-I` or `-isystem` into another header tree fails the configure (doc-10's layer trap). `abi/orbis_abi.h` holds the full table. It uses C when the project enabled C, otherwise C++.
-- `orbis_create_eboot(<target>)` runs `orbis-elf build` with `--paid 0x3800000000000011` (ORB-26; it ran the SDK's `create-fself` before).
-- `orbis_create_pkg(<target> TITLE_ID ... TITLE ...)` runs `tools/make-pkg.sh` after the build. Without `ICON`, `gen-icon0.py` makes one from the title id at configure time. An `ICON` is a link dependency, so a changed icon repackages. The content label is at most 16 characters; longer is an error, where the kit silently cut it.
+- `orbis_create_app(<target> TITLE_ID ... TITLE ...)` makes what the console installs, after each build: a `.pkg` for the PlayStation 4, and for the PlayStation 5 the folder `<TITLE_ID>/`, which goes to `/data/homebrew` (doc-29). Nobody writes a `param.sfo` or a `param.json` by hand. `VERSION` is `01.00` unless given. `DATA <directory>` puts a directory into the program under its own name, so `DATA assets` is `/app0/assets`; `EXTRA_FILES <src>:<path>` puts one file at a path. A changed file makes a new package.
+- Without `ICON`, `gen-icon0.py` makes one from the title id at configure time. The content label is at most 16 characters. A wrong title id, version or label stops the configure.
+- `orbis_create_eboot(<target>)` makes only the `eboot.bin`, with `orbis-elf build`, for a program that packages itself. `orbis_create_app` calls it.
 - A program adds `runtime/ps4-app` and `runtime/vkloader` with `add_subdirectory("${ORBSDK_ROOT}/runtime/...")`. `ORBSDK_ROOT` is set by the toolchain file.
 
 ## make-pkg
+
+For the PlayStation 5 it writes `sce_sys/param.json` with the fields and values of a title that runs, and puts
+`sce_module/libc.prx` beside the `eboot.bin`. Which of the fields the console needs is not measured (doc-29). The rest of
+this section is about the PlayStation 4.
 
 `orbis-elf sfo` writes `sce_sys/param.sfo` (`PkgTool.Core sfo_new` and `sfo_setentry` until
 ORB-79.3.1, doc-28), `orbis-elf gp4` writes `pkg.gp4` (`create-gp4` until ORB-26), and
@@ -151,7 +156,12 @@ program that uses `ps4-vkloader`; another build runs `gen.py --header <vulkan_co
 
 ## orbis-new
 
-`--check` reports the host tools, Rosetta on macOS (the SDK's packaging tools are x86_64), the pinned
-LLVM, the SDK, orbsdk's runtimes and sysroot, and Mesa for `--type vulkan`. A project gets a
-`CMakeLists.txt` on `cmake/orbsdk.cmake`, a random `TMPS` title id and a `build.sh` that deploys through
-`tools/deploy.sh`.
+`<sdk>/bin/orbis-new <name> [--type c|cpp|vulkan|sdl2]` (in a checkout `tools/orbis-new.sh`) makes a project from one of
+the examples: `CMakeLists.txt`, the source, `build.sh` and `.gitignore`, with a random `TMPS` title id. `--check` lists
+what is missing on the computer.
+
+    ./build.sh ps4|ps5 [--deploy]
+
+builds into `build/ps4` or `build/ps5`; `--deploy` builds the CMake target `deploy`, which copies the program to the console
+at `ORBIS_CONSOLE`. The project takes the SDK from `ORBSDK`, or from the file `.orbsdk`, which `orbis-new` writes and git
+ignores, so the project itself has no path of one computer in it.

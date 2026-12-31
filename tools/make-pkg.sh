@@ -2,13 +2,15 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Build a fake-signed .pkg from an eboot.bin: orbis-elf writes the .gp4 and param.sfo, and PkgTool.Core packs. doc-12.
+# Make from an eboot.bin what the console of ORBSDK_TARGET installs, with every file that describes the program. doc-12.
+# PlayStation 4: a fake-signed .pkg. PlayStation 5: the title's folder, for /data/homebrew (doc-29).
 #
 #   tools/make-pkg.sh --eboot <eboot.bin> --out-dir <dir> --title-id AAAA00000 --title "..." \
 #       [--version 01.00] [--content-label LABEL] [--icon <png>] [--extra <src>:<path>]...
-#       [--sce-module <file>]...   what goes into sce_module/, replacing the SDK's default pair
+#       [--data <directory>]...    all of it, under its own name
+#       [--sce-module <file>]...   what goes into sce_module/, replacing the SDK's own files
 #
-# Prints "pkg: <path> (<size>)" last.
+# Prints "pkg: <path> (<size>)" last, or "app: <folder> (<size>)" on the PlayStation 5.
 set -euo pipefail
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
@@ -24,6 +26,7 @@ CONTENT_LABEL=""
 ICON=""
 EXTRAS=()
 SCE_MODULES=()
+DATA=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -37,6 +40,7 @@ while [[ $# -gt 0 ]]; do
     # Ignored. sonic3air's branch still passes it.
     --sdk)           shift 2 ;;
     --extra)         EXTRAS+=("$2");     shift 2 ;;
+    --data)          DATA+=("${2%/}");   shift 2 ;;
     --sce-module)    SCE_MODULES+=("$2"); shift 2 ;;
     -h|--help)       orbsdk_usage "$0"; exit 0 ;;
     *)               die "unknown argument: $1" ;;
@@ -51,11 +55,15 @@ done
 
 # TITLE_ID is 4 letters + 5 digits; param.sfo and the content ID both embed it.
 [[ "$TITLE_ID" =~ ^[A-Z]{4}[0-9]{5}$ ]] || die "TITLE_ID must be AAAA00000, got '$TITLE_ID'"
+[[ "$VERSION" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || die "--version must be 00.00, got '$VERSION'"
+(( $(printf '%s' "$TITLE" | wc -c) <= 127 )) || die "--title is longer than 127 bytes"
 
 PKGTOOL="$ORBSDK_PKGTOOL"
 ORBIS_ELF="$ORBSDK_ROOT/tools/orbis-elf.py"
-[[ -x "$PKGTOOL"   ]] || die "no PkgTool.Core at $PKGTOOL; run scripts/build-pkgtool.sh"
-[[ -f "$ORBIS_ELF" ]] || die "orbis-elf.py not found at $ORBIS_ELF"
+if [[ $ORBSDK_TARGET == orbis ]]; then
+  [[ -x "$PKGTOOL"   ]] || die "no PkgTool.Core at $PKGTOOL; run scripts/build-pkgtool.sh"
+  [[ -f "$ORBIS_ELF" ]] || die "orbis-elf.py not found at $ORBIS_ELF"
+fi
 
 # CONTENT_ID layout, copied from every OpenOrbis sample:
 #   <6-char publisher>-<TITLE_ID>_00-<16-char label>
@@ -73,13 +81,14 @@ CONTENT_ID="IV0000-${TITLE_ID}_00-${CONTENT_LABEL}"
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 
 STAGE="$OUT_DIR/pkg-stage/$TITLE_ID"   # two titles can have one output directory
+[[ $ORBSDK_TARGET == orbis ]] || STAGE="$OUT_DIR/$TITLE_ID"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$STAGE/sce_module"
 
 cp -f "$EBOOT" "$STAGE/eboot.bin"
 
-# The loader needs libc.prx and libSceFios2.prx in sce_module/, although no image imports them. Without either, the title
-# ends at once with PRX_SCE_MODULE_LOAD_ERROR. doc-12.
+# The loader needs libc.prx in sce_module/, and on the PlayStation 4 libSceFios2.prx, although no image imports them.
+# Without one, the title ends at once with PRX_SCE_MODULE_LOAD_ERROR. doc-12, doc-29.
 GP4_FILES=("eboot.bin" "sce_sys/param.sfo")
 if (( ${#SCE_MODULES[@]} )); then
   for m in "${SCE_MODULES[@]}"; do
@@ -88,7 +97,8 @@ if (( ${#SCE_MODULES[@]} )); then
     GP4_FILES+=("sce_module/$(basename "$m")")
   done
 else
-  for prx in libc libSceFios2; do
+  prxs=(libc); [[ $ORBSDK_TARGET != orbis ]] || prxs+=(libSceFios2)
+  for prx in "${prxs[@]}"; do
     [[ -f "$ORBSDK_SYSROOT/sce_module/$prx.prx" ]] \
       || die "no $prx.prx in $ORBSDK_SYSROOT/sce_module; run scripts/build-sdk.sh"
     cp -f "$ORBSDK_SYSROOT/sce_module/$prx.prx" "$STAGE/sce_module/$prx.prx"
@@ -102,6 +112,11 @@ if [[ -n "$ICON" ]]; then
   GP4_FILES+=("sce_sys/icon0.png")
 fi
 
+for d in ${DATA+"${DATA[@]}"}; do
+  [[ -d "$d" ]] || die "no such directory: $d"
+  while IFS= read -r f; do EXTRAS+=("$d/$f:$(basename "$d")/$f"); done \
+    < <(cd "$d" && find . -type f ! -name .DS_Store | sed 's|^\./||' | LC_ALL=C sort)
+done
 for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
   src="${spec%%:*}"
   targ="${spec#*:}"
@@ -110,6 +125,31 @@ for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
   cp -f "$src" "$STAGE/$targ"
   GP4_FILES+=("$targ")
 done
+
+if [[ $ORBSDK_TARGET == prospero ]]; then
+  # The fields and values of a title that runs; which of them the console needs is not known (doc-29).
+  python3 - "$STAGE/sce_sys/param.json" "$TITLE_ID" "$CONTENT_ID" "$VERSION" "$TITLE" <<'PY'
+import json, sys
+out, title_id, content_id, version, title = sys.argv[1:]
+major, minor = version.split(".")
+zero = "0x0000000000000000"
+with open(out, "w", encoding="utf-8") as f:
+    json.dump({
+        "titleId": title_id,
+        "contentId": content_id,
+        "applicationCategoryType": 0,
+        "applicationDrmType": "free",
+        "contentVersion": f"{major}.0{minor}.000",
+        "masterVersion": version,
+        "requiredSystemSoftwareVersion": zero,
+        "sdkVersion": zero,
+        "localizedParameters": {"defaultLanguage": "en-US", "en-US": {"titleName": title}},
+    }, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+PY
+  echo "app: $STAGE ($(du -sh "$STAGE" | cut -f1))"
+  exit 0
+fi
 
 # ATTRIBUTE 0x20: the console's own enter button in the system's dialogs. With 0 it is circle; doc-37.
 python3 "$ORBIS_ELF" sfo --out "$STAGE/sce_sys/param.sfo" -- \

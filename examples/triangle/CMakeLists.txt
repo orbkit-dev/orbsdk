@@ -35,8 +35,4 @@ add_subdirectory("${ORBSDK_ROOT}/runtime/vkloader" ps4-vkloader)
 target_link_libraries(triangle PRIVATE ps4-vkloader)
 
 orbsdk_verify()
-orbis_create_eboot(triangle)
-# A PlayStation 5 title is a folder, not a package; its eboot.bin is this one. See doc-29.
-if(PS4)
-  orbis_create_pkg(triangle TITLE_ID ORBS00009 TITLE "orbsdk triangle")
-endif()
+orbis_create_app(triangle TITLE_ID ORBS00009 TITLE "orbsdk triangle")

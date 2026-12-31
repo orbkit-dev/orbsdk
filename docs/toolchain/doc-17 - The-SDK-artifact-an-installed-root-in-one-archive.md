@@ -11,12 +11,12 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
 ## Layout
 
     orbsdk-0.1.0-macos-arm64/
-      install.sh              fetches the LLVM, creates portlibs/
-      bin/                    orbis-clang and its config files, orbis-cmake, orbis-pkg-config,
-                              orbis-elf, orbis.ini (doc-16)
+      install.sh              fetches the LLVM
+      bin/                    orbis-new (doc-12), orbis-clang and its config files, orbis-cmake,
+                              orbis-pkg-config, orbis-elf, orbis.ini (doc-16)
       sysroot/                the assembled sysroot (ORB-11)
-      share/orbsdk/           cmake/ (toolchain file, Platform/Orbis.cmake), runtime/{ps4-app,vkloader},
-                              tools/{orbis-elf.py,orbis-nids.py,nids/,make-pkg.sh,gen-icon0.py,
+      share/orbsdk/           cmake/ (toolchain file, Platform/Orbis.cmake), runtime/{ps4-app,vkloader,x11},
+                              examples/, tools/{orbis-new.sh,orbis-elf.py,orbis-nids.py,nids/,make-pkg.sh,gen-icon0.py,
                               deploy.sh,logs.sh}, nids/, scripts/env.sh,
                               llvm.lock, freebsd.lock, VERSION, LICENSE, .orbsdk-installed
       libexec/liborbispkg/    PkgTool.Core built from orbsdk's LibOrbisPkg fork, with its LGPL-3.0
@@ -25,6 +25,8 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
                               tree any more: create-fself, create-gp4 and readoelf went in ORB-26, the
                               two .prx modules in ORB-79.4, PkgTool.Core's copy in ORB-79.3.2.
       portlibs/               Mesa, SDL2 and zlib built on this sysroot (decision-17)
+      prospero/               the PlayStation 5's bin/ (prospero-clang, prospero-cmake, ...), sysroot/ and portlibs/,
+                              as in the build directory (decision-29)
       llvm/                   after install.sh: the pinned release
 
 `share/orbsdk/.orbsdk-installed` is how `scripts/env.sh` and `cmake/orbsdk.cmake` know they are in an

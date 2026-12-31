@@ -50,12 +50,10 @@ bash "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" exe "${W}/test.elf"
   || die "tls_probe does not start the thread-local block"
 
 if [[ ${T} == prospero ]]; then
-  TITLE="${W}/ORBS00030"; mkdir -p "${TITLE}/sce_sys"
-  "${ELF}" build "${W}/test.elf" --oelf "${W}/test.oelf" --eboot "${TITLE}/eboot.bin" >/dev/null
-  cp "${HERE}/param.json" "${TITLE}/sce_sys/"
-  python3 "${ORBSDK_ROOT}/tools/gen-icon0.py" --title-id ORBS00030 --out "${TITLE}/sce_sys/icon0.png"
-  cp -R "${ORBSDK_SYSROOT}/sce_module" "${TITLE}/"
-  printf 'ok       %s\n' "${TITLE}"
+  "${ELF}" build "${W}/test.elf" --oelf "${W}/test.oelf" --eboot "${W}/eboot.bin" >/dev/null
+  python3 "${ORBSDK_ROOT}/tools/gen-icon0.py" --title-id ORBS00030 --out "${W}/icon0.png"
+  "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/eboot.bin" --out-dir "${W}" --title-id ORBS00030 --title "orbsdk console test" \
+    --content-label ORBSDKCONSOLTEST --icon "${W}/icon0.png" | sed -n 's/^app: /ok       /p'
   exit 0
 fi
 

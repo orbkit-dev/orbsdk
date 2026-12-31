@@ -36,7 +36,7 @@ Use:
     meson setup build --cross-file <root>/bin/orbis.ini
 
 The CMake system is `Orbis`: `cmake/Platform/Orbis.cmake` is Generic (no shared libraries, neither
-`UNIX` nor `WIN32`) plus `orbsdk_verify`, `orbis_create_eboot` and `orbis_create_pkg`.
+`UNIX` nor `WIN32`) plus `orbsdk_verify`, `orbis_create_app` and `orbis_create_eboot`.
 
 ## Three things the design had to meet
 

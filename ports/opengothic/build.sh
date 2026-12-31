@@ -8,7 +8,7 @@
 #
 #   ports/opengothic/build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]
 #
-# --deploy copies the PlayStation 4 package to the console. TITLE_ID and TITLE name another package.
+# --deploy copies the package, or the PlayStation 5's folder, to the console. TITLE_ID and TITLE name another title.
 # Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
@@ -34,7 +34,6 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
-[[ ${DEPLOY} == 0 || ${ORBSDK_TARGET} == orbis ]] || { printf -- '--deploy is for the PlayStation 4 (doc-29)\n' >&2; exit 2; }
 
 PORT="${ORBSDK_ROOT}/ports/opengothic"; WORK="${ORBSDK_WORK}/opengothic-${ORBSDK_TARGET}"
 SRC="${OPENGOTHIC_DIR:-}"
@@ -65,7 +64,12 @@ IDS="$(strings -a "${ELF}" | grep -oE 'clang version [0-9]+\.[0-9]+\.[0-9]+' | s
 UNDEFINED="$("${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${ELF}")"
 [[ ${UNDEFINED} != *_ZNSt3__1* ]] || die "the C++ runtime is not in the executable"
 printf 'ok       %s\n' "${OUT}/eboot.bin"
-[[ ${ORBSDK_TARGET} == orbis ]] || exit 0
+if [[ ${ORBSDK_TARGET} == prospero ]]; then
+  [[ -s ${OUT}/${TITLE_ID}/sce_sys/param.json ]] || die "no folder for ${TITLE_ID} in ${OUT}"
+  printf 'ok       %s\n' "${OUT}/${TITLE_ID}"
+  (( ! DEPLOY )) || "${ORBSDK_ROOT}/tools/deploy.sh" --app "${OUT}/${TITLE_ID}" --host "${HOST}" || die "deploy failed"
+  exit 0
+fi
 
 PKG="$(find "${OUT}" -maxdepth 1 -name "IV0000-${TITLE_ID}_00-*.pkg" -newer "${ELF}" | head -1)"
 [[ -s ${PKG} ]] || die "no package for ${TITLE_ID} in ${OUT}"

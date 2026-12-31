@@ -214,6 +214,9 @@ What a program needs from us is in `ports/<program>/`: the pinned commit of upst
 - **Code that several programs can use goes to `runtime/`**, not into a program's directory.
 - **A fork of ours has the branch `orbsdk`**, which is its default branch. What was there before is `orbsdk_old`. Mesa is
   the exception: its branch is the one that `ports/orbis-mesa.recipe` pins.
+- **Our own packages are made the way a user of the SDK makes them**: `orbis_create_app` in CMake, or `tools/make-pkg.sh` for
+  another build system, and `tools/deploy.sh` (or the target `deploy`) to copy them. A new test program starts with
+  `orbis-new`. What these cannot do is a defect of the SDK, not a reason for a script beside them.
 - **A new build of a program does not replace a version that works** until it is at least as good. Until then it has its
   own title id, so that both can be installed.
 - **Nothing is sent to an upstream project without the maintainer's consent.**

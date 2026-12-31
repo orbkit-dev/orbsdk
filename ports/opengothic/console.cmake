@@ -21,8 +21,8 @@ set(ALSOFT_DLOPEN OFF CACHE INTERNAL "")
 set(ZK_ENABLE_LAZY_VFS ON CACHE INTERNAL "")
 set(ZK_BUILD_TESTS OFF CACHE INTERNAL "")
 
-set(OG_TITLE_ID "TMPS10025" CACHE STRING "Title id of the PlayStation 4 package")
-set(OG_TITLE "OpenGothic slim" CACHE STRING "Title of the PlayStation 4 package")
+set(OG_TITLE_ID "TMPS10025" CACHE STRING "Title id")
+set(OG_TITLE "OpenGothic slim" CACHE STRING "Title")
 
 # Sound, and what X11 is made of. Found here so that OpenAL's directory and the final link see it too.
 set(SDL2_ORBIS_NO_GL_STACK ON)
@@ -40,14 +40,9 @@ function(og_console_package)
     "${OG_CONSOLE_DIR}/pad.cpp")
   target_compile_definitions(Gothic2Notr PRIVATE SDL_MAIN_HANDLED)
   target_link_libraries(Gothic2Notr PRIVATE SDL2::SDL2)
-  # The PlayStation 5's sysroot does not have liborbis's headers yet.
-  target_include_directories(Gothic2Notr PRIVATE "${ORBSDK_ROOT}/runtime/liborbis/include")
   target_link_options(Gothic2Notr PRIVATE -Wl,--wrap=main)
   set_target_properties(Gothic2Notr PROPERTIES SUFFIX ".elf")
-  orbis_create_eboot(Gothic2Notr)
-  if(PS4)
-    orbis_create_pkg(Gothic2Notr TITLE_ID "${OG_TITLE_ID}" TITLE "${OG_TITLE}" CONTENT_LABEL TEMPESTOPENGOTHI
-      ICON "${OG_CONSOLE_DIR}/icon0.png")
-  endif()
+  orbis_create_app(Gothic2Notr TITLE_ID "${OG_TITLE_ID}" TITLE "${OG_TITLE}" CONTENT_LABEL TEMPESTOPENGOTHI
+    ICON "${OG_CONSOLE_DIR}/icon0.png")
 endfunction()
 cmake_language(DEFER CALL og_console_package)

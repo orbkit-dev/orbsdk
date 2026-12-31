@@ -50,26 +50,45 @@ ROOT="${WORK}/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}"
 ! grep -rqs -- "${ORBSDK_ROOT}" "${ROOT}/bin" "${ROOT}/share" || die "the installed SDK names this checkout"
 printf 'ok       installs to %s\n' "${ROOT}"
 
-# 3. examples/hello from the installed root, with nothing set and the system's own shell tools first,
-#    then from this checkout in the same directory. The post-link tool no longer needs that — orbis-elf
-#    records the input's basename, not the path it was handed (ORB-26) — but the ELF does: __FILE__ and
-#    the debug paths inside it come from where it was compiled.
+# 3. For both consoles, examples/hello from the installed root, with nothing set and the system's own shell tools
+#    first, then from this checkout in the same directory, because the ELF has the paths that it was compiled from.
 cp -R "${ORBSDK_ROOT}/examples/hello" "${WORK}/src"
 STICKY=(-DCMAKE_BUILD_TYPE=Release "-DPS4_APP_BUILD_DATE_STICKY=2000-01-01 00:00")
-B="${WORK}/b"
-env -i HOME="${HOME}" PATH="/usr/bin:/bin:$(dirname "$(command -v cmake)"):$(dirname "$(command -v ninja)")" \
-  bash -c '"$0"/bin/orbis-cmake -G Ninja -S "$1" -B "$2" "${@:3}" && cmake --build "$2"' \
-  "${ROOT}" "${WORK}/src" "${B}" "${STICKY[@]}" > "${WORK}/installed.log" 2>&1 || { tail -5 "${WORK}/installed.log" >&2; die "hello does not build from the installed SDK"; }
-mkdir -p "${WORK}/from-installed"; cp "${B}/hello" "${B}/eboot.bin" "${B}"/IV0000-*.pkg "${WORK}/from-installed/"
-rm -rf "${B}"
-cmake -G Ninja -S "${WORK}/src" -B "${B}" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" "${STICKY[@]}" > "${WORK}/checkout.log" 2>&1 \
-  && cmake --build "${B}" >> "${WORK}/checkout.log" 2>&1 || die "hello does not build from the checkout"
-# Not the .pkg: PkgTool.Core writes a different one on every run from the same eboot.bin.
-for f in hello eboot.bin; do
-  cmp -s "${WORK}/from-installed/${f}" "${B}/${f}" || die "${f} differs between the installed SDK and the checkout"
+CLEAN="/usr/bin:/bin"
+for p in cmake ninja glslang glslangValidator lftp; do
+  ! command -v "${p}" >/dev/null || CLEAN+=":$(dirname "$(command -v "${p}")")"
 done
-ls "${WORK}"/from-installed/IV0000-ORBS00008_00-*.pkg >/dev/null 2>&1 || die "the installed SDK made no .pkg"
-printf 'ok       hello: ELF and eboot.bin from the installed SDK equal the checkout build, and it packages\n'
+hello() ( # hello <target> <its bin/ in an installed SDK>
+  B="${WORK}/b-$1"; F="${WORK}/from-installed-$1"
+  env -i HOME="${HOME}" PATH="${CLEAN}" bash -c '"$0" -G Ninja -S "$1" -B "$2" "${@:3}" && cmake --build "$2"' \
+    "${ROOT}/$2/$1-cmake" "${WORK}/src" "${B}" "${STICKY[@]}" > "${WORK}/installed-$1.log" 2>&1 \
+    || { tail -5 "${WORK}/installed-$1.log" >&2; die "hello does not build for $1 from the installed SDK"; }
+  mkdir -p "${F}"; cp "${B}/hello" "${B}/eboot.bin" "${F}/"
+  # Not compared: PkgTool.Core writes a different .pkg on every run from the same eboot.bin.
+  if [[ $1 == orbis ]]; then [[ -s ${B}/ORBS00008.pkg ]]; else [[ -s ${B}/ORBS00008/sce_sys/param.json ]]; fi \
+    || die "the installed SDK made nothing to install for $1"
+  rm -rf "${B}"
+  cmake -G Ninja -S "${WORK}/src" -B "${B}" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" -DORBSDK_TARGET="$1" "${STICKY[@]}" \
+    > "${WORK}/checkout-$1.log" 2>&1 && cmake --build "${B}" >> "${WORK}/checkout-$1.log" 2>&1 || die "hello does not build for $1 from the checkout"
+  for f in hello eboot.bin; do
+    cmp -s "${F}/${f}" "${B}/${f}" || die "${f} for $1 differs between the installed SDK and the checkout"
+  done
+  printf 'ok       hello for %s: ELF and eboot.bin from the installed SDK equal the checkout build, and it packages\n' "$1"
+)
+hello orbis bin & a=$!; hello prospero prospero/bin & b=$!
+wait "${a}" || exit 1; wait "${b}" || exit 1
+
+#    A project of each type that orbis-new makes, for both consoles, with nothing set.
+project() ( # project <type>
+  env -i HOME="${HOME}" PATH="${CLEAN}" bash -c \
+    '"$0/bin/orbis-new" "new-$1" --type "$1" --dir "$2" && "$2/new-$1/build.sh" ps4 && "$2/new-$1/build.sh" ps5' \
+    "${ROOT}" "$1" "${WORK}" > "${WORK}/new-$1.log" 2>&1 || { tail -5 "${WORK}/new-$1.log" >&2; die "a new $1 project does not build"; }
+  compgen -G "${WORK}/new-$1/build/ps4/TMPS*.pkg" >/dev/null && compgen -G "${WORK}/new-$1/build/ps5/TMPS*/eboot.bin" >/dev/null \
+    || die "a new $1 project makes nothing to install"
+)
+pids=(); for t in c cpp vulkan sdl2; do project "${t}" & pids+=($!); done
+for p in "${pids[@]}"; do wait "${p}" || exit 1; done
+printf 'ok       orbis-new: c, cpp, vulkan and sdl2 projects build for both consoles from the installed SDK\n'
 
 # 4. The products, with only ORBIS_SDK set (step 3 already ran the SDK's own scripts under the system's
 #    bash 3.2; these test scripts are the checkout's and want bash 4), then from this checkout

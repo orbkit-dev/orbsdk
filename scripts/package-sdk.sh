@@ -22,8 +22,15 @@ die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 (( ! ORBSDK_INSTALLED )) || die "ORBIS_SDK is set or this is an installed SDK; package from a checkout"
-[[ ${ORBSDK_TARGET} == orbis ]] || incomplete "only the SDK for orbis can be packaged; an installed one has no other target"
-[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot && -x ${ORBSDK_BIN}/orbis-clang && -s ${ORBSDK_SYSROOT}/sce_module/libc.prx ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
+[[ ${ORBSDK_TARGET} == orbis ]] || die "one archive has both consoles; run this without ORBSDK_TARGET"
+for t in orbis prospero; do
+  b="${ORBSDK_BUILD}"; [[ ${t} == orbis ]] || b+="/${t}"
+  [[ -f ${b}/sysroot/.orbsdk-sysroot && -x ${b}/bin/${t}-clang && -s ${b}/sysroot/sce_module/libc.prx ]] \
+    || incomplete "no sysroot for ${t}; run ORBSDK_TARGET=${t} scripts/build-sdk.sh"
+  # Each portlib has its licence under share/licenses. decision-28.
+  env -u ORBSDK_PORTLIBS ORBSDK_TARGET="${t}" "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check --all --pinned >&2 \
+    || incomplete "${t}'s portlibs are missing, or not built on its sysroot from the pinned sources; run ORBSDK_TARGET=${t} tools/orbis-portlib.sh build --all"
+done
 command -v zstd >/dev/null || incomplete "zstd is not on PATH"
 [[ -x ${ORBSDK_PKGTOOL} && -f $(dirname "${ORBSDK_PKGTOOL}")/NOTICE ]] \
   || incomplete "no PkgTool.Core at ${ORBSDK_PKGTOOL}; run scripts/build-pkgtool.sh"
@@ -34,16 +41,18 @@ DIST="${ORBSDK_BUILD}/dist"
 STAGE="${DIST}/${NAME}"
 rm -rf "${STAGE}" "${DIST}/${NAME}.tar.zst"
 mkdir -p "${STAGE}/share/orbsdk/runtime" "${STAGE}/share/orbsdk/tools" "${STAGE}/share/orbsdk/scripts" \
-         "${STAGE}/libexec"
+         "${STAGE}/libexec" "${STAGE}/prospero/share"
 
 # --- the build products ------------------------------------------------------------------------
-cp -R "${ORBSDK_SYSROOT}" "${STAGE}/sysroot"
-cp -R "${ORBSDK_BIN}" "${STAGE}/bin"
-# Each portlib has its licence under share/licenses. decision-28.
-"${ORBSDK_ROOT}/tools/orbis-portlib.sh" check --all --pinned >&2 \
-  || incomplete "the portlibs are missing, or not built on this sysroot from the pinned sources; run tools/orbis-portlib.sh build --all"
-cp -R "${ORBSDK_PORTLIBS}" "${STAGE}/portlibs"
-rm "${STAGE}/bin/llvm"; ln -s ../llvm "${STAGE}/bin/llvm"   # install.sh puts the LLVM at <root>/llvm
+# The PlayStation 4's at the root, the PlayStation 5's in prospero/, as in the build directory (decision-29).
+for d in . prospero; do
+  for part in sysroot bin portlibs; do cp -R "${ORBSDK_BUILD}/${d}/${part}" "${STAGE}/${d}/${part}"; done
+  rm "${STAGE}/${d}/bin/llvm"
+done
+ln -s ../llvm "${STAGE}/bin/llvm"   # install.sh puts the LLVM at <root>/llvm
+ln -s ../../llvm "${STAGE}/prospero/bin/llvm"
+ln -s ../../share/orbsdk "${STAGE}/prospero/share/orbsdk"
+cp "${ORBSDK_ROOT}/toolchain/new" "${STAGE}/bin/orbis-new"
 
 # --- share/orbsdk: what cmake/orbsdk.cmake and the tools find beside themselves -----------------
 S="${STAGE}/share/orbsdk"
@@ -51,11 +60,12 @@ cp -R "${ORBSDK_ROOT}/cmake" "${S}/cmake"
 cp -R "${ORBSDK_ROOT}/runtime/ps4-app" "${ORBSDK_ROOT}/runtime/vkloader" "${ORBSDK_ROOT}/runtime/x11" "${S}/runtime/"
 "${ORBSDK_ROOT}/scripts/fetch-x11.sh" >&2
 cp -R "${ORBSDK_BUILD}/x11/include" "${ORBSDK_BUILD}/x11/licenses" "${S}/runtime/x11/"
-cp "${ORBSDK_ROOT}"/tools/{make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh,orbis-elf.py,orbis-nids.py} "${S}/tools/"
+cp "${ORBSDK_ROOT}"/tools/{orbis-new.sh,make-pkg.sh,gen-icon0.py,deploy.sh,logs.sh,orbis-elf.py,orbis-nids.py} "${S}/tools/"
 # No __pycache__: a .pyc has the path of this checkout in it.
 mkdir -p "${S}/tools/nids"
 cp "${ORBSDK_ROOT}"/tools/nids/*.py "${S}/tools/nids/"
-cp -R "${ORBSDK_ROOT}/nids" "${S}/nids"; rm -rf "${S}/nids/prospero"   # this archive is the PS4's
+cp -R "${ORBSDK_ROOT}/nids" "${S}/nids"
+cp -R "${ORBSDK_ROOT}/examples" "${S}/examples"   # orbis-new makes a project from one
 cp "${ORBSDK_ROOT}/scripts/env.sh" "${S}/scripts/"
 # env.sh reads the lock files.
 cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/orbabi.lock" "${ORBSDK_ROOT}/VERSION" "${ORBSDK_ROOT}/LICENSE" "${S}/"

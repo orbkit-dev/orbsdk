@@ -17,7 +17,4 @@ add_executable(sdl2 main.c)
 target_link_libraries(sdl2 PRIVATE SDL2::SDL2-static)
 
 orbsdk_verify()
-orbis_create_eboot(sdl2)
-if(PS4)
-  orbis_create_pkg(sdl2 TITLE_ID ORBS00032 TITLE "orbsdk SDL2")
-endif()
+orbis_create_app(sdl2 TITLE_ID ORBS00032 TITLE "orbsdk SDL2")

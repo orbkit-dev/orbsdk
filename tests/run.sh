@@ -22,7 +22,8 @@ CHECKS="- abi/check.sh
 - tests/orbis-elf/check.sh
 - tests/sysroot/check.sh
 - tests/libc-fixes/check.sh
-- tests/package/check.sh
+orbis tests/package/check.sh
+prospero tests/package/check.sh
 - tests/target/check.sh
 orbis tests/portlibs/check.sh
 orbis tests/vkloader/check.sh
