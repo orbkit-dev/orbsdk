@@ -1,0 +1,15 @@
+# vkQuake. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources. The commit is release 1.38.0.
+
+upstream: https://github.com/Novum/vkQuake.git
+ref: 34ae0e8f848ee82df0e688cf78f760fb53c32e67
+into: .
+
+patch: 0001-curl-can-be-left-out.patch
+  exit: overlay:curl
+  exit-why: Quake/content/addons.c - upstream always links curl outside Windows, and the SDK has none
+  upstream-status: local
+
+patch: 0002-no-keyboard-for-a-console-that-nobody-opened.patch
+  exit: upstream (candidate)
+  exit-why: Quake/input/keys.c - upstream avoids the screen keyboard while a game starts, but not before the first map
+  upstream-status: local

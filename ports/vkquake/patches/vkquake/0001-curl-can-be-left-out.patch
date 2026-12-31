@@ -1,0 +1,86 @@
+The SDK has no curl, and the game needs it only to download mods.
+
+diff --git a/Quake/content/addons.c b/Quake/content/addons.c
+index da3ed9c2..0c01afd7 100644
+--- a/Quake/content/addons.c
++++ b/Quake/content/addons.c
+@@ -6,7 +6,9 @@
+ #include "quakedef.h"
+ #include "addons.h"
+ #include "third_party/miniz.h"
++#ifndef NO_CURL
+ #include <curl/curl.h>
++#endif
+ #include <errno.h>
+ #include <sys/stat.h>
+ #ifdef _WIN32
+@@ -317,6 +319,12 @@ static size_t Addons_Write (void *data, size_t size, size_t count, void *unused)
+ 	return bytes;
+ }
+ 
++#ifdef NO_CURL
++static qboolean Addons_Download (const char *url)
++{
++	return Addons_Error ("Built without downloads");
++}
++#else
+ static int Addons_CurlProgress (void *unused, curl_off_t total, curl_off_t now, curl_off_t upload_total, curl_off_t upload_now)
+ {
+ 	if (!addon_job.total && total > 0 && addon_job.install)
+@@ -362,6 +370,7 @@ static qboolean Addons_Download (const char *url)
+ 	curl_easy_cleanup (curl);
+ 	return result == CURLE_OK && status == 200;
+ }
++#endif
+ 
+ /* SHA-256, applied to each part as well as the joined archive when supplied. */
+ static uint32_t Addons_Rotate (uint32_t x, int n)
+@@ -1332,8 +1341,12 @@ void Addons_Init (void)
+ 		while (len && addon_urls[i][len - 1] == '/')
+ 			addon_urls[i][--len] = 0;
+ 	}
++#ifdef NO_CURL
++	addon_disabled = true;
++#else
+ 	if (curl_global_init (CURL_GLOBAL_DEFAULT) != CURLE_OK)
+ 		addon_disabled = true;
++#endif
+ 	Addons_Preload ();
+ }
+ 
+@@ -1350,5 +1363,7 @@ void Addons_Shutdown (void)
+ 	{
+ 		Addons_FreeCatalog (&addon_catalogs[i]);
+ 	}
++#ifndef NO_CURL
+ 	curl_global_cleanup ();
++#endif
+ }
+diff --git a/meson.build b/meson.build
+index 6303678f..45da16ab 100644
+--- a/meson.build
++++ b/meson.build
+@@ -380,7 +380,12 @@ if host_machine.system() == 'windows'
+     import('fs').copyfile('Windows/curl/lib/x64/libcurl-x64.dll')
+     import('fs').copyfile('Windows/curl/curl-LICENSE.txt')
+ else
+-    deps += dependency('libcurl')
++    curl_dep = dependency('libcurl', required : get_option('use_curl'))
++    if curl_dep.found()
++        deps += curl_dep
++    else
++        cflags += '-DNO_CURL'
++    endif
+ endif
+ 
+ if host_machine.system() == 'darwin'
+diff --git a/meson_options.txt b/meson_options.txt
+index e86a67d1..243b7235 100644
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -7,4 +7,5 @@ option('use_codec_opus', type : 'feature', value : 'auto')
+ option('mp3_lib', type : 'combo', value : 'mpg123', choices: ['mad', 'mpg123'])
+ option('vorbis_lib', type : 'combo', value : 'vorbis', choices: ['vorbis', 'tremor'])
+ option('do_userdirs', type: 'feature', value : 'disabled')
++option('use_curl', type : 'feature', value : 'enabled', description : 'Download mods with libcurl (not Windows, which always has it)')
+ option('use_vulkan_loader', type : 'feature', value : 'disabled', description : 'macOS: link the Vulkan loader instead of MoltenVK (auto: loader if found)')

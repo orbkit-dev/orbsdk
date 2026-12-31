@@ -1,0 +1,61 @@
+The game starts in the console until its first map is there, and SDL opened the screen keyboard for that.
+
+diff --git a/Quake/input/keys.c b/Quake/input/keys.c
+index 9bcb873b..f5e74dad 100644
+--- a/Quake/input/keys.c
++++ b/Quake/input/keys.c
+@@ -1273,6 +1273,8 @@ void Char_Event (int key)
+ 	}
+ }
+ 
++static qboolean key_consoleforced = false; // nobody opened the console, there is only no game yet
++
+ /*
+ ===================
+ Key_TextEntry
+@@ -1304,7 +1306,7 @@ qboolean Key_TextEntry (void)
+ 		// during this.
+ 		return false;
+ 	case key_console:
+-		return true;
++		return !key_consoleforced;
+ 	default:
+ 		return false;
+ 	}
+@@ -1334,17 +1336,15 @@ Key_UpdateForDest
+ */
+ void Key_UpdateForDest (void)
+ {
+-	static qboolean forced = false;
+-
+ 	if (cls.state == ca_dedicated)
+ 		return;
+ 
+ 	switch (key_dest)
+ 	{
+ 	case key_console:
+-		if (forced && cls.state == ca_connected)
++		if (key_consoleforced && cls.state == ca_connected)
+ 		{
+-			forced = false;
++			key_consoleforced = false;
+ 			IN_Activate ();
+ 			key_dest = key_game;
+ 		}
+@@ -1352,14 +1352,14 @@ void Key_UpdateForDest (void)
+ 	case key_game:
+ 		if (cls.state != ca_connected)
+ 		{
+-			forced = true;
++			key_consoleforced = true;
+ 			IN_DeactivateForConsole ();
+ 			key_dest = key_console;
+ 			break;
+ 		}
+ 	/* fallthrough */
+ 	default:
+-		forced = false;
++		key_consoleforced = false;
+ 		break;
+ 	}
+ }
