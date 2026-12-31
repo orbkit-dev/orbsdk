@@ -94,16 +94,11 @@ So the objection did not hold, and the widening is in `scripts/abi-stamp.py` —
 build and `tests/portlibs/check.sh` cannot drift apart. The stamp went `02c7405814c77052` →
 `393debbab2d58ffa`, and every portlib was rebuilt once, Mesa included.
 
-### Two consequences that are not obvious
+### A consequence that is not obvious
 
-⚠ **`usr/lib/cmake/orbsdk/orbsdk-config.cmake` is excluded, and must be.** `build-sysroot.sh` appends
-`ORBSDK_SYSROOT_ABI` to that file, so hashing it would make the stamp an input to itself. Everything else in
-it is fixed text. `tests/portlibs/check.sh` keeps a control for the exclusion, because an exclusion nobody
-tests is a hole.
-
-⚠ **The stamp now differs between pass one and pass four of the build cycle** (doc-10), because pass one runs
-before there is a `libc.a` or `libc++.a` to copy. The headers-only stamp made those two look interchangeable
-and they never were: a sysroot with no C library is not the one a portlib was built on.
+**The stamp is computed once, by the last step of the build** (doc-10), when every header and library is in the sysroot.
+It is outside the two trees that it covers, so nothing is excluded. Until 2026-12-31 a CMake file in `usr/lib` had the stamp
+too and had to be left out of the hash.
 
 **What still does not cover itself by hashing**: whether a `-l` name is answered by two trees at once. That is
 `tools/orbis-portlib.sh check`'s shadow rule, which compares names against the sysroot on every check. A hash

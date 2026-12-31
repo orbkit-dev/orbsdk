@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # orbis-elf on the host: every property doc-22 measured off the four console-verified images,
 # asserted on images built here, plus a byte comparison against the tool it replaces while that tool
 # is still in the tree. ORB-26.
@@ -19,8 +22,8 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 ELFTOOL="${ORBSDK_ROOT}/tools/orbis-elf.py"
 [[ -f ${ELFTOOL} ]] || incomplete "no ${ELFTOOL}"
-[[ -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no orbis-clang; run scripts/build-sysroot.sh"
-[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no orbis-clang; run scripts/build-sdk.sh"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
 
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 ELF() { python3 "${ELFTOOL}" "$@"; }
@@ -364,10 +367,7 @@ PY
 "${ORBSDK_ROOT}/tests/orbis-elf/sfo/check.sh" || die "orbis-elf sfo"
 
 # --- 9. the export probe: an executable publishes, a module imports, and the two agree -------------
-# ORB-26 AC6's host half. The console decides whether the loader binds; the host can still decide
-# whether the two sides are talking about the same symbol at all, which is the failure a console run
-# would otherwise be spent discovering. Built here from its own sources rather than read out of
-# tests/g1-smoke, so this check stands alone; the shipped pair is then held to the same rules below.
+# Whether the loader binds them only the console can say (tests/console); that both name the same symbol is checked here.
 cat > "${W}/probe-exports.txt" <<'EOF'
 # one function and one object: they bind through different relocations
 orbis_probe_host_add
@@ -399,10 +399,8 @@ ELF build "${W}/imp.elf" --oelf "${W}/imp.oelf" --prx "${W}/imp.prx" \
   --nids "${ORBSDK_ROOT}/nids" --nids "${W}/hostdb" >/dev/null \
   || die "orbis-elf could not place an import against an executable's export library"
 
-# The rules, applied to any (publisher, importer) pair. Written out once and run on both pairs.
 cat > "${W}/agree.py" <<'AGREE_PY'
-"""Do an executable's export library and a module's import of it name the same symbol? Run by
-tests/orbis-elf/check.sh on the pair it builds and on the pair tests/g1-smoke ships. ORB-26 AC6."""
+"""Do an executable's export library and a module's import of it name the same symbol?"""
 import importlib.util
 import struct
 import sys
@@ -504,18 +502,6 @@ python3 "${W}/agree.py" "${W}/host.oelf" "${W}/imp.oelf" "${W}/probe-exports.txt
 printf 'ok       an executable publishes an export library and a module imports it: same NIDs, same\n'
 printf '         library and module names, JUMP_SLOT for the function and GLOB_DAT for the object\n'
 
-# The pair that will actually go to the console, held to the same rules. Skipped rather than failed
-# when tests/g1-smoke has not been built, because this check must not need it.
-G1="${ORBSDK_ROOT}/tests/g1-smoke/build"
-if [[ -s ${G1}/g1smoke.oelf && -s ${G1}/g1probe.oelf ]]; then
-  python3 "${W}/agree.py" "${G1}/g1smoke.oelf" "${G1}/g1probe.oelf" \
-    "${ORBSDK_ROOT}/tests/g1-smoke/eboot-exports.txt" libg1smokehost "${ELFTOOL}" "${ORBSDK_ROOT}" \
-    || die "tests/g1-smoke's eboot and g1probe.prx do not agree; that build must not reach a console"
-  printf 'ok       and so do tests/g1-smoke eboot.bin and g1probe.prx, the pair the console gets\n'
-else
-  printf 'skip     tests/g1-smoke is not built, so the shipped pair was not checked\n'
-fi
-
 # The controls. A module built against the stub but given only nids/ cannot place the import, because
 # no database of Sony's knows the executable's library; that refusal is what --emit-import-db answers.
 ! ELF build "${W}/imp.elf" --oelf "${W}/z.oelf" --prx "${W}/z.prx" >/dev/null 2>&1 \
@@ -569,6 +555,13 @@ read -r s_fs s_gd s_dm s_do s_tp <<<"$(tls_counts "${W}/mod.elf")"
 (( s_dm > 0 )) \
   || die "the module has no DTPMOD64: its thread-locals are still placed by the static link"
 (( s_gd > 0 )) || die "the module never calls __tls_get_addr"
+(( s_tp == 0 )) || die "the module has ${s_tp} TPOFF64: the loader places those outside the thread's block (decision-24)"
+printf '__attribute__((tls_model("initial-exec"))) __thread int bad;\nint get(void) { return bad; }\n' > "${W}/ie.c"
+"${ORBSDK_BIN}/orbis-clang" -shared -O1 "${W}/ie.c" -o "${W}/ie.elf" 2>/dev/null || die "the initial-exec control does not link"
+if ELF build "${W}/ie.elf" --oelf "${W}/ie.oelf" --prx "${W}/ie.prx" > "${W}/ie.log" 2>&1; then
+  die "a module with an initial-exec variable was written"
+fi
+grep -q 'initial-exec model.*bad' "${W}/ie.log" || die "the refusal does not name the initial-exec variable"
 (( s_fs < p_fs )) || die "the module still has ${s_fs} %fs: accesses, no fewer than the -pie control's ${p_fs}"
 # Every surviving %fs: must be a read of the thread pointer itself, %fs:0x0. A nonzero immediate
 # there is a local-exec offset baked in by the static link, which is the defect.
@@ -632,8 +625,10 @@ printf '         JUMP_SLOT/GLOB_DAT at %s/%s against the control'"'"'s %s/%s (OR
 # weakening. What ORB-62 changed is the LINK, not this tool: orbis-elf still reproduces create-fself
 # byte for byte on any input it is handed. Comparing the -shared module would compare two different
 # images and prove nothing. Section 10 above is what covers the module this SDK actually ships.
-FSELF="${ORBSDK_BIN}/orbis-create-fself"
+case "$(uname -s)" in Darwin) FSELF="${ORBSDK_SDK}/bin/macos/create-fself-macos"; [[ -x ${FSELF} ]] || FSELF="${ORBSDK_SDK}/bin/macos/create-fself" ;;
+                      *) FSELF="${ORBSDK_SDK}/bin/linux/create-fself" ;; esac
 if [[ -x ${FSELF} ]] && "${FSELF}" --help >/dev/null 2>&1; then
+  export OO_PS4_TOOLCHAIN="${ORBSDK_SYSROOT}/usr"   # where it looks for the libraries of the imports
   ( cd "${W}" && "${FSELF}" -in=exe.elf -out=ref-exe.oelf --eboot ref-eboot.bin \
       --paid 0x3800000000000011 >/dev/null )
   ( cd "${W}" && "${FSELF}" -in=mod-pie.elf -out=ref-mod.oelf --lib=ref-mod.prx \
@@ -656,7 +651,7 @@ mkdir "${W}/pkg"; head -c 4096 /dev/zero > "${W}/pkg/eboot.bin"
 "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/pkg/eboot.bin" --out-dir "${W}/pkg" --title-id ORBS00007 --title t \
   >"${W}/pkg/log" 2>&1 || { tail -3 "${W}/pkg/log" >&2; die "make-pkg.sh"; }
 ELF sfo --out "${W}/attribute.sfo" -- ATTRIBUTE Integer 4 32 >/dev/null
-python3 - "${W}/pkg/pkg-stage/sce_sys/param.sfo" "${W}/attribute.sfo" <<'PY' || die "make-pkg.sh does not write ATTRIBUTE 0x20"
+python3 - "${W}/pkg/pkg-stage/ORBS00007/sce_sys/param.sfo" "${W}/attribute.sfo" <<'PY' || die "make-pkg.sh does not write ATTRIBUTE 0x20"
 import struct, sys
 def attribute(path):
     d = open(path, "rb").read()

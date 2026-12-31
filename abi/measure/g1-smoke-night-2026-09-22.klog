@@ -1,8 +1,0 @@
-# g1smoke-ORBS00007-night-44-45-48-0005 (sysroot ABI de2f4bfd34caba6b)
-07:54:34.504 <118>random      random_device bfb7615c 5a1ec540 14c192fe af048685; uniform(6) 956 1035 1046 999 965 999   <- want 4 different values, each count 800..1200 (ok)
-07:54:34.504 <118>stack_min   PTHREAD_STACK_MIN 16384: setstacksize rc 0, create rc 0, ran 1   <- want 16384, 0, 0, 1
-07:54:34.504 <118>stat_rd     __map_file size 5000, bytes ok; realpath NULL (errno 78); glob rc 0, 3 match(es)   <- want 5000, ok, /data/orbsdk-g1-map.bin, rc 0 and >= 2
-07:54:34.505 <118>module      ctors 11 by the loader, 11 after __orbsdk_module_init; C "module says 42"; C++ 26 "constructed:alphabetagamma"; unload rc 0x0, dtor ran 1
-07:54:34.707 <118>m.stack     main thread 2097152 B (init rc 0, get_np rc 0), PTHREAD_STACK_MIN in the header 16384   <- predecessor: 2097152, 2048
-07:54:34.707 <118>m.stackmin  setstacksize rc: 4096->22 4097->22 8192->22 12288->22 16383->22 16384->0   (0 accepted, 22 EINVAL)
-07:54:35.306 <118>done

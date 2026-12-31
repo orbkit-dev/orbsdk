@@ -6,7 +6,7 @@ status: accepted
 ---
 ## Context
 
-orbsdk gains the PlayStation 5 as a second target (plan.md §9). On 2026-12-29 all 242 names that the
+orbsdk gains the PlayStation 5 as a second target. On 2026-12-29 all 242 names that the
 built runtime archives import from libkernel on PS4 were found exported by PS5's libkernel 13.60 under
 the same NID, and the syscall numbers compared were equal. So most of the runtime is expected to be
 shared source. What differs is known to be the image format, the process parameters, the import

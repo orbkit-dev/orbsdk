@@ -1,30 +1,7 @@
-FreeBSD's C locale is single-byte: _none_wcrtomb refuses any wchar_t above UCHAR_MAX with EILSEQ, and
-MB_CUR_MAX is 1. musl's C locale was UTF-8 always, so every port in this tree was written against a
-libc where wide I/O handled the whole of Unicode without being asked. Measured on the console with
-tests/g1-smoke: `wide fputwc 2/4, 2 bytes` - U+20AC and U+1F600 cannot be encoded at all.
+The C locale is UTF-8. FreeBSD's is single-byte, and a program cannot select another one here, because the console has
+no locale files. __xlocale_C_ctype changes too, so that the *_l functions give the same answer.
 
-The usual answer, setlocale(LC_ALL, "C.UTF-8"), cannot work here. It reads
-/usr/share/locale/C.UTF-8/LC_CTYPE from disk and this console has no such directory; worse, LC_COLLATE
-is category 1 and is attempted first, so the call fails in collate.c before setrunelocale.c is ever
-reached. And setlocale(LC_ALL, "C") and setlocale(LC_ALL, "") are no-ops, because current_categories[]
-starts at "C" and loadlocale returns early when the name has not changed. The startup encoding is
-decided entirely by the static initialisers in this file, and nothing a program does can change it.
-
-So this file decides the platform's encoding, and the platform has one: UTF-8. Both initialisers get
-UTF-8's converters, MB_CUR_MAX 4 and __mb_sb_limit 128, and so do the two standalone ints that the
-<_ctype.h> inlines read.
-
-⚠ __xlocale_C_ctype CHANGES TOO, DELIBERATELY. It is the locale *_l functions get for LC_C_LOCALE, and
-leaving it single-byte would mean two answers where a program can select neither: there is no
-filesystem locale to switch to, so a "C locale" that differs from the global one is unreachable state
-that only shows up as an inconsistency.
-
-⚠ WHAT THIS DOES NOT FIX: classification above U+00FF. _DefaultRuneLocale's __runetype has 128
-initialisers and no ext ranges, so iswalpha(U+20AC) is 0 and wcwidth(U+1F600) is -1. Encoding and
-decoding are correct; asking what a character IS is not. No measured port needs the second, and the
-tables it would take are the contents of an LC_CTYPE file written out as C data.
-
-ORB-61, decision-27.
+This is the encoding only: iswalpha and wcwidth know nothing above U+00FF. See decision-27.
 
 --- a/lib/libc/locale/none.c
 +++ b/lib/libc/locale/none.c

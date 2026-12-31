@@ -1,0 +1,3 @@
+# What the program offers to a module: a function and an object, because they bind in different ways.
+test_host_add
+test_host_datum

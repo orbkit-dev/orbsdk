@@ -5,8 +5,6 @@
  * (start.S). The start path follows FreeBSD lib/csu (crt1_s.S, crt1_c.c, static case): .preinit_array
  * and .init_array once, then main, then the libc's exit. The parameter layouts are measured off a
  * working executable. ORB-36, ORB-57; provenance and measurements in doc-19.
- *
- * Probe knobs: ORBSDK_CRT_ATEXIT_CLEANUP; ORBSDK_CRT_NO_LIBC_INTERNAL on the PlayStation 5.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -122,7 +120,7 @@ static char *orbsdk_empty_environ[1];
 
 /* ap and cleanup as FreeBSD's _start receives them, and FreeBSD's static crt1 from here on: the
  * loader does not walk an executable's .init_array (doc-19), so this does, then exit(main()).
- * cleanup is not registered unless the probe knob asks. Built without a frame pointer: %rbp stays 0
+ * cleanup is not registered. Built without a frame pointer: %rbp stays 0
  * from _start through exit, so the kernel's crash report finds no frame chain to copy in (doc-19). */
 __attribute__((noreturn, used, visibility("hidden")))
 void __orbsdk_start(long *ap, void (*cleanup)(void))
@@ -137,12 +135,7 @@ void __orbsdk_start(long *ap, void (*cleanup)(void))
 	if (__progname == 0)
 		__progname = "";
 	atexit(run_fini_array);
-#ifdef ORBSDK_CRT_ATEXIT_CLEANUP
-	if (cleanup)
-		atexit(cleanup);
-#else
 	(void)cleanup;
-#endif
 	for (const orbsdk_fn *f = __preinit_array_start; f < __preinit_array_end; f++)
 		(*f)(argc, argv, environ);
 	for (const orbsdk_fn *f = __init_array_start; f < __init_array_end; f++)

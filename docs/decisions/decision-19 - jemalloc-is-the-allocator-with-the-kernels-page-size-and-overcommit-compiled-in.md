@@ -66,7 +66,7 @@ lists it with the other six members that went the same day.
   own heap; memory allocated in one module cannot be freed in another. That was true of musl here too
   (ORB-42.3), and it is what a shared libc would fix (ORB-28) — now unblocked rather than impossible,
   because an eboot can publish an export library and the loader binds a module to it ([[decision-23]]).
-- jemalloc's `tsd` is initial-exec TLS. That is fine in an executable, and in a module it was the thing
+- jemalloc's `tsd` was initial-exec TLS until 2026-12-31. That is fine in an executable, and in a module it was the thing
   that broke: linked `-pie`, `__je_tsd_tls` resolved to local-exec and a loaded module's allocator state
   landed inside the *executable's* static TLS block. A module is `-shared -Bsymbolic` now and its `tsd`
   reaches the loader's DTV through libkernel's `__tls_get_addr`; measured on the console, `malloc` from

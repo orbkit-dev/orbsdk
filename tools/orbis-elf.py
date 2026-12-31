@@ -25,6 +25,7 @@ import os
 import struct
 import sys
 import time
+from xml.sax.saxutils import quoteattr
 
 sys.dont_write_bytecode = True
 # realpath, not abspath: a checkout reaches this script through build/share/orbsdk/tools,
@@ -94,14 +95,10 @@ DF_TEXTREL = 0x4
 R_X86_64_JUMP_SLOT = 7
 R_X86_64_RELATIVE = 8
 R_X86_64_DTPMOD64 = 16
+R_X86_64_TPOFF64 = 18
+STT_TLS = 6
 
-# ⚠ 0x6100002b carries DT_PLTREL's value (7) and 0x6100002d carries DT_PLTRELSZ's (the byte count),
-# which is the opposite of what the numbering suggests. In doc-22 section 2's reference images
-# 0x6100002d held 0xd38 and 0x870, exactly their inputs' DT_PLTRELSZ, while 0x6100002b held 7,
-# which is DT_RELA. ⚠ THOSE ARE THE REFERENCE IMAGES' NUMBERS, NOT TODAY'S BUILD: the files now
-# called g1smoke.oelf and g1mod.oelf hold 0xd20 and 0x888 (ORB-64). The identification is what
-# matters and it has not moved.
-# Named after what they were measured to hold; doc-22 section 9 records the correction.
+# 0x6100002b has DT_PLTREL and 0x6100002d DT_PLTRELSZ, the opposite of what the numbers suggest. doc-22 section 9.
 DT_SCE_FINGERPRINT = 0x61000007
 DT_SCE_ORIGINAL_FILENAME = 0x61000009
 DT_SCE_MODULE_INFO = 0x6100000D
@@ -210,14 +207,6 @@ def sce_id(v):
 
 # --- a plain reader for the ELF the linker wrote --------------------------------------------------
 
-# ⚠ UNUSED, AND THE RULE IT DESCRIBES IS NOT THE ONE THAT SHIPPED. Nothing in tools/, tests/,
-# scripts/ or cmake/ reads STT_TLS or Sym.stype (ORB-64). What decides whether a symbol is
-# exported is whether a relocation names it - see pick_exports - not its type, so the TLS case
-# needs no special handling. Both are kept because a dumper reading st_info by name is the
-# obvious next use for them; delete them together if that never arrives.
-STT_TLS = 6   # a TLS symbol's st_value is its offset in the block, so 0 is valid
-
-
 class Sym:
     __slots__ = ("idx", "name", "info", "other", "shndx", "value", "size")
 
@@ -228,11 +217,6 @@ class Sym:
     @property
     def bind(self):
         return self.info >> 4
-
-    @property
-    def stype(self):
-        """STT_*: 0 notype, 1 object, 2 func, 6 tls."""
-        return self.info & 0xF
 
     @property
     def defined(self):
@@ -457,7 +441,7 @@ def sce_hash(nsym):
     return struct.pack(f"<{len(words)}I", *words)
 
 
-def import_names(elf, imports, allow_unresolved):
+def import_names(elf, imports):
     """[(symbol, output name)] for every import of .dynsym, in its order."""
     out, unresolved = [], []
     for s in elf.dynsym:
@@ -471,20 +455,12 @@ def import_names(elf, imports, allow_unresolved):
             name = f"{nid(s.name)}#{sce_id(lib['id'])}#{sce_id(mod['id'])}"
         out.append((s, name))
     if unresolved:
-        # doc-15: the current link works around this with -Wl,-z,nodynamic-undefined-weak, which
-        # keeps such a symbol out of .dynsym entirely. When one does reach here the image is still
-        # written — the loader binds nothing to a plain name, so the symbol behaves as it did at
-        # link time — but it is named, because a silently unbound import is a console run wasted.
-        warn(f"{len(unresolved)} imported symbol(s) are in no library of the NID database and keep "
-             f"their plain name: {' '.join(sorted(unresolved)[:8])}"
-             f"{' ...' if len(unresolved) > 8 else ''}")
-        if not allow_unresolved:
-            die("pass --allow-unresolved to write the image anyway")
+        die(f"{len(unresolved)} imported symbol(s) are in no library of the NID database: "
+            f"{' '.join(sorted(unresolved)[:8])}{' ...' if len(unresolved) > 8 else ''}")
     return out
 
 
-def build_symbols(elf, imports, exports, module_name, lib_name, is_module, original_filename,
-                  allow_unresolved):
+def build_symbols(elf, imports, exports, module_name, lib_name, is_module, original_filename):
     """The SCE symbol table: the imports named `<nid>#<libid>#<modid>`, then the exports named
     against the image's own library 0 and module 0, then — for a module — the two entry-point names.
 
@@ -514,7 +490,7 @@ def build_symbols(elf, imports, exports, module_name, lib_name, is_module, origi
     syms = [(0, 0, 0, 0, 0, 0), (0, 0x03, 0, 0, 0, 0)]
     index = {}                      # input .dynsym index -> output symbol index
     index[0] = 1
-    for s, name in import_names(elf, imports, allow_unresolved):
+    for s, name in import_names(elf, imports):
         index[s.idx] = len(syms)
         syms.append((st.add(name), s.info, 0, 0, 0, 0))
 
@@ -564,6 +540,17 @@ def relocate(elf, table, size, index):
                 f"import nor the export table")
         out += struct.pack("<QQq", r_off, (new << 32) | rtype, r_add)
     return bytes(out)
+
+
+def refuse_static_tls(elf):
+    """The loader places such a variable outside a thread's block, over other data of libkernel. decision-24."""
+    tls = {s.value: s.name for s in elf.symtab if s.info & 0xF == STT_TLS and s.defined}
+    names = {elf.dynsym[sym].name or tls.get(add, f"offset 0x{add:x}")
+             for table, size in ((DT_JMPREL, DT_PLTRELSZ), (DT_RELA, DT_RELASZ))
+             for _, sym, rtype, add in relocations(elf, table, size) if rtype == R_X86_64_TPOFF64}
+    if names:
+        die(f"{elf.path}: thread-local variables with the initial-exec model cannot be in a module: "
+            f"{' '.join(sorted(names))}")
 
 
 def build_dynamic(elf, off, imports, exports, module_name, lib_name, is_module, original_filename,
@@ -690,7 +677,7 @@ def param_segment(elf, data_vaddr, data_offset, is_module, want):
 
 
 def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename, sdk_version,
-              brand, imports, allow_unresolved):
+              brand, imports):
     """Not a re-link. The section headers, the entry point, the code and the data are carried over
     byte for byte; what changes is the program header table, two bytes of the ELF header, the
     .dynamic section header, and a new file-only segment appended at the end."""
@@ -764,7 +751,7 @@ def make_oelf(elf, is_module, module_name, lib_name, exports, original_filename,
 
     # --- PT_SCE_DYNLIBDATA: brand, strtab, symtab, jmprel, rela, hash, then PT_DYNAMIC itself -----
     st, symtab, nsym, index = build_symbols(elf, imports, exports, module_name, lib_name,
-                                            is_module, original_filename, allow_unresolved)
+                                            is_module, original_filename)
     hashtab = sce_hash(nsym)
     jmprel = relocate(elf, DT_JMPREL, DT_PLTRELSZ, index)
     rela = relocate(elf, DT_RELA, DT_RELASZ, index)
@@ -857,11 +844,11 @@ def prospero_hash(names):
     return struct.pack(f"<{2 + 2 * n}I", n, n, *bucket, *chain)
 
 
-def prospero_symbols(elf, st, imports, exports, module_name, lib_name, allow_unresolved):
+def prospero_symbols(elf, st, imports, exports, module_name, lib_name):
     """The symbol table, the names the hash is over, and input .dynsym index -> output index. An import is
     hashed by its plain name and an export by NID#library#module spelled out (doc-31)."""
     syms, hashed, index = [(0, 0, 0, 0, 0, 0)], [""], {0: 0}
-    for s, name in import_names(elf, imports, allow_unresolved):
+    for s, name in import_names(elf, imports):
         index[s.idx] = len(syms)
         syms.append((st.add(name), s.info, 0, 0, 0, 0))
         hashed.append(s.name)
@@ -903,7 +890,7 @@ def prospero_relocations(elf, index, writable, tables):
 
 
 def make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original_filename, sdk_version,
-                       imports, allow_unresolved):
+                       imports):
     """Everything before the last segment is the linker's, byte for byte, except the headers, the first GOT
     entry and the SDK version. The last segment, the dynamic tables, is written anew."""
     if elf.e_type != ET_DYN or elf.e_machine != EM_X86_64:
@@ -933,7 +920,7 @@ def make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original_
         m["version"] = imports.nids.modules[m["name"]].get("version", [1, 1])
         for name in (m["file"], m["name"]):
             st.add(name)
-    symtab, hashtab, index = prospero_symbols(elf, st, imports, exports, module_name, lib_name, allow_unresolved)
+    symtab, hashtab, index = prospero_symbols(elf, st, imports, exports, module_name, lib_name)
     jmprel, rela, relacount = prospero_relocations(elf, index, (relro, data), tables)
 
     # --- the dynamic array. Addresses of the tables are filled in once the string table is complete ---
@@ -1146,6 +1133,8 @@ def emit_import_db(outdir, module_name, lib_name, exports, source):
 def cmd_build(a):
     is_module = a.prx is not None
     elf = Elf(a.input)
+    if is_module:
+        refuse_static_tls(elf)
     nids = Nids(a.nids)
     imports = Imports(elf, nids)
     prospero = a.target == "prospero"
@@ -1164,15 +1153,15 @@ def cmd_build(a):
         with open(a.export_list) as f:
             wanted += [ln.split("#")[0].strip() for ln in f]
         wanted = [w for w in wanted if w]
-    mode = "all" if (a.export_all or (is_module and not wanted and not a.no_export)) else "list"
+    mode = "all" if (a.export_all or (is_module and not wanted)) else "list"
     exports = pick_exports(elf, mode, wanted, prospero) if (mode == "all" or wanted) else []
 
     if prospero:
         oelf = make_oelf_prospero(elf, is_module, module_name, lib_name, exports, original, a.sdk_version,
-                                  imports, a.allow_unresolved)
+                                  imports)
     else:
         oelf = make_oelf(elf, is_module, module_name, lib_name, exports, original, a.sdk_version,
-                         a.brand.encode().ljust(0x18, b"\0")[:0x18], imports, a.allow_unresolved)
+                         a.brand.encode().ljust(0x18, b"\0")[:0x18], imports)
     with open(a.oelf, "wb") as f:
         f.write(oelf)
     out = a.prx if is_module else a.eboot
@@ -1327,11 +1316,11 @@ def _sceelf(path, img):
 GP4_HEAD = """<?xml version="1.0"?>
 <psproject xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" fmt="gp4" version="1000">
 \t<volume>
-\t\t<volume_type>{volume_type}</volume_type>
+\t\t<volume_type>pkg_ps4_app</volume_type>
 \t\t<volume_id>PS4VOLUME</volume_id>
 \t\t<volume_ts>{ts}</volume_ts>
-\t\t<package content_id="{content_id}" passcode="{passcode}"
-\t\t\tstorage_type="{storage_type}" app_type="{app_type}" />
+\t\t<package content_id="{content_id}" passcode="00000000000000000000000000000000"
+\t\t\tstorage_type="digital50" app_type="full" />
 \t\t<chunk_info chunk_count="1" scenario_count="1">
 \t\t\t<chunks>
 \t\t\t\t<chunk id="0" layer_no="0" label="Chunk #0" />
@@ -1380,12 +1369,10 @@ def cmd_gp4(a):
         files.append((targ, orig or targ))
     if not files:
         die("gp4 needs at least one --file")
-    body = [GP4_HEAD.format(volume_type=a.volume_type, ts=a.timestamp or
-                            time.strftime("%Y-%m-%d %H:%M:%S"), content_id=a.content_id,
-                            passcode=a.passcode, storage_type=a.storage_type, app_type=a.app_type)]
+    body = [GP4_HEAD.format(ts=a.timestamp or time.strftime("%Y-%m-%d %H:%M:%S"), content_id=a.content_id)]
     body.append('\t<files img_no="0">\n')
     for targ, orig in files:
-        body.append(f'\t\t<file targ_path="{targ}" orig_path="{orig}" />\n')
+        body.append(f'\t\t<file targ_path={quoteattr(targ)} orig_path={quoteattr(orig)} />\n')
     body.append("\t</files>\n\t<rootdir>\n")
     rd = gp4_rootdir([t for t, _ in files])
     if rd:
@@ -1526,7 +1513,6 @@ def main():
     b.add_argument("--export-all", action="store_true",
                    help="publish every defined GLOBAL/WEAK symbol of .symtab (a module's default, "
                         "and what create-fself did)")
-    b.add_argument("--no-export", action="store_true", help="publish nothing, not even for a module")
     b.add_argument("--nids", action="append", default=[],
                    help="a directory in nids/ format; repeatable. Without it, the database beside "
                         "this script. A second one describes a library nids/ does not have, such as "
@@ -1541,8 +1527,6 @@ def main():
                    help="DT_SCE_ORIGINAL_FILENAME (default: the input's basename)")
     b.add_argument("--brand", default=BRAND.rstrip(b"\0").decode(),
                    help="the 24-byte vendor string at the start of PT_SCE_DYNLIBDATA (orbis only)")
-    b.add_argument("--allow-unresolved", action="store_true",
-                   help="write the image even if an imported symbol is in no known library")
     b.set_defaults(fn=cmd_build)
 
     d = sub.add_parser("dump", help="SCE tags, module and library tables and symbols (was readoelf)")
@@ -1556,10 +1540,6 @@ def main():
     g.add_argument("--content-id", required=True)
     g.add_argument("--file", action="append", default=[],
                    help="a path in the package, or targ=orig when they differ; repeatable")
-    g.add_argument("--volume-type", default="pkg_ps4_app")
-    g.add_argument("--passcode", default="0" * 32)
-    g.add_argument("--storage-type", default="digital50")
-    g.add_argument("--app-type", default="full")
     g.add_argument("--timestamp", help="volume_ts (default: now), for a reproducible .gp4")
     g.set_defaults(fn=cmd_gp4)
 
@@ -1576,8 +1556,6 @@ def main():
         a.paid = DEFAULT_PAID[a.target] if a.paid is None else a.paid
         if bool(a.eboot) == bool(a.prx):
             p.error("exactly one of --eboot (an executable) and --prx (a module)")
-        if a.export_all and a.no_export:
-            p.error("--export-all and --no-export are contradictory")
     sys.exit(a.fn(a) or 0)
 
 

@@ -19,7 +19,6 @@ CHECKS="- abi/check.sh
 - tests/env/check.sh
 - tests/pins/check.sh
 - tests/nids/check.sh
-- tests/orbis-callsites/check.sh
 - tests/orbis-elf/check.sh
 - tests/sysroot/check.sh
 - tests/libc-fixes/check.sh
@@ -29,9 +28,12 @@ orbis tests/portlibs/check.sh
 orbis tests/vkloader/check.sh
 orbis tests/x11/check.sh
 orbis tests/examples/build.sh
+orbis tests/console/build.sh
 prospero tests/portlibs/check.sh
 prospero tests/vkloader/check.sh
 prospero tests/x11/check.sh
+prospero tests/examples/build.sh
+prospero tests/console/build.sh
 prospero tests/orbabi/check.sh
 prospero tests/prospero-abi/check.sh
 prospero tests/prospero-elf/check.sh
@@ -46,7 +48,7 @@ one() {
   case "$1" in *.py) python3 "${ROOT}/$1" "${@:2}" ;; *) bash "${ROOT}/$1" "${@:2}" ;; esac > "${log}" 2>&1 || rc=$?
   case "${rc}" in 0) ;; 4) word=incomplete ;; *) word=FAILED ;; esac
   printf '%-10s %4ss  %s%s\n' "${word}" "$((SECONDS - start))" "${name}" "$([[ ${target} == - ]] || printf ' (%s)' "${target}")"
-  if (( rc != 0 )); then tail -4 "${log}" | sed 's/^/             /'; else grep -E '^ *skip' "${log}" | sed 's/^/             /'; fi
+  if (( rc != 0 )); then tail -4 "${log}" | sed 's/^/             /'; else grep -E '^ *(skip|note)' "${log}" | sed 's/^/             /'; fi
   printf '%s\n' "${rc}" > "${log%.log}.rc"
 }
 export -f one; export ROOT LOGS

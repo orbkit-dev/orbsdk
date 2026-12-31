@@ -11,19 +11,16 @@ the console on 2026-09-21 (abi/measure/g1-smoke-module-*.klog); the link changed
 ## The link: a module is a shared object
 
 Three differences from an executable's link, and nothing else: `-shared -Bsymbolic -Wl,--no-undefined`
-instead of `-pie`, and `crtlib.o` instead of `crt1.o`. The overrides in `liborbis-compat.a` are forced by
+instead of `-pie`, and `crtlib.o` instead of `crt1.o`. The overrides in `liborbsdk-overrides.a` are forced by
 name with `-Wl,-u,<name>` exactly as an executable's are (decision-20), and the archive is ahead of
-`-lc` in both links. The sysroot's `orbsdk-module.pc` carries the whole line, so a consumer asks
-pkg-config rather than transcribing it:
+`-lc` in both links. The driver has the whole line: `-shared` selects `orbis-module.cfg` (doc-16).
 
 ```
-clang++ --target=x86_64-unknown-freebsd11 --sysroot=<sysroot> <objects> \
-    $(orbis-pkg-config --libs orbsdk-module) -o mod.elf
+orbis-clang++ -shared <objects> -o mod.elf
 orbis-elf build mod.elf --oelf mod.oelf --prx mod.prx --paid 0x3800000000000011
 ```
 
-`orbis-clang++ -shared` is the same link through the driver: `-shared` selects `orbis-module.cfg`, whose
-content is `orbsdk-module.pc`'s (doc-16). `orbis-elf` replaced `create-fself` in ORB-26, and the
+`orbis-elf` replaced `create-fself` in ORB-26, and the
 `-shared` change is why it had to: `create-fself` requires a `PT_INTERP` and drops a symbol whose
 `st_value` is 0, and a shared object has neither (decision-24).
 
@@ -103,7 +100,7 @@ object, so **a module's C++ static destructors do run at unload** (doc-19, `runt
 
 ⚠ **Until 2026-09-23 this document described a module as a PIE, and that was the defect rather than the
 document's error alone.** It said a module is linked like an executable with two differences —
-`crtlib.o` for `crt1.o`, and `liborbis-compat.a` by name rather than `--whole-archive`. Both halves
+`crtlib.o` for `crt1.o`, and `liborbsdk-overrides.a` by name rather than `--whole-archive`. Both halves
 were accurate descriptions of what the link did, and of why no core ever ran: `orbis-common.cfg`
 supplied `-pie` to both kinds of link, so lld linked every `.prx` as a position-independent executable
 and resolved its thread-locals to local-exec. ORB-62, decision-24 and doc-16 have the measurements and
@@ -111,5 +108,5 @@ where the flag went.
 
 ⚠ **It also said a correction is linked only when the module references a name it defines.** That was
 the `--whole-archive`-free musl-era link. Since decision-20 every override is named `$-Wl,-u,<name>` in
-`orbsdk-module.pc`, which puts it in the undefined set before any archive is read, so each one is pulled
+`orbis-module.cfg`, which puts it in the undefined set before any archive is read, so each one is pulled
 in whether the module mentions it or not.

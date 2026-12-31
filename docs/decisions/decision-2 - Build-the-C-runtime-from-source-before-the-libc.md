@@ -46,3 +46,5 @@ stop and diagnose before Phase 1") is discharged; Phase 1 ran and closed on [[de
   requires no libc decision. That is why it is gate G1 and why it goes first.
 - Requires [[decision-8]], since "a pinned release" is only meaningful if the compiler version is
   pinned too.
+- **What would reverse this**: an official LLVM release with these three libraries for FreeBSD 11, or a program that needs
+  another C++ library.

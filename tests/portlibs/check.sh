@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # The portlibs prefix matches its recipes, a stale ABI stamp stops a consumer's configure, and the
 # sysroot answers for nothing the prefix provides. decision-17, decision-26, ORB-46, ORB-74.
 #
@@ -9,7 +12,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
-[[ -s ${ORBSDK_SYSROOT}/.orbsdk-abi ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -s ${ORBSDK_SYSROOT}/.orbsdk-abi ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
 [[ -d ${ORBSDK_PORTLIBS} ]] || incomplete "no portlibs; run tools/orbis-portlib.sh build --all"
 
 # 1. The real prefix.
@@ -122,11 +125,10 @@ real="$(python3 "${STAMP}" "${ORBSDK_SYSROOT}")" || die "abi-stamp.py failed on 
 
 # Then a synthetic sysroot, because each case has to be produced on purpose and the real one is 63 MB.
 S="${W}/stamp"
-mkdir -p "${S}/usr/include/sys" "${S}/usr/lib/cmake/orbsdk"
+mkdir -p "${S}/usr/include/sys" "${S}/usr/lib"
 printf 'int f(void);\n' > "${S}/usr/include/a.h"
 printf '#define X 1\n'   > "${S}/usr/include/sys/b.h"
 : > "${S}/usr/lib/libfoo.a"
-printf 'set(ORBSDK_SYSROOT_WHOLE_ARCHIVE "")\n' > "${S}/usr/lib/cmake/orbsdk/orbsdk-config.cmake"
 st() { python3 "${STAMP}" "${S}"; }
 base="$(st)"
 [[ -n ${base} ]] || die "abi-stamp.py produced nothing for the synthetic sysroot"
@@ -160,9 +162,4 @@ holds "putting the header back" bash -c "printf 'int f(void);\n' > '${S}/usr/inc
 # different sysroot. Without this a header moving into usr/lib would be invisible.
 moves "the same file moved from usr/include to usr/lib" bash -c "mv '${S}/usr/include/a.h' '${S}/usr/lib/a.h'"
 holds "moving it back" bash -c "mv '${S}/usr/lib/a.h' '${S}/usr/include/a.h'"
-# And the one documented exclusion, as a control: build-sysroot.sh appends the stamp to this file, so
-# hashing it would make the stamp an input to itself.
-holds "usr/lib/cmake/orbsdk/orbsdk-config.cmake changing" \
-  bash -c "printf 'set(ORBSDK_SYSROOT_ABI \"deadbeefdeadbeef\")\n' >> '${S}/usr/lib/cmake/orbsdk/orbsdk-config.cmake'"
-
-printf 'ok       the stamp covers both trees, by path and content, and excludes only its own record\n'
+printf 'ok       the stamp covers both trees, by path and content\n'

@@ -1,333 +1,157 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-// See include/orbis_thread.h.
-#include <orbis_thread.h>
-
+// pthread_create, with what libkernel's threads do not have: a stack of the main thread's size, a signal stack, and
+// the C and C++ libraries' work at the end of a thread. doc-8, doc-33 section 4.
 #include <orbis_log.h>
+#include <orbis_unwind.h>
 
-#include <execinfo.h>
+#include <errno.h>
 #include <pthread.h>
 #include <pthread_np.h>
-#include <errno.h>
-#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stddef.h>
-#include <string.h>
+#include <sys/cpuset.h>
 
 #include <atomic>
 
-// libkernel's own creator, which the SDK's pthread_create (0xda78) is itself a wrapper over. Calling
-// it directly is what lets this file define pthread_create without recursing into itself.
-extern "C" int scePthreadCreate(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *,
-                                const char *);
+extern "C" {
+int  scePthreadCreate(pthread_t*, const pthread_attr_t*, void* (*)(void*), void*, const char*);
+void __cxa_thread_call_dtors(void);
+void _malloc_thread_cleanup(void);
+}
 
 namespace {
 
-// Failures of the ScePthread internal pool (technote 235), which backs attrs as well as threads. An
-// attr is taken first, so its failures lead. Reported at powers of two: the failing case repeats
-// thousands of times a second.
-std::atomic<unsigned long> g_createFailed{0};
-std::atomic<unsigned long> g_attrFailed{0};
+constexpr size_t MainStack     = 2*1024*1024;   // the console's default for every other thread is 64 KiB
+constexpr size_t SignalStack   = 64*1024;
+constexpr size_t MinStackSplit = 4*SignalStack; // a smaller stack is left alone
+constexpr size_t Page          = 0x4000;
 
-bool powerOfTwo(unsigned long n) {
-  return n!=0 && (n & (n-1))==0;
-  }
-
-void reportPoolFailure(const char* what, int rc, unsigned long n) {
-  if(!powerOfTwo(n) || orbis_log_enabled()==0)
-    return;
-
-  // ⚠ ADDRESSES, AND THEY ARE THE POINT. There is no symbolisation on this console; the port logs
-  // each module's base as it loads and ps4/symbolise.py resolves these against the ELFs. Skipped
-  // frames: this function and the interposer that called it.
-  void* frames[10];
-  const int nf = orbis_unwind_collect(frames,10,2);
-
-  char   callers[10*20+1];
-  size_t at = 0;
-  callers[0] = '\0';
-  for(int i=0; i<nf; i++) {
-    const int n2 = snprintf(callers+at,sizeof(callers)-at,"%s%p",(i!=0) ? " " : "",frames[i]);
-    // snprintf reports what it WOULD have written, so a truncated write must stop the loop rather
-    // than advance past the end of the buffer.
-    if(n2<0 || (size_t)n2>=sizeof(callers)-at)
-      break;
-    at += (size_t)n2;
-    }
-
-  orbis_log("thread pool FAILURE: %s returned %d - %lu %s failure(s) so far "
-            "(%lu attr failure(s), %lu create failure(s)), the ScePthread internal pool, "
-            "technote 235. Callers, innermost first: %s",
-            what,rc,n,what,
-            g_attrFailed.load(std::memory_order_relaxed),
-            g_createFailed.load(std::memory_order_relaxed),
-            callers);
-  }
-
-// The size a thread that did not choose should get. Resolved once, on first use, because the env
-// file that can override it is applied by the title early but not necessarily before the first
-// thread exists.
-//
-// Every thread that did not choose gets what the MAIN thread has. Not configurable: a knob here
-// could only point down, and down is a guard page.
-std::atomic<size_t> g_floor{~size_t(0)};   // ~0 means "not resolved yet"
-
-size_t mainThreadStack();
-
-size_t resolveFloor() {
-  size_t v = g_floor.load(std::memory_order_relaxed);
-  if(v!=~size_t(0))
-    return v;
-
-  v = mainThreadStack();
-
-  // A floor below the platform's own default would be a downgrade, and one below PTHREAD_STACK_MIN
-  // is not a stack at all. Either means the read failed, and doing nothing is the safe answer.
-  if(v!=0 && v<size_t(PTHREAD_STACK_MIN))
-    v = 0;
-
-  g_floor.store(v,std::memory_order_relaxed);
-  return v;
-  }
-
-// What a live thread actually got. pthread_attr_get_np is libkernel's (0xd88e); it fills an attr
-// that must already be initialised, which is why init comes first here and not inside the caller.
-size_t stackOfSelf(int* rcOut) {
-  pthread_attr_t a;
-  size_t         sz = 0;
-
-  const int rcInit = pthread_attr_init(&a);
-  if(rcInit!=0) {
-    reportPoolFailure("pthread_attr_init",rcInit,
-                      g_attrFailed.fetch_add(1,std::memory_order_relaxed)+1);
-    *rcOut = rcInit;
-    return 0;
-    }
-
-  const int rcGet = pthread_attr_get_np(pthread_self(),&a);
-  if(rcGet==0)
-    *rcOut = pthread_attr_getstacksize(&a,&sz);
-  else
-    *rcOut = rcGet;
-
-  pthread_attr_destroy(&a);
-  return sz;
-  }
-
-// ------------------------------------------------------------------ the alternate signal stack
-//
-// See the block in the header for why this is carved out of the thread's own stack rather than
-// allocated. A new thread does not inherit its creator's alternate stack (measured: ss_flags 4,
-// SS_DISABLE, on the first worker thread), so every thread installs its own.
-constexpr size_t kAltStackSize = 64*1024;
-
-// Four times the alternate stack. A thread that cannot spare a quarter of itself is left alone.
-constexpr size_t kAltStackMinThreadStack = 4*kAltStackSize;
-
-struct StartArg {
+struct Start {
   void* (*fn)(void*);
   void*   arg;
   };
 
-// ⚠ noinline AND NOT MERELY A HINT. The 64 KiB array below must live in a frame that is created
-// once, at the base of this thread, and stays until the thread body returns. Inlined into the
-// trampoline it would still work; inlined into something the compiler decided to duplicate it
-// might not, and the cost of being explicit is nothing.
-__attribute__((noinline))
-void* runOnItsOwnAltStack(void* (*fn)(void*), void* arg) {
-  // ⚠ THE HANDLER ENTERS AT ss_sp + ss_size AND GROWS DOWN, so this array is the whole region the
-  // signal frame will ever touch, and it sits above every frame `fn` will push.
-  alignas(16) char alt[kAltStackSize];
+pthread_key_t  endKey;
+pthread_once_t endOnce = PTHREAD_ONCE_INIT;
+bool           endKeyMade;
 
-  // ⚠ TOUCHED ONCE, BECAUSE THE KERNEL WILL WRITE HERE WHILE DELIVERING A SIGNAL AND THAT IS THE
-  // ONE MOMENT A PAGE FAULT MUST NOT BE NEEDED. The frame above was made with a single `sub rsp`,
-  // which skips over every page it crosses, and nothing between here and the handler reads or
-  // writes the array. Four stores - the page here is 16 KiB (orbis_mmap.cpp:24) and this is 64 KiB
-  // - make the region resident before it is ever handed to the kernel. INFERRED that it matters:
-  // the thread stack IS mapped by scePthreadCreate, so a fault would very likely be serviced
-  // normally; four stores is a cheaper way to not depend on that than an experiment would be.
-  for(size_t i=0; i<sizeof(alt); i+=16*1024)
-    static_cast<volatile char*>(alt)[i] = 0;
-  static_cast<volatile char*>(alt)[sizeof(alt)-1] = 0;
+// A key's destructor, so it runs after a return and after pthread_exit.
+void atThreadEnd(void*) {
+  __cxa_thread_call_dtors();
+  _malloc_thread_cleanup();     // malloc still works after it, without a cache
+  }
 
-  stack_t ss;
-  ss.ss_sp    = alt;
-  ss.ss_size  = sizeof(alt);
-  ss.ss_flags = 0;
+void watchThreadEnd() {
+  pthread_once(&endOnce,[]{ endKeyMade = pthread_key_create(&endKey,atThreadEnd)==0; });
+  if(endKeyMade)
+    pthread_setspecific(endKey,&endKey);
+  }
+
+size_t stackOfSelf() {
+  pthread_attr_t a;
+  size_t         size = 0;
+  if(pthread_attr_init(&a)!=0)
+    return 0;
+  if(pthread_attr_get_np(pthread_self(),&a)!=0 || pthread_attr_getstacksize(&a,&size)!=0)
+    size = 0;
+  pthread_attr_destroy(&a);
+  return size;
+  }
+
+// The signal stack is at the base of the thread's own stack: a stack overflow cannot reach it, and it is gone with
+// the thread. Its pages are touched, because the kernel writes there while it delivers a signal.
+__attribute__((noinline)) void* runWithSignalStack(const Start& s) {
+  alignas(16) char stack[SignalStack];
+  for(size_t i=0; i<sizeof(stack); i+=Page)
+    static_cast<volatile char*>(stack)[i] = 0;
+  static_cast<volatile char*>(stack)[sizeof(stack)-1] = 0;
+
+  stack_t ss  = {};
+  ss.ss_sp    = stack;
+  ss.ss_size  = sizeof(stack);
   sigaltstack(&ss,nullptr);
 
-  void* r = fn(arg);
-
-  // ⚠ THIS IS NOT DECORATION. Without it the call above is a candidate for a tail call, which
-  // would pop this frame - and the kernel's td_sigstk still points into it - before `fn` runs.
-  // The barrier keeps `alt` live across the call and forbids the tail call outright.
-  __asm__ __volatile__("" :: "r"(alt) : "memory");
-
-  // Deliberately NOT disabled again on the way out. The thread is about to stop existing and
-  // td_sigstk goes with it, so there is nothing to dangle; and a crash during teardown is better
-  // reported on a stack that is still mapped than on one that is not.
+  void* r = s.fn(s.arg);
+  __asm__ __volatile__("" :: "r"(stack) : "memory");   // no tail call: this frame must outlive fn
   return r;
   }
 
-// The end of a thread: the destructors of its thread_local objects, then malloc's cache of the thread. FreeBSD's
-// libthr calls both; libkernel, whose threads these are, does not know them. A key's destructor runs after a return
-// and after pthread_exit (doc-33, section 4).
-extern "C" void __cxa_thread_call_dtors(void);
-extern "C" void _malloc_thread_cleanup(void);
-void atThreadEnd(void*) {
-  __cxa_thread_call_dtors();
-  _malloc_thread_cleanup();   // malloc still works after it, without a cache
-  }
-pthread_key_t  g_endKey;
-pthread_once_t g_endOnce = PTHREAD_ONCE_INIT;
-bool           g_endReady;
-
-void watchThreadEnd() {
-  pthread_once(&g_endOnce,[]{ g_endReady = pthread_key_create(&g_endKey,atThreadEnd)==0; });
-  if(g_endReady)
-    pthread_setspecific(g_endKey,&g_endKey);
-  }
-
-void* threadTrampoline(void* p) {
-  StartArg* sa                = static_cast<StartArg*>(p);
-  void*   (*fn)(void*)        = sa->fn;
-  void*     arg               = sa->arg;
-  free(sa);
+void* run(void* p) {
+  const Start s = *static_cast<Start*>(p);
+  free(p);
   watchThreadEnd();
-
-  // The ground truth rather than what the creator asked for: the interposer may have raised the
-  // request, refused to, or stood down entirely. pthread_attr_get_np on self is measured working on
-  // this console.
-  int          rc = 0;
-  const size_t sz = stackOfSelf(&rc);
-
-  if(rc==0 && sz>=kAltStackMinThreadStack)
-    return runOnItsOwnAltStack(fn,arg);
-
-  return fn(arg);
+  return stackOfSelf()>=MinStackSplit ? runWithSignalStack(s) : s.fn(s.arg);
   }
 
-// scePthreadCreate, plus the one thing a trampoline adds: a payload to free when the thread that
-// was going to free it never starts.
-int createThread(pthread_t* thread, const pthread_attr_t* attr,
-                 void* (*entry)(void*), void* entryArg, StartArg* sa) {
-  const int rc = scePthreadCreate(thread,attr,entry,entryArg,"orbis");
-  if(rc!=0) {
-    // The payload the thread that never started was going to free.
-    if(sa!=nullptr)
-      free(sa);
-    reportPoolFailure("scePthreadCreate",rc,
-                      g_createFailed.fetch_add(1,std::memory_order_relaxed)+1);
-    }
-  // libkernel's own form of an errno; pthread_create returns the errno.
+// The kernel's thread pool is a fixed size, and a program that meets its end tends to try again at once, so failure
+// number 1, 2, 4, 8... is logged, with the callers' addresses.
+void logFailure(int rc) {
+  static std::atomic<unsigned> failures{0};
+  const unsigned n = failures.fetch_add(1,std::memory_order_relaxed)+1;
+  if((n & (n-1))!=0)
+    return;
+  void*     frames[8];
+  char      callers[8*20+1] = {};
+  const int count = orbis_unwind_collect(frames,8,2);
+  for(int i=0, at=0; i<count; ++i)
+    at += snprintf(callers+at,sizeof(callers)-size_t(at)," %p",frames[i]);
+  orbis_log("threads: scePthreadCreate failed with 0x%08x, failure %u; called from%s",unsigned(rc),n,callers);
+  }
+
+int create(pthread_t* thread, const pthread_attr_t* attr, void* (*fn)(void*), void* arg) {
+  Start* s = static_cast<Start*>(malloc(sizeof(Start)));
+  if(s==nullptr)
+    return EAGAIN;
+  *s = {fn,arg};
+  const int rc = scePthreadCreate(thread,attr,run,s,"orbis");
+  if(rc==0)
+    return 0;
+  free(s);
+  logFailure(rc);
   return (unsigned(rc)>>16)==0x8002u ? (rc & 0xffff) : rc;
   }
 
-// What the caller chose, except the stack. The affinity is not here: nobody has measured what an attr without one
-// reads as on the console, and a wrong mask would make the creation fail.
+// Everything but the stack. "to" is new. A set of processors that nobody chose reads as all of them, and the kernel refuses
+// a thread that asks for that, so only a set that differs from a new attr's is copied. doc-8.
 void copyAttributes(pthread_attr_t* to, const pthread_attr_t* from) {
   int         n     = 0;
   size_t      guard = 0;
   sched_param param = {};
-  if(pthread_attr_getdetachstate(from,&n)==0)     pthread_attr_setdetachstate(to,n);
-  if(pthread_attr_getguardsize(from,&guard)==0)   pthread_attr_setguardsize(to,guard);
-  if(pthread_attr_getschedpolicy(from,&n)==0)     pthread_attr_setschedpolicy(to,n);
-  if(pthread_attr_getschedparam(from,&param)==0)  pthread_attr_setschedparam(to,&param);
-  if(pthread_attr_getinheritsched(from,&n)==0)    pthread_attr_setinheritsched(to,n);
+  cpuset_t    cpus, unset;
+  if(pthread_attr_getdetachstate(from,&n)==0)    pthread_attr_setdetachstate(to,n);
+  if(pthread_attr_getguardsize(from,&guard)==0)  pthread_attr_setguardsize(to,guard);
+  if(pthread_attr_getschedpolicy(from,&n)==0)    pthread_attr_setschedpolicy(to,n);
+  if(pthread_attr_getschedparam(from,&param)==0) pthread_attr_setschedparam(to,&param);
+  if(pthread_attr_getinheritsched(from,&n)==0)   pthread_attr_setinheritsched(to,n);
+  if(pthread_attr_getaffinity_np(from,sizeof(cpus),&cpus)==0 && pthread_attr_getaffinity_np(to,sizeof(unset),&unset)==0 &&
+     CPU_CMP(&cpus,&unset)!=0)
+    pthread_attr_setaffinity_np(to,sizeof(cpus),&cpus);
+  }
+
+// A new attr reads as the console's 64 KiB, so a program that wants 64 KiB and one that did not choose look alike.
+// Both get the larger stack.
+bool needsLargerStack(const pthread_attr_t* attr) {
+  if(attr==nullptr)
+    return true;
+  void*  own  = nullptr;
+  size_t size = 0;
+  if(pthread_attr_getstack(attr,&own,&size)==0 && own!=nullptr)
+    return false;
+  return pthread_attr_getstacksize(attr,&size)!=0 || size<MainStack;
   }
 
 }
 
-namespace {
-
-size_t mainThreadStack() {
-  int          rc = 0;
-  const size_t sz = stackOfSelf(&rc);
-  return (rc==0) ? sz : 0;
-  }
-
-}
-
-size_t orbis::threadStackFloor() {
-  return resolveFloor();
-  }
-
-// ------------------------------------------------------------------ the interposer
-//
-// ⚠ THIS DEFINITION WINS OVER libkernel's, and that is a linker rule rather than a trick: a symbol
-// defined in an object file is preferred to one from a shared library. Measured on a throwaway
-// project before it was relied on here - the link succeeds, and the caller's call lands on this
-// function rather than on libkernel.so:0xda78.
-//
-// ⚠ IT MUST BE FORCED INTO THE LINK, BECAUSE NOTHING REFERENCES IT. Every caller already has
-// pthread_create resolved from libkernel unless this object is in the link, and an archive member
-// nobody references is an archive member the linker drops. The forcing is -Wl,-u,pthread_create in
-// orbis-exe.cfg and orbis-module.cfg (scripts/build-sysroot.sh's OVERRIDE list, decision-20), not
-// --whole-archive: no archive has been taken whole since the musl overlay left (ORB-57).
-// A libc whose locks are real from the first instruction is the C library's business, not this
-// file's: FreeBSD's libc takes its locks while __isthreaded is non-zero, and orbsdk's libc sets that
-// at startup because every thread here starts through libkernel and never through the libc
-// (runtime/libc/patches/0001-isthreaded-from-the-start.patch, ORB-57). musl's __libc.threads_minus_1,
-// which this file used to raise, went with musl (ORB-58).
-extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
-                              void* (*start)(void*), void* arg) {
-  // ⚠ THE TRAMPOLINE IS INSTALLED FIRST AND FOR EVERY PATH BELOW, INCLUDING THE ONE THAT RAISES
-  // NOTHING. The stack floor and the alternate signal stack are separate questions: a caller that
-  // chose its own 8 MB stack wants no interference with the size and still wants an overflow on
-  // that thread to be reportable. The only reason to skip is a stack too small to spare 64 KiB,
-  // and that is decided inside the trampoline where the real size is knowable.
-  //
-  // Two pointers do not fit in one, so the payload is malloc'd and freed by the thread itself on
-  // its first instruction - or by createThread() when the thread never starts. If the malloc
-  // fails, the caller's start routine is used unchanged: an interposer that cannot do its extra
-  // job must still do the original one.
-  StartArg* sa                = static_cast<StartArg*>(malloc(sizeof(StartArg)));
-  void*   (*entry)(void*)     = start;
-  void*     entryArg          = arg;
-  if(sa!=nullptr) {
-    sa->fn   = start;
-    sa->arg  = arg;
-    entry    = &threadTrampoline;
-    entryArg = sa;
-    }
-
-  const size_t floor = resolveFloor();
-  if(floor==0)
-    return createThread(thread,attr,entry,entryArg,sa);
-
-  // What did the caller ask for? A fresh attr reports the platform default here (65536, measured),
-  // so this cannot distinguish "asked for the default" from "asked for nothing" - see the header for
-  // why overriding both is the right call.
-  size_t want = 0;
-  if(attr!=nullptr && pthread_attr_getstacksize(attr,&want)!=0)
-    want = 0;
-
-  void*  stack     = nullptr;   // the caller's own memory cannot be made larger
-  size_t stackSize = 0;
-  if(attr!=nullptr && pthread_attr_getstack(attr,&stack,&stackSize)!=0)
-    stack = nullptr;
-
-  if(want>=floor || stack!=nullptr)
-    return createThread(thread,attr,entry,entryArg,sa);
-
-  // Raise it. The caller's attr is const and may be reused for other threads, so the change goes on
-  // a copy that lives exactly as long as this call.
-  pthread_attr_t raised;
-  const int rcAttr = pthread_attr_init(&raised);
-  if(rcAttr!=0) {
-    reportPoolFailure("pthread_attr_init",rcAttr,
-                      g_attrFailed.fetch_add(1,std::memory_order_relaxed)+1);
-    return createThread(thread,attr,entry,entryArg,sa);
-    }
-
+extern "C" int pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*fn)(void*), void* arg) {
+  pthread_attr_t larger;
+  if(!needsLargerStack(attr) || pthread_attr_init(&larger)!=0)
+    return create(thread,attr,fn,arg);
   if(attr!=nullptr)
-    copyAttributes(&raised,attr);
-
-  const int rcSet = pthread_attr_setstacksize(&raised,floor);
-  const int rc    = (rcSet==0) ? createThread(thread,&raised,entry,entryArg,sa)
-                               : createThread(thread,attr,entry,entryArg,sa);
-  pthread_attr_destroy(&raised);
+    copyAttributes(&larger,attr);
+  const bool ok = pthread_attr_setstacksize(&larger,MainStack)==0;
+  const int  rc = create(thread,ok ? &larger : attr,fn,arg);
+  pthread_attr_destroy(&larger);
   return rc;
   }

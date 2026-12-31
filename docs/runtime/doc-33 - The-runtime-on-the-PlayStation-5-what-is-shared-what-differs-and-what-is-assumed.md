@@ -7,7 +7,7 @@ created_date: '2026-12-29 18:00'
 **Status: runs on a PS5 on firmware 13.60 (2026-12-29).** `tests/prospero-runtime` passes its 14 checks there:
 `abi/measure/prospero-runtime-2026-12-29.klog`. Section 3 has what is still assumed.
 
-The C library, libc++, libc++abi, libunwind, `liborbis-compat` and `liborbis` are built from the sources of the
+The C library, libc++, libc++abi, libunwind, `liborbsdk-overrides` and `liborbis` are built from the sources of the
 PS4 with `ORBSDK_TARGET=prospero`. The order is doc-10's: sysroot, libc, runtimes.
 
 ## 1. What differs
@@ -15,7 +15,7 @@ PS4 with `ORBSDK_TARGET=prospero`. The order is doc-10's: sysroot, libc, runtime
 | | PS4 | PS5 | why |
 |---|---|---|---|
 | libkernel's declarations | the OpenOrbis headers | orbabi, through `runtime/include/orbis_system.h` | decision-32 |
-| members of `liborbis` | 8 | 7, without `orbis_ime` | the dialog's structures are not known |
+| members of `liborbis` | 7 | 7 | |
 | memory type for the CPU's direct memory | `0` | `0x0b` | section 2 |
 | buffer of `sceKernelGetAppInfo` | `0x48` bytes | `0x58` bytes | orbabi; the PS4's structure would overflow |
 | default link | | `--hash-style=sysv`, `-lorbsdk-need-libc` | doc-31, and below |

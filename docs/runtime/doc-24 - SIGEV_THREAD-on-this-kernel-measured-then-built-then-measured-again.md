@@ -46,27 +46,22 @@ platform accepts is not the one asked for.
 either, glibc runs a helper thread — and both ingredients exist here: a `SIGEV_NONE` timer that counts down,
 and threads.
 
-⚠ **CORRECTED: the reason all five are interposed is no longer the one the header gave.** It said the
-handle encoding was musl's and had been read out of musl's disassembly:
+All five are interposed because the handle of a `SIGEV_THREAD` timer is ours, a pointer into a static table; a range
+check tells it from the kernel's number, which is what every other timer's handle is. Those go to the kernel's
+`ktimer_create` and come back unchanged.
 
-    testq %rdi,%rdi ; jns <plain-id> ; movl 0xa0(%rdi,%rdi),%edi ; andl $0x7fffffff,%edi
-
-so a `SIGEV_THREAD` `timer_t` was a pointer with the sign bit set, with the kernel id at offset `0xa0`
-inside musl's own thread structure — a layout an SDK update could move silently. **musl is gone** (ORB-18),
-so that encoding is no longer anybody's, and `orbis_sigev.cpp:26-32` already carries the correction while
-the deleted header did not.
-
-What still holds, and is the live reason: the handles are **ours**, pointers into a static table, and a
-range check distinguishes them from a plain kernel id without guessing. Ordinary timers go to
-`ktimer_create` and come back as the plain kernel id.
+⚠ **Corrected on 2026-12-31: the kernel takes FreeBSD's `struct sigevent`.** This file used a structure of its own with
+the value at offset 0, and its notification numbers were called musl's. FreeBSD 11 has `sigev_notify` at 0, `sigev_signo`
+at 4 and the value at 8. With a value of 0 the old structure asked for `SIGEV_NONE`, so a `SIGEV_SIGNAL` timer was
+created and never fired. The program's own structure now goes to the kernel as it is. `tests/thread-local` has a
+`SIGEV_SIGNAL` timer; it has not run on a console yet.
 
 ⚠ **So this file is on the path of every timer in every consumer**: Mesa, the title, the CTS. The
 pass-through is four lines. If timers ever stop working port-wide, look there first.
 
 ⚠ **Not promised**: the notification runs on an ordinary thread of ours, one per timer — which is what
 `SIGEV_THREAD` means, not a signal context. Overrun counting comes from the kernel timer underneath.
-`ORBIS_SIGEV_THREAD=0` makes `timer_create` refuse `SIGEV_THREAD` with `ENOTSUP` instead, which is still
-better than the platform's answer: a caller can handle a refusal and cannot handle a hang.
+A callback may delete its own timer: the thread is detached, and frees the table's entry when the callback returns.
 
 ## And it works, measured
 

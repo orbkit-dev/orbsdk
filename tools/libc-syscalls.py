@@ -138,7 +138,7 @@ def table():
         elif n.startswith("_") and n[1:] in ex:
             decide(n, n[1:], [n[1:]])
     # __orbsdk_* is excluded because those are this repository's own runtime names - the page hooks
-    # and the ENOSYS landing pad - which the libc references weakly and liborbis-compat defines.
+    # and the ENOSYS landing pad - which the libc references weakly and liborbsdk-overrides defines.
     # They are not syscalls and libkernel does not export them, so without this every run reports
     # them as unresolved.
     left = sorted(n for n in undefined if n not in rows and n not in ex and n not in ELSEWHERE

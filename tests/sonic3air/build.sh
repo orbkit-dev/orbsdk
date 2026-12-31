@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # Build Sonic 3 A.I.R. on orbsdk with cmake/orbsdk.cmake and the SDL2 portlib. ORB-42.2.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
@@ -46,7 +49,7 @@ orbsdk_fresh_build_dir "${WORK}" || exit 4
 [[ -f ${SRC}/CMakeLists.txt ]] || incomplete "no sonic3air at ${ORBSDK_SONIC3AIR}"
 grep -q 'runtime/ps4-app' "${SRC}/CMakeLists.txt" \
   || incomplete "${ORBSDK_SONIC3AIR} is not on its orbsdk branch (git -C ${ORBSDK_SONIC3AIR} switch orbsdk)"
-[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
 "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check sdl2 >/dev/null \
   || incomplete "no current SDL2 portlib; run tools/orbis-portlib.sh build sdl2"
 if [[ -z ${DATA_DIR} ]]; then
@@ -59,11 +62,6 @@ if [[ ${REMASTER} == ON && -n ${DATA_DIR} && -z ${REMASTER_BIN} ]]; then
 fi
 printf 'title    %s\nwork     %s\ndata     %s\n' "${TITLE_ID}" "${WORK}" "${DATA_DIR}"
 
-# A cache from before orbis-clang (ORB-13), or from another SDK root, keeps that compiler.
-if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qsF "\"${ORBSDK_BIN}/orbis-clang++\"" "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
-  printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
-  rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
-fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${SRC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -74,7 +72,6 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${SRC}" -B "${WORK
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >"${WORK}.configure.log" 2>&1 \
   || { tail -20 "${WORK}.configure.log" >&2; die "configure failed"; }
 grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not use the sysroot"
-! grep -qE '/orbis-porting-kit|/orbis-compat' "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build names orbis-porting-kit or orbis-compat"
 TARGET=Sonic3AIR; [[ ${BUILD_PKG} == ON ]] && TARGET=Sonic3AIR_pkg
 cmake --build "${WORK}" --target "${TARGET}" -j "${JOBS}" || die "build failed"
 

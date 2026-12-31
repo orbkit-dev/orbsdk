@@ -2,9 +2,7 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# Build a fake-signed .pkg from an eboot.bin: orbis-elf writes the .gp4 and param.sfo, and PkgTool.Core
-# runs pkg_build. See doc-12; the .gp4 was create-gp4 until ORB-26, param.sfo was PkgTool.Core's until
-# ORB-79.3.1 (doc-28), and PkgTool.Core is built from orbsdk's LibOrbisPkg fork since ORB-79.3.2.
+# Build a fake-signed .pkg from an eboot.bin: orbis-elf writes the .gp4 and param.sfo, and PkgTool.Core packs. doc-12.
 #
 #   tools/make-pkg.sh --eboot <eboot.bin> --out-dir <dir> --title-id AAAA00000 --title "..." \
 #       [--version 01.00] [--content-label LABEL] [--icon <png>] [--extra <src>:<path>]...
@@ -25,9 +23,6 @@ VERSION="01.00"
 CONTENT_LABEL=""
 ICON=""
 EXTRAS=()
-# Repeatable --sce-module <file>: what goes into sce_module/, replacing the default pair. Empty means
-# the default. ORB-79.4 is replacing that default with orbsdk's own, and this is how a candidate gets
-# onto the console beside the one that works.
 SCE_MODULES=()
 
 while [[ $# -gt 0 ]]; do
@@ -39,12 +34,11 @@ while [[ $# -gt 0 ]]; do
     --version)       VERSION="$2";       shift 2 ;;
     --content-label) CONTENT_LABEL="$2"; shift 2 ;;
     --icon)          ICON="$2";          shift 2 ;;
-    # Accepted and ignored: it chose the SDK PkgTool.Core came from, and that is now pinned
-    # (ORB-79.3.2). sonic3air's orbsdk branch still passes it.
+    # Ignored. sonic3air's branch still passes it.
     --sdk)           shift 2 ;;
     --extra)         EXTRAS+=("$2");     shift 2 ;;
     --sce-module)    SCE_MODULES+=("$2"); shift 2 ;;
-    -h|--help)       sed -n '5,10p' "$0"; exit 0 ;;
+    -h|--help)       orbsdk_usage "$0"; exit 0 ;;
     *)               die "unknown argument: $1" ;;
   esac
 done
@@ -78,47 +72,14 @@ CONTENT_ID="IV0000-${TITLE_ID}_00-${CONTENT_LABEL}"
 
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 
-# ⚠ THE OPENSSL 1.x LOOKUP THAT USED TO BE HERE IS GONE WITH ITS CAUSE. The predecessor's binary was
-# LibOrbisPkg's netcoreapp3.0 build, which on Linux dlopened libssl 1.x by soname and never 3, so this
-# script hunted for a compat library and on x86_64 unpacked Ubuntu's libssl1.1 .deb. The binary is now
-# built on net10.0 (ORB-79.3.2), whose runtime takes the host's OpenSSL 3. Measured on macOS, which
-# never needed it; the Linux half is .NET's documented behaviour and has not been run here.
-
-STAGE="$OUT_DIR/pkg-stage"
+STAGE="$OUT_DIR/pkg-stage/$TITLE_ID"   # two titles can have one output directory
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$STAGE/sce_module"
 
 cp -f "$EBOOT" "$STAGE/eboot.bin"
 
-# ⚠ sce_module/ IS NOT OPTIONAL, AND NO IMPORT OF OURS SAYS SO. Measured on the console 2026-09-23
-# (ORB-79.1): a package built without these two dies about a millisecond after EXEC, before the crt
-# prints anything, with
-#
-#   [Sysmodule(837) 959] Loading /app0/sce_module/libSceFios2.prx fails (0x80020002)
-#   [Sysmodule(837) 961] Copy target/sce_module/libSceFios2.prx to /app0/sce_module.
-#   [Sysmodule(837) 720] PRX (libSceFios2) cannot be loaded
-#   exception: 0xa0020102 (PRX_SCE_MODULE_LOAD_ERROR)
-#
-# where 0x80020002 is ENOENT. The same build with the directory present runs to completion, so the
-# difference is these files and nothing else in the tree.
-#
-# WHY THE HOST CANNOT SEE THIS: orbis-elf dump finds neither name in the DT_NEEDED of any image here —
-# Sonic3AIR needs ten modules, g1smoke three, g1mod one, g1probe two, and libSceFios2 is in none of
-# them. The requirement comes from a system module the loader pulls in on our behalf, resolved out of
-# /app0 before the system copy, and a missing file there is fatal rather than a fall-back. So "no image
-# imports it" was a true measurement and the wrong conclusion, which is what a console run is for.
-#
-# ⚠ AND BOTH ARE REQUIRED, INDEPENDENTLY. Measured 2026-09-23 with four packages: libc alone fails on
-# Fios2, Fios2 alone fails on libc, and neither the SDK's stub nor orbsdk's changes that. So the two
-# requirements are symmetric and unconditional, and the earlier story — that Sony's libc.sprx gets
-# loaded as a fallback and drags Fios2 in — was a true fact about libc.sprx and the wrong cause. Which
-# component asks is still not established.
-#
-# They are orbsdk's own since ORB-79.4 (runtime/sce-module/stub.c, 68 KB each, one import). Before that
-# they were the OpenOrbis toolchain's and were the last of its binaries inside a shipped package.
-# A missing one is fatal here rather than skipped. It used to be `if [[ -f ... ]]`, which built a
-# package that installs and then dies at EXEC — the failure above, produced by a build that simply had
-# no SDK. A package that cannot launch is not a package.
+# The loader needs libc.prx and libSceFios2.prx in sce_module/, although no image imports them. Without either, the title
+# ends at once with PRX_SCE_MODULE_LOAD_ERROR. doc-12.
 GP4_FILES=("eboot.bin" "sce_sys/param.sfo")
 if (( ${#SCE_MODULES[@]} )); then
   for m in "${SCE_MODULES[@]}"; do
@@ -127,11 +88,9 @@ if (( ${#SCE_MODULES[@]} )); then
     GP4_FILES+=("sce_module/$(basename "$m")")
   done
 else
-  # orbsdk's own, from the sysroot (runtime/sce-module, ORB-79.4). These were the OpenOrbis toolchain's
-  # until 2026-09-23 and were the last of its binaries inside a shipped package.
   for prx in libc libSceFios2; do
     [[ -f "$ORBSDK_SYSROOT/sce_module/$prx.prx" ]] \
-      || die "no $prx.prx in $ORBSDK_SYSROOT/sce_module; run scripts/build-sysroot.sh. The loader needs both in /app0/sce_module and a package without either dies at EXEC with PRX_SCE_MODULE_LOAD_ERROR (ORB-79.1, ORB-79.4)"
+      || die "no $prx.prx in $ORBSDK_SYSROOT/sce_module; run scripts/build-sdk.sh"
     cp -f "$ORBSDK_SYSROOT/sce_module/$prx.prx" "$STAGE/sce_module/$prx.prx"
     GP4_FILES+=("sce_module/$prx.prx")
   done
@@ -153,7 +112,6 @@ for spec in ${EXTRAS+"${EXTRAS[@]}"}; do
 done
 
 # ATTRIBUTE 0x20: the console's own enter button in the system's dialogs. With 0 it is circle; doc-37.
-# orbis-elf refuses a value that does not fit, where PkgTool.Core dropped the entry and exited 0 (doc-28).
 python3 "$ORBIS_ELF" sfo --out "$STAGE/sce_sys/param.sfo" -- \
   APP_TYPE           Integer 4   1                \
   APP_VER            Utf8    8   "$VERSION"       \
@@ -168,8 +126,7 @@ python3 "$ORBIS_ELF" sfo --out "$STAGE/sce_sys/param.sfo" -- \
   > /dev/null || die "param.sfo refused; see the message above"
 
 # orig_path is recorded as given and PkgTool.Core resolves it against the .gp4's directory, so both
-# run with the stage as cwd. orbis-elf declares every ancestor directory of every file in <rootdir>,
-# which is what the deleted gp4_patch_rootdir used to repair after create-gp4 (doc-12).
+# run with the stage as cwd.
 (
   cd "$STAGE"
   gp4_args=(gp4 --out pkg.gp4 --content-id "$CONTENT_ID")

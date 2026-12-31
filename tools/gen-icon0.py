@@ -7,11 +7,7 @@
     tools/gen-icon0.py --out <path> --source <title.png>
 
 The title id seeds the tile's colour through crc32, so two ids give two different icons; the
-default is TMPS10000. ⚠ --source HAS NO CALLER IN THIS TREE: cmake/orbsdk/package.cmake either
-takes a ready-made PNG through orbis_create_pkg(ICON ...), which never runs this script, or calls
-it with --out and --title-id only, and no CMakeLists.txt passes ICON. Roughly half this file is
-therefore unreachable; ORB-64 recorded it rather than deleting it, because a port that ships its
-own artwork is the case it was written for.
+default is TMPS10000.
 
 Standard library only, so a package build needs nothing beyond python3. Without --source the icon is
 a two-tone tile whose hue comes from the title id. With --source the title's own PNG (8-bit,
@@ -219,9 +215,6 @@ def main() -> None:
             write_png_from(args.out, args.source)
             return
         except (OSError, ValueError, zlib.error) as err:
-            # ⚠ NAMED, NOT SWALLOWED. The build that lost sonic3air's icon printed
-            # nothing a reader would stop on. A fallback that cannot be seen in a
-            # build log is how the wrong bytes ship.
             print("gen-icon0: %s: %s - falling back to the generated tile" % (args.source, err),
                   file=sys.stderr)
     write_png(args.out, args.title_id)

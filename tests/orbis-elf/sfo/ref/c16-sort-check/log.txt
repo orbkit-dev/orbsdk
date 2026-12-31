@@ -1,3 +1,0 @@
-ZZZ : Utf8(2/8) = z
-AAA : Utf8(2/8) = a
-MMM : Integer(4/4) = 0x00000007

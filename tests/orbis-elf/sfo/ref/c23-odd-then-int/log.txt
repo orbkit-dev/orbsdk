@@ -1,4 +1,0 @@
-AAA : Utf8(3/5) = hi
-BBB : Integer(4/4) = 0x00000007
-CCC : Utf8(2/3) = x
-DDD : Integer(4/4) = 0x00000009

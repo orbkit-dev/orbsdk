@@ -42,7 +42,7 @@ wrote, emits the `.gp4`, and dumps an image. `scripts/package-sdk.sh` skips the 
 name and deletes the wrapper, so no GPL-3.0 object ships and the redistribution obligation this decision
 was written to answer ends by the files not travelling.
 
-One wrapper survives in a checkout and nowhere else: `toolchain/orbis-create-fself`, because
+`create-fself` is still run in one place, from the OpenOrbis SDK's own directory:
 `tests/orbis-elf/check.sh` byte-compares `orbis-elf`'s output against `create-fself`'s, and that
 comparison is the only guard against `orbis-elf` drifting from the shapes doc-22 measured.
 

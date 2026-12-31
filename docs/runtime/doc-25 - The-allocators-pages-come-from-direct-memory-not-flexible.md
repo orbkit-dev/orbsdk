@@ -141,10 +141,8 @@ fixed-capacity arrays in .bss. `orbis_log` is safe to call from inside it - it f
 clause was verified against musl's archive (only vasprintf.lo pulled one in) and has NOT been
 re-verified against FreeBSD's libc; ORB-19.
 
-## turning it off
+## when the pool has no room
 
--DORBIS_MMAP_DIRECT=0 at build time leaves the pool out: every hook compiles to `return nullptr`
-or `return 0`, which is the answer that tells jemalloc to use its own mmap path, so the
-allocator is served from flexible memory exactly as an unpatched libc would be. ⚠ NOT
-`return mmap(...)` any more, and there is no `build.sh --define` to set it with - that was the
-predecessor kit's driver. Pass it in CFLAGS.
+Until 2026-12-31 the pool mapped flexible memory itself when it could not serve a request, and unmapped it again. Now
+the hook returns null and jemalloc maps the pages. Messages are recorded under the lock and written after it is
+released, because the logger is a program's function and may allocate.

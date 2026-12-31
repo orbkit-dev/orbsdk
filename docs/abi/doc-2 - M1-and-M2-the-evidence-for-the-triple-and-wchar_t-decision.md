@@ -20,7 +20,7 @@ Together they remove the ABI objection to the FreeBSD triple.
 
 ## M1 (ORB-6): how, and the counts
 
-`abi/measure/triple-layouts.sh`. Every sce header in one translation unit, the unit compiled twice,
+A script that is now only in the history (`abi/measure/triple-layouts.sh`, removed on 2026-12-31). Every sce header in one translation unit, the unit compiled twice,
 clang's own `-fdump-record-layouts-complete` output diffed. Nothing inspected by eye, nothing sampled.
 
     headers 149 compared, 14 skipped

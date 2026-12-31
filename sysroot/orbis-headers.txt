@@ -46,6 +46,8 @@ orbis/_types/common_dialog.h
 orbis/_types/errors.h
 orbis/_types/gnm.h
 orbis/_types/ime_dialog.h
+# The same file again, for sysroot/headers/orbis/_types/ime_dialog.h to include.
+orbis/_types/ime_dialog_sdk.h orbis/_types/ime_dialog.h
 orbis/_types/kernel.h
 orbis/_types/keyboard.h
 orbis/_types/net.h

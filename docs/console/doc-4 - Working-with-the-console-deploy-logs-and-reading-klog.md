@@ -45,7 +45,7 @@ separately, and goes stale silently between runs. klog carries the program's out
 crash reports in one stream.
 
     tools/logs.sh klog       GoldHEN's klog over TCP 3232, including the lines from before main
-    tools/logs.sh [<name>]   the /data/*.log files a title wrote, over FTP
+    tools/logs.sh [<name>]   the /data/*.log files of a program that writes one, such as RetroArch, over FTP
 
 Both land in `build/ps4-logs/`; the maintainer may also capture klog console-side and paste it in.
 Lines carry a syslog priority prefix, which is how to recognise them, and the host's arrival time:
@@ -54,10 +54,10 @@ Lines carry a syslog priority prefix, which is how to recognise them, and the ho
 
 **Make the output self-describing.** A klog excerpt is routinely read out of context, pasted hours
 later beside other runs, so its first line should say which build produced it — version, variant,
-what was left out. The G1 smoke test compiles that in with `-DG1_VARIANT`, from `build.sh --label`.
+what was left out. `tests/console` prints the commit that it was built from.
 
-A file written to `/data` as **test input** is fine — the G1 smoke test writes a 4096-byte probe file
-so that it has something to measure `file_size` against. The rule is about where *results* go.
+A file written to `/data` as **test input** is fine — `tests/console` writes a few files
+so that it has something to measure. The rule is about where *results* go.
 
 **A klog timestamp is when the line arrived, not when it was written.** klog can deliver a burst
 late, and every line in it then carries the arrival time. On 2026-09-21 hello logged
@@ -170,8 +170,7 @@ repository. The Mesa fork does it since commit `4fb02e37677`. The PlayStation 5 
 
 ## Related
 
-- `tests/g1-smoke/build.sh` — builds, packages and deploys the G1 smoke test; `--label` names the
-  variant in the klog header, `--tag` the file that lands on the console.
+- doc-41 — the console test.
 - ORB-10 (M3) — a host-initiated launch path, which would remove the manual step in rule 1.
 - ORB-21 — CI on hardware, which depends on ORB-10 and on this document staying true.
 - doc-18 — NIDs and the database bootstrapped from the console's own modules, which is rule 5 at scale.

@@ -36,7 +36,7 @@ PFN_vkVoidFunction vk_icdGetInstanceProcAddr(VkInstance i, const char *name)
 
 int main(void)
 {
-  const VkInstanceCreateInfo info = { VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
+  const VkInstanceCreateInfo info = { .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
   VkPhysicalDeviceProperties p;
   VkInstance a, b, c;
   uint32_t n = 0;

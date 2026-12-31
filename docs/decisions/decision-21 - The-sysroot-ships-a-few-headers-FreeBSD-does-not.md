@@ -57,3 +57,4 @@ is a per-port patch.
   `pthread_set_name_np` reached without `<pthread_np.h>`, and the cores that relied on musl's header
   chain to declare `round`, `fseeko` or `snprintf` for them. Each of those is a real difference in what
   the platform provides, not a spelling.
+- **What would reverse this**: a program that takes the presence of `<malloc.h>` or `<endian.h>` for glibc and builds wrongly.

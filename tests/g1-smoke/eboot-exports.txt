@@ -1,5 +1,0 @@
-# The eboot's export library, chosen deliberately rather than taken from whatever .dynsym holds
-# (ORB-26 AC6). One function and one object, because they bind through different relocations in the
-# importing module. hostexports.c defines them; module/g1probe.c imports them.
-orbis_probe_host_add
-orbis_probe_host_datum

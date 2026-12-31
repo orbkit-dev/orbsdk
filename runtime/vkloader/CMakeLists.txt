@@ -14,9 +14,13 @@ if(NOT OrbisMesa_ZLIB_LIBRARY)
   message(FATAL_ERROR "ps4-vkloader: OrbisMesa has no zlib; RADV's shader cache calls deflate, inflate and crc32")
 endif()
 
-add_library(ps4-vkloader STATIC
-  ${CMAKE_CURRENT_LIST_DIR}/vkloader.c
-  ${CMAKE_CURRENT_LIST_DIR}/vkthunks.c)
+find_program(ORBIS_PYTHON3 NAMES python3 REQUIRED)
+set(_vkloader_thunks "${CMAKE_CURRENT_BINARY_DIR}/vkthunks.c")
+set(_vkloader_header "${OrbisMesa_INCLUDE_DIR}/vulkan/vulkan_core.h")
+add_custom_command(OUTPUT "${_vkloader_thunks}"
+  COMMAND "${ORBIS_PYTHON3}" "${CMAKE_CURRENT_LIST_DIR}/gen.py" --header "${_vkloader_header}" --out "${_vkloader_thunks}"
+  DEPENDS "${CMAKE_CURRENT_LIST_DIR}/gen.py" "${_vkloader_header}" VERBATIM)
+add_library(ps4-vkloader STATIC "${CMAKE_CURRENT_LIST_DIR}/vkloader.c" "${_vkloader_thunks}")
 # PUBLIC: the program must compile against the vulkan_core.h the driver was built with.
 target_include_directories(ps4-vkloader PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${OrbisMesa_INCLUDE_DIR}")
 if(PROSPERO)

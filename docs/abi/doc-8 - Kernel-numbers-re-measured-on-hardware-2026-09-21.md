@@ -175,3 +175,16 @@ from Sony's sample allocator — reasonable for large arenas, not a kernel requi
   needs it: libkernel exports a working `_umtx_op`.
 - **The Vulkan CTS A/B** (64-bucket pthread against libkernel's `_umtx_op`: 49/49 against 15 aborted) is
   still the predecessor's measurement. Repeating it needs the CTS built on orbsdk — ORB-35.
+
+## Processor sets, measured on 2026-12-31 on both consoles
+
+| what | result |
+|---|---|
+| `pthread_getaffinity_np` with 8 or 16 bytes | 0; the PlayStation 4 gives `0x3f` for the main thread, the PlayStation 5 `0x1fff` |
+| the same with 32 bytes, FreeBSD 11's `sizeof(cpuset_t)` | `ERANGE` (34), nothing written |
+| `pthread_attr_getaffinity_np` on a new attr | 0; the first 8 bytes are all ones, the rest zero |
+| `pthread_attr_setaffinity_np` with all ones, then `scePthreadCreate` | the attr accepts it; the thread is refused with `0x80020001` (`EPERM`) |
+| a set with processor 2 only, given as 8, 16 or 32 bytes | the thread runs with that set |
+
+So a set has 128 bits (`sysroot/patches/freebsd/0007`), and a copy of an attr must leave out a set that nobody chose
+(`runtime/libc-fixes/src/orbis_thread.cpp`).

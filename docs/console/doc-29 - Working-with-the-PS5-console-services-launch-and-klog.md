@@ -8,7 +8,7 @@ updated_date: '2026-12-30 12:00'
 **Status: measured on one PS5 on firmware 13.60, on 2026-12-29, with two titles orbsdk did not build and with
 orbsdk's own `tests/prospero-hello`.**
 
-The PS4 counterpart is doc-4. This is the first half of measurement M8 (`plan.md` section 9, ORB-95).
+The PS4 counterpart is doc-4. This is the first half of measurement M8 (ORB-95).
 
 ## 1. The setup it was measured on
 
@@ -169,8 +169,8 @@ afterwards.
 start at `0x00`, end at `0x08`, protection at `0x18`, flags `0x11` at `0x20`, the name from `0x21`. doc-33 section 3 has
 what each field means.
 
-**A title that returns from `main` ends as on the PS4**: klog has `calls exit() exit_value=0`, then a crash report with
-`SIGSYS`, and the console shows an error. That report is not a failure of the program.
+**A title that returns 0 from `main` leaves no crash report**, on both consoles (doc-38). Until 2026-12-30 it left one with
+`SIGSYS`.
 
 ## 7. Many small writes to a file are slowed down
 

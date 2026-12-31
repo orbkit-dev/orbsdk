@@ -1,0 +1,13 @@
+malloc's thread-local variables in a module are reached through __tls_get_addr. With initial-exec the loader places them
+outside the thread's block, over other data of libkernel. An executable's link makes them local-exec, as before. decision-24.
+
+--- a/contrib/jemalloc/include/jemalloc/jemalloc_FreeBSD.h
++++ b/contrib/jemalloc/include/jemalloc/jemalloc_FreeBSD.h
+@@ -34,7 +34,6 @@
+ #endif
+ #ifdef __amd64__
+ #  define LG_SIZEOF_PTR		3
+-#  define JEMALLOC_TLS_MODEL	__attribute__((tls_model("initial-exec")))
+ #endif
+ #ifdef __arm__
+ #  define LG_SIZEOF_PTR		2

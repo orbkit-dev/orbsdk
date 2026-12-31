@@ -522,8 +522,12 @@ int Xutf8LookupString(XIC ic, XKeyPressedEvent *e, char *buffer, int size, KeySy
 int XLookupString(XKeyEvent *e, char *buffer, int size, KeySym *sym, XComposeStatus *compose)
 {
     Status status;
+    const int length = Xutf8LookupString(NULL, e, buffer, size, sym, &status);
     (void)compose;
-    return Xutf8LookupString(NULL, e, buffer, size, sym, &status);
+    if (status != XBufferOverflow)
+        return length;
+    memcpy(buffer, texts[e->serial % QUEUE], (size_t)size); /* this function has no status, and cuts the text */
+    return size;
 }
 
 int XRefreshKeyboardMapping(XMappingEvent *e) { (void)e; return 0; }

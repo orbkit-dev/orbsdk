@@ -56,12 +56,7 @@ __attribute__((weak, visibility("hidden"))) const size_t __orbsdk_libc_heap_size
 __attribute__((weak, visibility("hidden"))) const unsigned int __orbsdk_libc_heap_extended = 1;
 
 /* Without this import the console stops a title before its entry point (doc-31, section 6). */
-#ifndef ORBSDK_CRT_NO_LIBC_INTERNAL
 extern const int Need_sceLibcInternal;
-#define ORBSDK_NEED_LIBC &Need_sceLibcInternal
-#else
-#define ORBSDK_NEED_LIBC 0
-#endif
 
 ORBSDK_RELRO static const struct orbsdk_malloc_replace _sceLibcMallocReplace = { sizeof _sceLibcMallocReplace, 2, { 0 } };
 ORBSDK_RELRO static const struct orbsdk_new_replace _sceLibcNewReplace = { sizeof _sceLibcNewReplace, 3, { 0 } };
@@ -73,7 +68,7 @@ ORBSDK_RELRO static const struct orbsdk_libc_param _sceLibcParam = {
 	.heap_extended = &__orbsdk_libc_heap_extended,
 	.malloc_replace = &_sceLibcMallocReplace,
 	.new_replace = &_sceLibcNewReplace,
-	.need_libc = ORBSDK_NEED_LIBC,
+	.need_libc = &Need_sceLibcInternal,
 };
 ORBSDK_RELRO static const struct orbsdk_mem_param _sceKernelMemParam = { sizeof _sceKernelMemParam, { 0 } };
 ORBSDK_RELRO static const struct orbsdk_fs_param _sceKernelFsParam = { sizeof _sceKernelFsParam, { 0 } };

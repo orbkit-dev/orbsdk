@@ -3,8 +3,8 @@
 The PlayStation 4 SDK: one repository, one version, one artifact. Replaces the `orbis-compat` +
 `orbis-porting-kit` + OpenOrbis arrangement with an owned sysroot.
 
-**Read `plan.md` first.** It holds the diagnosis, the open measurements
-(M1–M5), the gates (G1, G2) and the phases. This file holds only working rules.
+**Read `plan.md` first.** It holds the goal, what is left and in which order, and the open questions. This
+file holds only working rules.
 
 ## Git workflow
 
@@ -53,7 +53,7 @@ The database lives in the main checkout's `.beads/` and is gitignored; only
 - **Pick work** with `bd ready --exclude-type epic`, read it with `bd show <id>`, search with
   `bd search "<words>"`. Claim it (`bd update <id> --claim`) before writing code.
 - **One epic per phase or theme, every task under one**: `orb-p2`, `orb-p3` and `orb-p4` are the open
-  phases of `plan.md`, `orb-measure` the M-numbers, `orb-ps5` the PlayStation 5, `orb-misc` the rest.
+  phases of `plan.md`, `orb-measure` the measurements, `orb-ps5` the PlayStation 5, `orb-misc` the rest.
   `bd create "<title>" --parent <epic> --no-inherit-labels`; without a parent a task gets a hash for an
   id. A long description goes through `--body-file`.
 - A task says why it exists, and its `--acceptance` says what is true when it is done, testably.
@@ -79,7 +79,7 @@ The Backlog.md tasks kept their numbers: `ORB-79.2` in the code, the documents a
 | kind | place | who loads it |
 |---|---|---|
 | working rules | this file | every session, always |
-| diagnosis, phases, measurements | `plan.md` | read at the start of planning work |
+| goal, order of the work, open questions | `plan.md` | read at the start of planning work |
 | decisions, with context and consequences | `docs/decisions/` | cited by id from code and `plan.md` |
 | facts measured on hardware | `abi/orbis_abi.h` as `static_assert`, `ABI.md` generated from it | the compiler, every build |
 | rules that break the build silently | `.claude/skills/` | loaded on demand when the task matches |

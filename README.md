@@ -5,13 +5,13 @@
 <h1 align="center">orbsdk</h1>
 
 <p align="center">
-  An open source SDK for PlayStation 4 homebrew, built from source:<br>
+  An open source SDK for PlayStation 4 and PlayStation 5 homebrew, built from source:<br>
   stock clang, a FreeBSD C library, a current libc++, and Vulkan and OpenGL ES through Mesa.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version 0.1.0">
-  <img src="https://img.shields.io/badge/target-PlayStation%204-003791" alt="Target: PlayStation 4">
+  <img src="https://img.shields.io/badge/target-PlayStation%204%20%7C%205-003791" alt="Targets: PlayStation 4 and 5">
   <img src="https://img.shields.io/badge/LLVM-22.1.8-262D3A" alt="LLVM 22.1.8">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-BSD--2--Clause-blue" alt="Licence: BSD-2-Clause"></a>
 </p>
@@ -26,9 +26,9 @@
 
 ---
 
-The PlayStation 4 runs a kernel derived from FreeBSD. orbsdk treats it as what that makes it: one more
-FreeBSD target for clang. You compile ordinary C and C++ with `orbis-clang` or CMake, and get a package
-that installs on a console able to run homebrew.
+Both consoles run a kernel derived from FreeBSD. orbsdk treats them as what that makes them: two more
+FreeBSD targets for clang. You compile ordinary C and C++ with `orbis-clang` or CMake, and get a package
+that installs on a console able to run homebrew. `ORBSDK_TARGET=prospero` chooses the PlayStation 5.
 
 ## Features
 
@@ -63,14 +63,11 @@ The program is ordinary C:
 
 ```c
 #include <stdio.h>
-#include <unistd.h>
 
 int main(void)
 {
     printf("mygame: alive\n");     /* stdout goes to the console's kernel log */
-    fflush(stdout);
-    for (;;)
-        sleep(1);
+    return 0;
 }
 ```
 
@@ -119,25 +116,34 @@ draws with Vulkan.
 
 ## Building the SDK
 
-**You need** macOS on ARM64, CMake, Ninja, Meson, Python 3, lftp, and .NET 10 or
-[Nix](https://nixos.org/download), which supplies it. The pinned LLVM and FreeBSD sources take about 11 GB.
-The scripts also know Linux on x86-64 and ARM64, but orbsdk has not been tested there.
+**You need** macOS on ARM64, git, CMake, Ninja, Meson, Python 3, pkg-config, lftp, and
+[Nix](https://nixos.org/download), which supplies what Mesa's build and the packager need. The Vulkan example
+needs glslang, and an SDK archive zstd. The pinned LLVM and FreeBSD sources take about 11 GB. The scripts also
+know Linux on x86-64 and ARM64, but orbsdk has not been tested there.
 
 **You also need**, for now, an unpacked [OpenOrbis toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
-v0.5.4 in `~/.local/opt/openorbis`, or wherever `OO_PS4_TOOLCHAIN` points. The declarations of Sony's API
-still come from it. They are being replaced by [orbabi](https://github.com/orbkit-dev/orbabi).
+v0.5.4 in `~/.local/opt/openorbis`, or wherever `OO_PS4_TOOLCHAIN` points. The PlayStation 4's declarations
+of Sony's API still come from it. They are being replaced by [orbabi](https://github.com/orbkit-dev/orbabi).
 
 ```sh
+git clone https://github.com/orbkit-dev/orbsdk.git
+git clone https://github.com/orbkit-dev/mesa-ps.git
+git clone https://github.com/orbkit-dev/SDL2.git
+git clone https://github.com/orbis-ports/LibOrbisPkg.git
+cd orbsdk
+
 scripts/fetch-llvm.sh
 scripts/fetch-freebsd.sh
-scripts/fetch-orbabi.sh            # only for the PlayStation 5
+scripts/fetch-orbabi.sh            # the PlayStation 5's declarations, and a check of the names
 
 scripts/build-sdk.sh               # headers, compiler driver, C library, C++ runtime
 scripts/build-pkgtool.sh           # the packager
 tools/orbis-portlib.sh build --all # Mesa, SDL2, zlib, FreeType
 ```
 
-The packager, Mesa and SDL2 are built from forks, each checked out beside this repository on its `orbsdk`
+Put `ORBSDK_TARGET=prospero` before `build-sdk.sh` and `orbis-portlib.sh` to build for the PlayStation 5.
+
+The packager, Mesa and SDL2 are built from forks, each checked out beside this repository on its default
 branch. [`scripts/env.sh`](scripts/env.sh) lists where each is expected and the variable that moves it.
 
 | Fork | Of | Why |
@@ -158,9 +164,9 @@ run its `install.sh`.
 | [`runtime/`](runtime) | startup code, the C library's build, and `liborbis`: JIT memory, logging, text input |
 | [`abi/`](abi) | what was measured on the console, as compile-time checks, with the logs |
 | [`nids/`](nids) | the names and identifiers of the console's system functions |
-| [`ports/`](ports) | recipes for the ported libraries |
+| [`ports/`](ports) | recipes for the ported libraries, and what a ported program needs |
 | [`tools/`](tools) | post-link conversion, packaging, deployment, logs, project creation |
-| [`examples/`](examples), [`tests/`](tests) | example programs, and the checks; `tests/run.sh` runs all that need no console |
+| [`examples/`](examples), [`tests/`](tests) | example programs, and the checks; `tests/run.sh` runs those that need no console |
 
 ## Documentation
 
@@ -177,13 +183,13 @@ run its `install.sh`.
 ## Status
 
 Version 0.1.0, in active development. Interfaces still change between versions. Everything is developed and
-tested on one PlayStation 4, on firmware 11.00.
+tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 13.60.
 
 | | |
 |---|---|
-| ✅ Works | C and C++ programs, threads, exceptions, `std::filesystem`, loadable modules, Vulkan, OpenGL ES, SDL2 |
+| ✅ Works on both | C and C++ programs, threads, exceptions, `std::filesystem`, SDL2, Vulkan, OpenGL ES, OpenGothic |
+| ✅ Works on the PlayStation 4 | loadable modules, packages, RetroArch |
 | 🚧 In progress | replacing the last OpenOrbis headers, a larger catalogue of libraries, binary releases |
-| 📋 Planned | PlayStation 5 as a second target ([plan](plan.md#9-playstation-5-prospero--accepted-2026-12-29)). The SDK builds SDL2 and Mesa for it; no port is finished there yet |
 
 ## Related projects
 
@@ -208,11 +214,11 @@ Forks and repackaging are welcome too.
 
 ## Licence
 
-orbsdk is released under [BSD-2-Clause](LICENSE). Some files are under MIT, and say so in their header.
+orbsdk is released under [BSD-2-Clause](LICENSE). Some files are under [MIT](LICENSE.MIT), and say so in their header.
 
-A built SDK also holds other projects' work under their own terms: FreeBSD, LLVM, Mesa, SDL2 and others. It
-currently includes 28 headers from OpenOrbis, which are GPL-3.0. The generated `sysroot/NOTICE.md` lists the
-origin and licence of every part of the sysroot.
+A built SDK also holds other projects' work under their own terms: FreeBSD, LLVM, Mesa, SDL2 and others. For
+the PlayStation 4 it currently includes 28 headers from OpenOrbis, which are GPL-3.0. The generated
+`sysroot/NOTICE.md` lists the origin and licence of every part of the sysroot.
 
 orbsdk is not affiliated with or endorsed by Sony. It contains no Sony code. "PlayStation" is a trademark of
 Sony Interactive Entertainment Inc.

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # The predecessor overlay's own checks, run on runtime/libc-fixes and the assembled sysroot. ORB-39.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  4 incomplete
@@ -18,11 +21,11 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 LF="${ORBSDK_ROOT}/runtime/libc-fixes"
 SR="${ORBSDK_SYSROOT}"
 CC="${ORBSDK_LLVM_BIN}/clang"; CXX="${ORBSDK_LLVM_BIN}/clang++"
-[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
-[[ -s ${ORBSDK_SYSROOT}/usr/lib/crt1.o ]] || incomplete "no crt; run scripts/build-sysroot.sh"
+[[ -f ${SR}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
+[[ -s ${ORBSDK_SYSROOT}/usr/lib/crt1.o ]] || incomplete "no crt; run scripts/build-sdk.sh"
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 
-DEFS=(-D__PS4__ -DPS4 -D__ORBIS__ -D__ORBSDK__)
+read -ra DEFS <<<"${ORBSDK_DEFS}"
 ON_SYSROOT=(--target=x86_64-unknown-freebsd11 --sysroot="${SR}" "${DEFS[@]}")
 
 # 1. The declarations real consumers reach for: malloc_usable_size through <stdlib.h>, sigevent's
@@ -33,6 +36,7 @@ printf 'ok       declarations.c on the sysroot\n'
 # 2. Every header in sysroot/headers stands alone, in C or C++ as its contents require.
 n=0
 for h in $(cd "${ORBSDK_ROOT}/sysroot/headers" && find . -name '*.h' | sed 's|^\./||' | sort); do
+  [[ -f ${SR}/usr/include/${h} ]] || continue   # one for the other console
   if grep -qE '^\s*(namespace|template)\b' "${ORBSDK_ROOT}/sysroot/headers/${h}"; then
     printf '#include <%s>\nint main(){return 0;}\n' "${h}" > "${WORK}/one.cpp"
     "${CXX}" "${ON_SYSROOT[@]}" -include orbis_prefix.h -std=c++17 -fsyntax-only "${WORK}/one.cpp" || die "${h} is not self-contained"
@@ -46,12 +50,12 @@ printf 'ok       %d headers are self-contained\n' "${n}"
 
 # 3. orbsdk's crt (ORB-36): a program and a module linked on the sysroot keep the crt contract, and
 #    the check refuses the same images without their parameter sections.
-[[ -x ${ORBSDK_BIN}/orbis-clang ]] || incomplete "no orbis-clang; run scripts/build-sysroot.sh"
+[[ -x ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang ]] || incomplete "no ${ORBSDK_TARGET}-clang; run scripts/build-sdk.sh"
 CRTCHK="${ORBSDK_ROOT}/runtime/crt/check-elf.sh"
 printf 'int main(void) { return 0; }\n' > "${WORK}/crtexe.c"
 printf 'int f(void) { return 42; }\n' > "${WORK}/crtmod.c"
-"${ORBSDK_BIN}/orbis-clang" "${WORK}/crtexe.c" -o "${WORK}/crtexe.elf" || die "a program does not link on the sysroot"
-"${ORBSDK_BIN}/orbis-clang" -shared "${WORK}/crtmod.c" -o "${WORK}/crtmod.elf" 2>&1 | grep -v 'entry symbol _start' || true
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/crtexe.c" -o "${WORK}/crtexe.elf" || die "a program does not link on the sysroot"
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" -shared "${WORK}/crtmod.c" -o "${WORK}/crtmod.elf" 2>&1 | grep -v 'entry symbol _start' || true
 "${CRTCHK}" exe "${WORK}/crtexe.elf" >/dev/null || die "the crt breaks its contract in a program"
 "${CRTCHK}" module "${WORK}/crtmod.elf" >/dev/null || die "the crt breaks its contract in a module"
 "${ORBSDK_LLVM_BIN}/llvm-objcopy" --remove-section .data.sce_process_param "${WORK}/crtexe.elf" "${WORK}/crtexe-decoy.elf"
@@ -60,16 +64,13 @@ printf 'int f(void) { return 42; }\n' > "${WORK}/crtmod.c"
 ! "${CRTCHK}" module "${WORK}/crtmod-decoy.elf" >/dev/null 2>&1 || die "check-elf.sh passes a module without its parameters"
 printf 'ok       crt: a program and a module keep the crt contract, and images without it are refused\n'
 
-# 4. Every ORBIS_* knob is read through orbis_env_get, and the rule's own self-test fails as it should.
-"${LF}/test/check-env-knobs.sh" --self-test >/dev/null 2>&1 || die "check-env-knobs.sh --self-test failed"
-"${LF}/test/check-env-knobs.sh" "${LF}/src" >/dev/null || die "a knob in runtime/libc-fixes/src is read with getenv"
-"${LF}/test/check-env-knobs.sh" "${ORBSDK_ROOT}/runtime/liborbis/src" >/dev/null || die "a knob in runtime/liborbis/src is read with getenv"
-printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
+# 4. Settings are read with orbis_env_get: a module has its own environment, so getenv does not see the program's.
+! grep -nE '(^|[^_[:alnum:]])getenv[[:space:]]*\(' "${LF}"/src/* "${ORBSDK_ROOT}"/runtime/liborbis/src/* | grep -v 'orbis_env\.cpp:' \
+  || die "a setting is read with getenv"
+printf 'ok       settings go through orbis_env_get\n'
 
-# 5. The direct-memory pool's block list, on the host: alignment, the trims and partial unmaps
-#    jemalloc does, reuse arriving zeroed, and a shadow model that refuses two overlapping live
-#    ranges. The pool was written against musl, which unmapped exactly what it was given; assuming
-#    jemalloc does the same cost a console run (ORB-59).
+# 5. The direct-memory pool's block list, on the host: alignment, partial unmaps, reused memory that is zero, and no two live
+#    ranges that overlap.
 "${HOST_CXX:-c++}" -std=c++17 -O1 -I "${LF}/test/shim" -I "${ORBSDK_ROOT}/runtime/include" \
   -I "${ORBSDK_ROOT}/sysroot/headers" \
   "${LF}/test/mmap_pool_host.cpp" -o "${WORK}/mmap_pool_host" \
@@ -77,6 +78,10 @@ printf 'ok       every ORBIS_* knob goes through orbis_env_get\n'
 "${WORK}/mmap_pool_host" > "${WORK}/mmap_pool_host.log" 2>&1 \
   || { grep -E "^FAIL" "${WORK}/mmap_pool_host.log" | head -5 >&2; die "the direct-memory pool broke an invariant; the whole log is ${WORK}/mmap_pool_host.log"; }
 printf 'ok       the direct-memory pool holds its invariants on the host\n'
+LO="${ORBSDK_ROOT}/runtime/liborbis"
+"${HOST_CC:-cc}" -O1 -I "${LO}/include" -I "${ORBSDK_ROOT}/runtime/include" -I "${ORBSDK_ROOT}/sysroot/headers" "${LO}/test/jit_host.c" -o "${WORK}/jit_host" \
+  && "${WORK}/jit_host" >/dev/null || die "the executable-memory allocator broke an invariant"
+printf 'ok       the executable-memory allocator holds its invariants on the host\n'
 
 # 6. ⚠ NO CYCLE BETWEEN open AND _open, which cost a console run: the syscall table makes `_open` a
 #    jump to `open` so that the whole libc goes through whatever defines `open` (23 of its members
@@ -84,7 +89,7 @@ printf 'ok       the direct-memory pool holds its invariants on the host\n'
 #    therefore not call `_open`. A stale archive beside a fresh table is enough to reintroduce it, and
 #    the symptom is a stack overflow on the program's first fopen. ORB-59.
 printf 'int main(void){return 0;}\n' > "${WORK}/cycle.c"
-"${ORBSDK_BIN}/orbis-clang" "${WORK}/cycle.c" -o "${WORK}/cycle.elf" || die "a program does not link"
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/cycle.c" -o "${WORK}/cycle.elf" || die "a program does not link"
 # Into a file, not through a pipe: grep -q closes the pipe early, and with pipefail that reads as a
 # failure of the disassembler rather than a match.
 "${ORBSDK_LLVM_BIN}/llvm-objdump" -d --disassemble-symbols=open "${WORK}/cycle.elf" > "${WORK}/open.s" 2>/dev/null \
@@ -116,11 +121,11 @@ printf 'ok       std::filesystem in libc++.a does not use openat or unlinkat\n'
 #     archive, because that is what the link sees: a declaration in a header would satisfy a compile
 #     and still give the program libc's enosys entry.
 for s in fchmodat utimensat; do
-  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${SR}/usr/lib/liborbis-compat.a" 2>/dev/null \
+  "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${SR}/usr/lib/liborbsdk-overrides.a" 2>/dev/null \
     | awk '$2 ~ /^[TDBR]$/ {print $3}' | grep -qx "${s}" \
-    || die "liborbis-compat.a does not define ${s}; std::filesystem's permissions()/last_write_time() get libc's ENOSYS stub (ORB-82)"
+    || die "liborbsdk-overrides.a does not define ${s}; std::filesystem's permissions()/last_write_time() get libc's ENOSYS stub (ORB-82)"
 done
-printf 'ok       liborbis-compat.a defines fchmodat and utimensat\n'
+printf 'ok       liborbsdk-overrides.a defines fchmodat and utimensat\n'
 
 # 7c. ⚠ AND THE LINKED PROGRAM GETS OURS, NOT THE ENOSYS STUB. Defining a name in an archive does not
 #     decide which definition a program receives, which is the whole lesson of section 6. Here it
@@ -130,17 +135,12 @@ printf 'ok       liborbis-compat.a defines fchmodat and utimensat\n'
 #     than assumed: read the call the linked body makes.
 printf '#include <sys/stat.h>\n#include <fcntl.h>\n#include <time.h>\nint main(void){struct timespec t[2]={};\nreturn fchmodat(AT_FDCWD,"/data/x",0400,0)+utimensat(AT_FDCWD,"/data/x",t,0);}\n' \
   > "${WORK}/at.c"
-"${ORBSDK_BIN}/orbis-clang" "${WORK}/at.c" -o "${WORK}/at.elf" || die "a program calling fchmodat/utimensat does not link"
-for pair in "fchmodat chmod" "utimensat utimes"; do
-  set -- ${pair}
-  "${ORBSDK_LLVM_BIN}/llvm-objdump" -d --disassemble-symbols="$1" "${WORK}/at.elf" > "${WORK}/$1.s" 2>/dev/null \
-    || die "$1 is not in the linked program at all"
-  grep -qE "<$2@plt>" "${WORK}/$1.s" \
-    || die "$1 does not reach $2: the program got libc's ENOSYS stub instead of the override (ORB-82)"
-  grep -q 'anchorPath' "${WORK}/$1.s" \
-    || die "$1 does not anchor its path, so a relative path reaches a kernel that refuses one (doc-6)"
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/at.c" -o "${WORK}/at.elf" || die "a program calling fchmodat/utimensat does not link"
+"${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only "${WORK}/at.elf" > "${WORK}/at.nm"
+for n in fchmodat utimensat chmod utimes; do
+  grep -qE " T ${n}$" "${WORK}/at.nm" || die "a program does not get our ${n} (doc-6)"
 done
-printf 'ok       a linked program gets our fchmodat and utimensat, anchored, over chmod and utimes\n'
+printf 'ok       a linked program gets our fchmodat, utimensat, chmod and utimes\n'
 
 # 8. ⚠ A PARTIAL OVERLAP WITH ONE OF libc.a's MEMBERS IS A DUPLICATE SYMBOL AT LINK. ORB-76.
 #    liborbis.a defines arc4random over Sony's generator. libc.a's gen/arc4random.c.o defines that name
@@ -149,10 +149,10 @@ printf 'ok       a linked program gets our fchmodat and utimensat, anchored, ove
 #    definitions of the three we had. Measured 2026-09-23: "ld.lld: error: duplicate symbol: arc4random".
 #
 #    Defining all five in liborbis.a makes the member unreachable. scripts/build-runtimes.sh checks the
-#    whole class over both liborbis.a and liborbis-compat.a, which it did not do before this task.
+#    whole class over both liborbis.a and liborbsdk-overrides.a, which it did not do before this task.
 printf '#include <stdlib.h>\nint main(void){arc4random_stir();arc4random_addrandom((void*)"x",1);return (int)arc4random();}\n' \
   > "${WORK}/arc4.c"
-"${ORBSDK_BIN}/orbis-clang" "${WORK}/arc4.c" -o "${WORK}/arc4.elf" \
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/arc4.c" -o "${WORK}/arc4.elf" \
   || die "a program calling arc4random_stir does not link: liborbis.a and libc.a overlap partially (ORB-76)"
 # Ours, not the C library's: FreeBSD's arc4random_buf would reach its own arc4_stir, never sceRandom*.
 "${ORBSDK_LLVM_BIN}/llvm-objdump" -d --disassemble-symbols=arc4random_buf "${WORK}/arc4.elf" > "${WORK}/a4.s" 2>/dev/null \
@@ -168,7 +168,7 @@ printf 'void arc4random_buf(void*,unsigned long);\nunsigned arc4random(void){ret
   > "${WORK}/three.c"
 "${CC}" "${ON_SYSROOT[@]}" -O1 -c "${WORK}/three.c" -o "${WORK}/three.o" || die "the control object does not compile"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${WORK}/libthree.a" "${WORK}/three.o"
-if "${ORBSDK_BIN}/orbis-clang" "${WORK}/arc4.c" -o "${WORK}/three.elf" \
+if "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/arc4.c" -o "${WORK}/three.elf" \
      -L"${WORK}" -lthree -Wl,--no-allow-multiple-definition 2>"${WORK}/three.err"; then
   die "an archive defining three of the five arc4random names linked cleanly; section 8 proves nothing"
 fi

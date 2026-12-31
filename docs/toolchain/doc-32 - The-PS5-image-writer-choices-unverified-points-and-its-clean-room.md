@@ -106,8 +106,8 @@ Not verified:
    segments 12 to 14.
 2. **An SDK version above the console's firmware.** An older one is accepted.
 3. **Calls between our own images**: a module's exports by `NID#library#module`, and an executable that exports.
-4. **`TPOFF64` and `DTPOFF64`.** No system image has them. They are passed through. A module with jemalloc in it
-   would have `TPOFF64`.
+4. **`TPOFF64` and `DTPOFF64`.** No system image has them. They are passed through. A module may
+   not have `TPOFF64`: `orbis-elf` refuses it (decision-24).
 5. **Which file name the loader wants** where a module has a native and a plain file (section 2).
 6. **The order of symbols** in an image that imports and exports: imports first, then exports.
 

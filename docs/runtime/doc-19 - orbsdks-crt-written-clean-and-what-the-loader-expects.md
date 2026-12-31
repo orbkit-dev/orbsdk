@@ -15,11 +15,10 @@ forbidden is at the end.
 | `runtime/crt/start.S` | `_start`, the executable's `e_entry`: clears `%rbp`, aligns the stack to 16, calls `__orbsdk_start(ap, cleanup)` |
 | `runtime/crt/crt1.c` | the process parameters (`.data.sce_process_param`, the libc, memory and filesystem parameters), `__dso_handle = 0`, and `__orbsdk_start` |
 | `runtime/crt/crtlib.c` | the module parameters (`.data.sce_module_param`), `__dso_handle = &__dso_handle`, `_init` (DT_INIT), `_fini` (DT_FINI) and the exported `__orbsdk_module_init` |
-| `runtime/crt/build.sh` | compiles `crt1.o` (start.S + crt1.c, `ld.lld -r`) and `crtlib.o` with the pinned clang, freestanding; extra `-D` knobs build probe variants |
+| `runtime/crt/build.sh` | compiles `crt1.o` (start.S + crt1.c, `ld.lld -r`) and `crtlib.o` with the pinned clang, freestanding |
 | `runtime/crt/check-elf.sh` | host check of a linked image against the contract below |
 
-`scripts/build-runtimes.sh` calls `runtime/crt/build.sh` into `build/prefix/lib/crt`, and
-`scripts/build-sysroot.sh` copies `crt1.o` and `crtlib.o` into `<sysroot>/usr/lib`. All four source files
+`scripts/build-sysroot.sh` calls `runtime/crt/build.sh`, which writes `crt1.o` and `crtlib.o` into `<sysroot>/usr/lib`. All four source files
 are BSD-2-Clause.
 
 There is no `crti.o`/`crtn.o`: nothing on the link line names them, the linker script's `.init`/`.fini`
@@ -34,8 +33,7 @@ FreeBSD's static `crt1` does, inline: `environ` and `__progname` if the loader l
 `.init_array` forward, then `exit(main(argc, argv, environ))`. **The crt walks `.init_array` itself**,
 because the loader does not.
 
-`cleanup` is not registered with `atexit` (FreeBSD does register it for dynamic programs); the knob
-`ORBSDK_CRT_ATEXIT_CLEANUP` builds the variant that does, and it has not been run.
+`cleanup` is not registered with `atexit`; FreeBSD does register it for dynamic programs.
 
 Switching to FreeBSD's own `__libc_start1(argc, argv, env, cleanup, main)`, which an earlier version of
 this document left open "for ORB-18", is not taken and needs no task: `__orbsdk_start` does the same four
@@ -190,12 +188,9 @@ under this crt. g1smoke: every line as before, `crt.libc ... malloc replace null
 shows `rbp: 0`, an empty backtrace and the library list with no `copyin` line. hello, triangle and
 OpenGothic run.
 
-## Left open
+## Not known
 
-Registering the loader's `cleanup` (`%rsi` at `_start`) with `atexit`. (The SIGSYS at exit is settled: doc-38.)
-`ORBSDK_CRT_ATEXIT_CLEANUP` builds the variant; it has not run. ⚠ **This was assigned to ORB-18, which is
-Done** — the FreeBSD libc landed without touching it, so it is still open and belongs to
-whoever next has a console run to spare.
+What the loader's `cleanup` (`%rsi` at `_start`) does. Programs end without a crash report when it is not called (doc-38).
 
 ## What each part is based on
 
@@ -240,7 +235,7 @@ FreeBSD `lib/csu`, musl's source, the SDK libc.a's non-crt members, the project'
 **Forbidden:** `runtime/libc-fixes/crt/`, `crt_abi.sh` and the crt part of `tests/libc-fixes/check.sh`
 (and their history); objects built from them; the OpenOrbis SDK's crt objects and sources;
 `../orbis-compat/crt` and anything in `orbis-compat` or `orbis-porting-kit` about the crt; doc-15,
-`docs/review-2026-09-20.md`, `docs/survey-2026-09-20.md`; disassembly of `_start`, `_init`, `_fini` or any
+the review and the survey of 2026-09-20; disassembly of `_start`, `_init`, `_fini` or any
 crt code in a linked binary. The transitional crt (`runtime/libc-fixes/crt`) and
 `runtime/libc-fixes/test/crt_abi.sh` were removed with `git rm` without being opened.
 

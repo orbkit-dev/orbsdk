@@ -26,7 +26,7 @@ and `libvulkan_radeon.a`. Two allocators writing two different 104-byte regions.
 
 **Rejected: a TLS model.** The task expected the repair to be `-ftls-model=global-dynamic` on modules
 and on every archive they link, which means a second set of `libc`, `libm`, `libstdthreads`, `libc++`,
-`libc++abi`, `liborbis` and `liborbis-compat` — or the whole SDK compiled that way at the cost of a call
+`libc++abi`, `liborbis` and `liborbsdk-overrides` — or the whole SDK compiled that way at the cost of a call
 per thread-local access in every executable. Neither is needed: the archives already carried relocatable
 TLS and it was the link that threw it away.
 
@@ -42,7 +42,7 @@ Measured on one module:
 | `%fs:` accesses | 153 | 11 | 11 |
 | `__tls_get_addr` calls | 0 | 143 | 143 |
 | `R_X86_64_DTPMOD64` | 0 | 5 | 5 |
-| `R_X86_64_TPOFF64` | 0 | 2 | 2 |
+| `R_X86_64_TPOFF64` (0 since 2026-12-31) | 0 | 2 | 2 |
 | `R_X86_64_JUMP_SLOT` | 90 | 615 | 91 |
 | `R_X86_64_GLOB_DAT` | 3 | 146 | 3 |
 
@@ -70,6 +70,22 @@ exempts *weak* undefined symbols, which is what `g1mod`'s `module_start`/`module
 
 ## Consequences
 
+**No initial-exec variable in a module, since 2026-12-31.** jemalloc pinned its two to initial-exec, so a module had two
+`TPOFF64` relocations beside its `DTPMOD64`. The loader does fill them, with an offset outside the thread's block. Measured
+on the PlayStation 4 with a program that loads a module and then starts 240 threads:
+
+| the program's block | offset of `__je_tsd_tls` | with initial-exec | through `__tls_get_addr` |
+|---|---|---|---|
+| 0xa0 | -0x6a0 | the thread library crashes | 240 of 240 |
+| 0x2310 | not read | 240 of 240 | 240 of 240 |
+| 0x24a0 | -0x2aa0 | the thread library crashes | 240 of 240 |
+| 0x3fa0 | not read | not read | 240 of 240 |
+
+Both offsets give 0x880dabfc0 in the main thread, 0x40 below the first segment of libkernel's heap (0x880dac000). The
+size of the program's block decides what is there, so RetroArch, with 0x2368, ran for months. `runtime/libc/patches/0008`
+removes the model from jemalloc, and `orbis-elf` refuses a module that has a `TPOFF64`. A module built before that has the
+defect until it is built again.
+
 **Verified on the console, 2026-09-23, package `g1smoke-ORBS00007-modtls-0918-20260923.pkg`:**
 
 ```
@@ -83,8 +99,8 @@ Two things only hardware could answer, and now has:
   whose threads are already running has no slot in them. That is exactly RetroArch's case and it was
   the open risk. The probe starts a thread, waits, loads the module, and only then has that thread
   touch the module's thread-locals.
-- **It does not recurse into malloc.** jemalloc pins its `tsd` to initial-exec on purpose
-  (`JEMALLOC_TLS_MODEL`) because `__tls_get_addr` typically allocates, and in a `-shared` core `malloc`
+- **It does not recurse into malloc.** jemalloc pinned its `tsd` to initial-exec on purpose
+  (`JEMALLOC_TLS_MODEL`; not since 2026-12-31) because `__tls_get_addr` typically allocates, and in a `-shared` core `malloc`
   calls `__tls_get_addr` on every invocation — 203 call sites across 128 functions, 55 of them in 15
   allocator entry points. The hazard was unmeasurable from bytes here: the sysroot holds only the NID
   stub, one `movabs` and a `ret`, and no decrypted `libkernel.sprx` exists in this tree. Bit 2 of the

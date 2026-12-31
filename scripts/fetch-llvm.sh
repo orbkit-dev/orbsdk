@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # Fetch the pinned LLVM toolchain and source. See decision-8 and llvm.lock.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
@@ -93,7 +96,7 @@ done
 # rather than trusting --strip-components to match somebody else's layout.
 fetch() { # fetch <section> <dest> <anchor>
   local sect="$1" dest="$2" anchor="$3"
-  local file want stage top dl
+  local file want top dl
 
   file="$(lock file "${sect}")"; want="$(lock sha256 "${sect}")"
   [[ -n ${file} && -n ${want} ]] || incomplete "llvm.lock has no [${sect}] file/sha256"
@@ -120,7 +123,7 @@ fetch() { # fetch <section> <dest> <anchor>
 
   printf 'unpack %s\n' "${file}"
   stage="$(mktemp -d "${CACHE}/.stage.XXXXXX")"
-  trap 'rm -rf "${stage}"' RETURN
+  trap 'rm -rf "${stage}"' EXIT
   tar -xf "${dl}" -C "${stage}"
 
   # exactly one top-level entry, and it must carry the anchor
@@ -131,6 +134,7 @@ fetch() { # fetch <section> <dest> <anchor>
   rm -rf "${dest}"
   mkdir -p "$(dirname "${dest}")"
   mv "${top}" "${dest}"
+  rmdir "${stage}"
   printf 'ok     %s\n' "${dest}"
 }
 

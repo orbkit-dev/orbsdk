@@ -12,7 +12,7 @@ ORBSDK_TARGET=prospero
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export ORBSDK_TARGET
 [[ -x ${ORBSDK_BIN}/prospero-clang && -d ${ORBSDK_SYSROOT}/usr/include ]] \
-  || { printf 'INCOMPLETE  no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sysroot.sh\n' >&2; exit 4; }
+  || { printf 'INCOMPLETE  no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sdk.sh\n' >&2; exit 4; }
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 H="${ORBSDK_ROOT}/abi/prospero_abi.h"
 compile() { "${ORBSDK_BIN}/prospero-clang" -std=c11 -fsyntax-only -DPROSPERO_ABI_CHECK_HEADERS -x c "$1"; }

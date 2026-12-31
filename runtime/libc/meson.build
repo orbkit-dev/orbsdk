@@ -49,15 +49,8 @@ patched_inc = meson.current_build_dir() / 'patched-include'
 jemalloc_inc = 'contrib/jemalloc/include'
 patched = {}
 header_patches = []
-patch_dirs = [meson.current_source_dir() / 'patches']
-if get_option('jemalloc_debug')
-  patch_dirs += meson.current_source_dir() / 'patches/debug'
-endif
-patch_list = []
-foreach d : patch_dirs
-  patch_list += run_command('sh', '-c', 'ls "$1"/*.patch 2>/dev/null || true', '--', d,
-                            check: true).stdout().strip().split('\n')
-endforeach
+patch_list = run_command('sh', '-c', 'ls "$1"/*.patch', '--', meson.current_source_dir() / 'patches',
+                         check: true).stdout().strip().split('\n')
 foreach p : patch_list
   if p == ''
     continue
@@ -187,11 +180,8 @@ libm = static_library('m', m_srcs, include_directories: m_incs, c_args: m_args, 
 
 # libstdthreads: FreeBSD's C11 <threads.h> over pthreads (lib/libstdthreads). ORB-58.
 #
-# FreeBSD keeps it out of libc and so does this, because that is where a port expects to find it:
-# -lstdthreads. It is in the sysroot's link by default all the same, for the same reason -lm is — and
-# because without it two libraries in one program each grow their own copy of mtx_init. That is not a
-# hypothetical: with musl's <threads.h> gone, Mesa compiled src/c11/threads_posix.c and OpenGothic's
-# dmusic compiled its own c11threads, and the link failed on fifteen duplicate symbols.
+# In the default link: without it, Mesa and OpenGothic's dmusic each compile their own mtx_init, and the link fails on the
+# duplicates. decision-20.
 libstdthreads = static_library('stdthreads',
   [fb / 'lib/libstdthreads/call_once.c', fb / 'lib/libstdthreads/cnd.c',
    fb / 'lib/libstdthreads/mtx.c', fb / 'lib/libstdthreads/thrd.c',

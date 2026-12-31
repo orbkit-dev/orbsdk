@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # Generate ABI.md from orbis_abi.h. See ORB-3.
 #
 # The header is the source of truth and this is a view of it. Nothing is written here that is not

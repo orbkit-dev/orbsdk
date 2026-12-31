@@ -5,8 +5,8 @@ type: specification
 created_date: '2026-12-29 13:20'
 updated_date: '2026-12-29 13:20'
 ---
-**Status: the reader, the database and the import stubs work on files. Nothing linked against these
-stubs has run on a PS5 yet; that is gate G3 (ORB-101).**
+**Status: in use. Every program for the PlayStation 5 links against these stubs; the first one ran on 2026-12-29
+(doc-29).**
 
 ORB-97. The PS4's database and the generator are doc-18. This document holds what differs.
 

@@ -49,3 +49,5 @@ every SDK build compiles.
   category, so a number nothing checks can no longer pass as a number that holds.
 - Upgrading past FreeBSD 11 is not a maintenance task to be done later. It would reintroduce ino64.
   This pin is permanent for as long as the console is.
+- **What would reverse this**: a measurement that shows the kernel using a later layout for one of these structures. None has,
+  on either console (doc-34).

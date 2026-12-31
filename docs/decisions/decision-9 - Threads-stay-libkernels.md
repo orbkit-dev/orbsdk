@@ -32,10 +32,8 @@ interposer into the libc where it belongs.
 - `_umtx_op` remains open: syscall 454 answers ENOSYS, libkernel exports a working `_umtx_op`, and the
   A/B on the CTS gave 49/49 with our 64-bucket pthread implementation against 15 tests aborted with
   libkernel's. The mechanism behind that is not established and the measurement stands until it is.
-  Both answers are reachable in the tree: `sysroot/headers/orbis_umtx.h` is the bucket implementation and
-  is `static inline`, so it shadows libkernel's export for every translation unit that includes it
-  (`-DORBIS_UMTX_LIBKERNEL=1` reaches Sony's instead), while the libc's syscall seam routes `_umtx_op`
-  to libkernel's export for everything that does not. ORB-35 is where the CTS decides.
+  Mesa and the libc use libkernel's. The bucket implementation was `sysroot/headers/orbis_umtx.h`, which nothing
+  included; it was removed on 2026-12-31 and is in the history before that. ORB-35 is where the CTS decides.
 - Anything that needs the TCB layout is a measurement, not an assumption (ORB-9).
 - **What would reverse this**: nothing short of libkernel ceasing to own the TCB, which is Sony's
   loader's doing and not reachable from here. A wrapper layer would be reopened only by a measurement

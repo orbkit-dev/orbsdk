@@ -21,11 +21,12 @@ while [[ $# -gt 0 ]]; do
     --check) CHECK_ONLY=1; shift ;;
     --type)  TYPE="${2:-}"; shift 2 ;;
     --dir)   DEST="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '5,13p' "$0"; exit 2 ;;
+    -h|--help) orbsdk_usage "$0"; exit 0 ;;
     -*)      echo "unknown option: $1" >&2; exit 2 ;;
     *)       NAME="$1"; shift ;;
   esac
 done
+[[ -z $NAME || $NAME =~ ^[A-Za-z][A-Za-z0-9_-]*$ ]] || { echo "a project name is letters, digits, - and _" >&2; exit 2; }
 case "$TYPE" in c|cpp|vulkan) ;; *) echo "--type must be c, cpp or vulkan" >&2; exit 2 ;; esac
 
 ok()   { printf '  ok       %s\n' "$*"; }
@@ -40,25 +41,13 @@ done
 if [[ $TYPE == vulkan ]]; then
   if have glslangValidator; then ok glslangValidator; else miss "glslangValidator, which compiles the shaders at build time" "install glslang"; fi
 fi
-if [[ $(uname -s) == Darwin ]]; then
-  if /usr/bin/pgrep -q oahd 2>/dev/null || [[ -d /Library/Apple/usr/share/rosetta ]]; then
-    ok "Rosetta 2, for the SDK's x86_64 packaging tools"
-  else
-    miss "Rosetta 2: PkgTool.Core is x86_64" "softwareupdate --install-rosetta --agree-to-license"
-  fi
-fi
 
 echo "orbsdk"
 if [[ -x ${ORBSDK_LLVM_BIN}/clang ]]; then ok "LLVM ${ORBSDK_LLVM_VERSION}"; else miss "the pinned LLVM ${ORBSDK_LLVM_VERSION}" "${ORBSDK_ROOT}/scripts/fetch-llvm.sh"; fi
-# One thing is still read from the SDK, so the probe names it rather than lib/libc.a, which this SDK has
-# not used since ORB-18: include/orbis, header layer 4, which ORB-79.2 removes. PkgTool.Core stopped
-# coming from it in ORB-79.3.2 and is its own line below.
-if [[ -d ${ORBSDK_SDK}/include/orbis ]]; then ok "OpenOrbis SDK at ${ORBSDK_SDK} (include/orbis)"; else miss "the OpenOrbis SDK at ${ORBSDK_SDK}" "unpack OpenOrbis v0.5.4 (toolchain-llvm-18.tar.gz) into ${ORBSDK_SDK}, or set OO_PS4_TOOLCHAIN"; fi
 if [[ -x ${ORBSDK_PKGTOOL} ]]; then ok "PkgTool.Core at ${ORBSDK_PKGTOOL}"; else miss "PkgTool.Core, built from orbsdk's LibOrbisPkg fork" "${ORBSDK_ROOT}/scripts/build-pkgtool.sh"; fi
-if [[ -s ${ORBSDK_PREFIX}/lib/liborbis.a ]]; then ok "runtimes in ${ORBSDK_PREFIX}"; else miss "orbsdk's runtimes" "${ORBSDK_ROOT}/scripts/build-sdk.sh"; fi
 if [[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]]; then ok "sysroot at ${ORBSDK_SYSROOT}"; else miss "the sysroot" "${ORBSDK_ROOT}/scripts/build-sdk.sh"; fi
 if [[ $TYPE == vulkan ]]; then
-  if "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null 2>&1; then ok "Mesa in ${ORBSDK_PORTLIBS}"; else miss "the Mesa portlib, built on this sysroot" "${ORBSDK_ROOT}/tools/orbis-portlib.sh build orbis-mesa"; fi
+  if [[ -s ${ORBSDK_PORTLIBS}/lib/libvulkan_radeon.a ]]; then ok "Mesa in ${ORBSDK_PORTLIBS}"; else miss "the Mesa portlib, built on this sysroot" "${ORBSDK_ROOT}/tools/orbis-portlib.sh build orbis-mesa"; fi
 fi
 
 echo
@@ -117,19 +106,12 @@ else
   cat > "$PROJ/$SRC" <<SRCF
 /* $NAME: a PlayStation 4 program on orbsdk. */
 #include <stdio.h>
-#include <unistd.h>
 
 int main(void)
 {
     /* stdout goes to klog; tools/logs.sh klog shows it. */
-    printf("$NAME: alive\\n");
-    fflush(stdout);
-
-    /* your program here */
-
-    /* Return 0 here to end the title. This example waits, and is closed from the PS menu. */
-    for (;;)
-        sleep(1);
+    printf("$NAME: hello\\n");
+    return 0;
 }
 SRCF
 fi

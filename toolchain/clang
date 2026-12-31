@@ -1,0 +1,16 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# The pinned clang with the console's config file. Its name in <root>/bin says which console and which language:
+# orbis-clang, orbis-clang++, prospero-clang, prospero-clang++. With -shared it links a loadable module (.prx). doc-16.
+d=$(cd "$(dirname "$0")" && pwd)
+name=$(basename "$0")
+target=${name%%-*}
+driver=${name#*-}
+kind=exe
+for a do
+  shift
+  if [ "$a" = -shared ]; then kind=module; else set -- "$@" "$a"; fi
+done
+exec "$d/llvm/bin/$driver" --config="$d/$target-$kind${driver#clang}.cfg" "$@"

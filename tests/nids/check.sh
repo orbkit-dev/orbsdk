@@ -115,7 +115,7 @@ done
 LIB="$(ORBSDK_TARGET=orbis bash -c '. "$0/scripts/env.sh" && printf %s "${ORBSDK_SYSROOT}"' "${ORBSDK_ROOT}")/usr/lib"
 if [[ ! -s ${LIB}/libc.a || ! -s ${LIB}/liborbis.a ]]; then
   (( RC )) && exit 1
-  printf 'INCOMPLETE  no runtime in %s; run scripts/build-sysroot.sh\n' "${LIB}" >&2; exit 4
+  printf 'INCOMPLETE  no runtime in %s; run scripts/build-sdk.sh\n' "${LIB}" >&2; exit 4
 fi
 NM="${ORBSDK_LLVM_BIN}/llvm-nm"
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${ORBSDK_ROOT}/nids/prospero" --out "${W}/stubs" \

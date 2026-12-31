@@ -1,7 +1,8 @@
 // Copyright © 2026 Mikołaj Mikołajczyk
 // SPDX-License-Identifier: MIT
-/* backtrace(3) over the unwinder the toolchain already links. See include/execinfo.h. */
+/* backtrace(3) over libunwind. */
 #include <execinfo.h>
+#include <orbis_unwind.h>
 
 #include <stdint.h>
 #include <stdlib.h>

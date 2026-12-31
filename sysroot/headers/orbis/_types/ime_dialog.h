@@ -17,7 +17,7 @@
 #pragma push_macro("wchar_t")
 #undef wchar_t
 #define wchar_t char16_t
-#include_next <orbis/_types/ime_dialog.h>
+#include "ime_dialog_sdk.h"
 #pragma pop_macro("wchar_t")
 
 #endif /* _ORBSDK_IME_DIALOG_TYPES_H */

@@ -23,7 +23,7 @@ fetch | get | ftp)
   ;;
 klog | tcp) MODE="klog" ;;
 -h | --help)
-  sed -n '5,10p' "$0"
+  orbsdk_usage "$0"
   exit 0
   ;;
 *) FILTER="$1" ;;
@@ -36,6 +36,7 @@ PS4_KLOG_PORT="${PS4_KLOG_PORT:-3232}"
 PS4_LOG_MATCH="${PS4_LOG_MATCH:-\.log(\.[0-9]+)?$}"
 PS4_LOG_DIR="${PS4_LOG_DIR:-${ORBSDK_BUILD}/ps4-logs}"
 
+[[ -n "$PS4_IP" ]] || { echo "!! no console: set ORBIS_CONSOLE to its address" >&2; exit 1; }
 mkdir -p "$PS4_LOG_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
@@ -143,11 +144,7 @@ mkdir -p "$OUT_DIR"
 for r in "${REMOTE[@]}"; do
   b="$(basename "$r")"
   lftp_do "get \"${r}\" -o \"${OUT_DIR}/${b}\"" >/dev/null
-  # ⚠ THE SIZE IS READ FROM THE FETCHED FILE, NOT FROM lftp's EXIT STATUS. Every artefact check in
-  # this project that trusted a status code has eventually reported success over a failure, and a
-  # zero-byte log that arrived cleanly is still a log with nothing in it. Portable: macOS stat has
-  # no -c (`stat: illegal option -- c`) and writes that to stderr while the substitution yields the
-  # empty string, so the GNU form is tried first and the BSD form second.
+  # From the file, not from lftp: an empty log also arrives without an error. GNU stat first, then macOS.
   n="$(stat -c%s "${OUT_DIR}/${b}" 2>/dev/null || stat -f%z "${OUT_DIR}/${b}")"
   printf '  %10s B  %s\n' "$n" "$b"
   [[ "$n" -gt 0 ]] || echo "             ^ empty - the title opened it and wrote nothing"

@@ -24,7 +24,7 @@ ok()  { printf 'ok       %s\n' "$*"; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 LIB="${ORBSDK_SYSROOT}/usr/lib"
 [[ -x ${ORBSDK_BIN}/prospero-elf && -s ${LIB}/crt1.o && -s ${LIB}/libkernel.so ]] \
-  || incomplete "no PS5 sysroot with a prospero-elf; run ORBSDK_TARGET=prospero scripts/build-sysroot.sh"
+  || incomplete "no PS5 sysroot with a prospero-elf; run ORBSDK_TARGET=prospero scripts/build-sdk.sh"
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="${ORBSDK_ROOT}/tools/nids:${W}"
 CC=("${ORBSDK_BIN}/prospero-clang" -O1 -c); LLD="${ORBSDK_LLVM_BIN}/ld.lld"; ELF="${ORBSDK_BIN}/prospero-elf"
@@ -476,7 +476,7 @@ refuse() { # refuse <what> <text of the message> <arguments>...
 "${LINK[@]}" -pie "${W}/nowhere.o" "${LIB}"/{crt1.o,libkernel.so,libSceLibcInternal.so} "${W}/libNowhere.so" -o "${W}/lib.elf" &&
 "${LINK[@]}" -pie "${W}/nowhere.o" "${LIB}"/{crt1.o,libkernel.so,libSceLibcInternal.so} "${W}/fakeAjm.so" -o "${W}/sym.elf" || die "the controls do not link"
 refuse "a library no database has" "names library libNowhere" "${W}/lib.elf"
-refuse "a symbol no database has" "keep their plain name: orbsdk_nowhere" "${W}/sym.elf"
+refuse "a symbol no database has" "in no library of the NID database: orbsdk_nowhere" "${W}/sym.elf"
 refuse "the PS4's writer on a PS5 link" "expected exactly one PT_INTERP" --target orbis "${W}/exe.elf"
 "${ORBSDK_LLVM_BIN}/llvm-objcopy" --rename-section .data.sce_process_param=.data.other "${W}/exe.elf" "${W}/noparam.elf"
 refuse "an image without parameters" "not linked with orbsdk's crt" "${W}/noparam.elf"

@@ -1,29 +1,4 @@
-# Patch series for mupen64plus_next
-#
-# Read by scripts/orbis-patch.sh, cmake/OrbisPatch.cmake and the patches CI job. Lines are
-# `key: value`; everything after a # is a comment. Patch order is the file name order, which is
-# what git format-patch produces and what every consumer here relies on.
-#
-# upstream/ref name the tree these patches were written against. They are taken from the recipe
-# this organisation's CI actually uses, .libretro-super/recipes/linux/cores-linux-x64-generic,
-# NOT from the first recipe that mentions the core - the apple recipes pin mupen64plus_next to
-# branch `ios` and flycast to libretro's mirror, and a series that recorded those would be
-# describing a tree nobody builds.
-#
-# upstream-status is per patch and is the field that stops a merged patch living here forever:
-#   local        ours, not sent anywhere
-#   sent <url>   a pull request exists
-#   merged <sha> upstream took it; the patch is deletable and a script should say so
-# orbis-ports/dynarmic carried six lines for two months after upstream fixed the same defect
-# because there was nowhere to write this down.
-
-# ⚠ SIX PATCHES LEFT THIS SERIES ON 2026-09-19 AND LIVE IN RetroArch/ps4/core-patches/mupen64plus_next.
-# 0002, 0004, 0005, 0006, 0007 and 0008. Their own exit-why said what they were: "renderer selection,
-# a product decision", "frame instrumentation across five files", "a performance decision", and three
-# reports of what this GL stack does with a depth attachment. None of them is a thing a standalone
-# build of this core on this console would need, so they are the frontend's business and they moved to
-# the frontend, which applies its tree after this one. The two that stay are the executable-memory
-# arena, which any consumer of this core here needs and which orbis_jit is meant to delete.
+# mupen64plus_next. See doc-14. What only RetroArch needs is in RetroArch/ps4/core-patches/mupen64plus_next.
 
 source-of-truth: libretro-super recipes/linux/cores-linux-x64-generic at bc2b5463
 upstream: https://github.com/libretro/mupen64plus-libretro-nx.git

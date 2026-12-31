@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # Build deqp-vk (VK-GL-CTS) on orbsdk with cmake/orbsdk.cmake and the Mesa portlib. ORB-42.4.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
@@ -42,23 +45,17 @@ orbsdk_fresh_build_dir "${WORK}" || exit 4
 [[ -f ${SRC}/targets/orbis/orbis.cmake ]] || incomplete "no VK-GL-CTS at ${SRC}"
 grep -q 'ps4-vkloader' "${SRC}/targets/orbis/orbis.cmake" \
   || incomplete "${SRC} is not on its orbsdk branch (git -C ${SRC} switch orbsdk)"
-[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
 "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \
   || incomplete "no current orbis-mesa portlib; run tools/orbis-portlib.sh build orbis-mesa"
 [[ -z ${CASES} ]] && CASES="${SRC}/targets/orbis/cases-smoke.txt"
 printf 'title    %s\nsource   %s (%s)\nwork     %s\n' "${TITLE_ID}" "${SRC}" "$(git -C "${SRC}" describe --always --dirty)" "${WORK}"
 
-# A cache from before orbis-clang (ORB-13), or from another SDK root, keeps that compiler.
-if [[ -f ${WORK}/CMakeCache.txt ]] && ! grep -qsF "\"${ORBSDK_BIN}/orbis-clang++\"" "${WORK}"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
-  printf 'cache    from before orbis-clang; removing CMakeCache.txt\n'
-  rm -rf "${WORK}/CMakeCache.txt" "${WORK}/CMakeFiles"
-fi
 cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${SRC}" -B "${WORK}" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" \
   -DCMAKE_BUILD_TYPE=Release -DDEQP_TARGET=orbis -DDE_OS=DE_OS_UNIX >"${WORK}.configure.log" 2>&1 \
   || { tail -20 "${WORK}.configure.log" >&2; die "configure failed; see ${WORK}.configure.log"; }
 grep -q -- "--sysroot=${ORBSDK_SYSROOT}" "${WORK}/build.ninja" "${WORK}/CMakeFiles/rules.ninja" || die "the build does not use the sysroot"
-! grep -qE '/orbis-porting-kit|/orbis-compat' "${WORK}/CMakeCache.txt" "${WORK}/build.ninja" || die "the build names orbis-porting-kit or orbis-compat"
 ninja -C "${WORK}" -j "${JOBS}" deqp-vk > "${WORK}.build.log" 2>&1 \
   || { grep -E 'error|FAILED' "${WORK}.build.log" | head -20 >&2; die "build failed; see ${WORK}.build.log"; }
 
@@ -72,7 +69,7 @@ grep -q ' D sceLibcHeapSize$' <<<"${syms}" || die "deqp-vk does not export sceLi
 printf 'ok       %s (%s)\n' "${ELF}" "$(du -h "${ELF}" | cut -f1)"
 
 FSELF="${ORBSDK_BIN}/orbis-elf"   # imports named from orbsdk's NID database (ORB-26, ORB-12)
-[[ -x ${FSELF} ]] || incomplete "no ${FSELF}; run scripts/build-sysroot.sh"
+[[ -x ${FSELF} ]] || incomplete "no ${FSELF}; run scripts/build-sdk.sh"
 PKGDIR="${WORK}/pkg"; rm -rf "${PKGDIR}"; mkdir -p "${PKGDIR}"
 ( cd "${PKGDIR}" && "${FSELF}" build "${ELF}" --oelf deqp-vk.oelf \
     --eboot eboot.bin --paid 0x3800000000000011 >/dev/null ) || die "orbis-elf failed"

@@ -24,7 +24,6 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
                               (ORB-79.3.2). ⚠ Nothing in the archive comes from the predecessor SDK's
                               tree any more: create-fself, create-gp4 and readoelf went in ORB-26, the
                               two .prx modules in ORB-79.4, PkgTool.Core's copy in ORB-79.3.2.
-                              `bin/orbis-create-fself` is deleted from the archive (doc-18)
       portlibs/               Mesa, SDL2 and zlib built on this sysroot (decision-17)
       llvm/                   after install.sh: the pinned release
 

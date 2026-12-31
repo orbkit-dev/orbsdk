@@ -25,7 +25,7 @@ stat layout translation are removed. What was `sysroot/headers-narrow` becomes p
 
 - The overlay's `orbis_stat.o` (layout translation) is gone from every orbsdk link. Of its other two
   jobs, `lstat`/`fstatat` became the FreeBSD libc's over libkernel and **path anchoring** survives, in
-  `runtime/libc-fixes/src/orbis_paths.cpp` inside `liborbis-compat.a` (doc-6, [[decision-20]]).
+  `runtime/libc-fixes/src/orbis_paths.cpp` inside `liborbsdk-overrides.a` (doc-6, [[decision-20]]).
   ⚠ This bullet used to name `liborbsdk-transitional.a`, which ORB-58 deleted along with the rest of
   the musl-era translation layer; there is no such archive.
 - The members of the SDK's `libc.a` that were compiled with the wide layout and read stat fields

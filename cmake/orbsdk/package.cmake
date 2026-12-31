@@ -31,9 +31,7 @@ function(orbsdk_verify)
 #else
 #define ORBSDK_ASSERT _Static_assert
 #endif
-/* The facts that differ between this sysroot and any other header tree a project might put first.
-   They are FreeBSD 11's own since ORB-18: the thread types are opaque pointers, not musl's inline
-   structs. abi/orbis_abi.h holds the full table; these four are the cheap discriminators. */
+/* What differs between this sysroot and other headers that a project might put first. */
 ORBSDK_ASSERT(sizeof(pthread_mutex_t) == sizeof(void *), \"the thread types are not FreeBSD's\");
 ORBSDK_ASSERT(sizeof(mode_t) == 2, \"not the kernel's struct stat\");
 ORBSDK_ASSERT(SIGUSR1 == 30, \"not the kernel's signal numbers\");
@@ -54,6 +52,15 @@ int main(void) { return 0; }
 endfunction()
 
 function(orbis_create_eboot target)
+  get_target_property(_dir ${target} RUNTIME_OUTPUT_DIRECTORY)
+  if(NOT _dir)
+    set(_dir "${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
+  get_property(_dirs GLOBAL PROPERTY ORBSDK_EBOOT_DIRECTORIES)
+  if(_dir IN_LIST _dirs)
+    message(FATAL_ERROR "orbis_create_eboot(${target}): ${_dir} already gets another program's eboot.bin; give this target its own RUNTIME_OUTPUT_DIRECTORY")
+  endif()
+  set_property(GLOBAL APPEND PROPERTY ORBSDK_EBOOT_DIRECTORIES "${_dir}")
   add_custom_command(TARGET ${target} POST_BUILD
     # orbis-elf takes each import's library and module from orbsdk's NID database (ORB-26, ORB-12).
     COMMAND "${ORBSDK_BIN}/${ORBSDK_TARGET}-elf" build $<TARGET_FILE:${target}>

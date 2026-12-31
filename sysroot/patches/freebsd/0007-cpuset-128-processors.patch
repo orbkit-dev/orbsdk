@@ -1,0 +1,14 @@
+A processor set of 16 bytes, as in libkernel on both consoles: pthread_getaffinity_np with the 32 bytes of FreeBSD 11 gives
+ERANGE. Measured on 2026-12-31 (doc-8).
+
+--- a/sys/_cpuset.h
++++ b/sys/_cpuset.h
+@@ -38,7 +38,7 @@
+ #define	CPU_SETSIZE	MAXCPU
+ #endif
+ 
+-#define	CPU_MAXSIZE	256
++#define	CPU_MAXSIZE	128	/* libkernel's, doc-8 */
+ 
+ #ifndef	CPU_SETSIZE
+ #define	CPU_SETSIZE	CPU_MAXSIZE

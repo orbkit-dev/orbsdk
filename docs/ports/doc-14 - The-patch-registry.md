@@ -6,7 +6,7 @@ created_date: '2026-09-21 17:31'
 updated_date: '2026-09-23 10:08'
 ---
 ORB-46. `ports/patches/<family>/<project>/` holds patch series for software built on this platform, read
-by `tools/orbis-patch.sh` and `cmake/orbsdk/patch.cmake`. It came from orbis-porting-kit at 88508eb;
+by `tools/orbis-patch.sh`. It came from orbis-porting-kit at 88508eb;
 this text was its README.
 
 Every line in here is a line somebody has to carry at each update, so the registry exists to make that
@@ -98,18 +98,13 @@ Two examples of why the field is worth the typing:
   `#include <orbis_jit.h>` and a call. ⚠ **The shim's free list, block header and address search have
   never executed on hardware**; what was measured on 2026-09-19 is that six cores build against them.
 
-## Three ways in, one registry
+## How a series is applied
 
-| consumer | how |
-|---|---|
-| a shell harness | `tools/orbis-patch.sh apply <family>/<project> <srcdir>` |
-| CMake, sources fetched at configure time | `orbis_patch_source()` from `cmake/orbsdk/patch.cmake`, as a `FetchContent` `PATCH_COMMAND` or an `ExternalProject` step |
-| a checked-out submodule | the same shell entry point, from the superproject |
+`tools/orbis-patch.sh apply <family>/<project> <srcdir>`, on a checkout or on a submodule from the superproject. A
+project that fetches its sources while CMake configures runs the same command as its `PATCH_COMMAND`;
+`libretro/melondsds/0004` is such a case, because melonDS-DS gets its dependencies with `FetchContent`.
 
-⚠ **The CMake path is not a convenience.** `libretro/melondsds/0004` is the measured reason it exists:
-melonDS-DS pulls its dependencies with `FetchContent`, so those trees do not exist until `cmake` has
-run, and a harness that patches "after clone, before build" cannot reach them at all. Any project whose
-sources arrive during configure has the same shape.
+`SERIES` has `key: value` lines, and `#` starts a comment. The patches are applied in the order it names them.
 
 ## What belongs here
 

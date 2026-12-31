@@ -1,0 +1,9 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# tools/orbis-elf.py for the console in this program's name: orbis-elf, prospero-elf. doc-22, doc-32.
+name=$(basename "$0")
+d=$(cd "$(dirname "$0")/.." && pwd)
+if [ "${1:-}" = build ]; then shift; set -- build --target "${name%%-*}" "$@"; fi
+exec python3 "$d/share/orbsdk/tools/orbis-elf.py" "$@"

@@ -95,12 +95,11 @@ from the top (`v >> 58`, `v >> 52`, …, `v >> 4`), then the low 4 bits shifted 
 
 `orbis-nids.py verify` against ps4libdoc 9.00, every JSON file, every entry with a name: **98,011 agree,
 0 disagree** (`id`, `hex_id` and `encoded_id` all compared). The first check, on
-`abi/measure/libkernel-exports.json`: 1,377 agree, 0 disagree. (That file is ps4libdoc's older libkernel
-table; `nids/libkernel.yaml` is the measured one for this firmware.)
+ps4libdoc's older libkernel table, in the repository until 2026-12-31: 1,377 agree, 0 disagree. ( `nids/libkernel.yaml` is the measured one for this firmware.)
 
 ## The console
 
-GoldHEN FTP on 192.168.50.231:2121. ⚠ The FTP server decrypts SELFs on download, so every `.sprx`
+GoldHEN FTP, port 2121. ⚠ The FTP server decrypts SELFs on download, so every `.sprx`
 arrives as a plain ELF (magic `7f 45 4c 46`).
 
 **Firmware 11.00.** Read from the module parameters (`PT_SCE_MODULEPARAM`, type `0x61000002`; a u32 at
@@ -189,7 +188,7 @@ assembled by the pinned clang and linked by ld.lld, `-shared -soname <library>.s
 - ⚠ **`libc` — the `libc` module's own library — is not generated** (`--exclude libc`): `-lc` is
   orbsdk's `libc.a` (musl's, before ORB-18/ORB-58), and a `libc.so` beside it would be found first. The
   first attempt did exactly that and the smoke test failed to link (`__errno_location`, `realpath`,
-  `glob` undefined). `build-sysroot.sh` now refuses any `<x>.so` that would shadow an installed `<x>.a`.
+  `glob` undefined). `finish-sysroot.sh` refuses any `<x>.so` that would shadow an installed `<x>.a`.
 
 Generated: 509 import libraries. SDK stub file names with no generated counterpart (names only, by
 `ls`): `libkernel_sys` (a module file, not a library), `libSceFreeTypeHinter`, `libSceFreeTypeOptOl`,
@@ -239,10 +238,8 @@ this by removal: `orbis-elf` has no stub search path. The library and module of 
 the database passed with `--nids`, and a library two databases place differently is refused outright
 rather than resolved by order (decision-23). RetroArch's three entry points — `Makefile.orbis`,
 `ps4/build-core.sh` and `ps4/build-cores.sh` — moved to `orbis-elf` with the `-shared` change
-(decision-24). `bin/orbis-create-fself`, which pointed the old tool's `OO_PS4_TOOLCHAIN` at the sysroot,
-survives in a checkout for one purpose and is deleted from the release by `scripts/package-sdk.sh`: it is
-the reference side of the byte comparison in `tests/orbis-elf/check.sh` section 11, the guard that
-catches `orbis-elf` drifting. That section compares the **`-pie` control** module rather than the
+(decision-24). Only `tests/orbis-elf/check.sh` section 11 still runs the old tool, where an OpenOrbis SDK is
+installed: it is the reference side of a byte comparison, the guard that catches `orbis-elf` drifting. That section compares the **`-pie` control** module rather than the
 `-shared` one this SDK builds, because what ORB-62 changed is the link and not the tool.
 
 The measurements that established the behaviour, by black-box experiment with hand-made stubs and a
@@ -300,7 +297,7 @@ create-fself and readoelf run on ELFs built here or already built by the main ch
 (`build/sysroot/usr/lib/*.so` of any checkout, `../orbis-compat`, `../orbis-porting-kit`); only their file
 names were listed with `ls`. OpenOrbis's `orbis-lib-gen` and any OpenOrbis source that generates stubs or
 computes NIDs; create-fself's source. NID/stub tooling in `../orbis-compat` and `../orbis-porting-kit`;
-`docs/review-2026-09-20.md` and `docs/survey-2026-09-20.md`.
+the review and the survey of 2026-09-20.
 
 **Where the line was close** (each stated, none worked around):
 
@@ -312,5 +309,5 @@ computes NIDs; create-fself's source. NID/stub tooling in `../orbis-compat` and 
    `orbis-nids.py imports`. That is the comparison the task asks for.
 3. The argument counts came from the sysroot's headers, which merge the OpenOrbis SDK's `include/`.
    Headers are not stubs or NID tooling; the coordinator directed this source. It was replaced on 2026-12-30.
-4. `abi/measure/libkernel-exports.json` (ps4libdoc data already in this repository) was the first NID
+4. An older libkernel table (ps4libdoc data then in this repository) was the first NID
    check, before the 9.00 branch was fetched.

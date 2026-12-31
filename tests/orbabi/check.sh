@@ -21,7 +21,7 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 INC="${ORBSDK_SYSROOT}/usr/include"
 CC="${ORBSDK_BIN}/prospero-clang"
 bash "${ORBSDK_ROOT}/scripts/fetch-orbabi.sh" --check >/dev/null || incomplete "no pinned orbabi; run scripts/fetch-orbabi.sh"
-[[ -x ${CC} && -d ${INC}/prospero ]] || incomplete "no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sysroot.sh"
+[[ -x ${CC} && -d ${INC}/prospero ]] || incomplete "no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sdk.sh"
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 LIST="${ORBSDK_ROOT}/tests/orbabi/undeclared.txt"
 

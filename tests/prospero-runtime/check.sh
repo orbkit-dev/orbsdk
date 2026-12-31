@@ -13,11 +13,21 @@ export ORBSDK_TARGET
 RC=0; ok() { printf 'ok       %s\n' "$*"; }; die() { printf 'FAILED   %s\n' "$*" >&2; RC=1; }
 LIB="${ORBSDK_SYSROOT}/usr/lib"; NM="${ORBSDK_LLVM_BIN}/llvm-nm"
 [[ -x ${ORBSDK_BIN}/prospero-clang++ && -f ${LIB}/liborbis.a && -f ${LIB}/libc++.a ]] \
-  || { printf 'INCOMPLETE  no PS5 runtime; run ORBSDK_TARGET=prospero scripts/build-runtimes.sh\n' >&2; exit 4; }
+  || { printf 'INCOMPLETE  no PS5 runtime; run ORBSDK_TARGET=prospero scripts/build-sdk.sh\n' >&2; exit 4; }
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 
 # --- 1. programs, with no flag but the language's ----------------------------------------------------
-"${ORBSDK_BIN}/prospero-clang++" -std=c++20 -O2 "${ORBSDK_ROOT}/tests/prospero-runtime/main.cpp" -o "${W}/cxx.elf" || die "a C++20 program does not link"
+cat > "${W}/cxx.cpp" <<'EOF'
+#include <filesystem>
+#include <iostream>
+#include <stdexcept>
+#include <thread>
+int main() {
+  std::thread([] { try { throw std::runtime_error("x"); } catch (const std::exception& e) { std::cout << e.what(); } }).join();
+  return std::filesystem::exists("/app0") ? 0 : 1;
+}
+EOF
+"${ORBSDK_BIN}/prospero-clang++" -std=c++20 -O2 "${W}/cxx.cpp" -o "${W}/cxx.elf" || die "a C++20 program does not link"
 printf '#include <stdio.h>\nint main(void) { printf("%%d\\n", 1); return 0; }\n' > "${W}/c.c"
 "${ORBSDK_BIN}/prospero-clang" "${W}/c.c" -o "${W}/c.elf" || die "a C program does not link"
 printf '#include <stdlib.h>\nint module_fn(int n) { void *p = malloc(n); free(p); return p != 0; }\n' > "${W}/m.c"

@@ -9,16 +9,18 @@
 // opengothic-args.txt in the title's folder.
 #include <cstdarg>
 #include <cstdio>
+#include <dirent.h>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <strings.h>
 #include <vector>
 
-#include <orbis_data.h>
 #include <orbis_env.h>
 #include <orbis_log.h>
 
-#include "orbis_paths.h"
+#include <orbis_paths.h>
+
 #include "pad.h"
 
 extern "C" int __real_main(int argc, const char** argv);
@@ -39,6 +41,33 @@ static void writePadKeys() {
   std::ofstream("Gothic.ini",std::ios::app) << "\n" << Pad::iniKeys;
   }
 
+static bool hasEntry(const std::string& dir, const char* name) {
+  DIR* d = opendir(dir.c_str());
+  if(d==nullptr)
+    return false;
+  bool found = false;
+  while(const dirent* e = readdir(d))
+    found |= strcasecmp(e->d_name,name)==0;
+  closedir(d);
+  return found;
+  }
+
+// The game's folder is named freely, on the console's disk, on a USB drive, or in the title's own folder.
+static std::string findGame() {
+  std::vector<std::string> bases = {"/data"};
+  for(int i=0; i<8; ++i)
+    bases.push_back("/mnt/usb"+std::to_string(i));
+  bases.push_back("/app0");
+  for(const std::string& base:bases)
+    for(const char* name:{"OpenGothic","opengothic","Gothic2","gothic2","GothicII","Gothic II",""}) {
+      const std::string dir = base+"/"+name+(*name!='\0' ? "/" : "");
+      if(hasEntry(dir,"Data") && hasEntry(dir,"_work"))
+        return dir;
+      }
+  orbis_log("no Gothic II in /data, on a USB drive or in /app0: a folder with Data and _work is needed");
+  return {};
+  }
+
 extern "C" int __wrap_main(int argc, const char** argv) {
   orbis_set_log(logLine);
   // The game writes its saves, its settings and log.txt with relative paths. On the PlayStation 4 those go to the
@@ -50,15 +79,11 @@ extern "C" int __wrap_main(int argc, const char** argv) {
   writePadKeys();
   Pad::start();
 
-  orbis::DataSearch search;
-  search.names   = {"OpenGothic","opengothic","Gothic2","gothic2","GothicII","Gothic II",""};
-  search.markers = {{"Data","data","DATA"},{"_work","_Work","_WORK"}};
-  const orbis::DataRoot root = orbis::find_data_root(search);
-
+  const std::string game = findGame();
   std::vector<std::string> args = {argc>0 && argv[0]!=nullptr ? argv[0] : "opengothic"};
-  if(root.found) {
+  if(!game.empty()) {
     args.push_back("-g");
-    args.push_back(root.path);
+    args.push_back(game);
     }
   if(const char* extra = orbis_env_get("OPENGOTHIC_ARGS")) {
     std::istringstream words(extra);

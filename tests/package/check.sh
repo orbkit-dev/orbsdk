@@ -31,7 +31,7 @@ cmake -G Ninja -S "${W}/src" -B "${W}/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCH
   && cmake --build "${W}/b" >> "${W}/log" 2>&1 || { tail -5 "${W}/log" >&2; die "the program does not build"; }
 
 expected="assets/data.txt eboot.bin sce_module/libSceFios2.prx sce_module/libc.prx sce_sys/icon0.png sce_sys/param.sfo "
-staged="$(cd "${W}/b/pkg-stage" && find . -type f ! -name '*.gp4' ! -name pkg-build.log | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')"
+staged="$(cd "${W}/b/pkg-stage/ORBS00099" && find . -type f ! -name '*.gp4' ! -name pkg-build.log | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')"
 [[ ${staged} == "${expected}" ]] || die "the package has: ${staged}
         expected: ${expected}"
 gp4="$(find "${W}/b" -name '*.gp4' | head -1)"
@@ -46,6 +46,6 @@ printf 'ok       a package has every file it needs and the program'"'"'s own\n'
 before="$(cksum < "${pkg}")"
 sleep 1; printf 'two\n' > "${W}/src/data.txt"
 cmake --build "${W}/b" >> "${W}/log" 2>&1 || die "the second build failed"
-[[ $(cat "${W}/b/pkg-stage/assets/data.txt") == two && $(cksum < "${pkg}") != "${before}" ]] \
+[[ $(cat "${W}/b/pkg-stage/ORBS00099/assets/data.txt") == two && $(cksum < "${pkg}") != "${before}" ]] \
   || die "a changed extra file did not make a new package"
 printf 'ok       a changed extra file makes a new package\n'

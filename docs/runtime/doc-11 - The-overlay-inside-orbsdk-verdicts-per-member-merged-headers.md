@@ -5,25 +5,21 @@ type: specification
 created_date: '2026-09-21 14:51'
 updated_date: '2026-09-23 09:51'
 ---
-ORB-39, ORB-58. What is left of the predecessor overlay inside orbsdk: nine archive members, each waiting on something the C library still does not do.
+What is left of the predecessor overlay inside orbsdk: the functions that replace the C library's own.
 
 orbis-compat's sources moved in from commit ff3c795 — `src/`, `crt/` and `test/` to `runtime/libc-fixes/` with its `LICENSE` (MIT), `NOTICE.md` and `LICENSING.md`; `include/` into `sysroot/headers` — together with orbsdk's own `orbis_signal.c` and `orbis_stat_paths.cpp` from `sysroot/transitional`. The move's point was the compiler: the overlay's own build used the host clang, freebsd12 and the SDK's libc++ 11, so its C++ members were compiled against libc++ 11 while being linked with libc++ 22. `scripts/build-runtimes.sh` builds all of it with the pinned LLVM, decision-15's triple and libc++ 22's headers.
 
-## The nine members, and what each is waiting for
+## The members, and why each is there
 
-ORB-19 measures them against this libc.
-
-| member | still there because |
+| member | why |
 |---|---|
-| orbis_abort_report | fd 2 goes nowhere on this console, so `abort()`, `__assert` and libc++abi's `abort_message` must say why through klog first. `__assert_fail` is kept as a second spelling for anything compiled against a glibc or musl header of its own |
+| orbis_abort_report | fd 2 goes nowhere on this console, so `abort`, `__assert` and libc++abi's `__abort_message` write to the console's log first |
 | orbis_backtrace | FreeBSD 11 keeps `backtrace(3)` in libexecinfo, which orbsdk does not build |
-| orbis_clock | the clock ids are FreeBSD's now, but the counter behind them is still the one measured in doc-8 |
-| orbis_cxa_guard | libc++abi's guard reports a false recursive initialization on this platform's thread ids |
-| orbis_mem | the memory census a failed allocation prints |
-| orbis_mmap | the direct-memory pool, **and since ORB-59 it is what every heap is served out of** (see the trap below) |
-| orbis_paths | the kernel refuses relative paths and `getcwd` answers EPERM (doc-6, ORB-19) |
-| orbis_sigev | `timer_create` with `SIGEV_THREAD` never returns on this kernel. The `sigev_notify` number the kernel accepts is musl's, which is no longer the header's, so the mapping is spelled out in the file |
-| orbis_thread | `pthread_create`'s stack floor and the reportable overflow |
+| orbis_mmap | the pool of direct memory that every heap is served from (doc-25) |
+| orbis_paths | the kernel refuses relative paths and `getcwd` answers EPERM, so each call that takes a path puts the program's directory before a relative one (doc-6) |
+| orbis_sigev | `timer_create` with `SIGEV_THREAD` never returns on this kernel (doc-24) |
+| orbis_stdout | the PlayStation 5 only: `write` to fd 1 and 2 goes to the console's log (doc-33) |
+| orbis_thread | the main thread's stack size for every thread, a signal stack, and the destructors at a thread's end |
 
 ⚠ **The trap in orbis_mmap, which cost a day.** Between ORB-58 and ORB-59 this row said "it is not
 reached any more", and that was true: it had interposed musl's `__mmap`/`__munmap`/`__madvise`, and
@@ -32,20 +28,21 @@ unreachable and a program's heap was flexible memory only, the pool that overflo
 ORB-59 closed it by giving jemalloc three weak page hooks
 (`runtime/libc/patches/0004-jemalloc-page-hooks.patch`) which this file defines:
 `__orbsdk_pages_map`, `__orbsdk_pages_unmap`, `__orbsdk_pages_owned`, forced into the link by
-`-Wl,-u,__orbsdk_pages_map`. `sysroot/headers/orbis_mmap.h` states what the provider must guarantee,
-and ORB-63 is what reporting a successful *decommit* from it cost.
+`-Wl,-u,__orbsdk_pages_map`. doc-26 has what reporting a successful
+*decommit* from it cost.
 
 ## The archive and the link
 
-The archive keeps the name `liborbis-compat.a`. `scripts/build-runtimes.sh` asserts the member count, and that script is the one place the number is stated, so a future deletion breaks the build rather than a sentence here. `liborbsdk-signal.a` and `liborbsdk-transitional.a` are gone, and so is `--whole-archive`: each member is forced into the link by name (decision-20). Measured 2026-09-23: 46 global definitions (`T`/`D`/`B`/`R`), 52 counting the weak ones.
+The archive is `liborbsdk-overrides.a`; until 2026-12-31 it had the predecessor's name, `liborbis-compat.a`. Each member
+is forced into the link by name (decision-20).
 
 ⚠ A name this archive and `libc.a` both define is safe only because the `-u` forcing pulls our member first — but if libc's member for that name also defined something else the program calls, it would be pulled for *that* name and arrive with a second definition of ours. `build-runtimes.sh` checks for exactly this, per symbol.
 
-The members that defined only `orbis_*` names — orbis_env, orbis_log, orbis_sysconf — are in liborbis (ORB-40, doc-10 *The link*), which is linked by name like any other library. The fourth, orbis_timer, has no implementation in either archive: what survives of it is `sysroot/headers/orbis_timer.h`, an empty include guard wrapping the SIGEV_THREAD measurements of 2026-08-19, which `orbis_sigev.cpp` includes.
+The functions that a program calls by name are in liborbis, which is linked like any other library (doc-10, *The link*).
 
 ## Headers
 
-`sysroot/headers` is 17 headers, and one of them still has an `#include_next`: `orbis/_types/ime_dialog.h`. `build-sysroot.sh` merges each `#include_next` with the text of the same header from the layer below, so the assembled sysroot has none (doc-10 has the layer trap).
+One header of `sysroot/headers` needs the text of the header that it replaces, `orbis/_types/ime_dialog.h`; it includes it as `ime_dialog_sdk.h` (doc-10).
 
 **A defect the move exposed:** `orbis_mmap.cpp` called `sceKernel*` without including `<orbis/libkernel.h>`. The SDK's libc++ 11 included that header from `__threading_support`, so `<atomic>` supplied the declarations by accident. libc++ 22 does not, and the include is now explicit.
 
@@ -54,9 +51,9 @@ The members that defined only `orbis_*` names — orbis_env, orbis_log, orbis_sy
 `tests/libc-fixes/check.sh` runs the overlay's own checks against the sysroot. Each one that can pass is also shown to fail when what it tests is taken away:
 
 - `declarations.c` compiles on the sysroot — `malloc_usable_size` through `<stdlib.h>`, sigevent's `SIGEV_THREAD` fields, `sa_sigaction`, `-ENODATA`, `sigaltstack`; each broke a build once. Its negative control and `sizes.c` are gone: the type sizes moved to `abi/orbis_abi.h` when the headers became FreeBSD's, asserted against the kernel with a negative control per patch (ORB-18, ORB-58).
-- All 17 headers in `sysroot/headers` are self-contained, in C or C++ as each one's contents require.
+- All headers in `sysroot/headers` are self-contained, in C or C++ as each one's contents require.
 - `runtime/crt/check-elf.sh` accepts a program and a module linked on the sysroot and refuses them without their parameter sections (ORB-36 replaced the transitional crt and `crt_abi.sh`).
-- `check-env-knobs.sh` passes, together with its self-test: every `ORBIS_*` knob goes through `orbis_env_get`.
+- No source calls `getenv` for an `ORBIS_*` variable: those go through `orbis_env_get`.
 - The direct-memory pool holds its invariants on the host — alignment, the trims and partial unmaps jemalloc does, reuse arriving zeroed, and a shadow model that refuses two overlapping live ranges. The pool was written against musl, which unmapped exactly what it was given; assuming jemalloc does the same cost a console run (ORB-59).
 - `open` in a linked program does not call `_open` (doc-21's table makes `_open` a jump to `open`, so it would recurse until the stack ends) and does reach `sceKernelOpen`.
 
@@ -66,7 +63,6 @@ Every object in an orbsdk program is built by the pinned compiler, and nothing e
 
 `ports/opengothic/build.sh` is the check: every `clang version` in the linked executable must be the pinned one, and its list of accounted prebuilt inputs is empty on purpose, so one creeping back in is visible. That script, `tests/sonic3air` and `tests/vkglcts` also fail if the build so much as names `orbis-porting-kit` or `orbis-compat`; nothing is read from either checkout any more (ORB-40, ORB-41).
 
-`orbis_stat.h` stays in `sysroot/headers`, because OpenGothic's boot probe uses its offset constants. The two functions it declares (`rawKernelFstat`, `sonyStatQword`) were defined in a deleted member and nothing in orbsdk calls them.
 
 ---
 
@@ -96,6 +92,15 @@ C library does the work:
 | orbis_signal | it replaced the libc.a members that compiled Linux's signal values in; FreeBSD's are the kernel's |
 | orbis_stat_paths | `stat` and `lstat` are the libc's, over libkernel; path anchoring stays in orbis_paths |
 | the `libc16` objects and `tools/check-wchar-link.sh` | there is no 16-bit `mbtowc` to rename |
+
+**2026-12-31.** Four more went. `tests/thread-local` checks on a console what the last two were for:
+
+| member | why it is gone |
+|---|---|
+| orbis_data | the search for a game's data directory had one user, and is in `ports/opengothic/launch.cpp` |
+| orbis_mem | it replaced `operator new` to print the free memory when an allocation failed, and did not call `std::set_new_handler`'s function as the standard wants. The pool's own log has the figures |
+| orbis_clock | it stood in for `clock_gettime` because the predecessor's headers had Linux's clock ids. FreeBSD's are the kernel's, so libkernel's own function is right |
+| orbis_cxa_guard | the predecessor's libc++abi told threads apart by a system call that fails here. The one built from source uses a mutex and a condition variable |
 
 The musl half of orbis_thread went too: it had set `__libc.threads_minus_1`, and orbsdk's libc sets
 `__isthreaded` at startup instead (doc-21).

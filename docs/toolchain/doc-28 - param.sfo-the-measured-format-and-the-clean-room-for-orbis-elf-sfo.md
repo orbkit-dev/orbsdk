@@ -139,7 +139,7 @@ failure for the sake of byte-identity would carry the defect forward under a new
 - this document, sections 1 to 4;
 - `tests/orbis-elf/sfo/` — the generator and the 24 fixtures, each an `entries.txt` (the exact
   `KEY<TAB>TYPE<TAB>MAXSIZE<TAB>VALUE` lines fed to the tool, in order), the `param.sfo` it wrote, the
-  tool's stdout as `log.txt`, and `expect.txt`;
+  tool's stdout as `log.txt` (removed on 2026-12-31), and `expect.txt`;
 - `tools/orbis-elf.py` (orbsdk's, BSD-2-Clause, itself a clean-room product of ORB-26), where the new
   subcommand goes beside `gp4`;
 - `tools/make-pkg.sh`, the call site to change, and `tests/orbis-elf/check.sh`, the test to extend;

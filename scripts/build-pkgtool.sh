@@ -19,12 +19,9 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
 die()        { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-# ⚠ THE PIN IS AN EQUIVALENCE, NOT A PREFERENCE. PkgTool.Core used to be the predecessor SDK's copy,
-# which is byte-identical to LibOrbisPkg's own v0.2 release (osx-x64, netcoreapp3.0), built from
-# upstream 72370ca. The fork's orbsdk branch is that commit plus a retarget to net10.0, and a package
-# this build writes is byte-identical to one the release binary writes from the same .gp4 and files —
-# measured for two passcodes. Moving the pin gives that up until it is measured again.
-FORK="git@github.com:orbis-ports/LibOrbisPkg.git"
+# LibOrbisPkg v0.2 (upstream 72370ca) and a retarget to .NET 10. Its packages are byte-identical to the release's; measure
+# that again when the pin moves.
+FORK="https://github.com/orbis-ports/LibOrbisPkg.git"
 FORK_BRANCH=orbsdk   # tests/pins/check.sh looks for the pin on it
 PIN=2fa9c8894cf60690e27b8e884d322bd84d1291a4
 SRC="${ORBSDK_LIBORBISPKG_SRC}"
@@ -53,7 +50,7 @@ DOTNET=()
 if command -v dotnet >/dev/null && dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
   DOTNET=(dotnet)
 elif command -v nix >/dev/null; then
-  DOTNET=(nix shell nixpkgs#dotnet-sdk_10 --command dotnet)
+  DOTNET=(nix shell "${ORBSDK_NIXPKGS}#dotnet-sdk_10" --command dotnet)
 else
   incomplete "no .NET 10 SDK: install one, or install nix (orbsdk takes it from nixpkgs#dotnet-sdk_10)"
 fi

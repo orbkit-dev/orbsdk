@@ -1,12 +1,12 @@
 opendir asks whether a directory is the top of a union stack, and fails the whole call when the
 question cannot be answered. libkernel exports no statfs — fstatfs is a thunk onto libkernel's
 _fstatfs, which answers EPERM — so every opendir on this console failed with EPERM and no program
-could list a directory (measured with tests/g1-smoke on 2026-09-22: "dir iter 0 entries, error
+could list a directory (measured on 2026-09-22: "dir iter 0 entries, error
 Operation not permitted"). There are no union mounts here, so an unanswerable question means "not a
 union stack" rather than failure. ORB-58.
 
 On the PlayStation 5 the read of a directory fails with EINVAL when the buffer is one page, 0x4000 bytes, and
-the file system's block is 0x10000 (measured with tests/prospero-runtime on 2026-12-29). The buffer there is
+the file system's block is 0x10000 (measured on 2026-12-29). The buffer there is
 at least one block. orb-ps5.2.
 
 --- a/lib/libc/gen/opendir.c

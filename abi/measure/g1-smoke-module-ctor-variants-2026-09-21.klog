@@ -1,3 +1,0 @@
-21:05:21.448 <118>module hidden   ctors by the loader 0, after __orbsdk_module_init x2 11; C "module says 42"; C++ 26 "constructed:alphabetagamma"   <- want after 11, "module says 42", 26 "constructed:alphabetagamma"
-21:05:21.647 <118>module visible  ctors by the loader 0, after __orbsdk_module_init x2 11; C "module says 42"; C++ 26 "constructed:alphabetagamma"   <- want after 11, "module says 42", 26 "constructed:alphabetagamma"
-21:05:21.647 <118>module init     ctors by the loader 11, after __orbsdk_module_init x2 11; C "module says 42"; C++ 26 "constructed:alphabetagamma"   <- want after 11, "module says 42", 26 "constructed:alphabetagamma"

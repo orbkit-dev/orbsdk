@@ -24,7 +24,7 @@ a header by path, an archive by its `-l` name. See decision-26 and doc-10.
 
 ## The ABI stamp
 
-`scripts/build-sysroot.sh` hashes every header in `usr/include` by path and content, writes the first 16 hex digits to `.orbsdk-abi` and to `orbsdk-config.cmake` as `ORBSDK_SYSROOT_ABI`. `orbis-portlib build` writes that value to `share/orbsdk/portlibs/<name>.abi` after a successful install. `cmake/orbsdk.cmake` compares every stamp in the prefix with the sysroot's and stops the configure, naming the stale portlibs and `tools/orbis-portlib.sh build --all`. The check is skipped in `try_compile` and while `orbis-portlib build` runs (`ORBSDK_PORTLIBS_UNCHECKED`, variable or environment), because a rebuild configures on a sysroot its old stamp disagrees with.
+`scripts/finish-sysroot.sh` hashes every header in `usr/include` by path and content, writes the first 16 hex digits to `.orbsdk-abi`. `orbis-portlib build` writes that value to `share/orbsdk/portlibs/<name>.abi` after a successful install. `cmake/orbsdk.cmake` compares every stamp in the prefix with the sysroot's and stops the configure, naming the stale portlibs and `tools/orbis-portlib.sh build --all`. The check is skipped in `try_compile` and while `orbis-portlib build` runs (`ORBSDK_PORTLIBS_UNCHECKED`, variable or environment), because a rebuild configures on a sysroot its old stamp disagrees with.
 
 Why headers only: a static portlib's objects depend on the layouts and constants they were compiled with, not on the sysroot's archives, which are linked into the final program. Why every header: a comment change is a false alarm that costs a rebuild; a missed layout change is decision-16's two-layouts-in-one-program failure, which links cleanly and fails on the console.
 

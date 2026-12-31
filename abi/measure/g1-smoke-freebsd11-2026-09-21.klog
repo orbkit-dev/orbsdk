@@ -1,4 +1,4 @@
-# klog, captured by the maintainer, 2026-09-21 12:10, PS4 at 192.168.50.231.
+# klog, captured by the maintainer, 2026-09-21 12:10, a PS4.
 # Program: tests/g1-smoke, title ORBS00006, orbsdk narrow ABI, x86_64-unknown-freebsd11, pinned clang 22.1.8,
 # overlay without orbis_cv_fix.o and orbis_stat.o, sysroot/transitional linked. Only the program's own lines are kept.
 12:10:28.127 <118>orbsdk G1 smoke, libc++ 220108, variant: freebsd11; without orbis_cv_fix.o orbis_stat.o

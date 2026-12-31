@@ -5,22 +5,13 @@
  * the compiler checks. Compiled by every build. A header that drifts fails the build rather than a
  * user. See ORB-3, decision-3.
  *
- * Every statement carries its SOURCE OF AUTHORITY, because the C library underneath this is going to
- * be replaced (decision-4) and a fact borrowed from the current one does not survive that. The
- * question "does this die with musl?" must be answerable by reading one word, not by remembering.
+ * Every statement says where it comes from:
  *
  *   [KERNEL]    the kernel or libkernel writes it, returns it, or refuses without it. Survives any
  *               libc, any toolchain, any triple. This is the only tier that is permanent.
  *   [SONY]      Sony's own headers or a Sony library's interface. Survives a libc change.
- *   [LIBC]      what the C library currently underneath us claims. ⚠ DIES WITH musl. Recorded so it
- *               can be found and deleted, never so it can be relied on.
- *   [HEADER]    what the headers in the include path claim right now. Asserted so a change breaks
- *               the build; expected to be deleted when the sysroot replaces them.
- *
- * Where the two agree, there is one assertion. Where they disagree — which is the whole reason the
- * predecessor overlay existed — the disagreement itself is asserted, with a message saying to delete
- * the block when it stops being true. An assertion that silently starts passing for the wrong reason
- * is worse than no assertion.
+ *   [HEADER]    what the sysroot's headers say. Asserted against the above, so that a header that changes
+ *               stops the build.
  *
  * Every number below carries the date it was measured and where. Nothing here is inferred from a
  * header that was already suspected of lying.
@@ -37,8 +28,7 @@
 /* ------------------------------------------------------------------ [KERNEL] struct stat
  *
  * The kernel is FreeBSD 9, before the 64-bit inode change that reshaped stat and dirent in FreeBSD
- * 12.0. One typedef explains every field offset difference against the musl headers the SDK ships:
- * mode_t is 16 bits here and 32 there.
+ * 12.0. mode_t is 16 bits.
  *
  * Offsets measured on the console by writing a known file and reading the raw buffer libkernel
  * fills; recorded in the predecessor tree at src/orbis_stat.cpp:30-41.
@@ -120,10 +110,7 @@ enum {
 };
 
 /* [KERNEL] PROT_READ|PROT_WRITE and MAP_PRIVATE|MAP_ANON as the FreeBSD kernel numbers them, not as
- * Linux does. The values are the kernel's and survive; what does not survive is the observation
- * that musl's allocator emits exactly this tuple (`movl $3,%edx; movl $0x1002,%ecx` at malloc+0x70
- * and __expand_heap+0x5c), which is why the interposer could claim only these two. A different libc
- * will emit different tuples and that is not a defect. */
+ * Linux does. */
 enum {
   ORBIS_ABI_PROT_RW          = 3,
   ORBIS_ABI_MAP_PRIVATE_ANON = 0x1002
@@ -155,7 +142,7 @@ _Static_assert(ORBIS_ABI_DIRECT_ALIGN % ORBIS_ABI_PAGE_SIZE == 0,
  * Measured 2026-09-22 on firmware 11.00, at PT_TLS size 0x98: the loader's block (the first module's
  * entry in the DTV at %fs:8) sat at tp-0xa0, which is round(0x98, 32) and not round(0x98, 16) + 16.
  * With p_align 8 the same program read jemalloc's thread state 0x18 bytes off and crashed in
- * pthread_mutex_lock. tests/libc/hello checks the two against each other before it allocates. */
+ * pthread_mutex_lock. tests/console checks the two against each other before it allocates. */
 enum {
   ORBIS_ABI_TLS_OFFSET_ALIGN = 32
 };
@@ -200,9 +187,7 @@ enum {
 
 /* ------------------------------------------------------------------ [KERNEL] threads
  *
- * These are scePthread's, not musl's — OpenOrbis's musl has 85 zero-byte files under
- * src/thread/ps4/ and an 8-byte empty libpthread.a, because threads were handed to libkernel
- * wholesale. So they survive the libc change (decision-9).
+ * Threads are libkernel's (decision-9).
  *
  * Measured on the console 2026-08-19, all four calls returning 0:
  *
@@ -325,18 +310,6 @@ enum {
   ORBIS_ABI_UCONTEXT_SIZE   = 0x500  /* the siginfo_t follows */
 };
 
-/* ------------------------------------------------------------------ [KERNEL] syscalls
- *
- * _umtx_op is syscall 454 and answers ENOSYS when issued directly. libkernel exports a working
- * _umtx_op at 0xd366, and ktimer_create at 0xd730.
- *
- * ⚠ Preferring libkernel's _umtx_op is NOT the default, on evidence: an A/B on the Vulkan CTS gave
- * 49/49 with a 64-bucket pthread implementation against 15 tests aborted with libkernel's. The
- * mechanism behind that is not established and the measurement stands until ORB-35 repeats it.
- * libkernel's _umtx_op itself works as a compare-and-wait (doc-8).
- */
-enum { ORBIS_ABI_SYS_UMTX_OP = 454 };
-
 /* ------------------------------------------------------------------ [HEADER] the include path as it stands today
  *
  * Below this line the assertions are about the headers currently in the include path, not about the
@@ -377,20 +350,19 @@ _Static_assert(offsetof(OrbisImeKeycode, status) == 4 && offsetof(OrbisImeKeycod
 _Static_assert(sizeof(*((OrbisImeDialogSetting *)0)->inputTextBuffer) == 2
                && sizeof(*((OrbisImeDialogSetting *)0)->title) == 2, "OrbisImeDialogSetting's text is not UTF-16");
 
-/* The four attribute types musl declared smaller than Sony writes. FreeBSD's are pointers. */
+/* Sony writes a pointer into each of these. */
 _Static_assert(sizeof(pthread_mutexattr_t)   >= sizeof(void *), "pthread_mutexattr_t undersized");
 _Static_assert(sizeof(pthread_condattr_t)    >= sizeof(void *), "pthread_condattr_t undersized");
 _Static_assert(sizeof(pthread_barrierattr_t) >= sizeof(void *), "pthread_barrierattr_t undersized");
 _Static_assert(sizeof(pthread_spinlock_t)    >= sizeof(void *), "pthread_spinlock_t undersized");
 
-/* libkernel's pthread types are FreeBSD's opaque pointers (decision-9). Until ORB-18 these pinned
- * musl's 40, 48 and 56 bytes, which libkernel accepted only because it reads the first pointer. */
+/* libkernel's pthread types are FreeBSD's opaque pointers (decision-9). */
 _Static_assert(sizeof(pthread_mutex_t)  == sizeof(void *), "pthread_mutex_t is not libkernel's pointer");
 _Static_assert(sizeof(pthread_cond_t)   == sizeof(void *), "pthread_cond_t is not libkernel's pointer");
 _Static_assert(sizeof(pthread_rwlock_t) == sizeof(void *), "pthread_rwlock_t is not libkernel's pointer");
 
 /* FreeBSD's { int state; pthread_mutex_t mutex; }. Sony's pthread_once writes one byte into the
- * first word (measured), so the 4 bytes musl gave were enough and these 16 are too. */
+ * first word (measured). */
 _Static_assert(sizeof(pthread_once_t) == 16, "pthread_once_t is not FreeBSD's — re-measure before trusting it");
 
 /* wchar_t is two languages agreeing. The SDK's C headers say `unsigned short`; clang and the
@@ -415,10 +387,7 @@ _Static_assert(SS_DISABLE == ORBIS_ABI_SS_DISABLE, "SS_DISABLE is Linux's 2 agai
 _Static_assert(SA_ONSTACK == ORBIS_ABI_SA_ONSTACK, "SA_ONSTACK is Linux's 0x08000000 again");
 _Static_assert(SA_SIGINFO == ORBIS_ABI_SA_SIGINFO, "SA_SIGINFO is Linux's 4 again — handlers lose siginfo");
 
-/* THE AGREEMENT. Until 2026-09-21 this block asserted the opposite — that the header placed
- * st_size somewhere other than 0x48 — with a message saying to delete it the day the headers became
- * correct. A corrected musl header made them correct, and since ORB-18 FreeBSD's header is the
- * kernel's own. Every field the kernel writes is where the header reads it. */
+/* Every field that the kernel writes is where the header reads it. */
 _Static_assert(sizeof(mode_t) == 2, "mode_t is not the kernel's 16 bits");
 _Static_assert(offsetof(struct stat, st_mode)   == ORBIS_ABI_STAT_MODE,   "st_mode moved");
 _Static_assert(offsetof(struct stat, st_nlink)  == ORBIS_ABI_STAT_NLINK,  "st_nlink moved");
@@ -477,7 +446,6 @@ _Static_assert(offsetof(ucontext_t, uc_mcontext.mc_fpstate) == ORBIS_ABI_UC_FPST
 _Static_assert(sizeof(mcontext_t) == ORBIS_ABI_MCONTEXT_SIZE, "mcontext_t is not the kernel's size");
 _Static_assert(sizeof(ucontext_t) == ORBIS_ABI_UCONTEXT_SIZE, "ucontext_t is not the kernel's size");
 
-/* Until ORB-18 musl's rusage was larger than what the kernel writes; FreeBSD's is the kernel's. */
 _Static_assert(sizeof(struct rusage) == ORBIS_ABI_RUSAGE_SIZE, "rusage is not the kernel's size");
 
 /* THE AGREEMENT. Until ORB-34 these asserted the opposite: the SDK's header gave Linux's signal

@@ -3,27 +3,27 @@ id: doc-16
 title: 'The compiler driver: orbis-clang and its config files'
 type: guide
 created_date: '2026-09-22 10:52'
-updated_date: '2026-09-23 09:49'
+updated_date: '2026-12-31 12:00'
 ---
 ORB-13, decision-5. The target's compile and link flags are in clang config files, and every build
 system reaches them by calling `orbis-clang`.
 
 ## What is in `<root>/bin`
 
-`scripts/build-sysroot.sh` assembles it next to the sysroot. Everything in it is relative to `bin/`,
+`scripts/build-driver.sh` assembles it next to the sysroot, for one console; for the PlayStation 5 every name starts
+with `prospero`. The programs in `toolchain/` are the same for both and read the console from their own name. Everything in it is relative to `bin/`,
 so the root can move.
 
 | file | what |
 |---|---|
 | `orbis-clang`, `orbis-clang++` | `llvm/bin/clang --config=<the config>`. `-shared` **selects** `orbis-module.cfg` and is removed from the argv; `orbis-module.cfg` supplies it again to lld (see the ⚠ below) |
-| `orbis-common.cfg` | target, `--sysroot=<CFGDIR>/../sysroot`, the four platform macros, `-fPIC -funwind-tables`, `-fuse-init-array`, and the driver options `-nostdlib -fuse-ld=lld`. **Since ORB-62 it carries no link-kind flag at all** |
+| `orbis-common.cfg` | target, `--sysroot=<CFGDIR>/../sysroot`, the four platform macros, `-fPIC -funwind-tables`, and the driver options `-nostdlib -fuse-ld=lld`. **Since ORB-62 it carries no link-kind flag at all** |
 | `orbis-exe.cfg` | `@orbis-common.cfg`, then `-pie`; then the rest of the link as `$`-options — the script, the page size, `-z nodynamic-undefined-weak`, one `$-Wl,-u,<name>` per override, the archives, ending at `crt1.o` |
-| `orbis-module.cfg` | the same with `-shared`, `$-Wl,-Bsymbolic` and `$-Wl,--no-undefined` (decision-24, ORB-71), ending at `crtlib.o`. It is the same content as `orbsdk-module.pc`; doc-15 has why each of the three flags is there |
+| `orbis-module.cfg` | the same with `-shared`, `$-Wl,-Bsymbolic` and `$-Wl,--no-undefined` (decision-24, ORB-71), ending at `crtlib.o`; doc-15 has why each of the three flags is there |
 | `orbis-exe++.cfg`, `orbis-module++.cfg` | the same plus `-include orbis_prefix.h` |
-| `orbis-pkg-config` | pkg-config on the portlibs prefix and the sysroot only; `PKG_CONFIG_PATH` is cleared |
+| `orbis-pkg-config` | pkg-config on the portlibs prefix only; `PKG_CONFIG_PATH` is cleared |
 | `orbis-cmake` | cmake with `share/orbsdk/cmake/orbsdk.cmake`; `--build`, `--install` pass through |
 | `orbis-elf` | `tools/orbis-elf.py` through `share/orbsdk/tools`, so one wrapper serves a checkout and an installed root (ORB-26) |
-| `orbis-create-fself` | the SDK's tool with `OO_PS4_TOOLCHAIN` pointed at the sysroot. ⚠ No build runs it: it survives in a checkout only as the reference side of the byte comparison in `tests/orbis-elf/check.sh`, and `package-sdk.sh` deletes it from the release (doc-18) |
 | `orbis-ar`, `orbis-ranlib`, `orbis-strip`, `orbis-nm`, `orbis-objcopy` | the pinned LLVM's tools, under names autotools and meson look for |
 | `orbis.ini` | the meson cross file: programs only, `@DIRNAME@`-relative |
 | `llvm` | a link to the pinned LLVM (ORB-37 moves it inside the root) |
@@ -61,9 +61,9 @@ only thing that states it.
 
 **The overrides come before the C library, not before the program's objects.** A `$`-option goes after
 every input, which is where the archives belong. What matters is that an override in
-`liborbis-compat.a` wins over the C library's own member of the same name, and since decision-20 that
+`liborbsdk-overrides.a` wins over the C library's own member of the same name, and since decision-20 that
 is done by naming each one `$-Wl,-u,<name>` — the name enters the undefined set before any archive is
-read, and `-lorbis-compat` is ahead of `-lc`. `orbis_paths.o`'s dynamic initialiser
+read, and `-lorbsdk-overrides` is ahead of `-lc`. `orbis_paths.o`'s dynamic initialiser
 (`std::string s_rootOverride`) still has to run before a program's constructors, which the `-u` on
 `open` guarantees by pulling the member in.
 
@@ -92,9 +92,3 @@ Measured 2026-09-22: deqp-vk built with `orbis-clang` is byte-identical to a cle
 previous toolchain file. OpenGothic's objects are identical apart from its build stamp, and its link
 is identical to the old CMake link of the same objects. Mesa, SDL2 and zlib, rebuilt from scratch
 through the cross file and the toolchain file, give the same archives.
-
-⚠ **The leading part of the config file carried `--whole-archive` and a set of loose `libc16_*.o`
-objects until 2026-09-23, and both are gone.** `--whole-archive` went with the musl-era link because
-against FreeBSD's `libc.a` it defines `abort` beside the libc's own `abort.c.o` and gives a duplicate
-symbol rather than an override (decision-20); the `libc16` objects went with the 16-bit `wchar_t` in
-ORB-58. RetroArch, once the one consumer of `orbsdk.pc`'s ordering, moved to the config in ORB-15.

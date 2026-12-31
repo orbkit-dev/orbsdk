@@ -1,1 +1,0 @@
-APP_TYPE : Integer(4/4) = 0x00000001

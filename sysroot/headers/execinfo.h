@@ -1,17 +1,7 @@
-// Copyright © 2026 Mikołaj Mikołajczyk
-// SPDX-License-Identifier: MIT
-/* backtrace(3), which neither FreeBSD's base libc nor the SDK's musl ships, although the platform
- * can do it.
+/* Copyright (c) 2026 Mikołaj Mikołajczyk
+ * SPDX-License-Identifier: MIT
  *
- * FreeBSD keeps backtrace(3) in libexecinfo, a separate port, and there is no execinfo.h in the
- * pinned source at all; musl had none by design. So code written against glibc fails to compile
- * here - and the crash handlers that would have used it are exactly what this port keeps needing.
- * The unwinder itself is present: libunwind.a defines _Unwind_Backtrace (NOT libc++.a, which
- * defines none of the _Unwind_* names - checked with llvm-nm over all three, ORB-64), the
- * implementation is runtime/libc-fixes/src/orbis_backtrace.c, and the build already
- * compiles with -funwind-tables.
- *
- * ⚠ Addresses only. There is no symbolisation on this console; resolve them against the ELF.
+ * backtrace(3), which FreeBSD has in a library of its own. Addresses only: a console has no symbols.
  */
 #ifndef _EXECINFO_H
 #define _EXECINFO_H
@@ -20,19 +10,14 @@
 extern "C" {
 #endif
 
-/// Fills \p buffer with up to \p size return addresses, innermost first, and returns how many.
+/* Up to `size` return addresses, innermost first. Returns how many. */
 int backtrace(void **buffer, int size);
 
-/// Writes one address per line to \p fd. Never allocates, so it is usable after a fault.
+/* One address in each line. Allocates nothing. */
 void backtrace_symbols_fd(void *const *buffer, int size, int fd);
 
-/// malloc()s an array of strings, as glibc does. Prefer backtrace_symbols_fd in a crash handler.
+/* An array of strings from malloc(). */
 char **backtrace_symbols(void *const *buffer, int size);
-
-/// backtrace() with control over how many of the innermost frames to drop - backtrace() skips its
-/// own, a crash handler usually wants to skip the signal trampoline too. Not part of the glibc API;
-/// exported because the archive exports it either way and a hidden export is worse than a named one.
-int orbis_unwind_collect(void **buffer, int size, int skip);
 
 #ifdef __cplusplus
 }

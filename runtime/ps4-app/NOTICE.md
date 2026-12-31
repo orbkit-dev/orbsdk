@@ -1,4 +1,4 @@
 # ps4-app: provenance
 
-`ps4_app.cpp` is orbis-compat's `optional/ps4_app.cpp` at ff3c795, MIT (see `LICENSE`). Its header,
-`ps4_app.h`, is in `sysroot/headers`. ORB-40.
+`ps4_app.cpp` and `sysroot/headers/ps4_app.h` began as orbis-compat's at ff3c795, by the same author, under the MIT
+licence (`LICENSE`).

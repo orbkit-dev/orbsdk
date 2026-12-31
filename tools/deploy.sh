@@ -11,13 +11,13 @@
 #   --name   what the package is; name the build exactly (<what>-<title>-<tag>-<HHMM>)
 #   --also   an extra file, as <local>:<remote>; verified byte for byte when under 1 MiB AND not a
 #            SELF, by size otherwise - GoldHEN's FTP decrypts a SELF on the way back (see below)
-#   --host   console address (default: scripts/env.sh's ORBSDK_CONSOLE)
+#   --host   console address (default: ORBIS_CONSOLE)
 set -euo pipefail
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 
 # GNU stat, then BSD stat.
-orbis_size() { stat -c%s "$1" 2>/dev/null || stat -f%z "$1"; }
+orbis_size() { stat -Lc%s "$1" 2>/dev/null || stat -Lf%z "$1"; }
 
 PKG=""; NAME=""; HOST="${ORBSDK_CONSOLE}"; PORT="${ORBIS_FTP_PORT:-2121}"
 ALSO=()
@@ -28,13 +28,14 @@ while [[ $# -gt 0 ]]; do
     --name) NAME="$2"; shift 2 ;;
     --host) HOST="$2"; shift 2 ;;
     --also) ALSO+=("$2"); shift 2 ;;
-    -h|--help) sed -n '5,12p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) orbsdk_usage "$0"; exit 0 ;;
     *) echo "!! unknown argument: $1" >&2; exit 1 ;;
   esac
 done
 
 die() { echo "!! $*" >&2; exit 1; }
 command -v lftp >/dev/null || die "lftp is required"
+[[ -n "${HOST}" ]] || die "no console: give --host <ip> or set ORBIS_CONSOLE"
 
 REMOTE=""
 if [[ -n "${PKG}" ]]; then
@@ -96,7 +97,7 @@ verify_bytes() {
   echo "   verified: identical byte for byte"
 }
 
-for spec in "${ALSO[@]}"; do
+for spec in ${ALSO[@]+"${ALSO[@]}"}; do
   l="${spec%%:*}"; r="${spec#*:}"
   [[ -f "$l" ]] || die "no such file: $l"
   put "$l" "$r"

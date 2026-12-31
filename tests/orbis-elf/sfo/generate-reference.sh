@@ -23,11 +23,11 @@ OUT="${1:?usage: generate-reference.sh <out-dir>}"; rm -rf "$OUT"; mkdir -p "$OU
 mkcase() {
   local name="$1" d="$OUT/$1" rc=0
   mkdir -p "$d"; : > "$d/entries.txt"
-  "$PT" sfo_new "$d/param.sfo" > "$d/log.txt" 2>&1 || rc=$?
+  "$PT" sfo_new "$d/param.sfo" >/dev/null 2>&1 || rc=$?
   while IFS=$'\t' read -r k t m v; do
     [[ -z $k ]] && continue
     printf '%s\t%s\t%s\t%s\n' "$k" "$t" "$m" "$v" >> "$d/entries.txt"
-    "$PT" sfo_setentry "$d/param.sfo" "$k" --type "$t" --maxsize "$m" --value "$v" >> "$d/log.txt" 2>&1 || { rc=$?; echo "rc=$rc on $k" >> "$d/log.txt"; }
+    "$PT" sfo_setentry "$d/param.sfo" "$k" --type "$t" --maxsize "$m" --value "$v" >/dev/null 2>&1 || rc=$?
   done
   echo "$rc" > "$d/exit.txt"
 }

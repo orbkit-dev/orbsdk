@@ -1,8 +1,7 @@
 # What the move to beads left behind: the old Backlog.md task files, local only. See decision-33.
 .backlog/
 
-# Build output. The repositories this one replaces leaked .o files, .elf/.oelf products and 38 run
-# logs into their trees; this is the moment that costs nothing to prevent.
+# Build output
 build/
 build-*/
 _build/
@@ -21,17 +20,6 @@ eboot.bin
 # Console and build logs
 *.log
 logs/
-build-ps4-logs/
-
-# Fetched inputs. LLVM, FreeBSD source and the OpenOrbis release are pinned by version and fetched,
-# never vendored. See decision-8.
-.cache/
-downloads/
-
-# The assembled sysroot is output. Note that `sysroot/` itself is SOURCE — the recipes that build the
-# headers, libc, crt, runtimes, stubs and liborbis — so only the staging directory is ignored.
-sysroot/_stage/
-out/
 
 # Editors and hosts
 .DS_Store

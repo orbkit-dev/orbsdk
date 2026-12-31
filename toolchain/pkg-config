@@ -1,0 +1,7 @@
+#!/bin/sh
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
+# pkg-config that sees the portlibs and nothing of the computer it runs on. ORBSDK_PORTLIBS overrides their place.
+d=$(cd "$(dirname "$0")/.." && pwd)
+PKG_CONFIG_LIBDIR="${ORBSDK_PORTLIBS:-$d/portlibs}/lib/pkgconfig" PKG_CONFIG_PATH= PKG_CONFIG_SYSROOT_DIR= exec pkg-config "$@"

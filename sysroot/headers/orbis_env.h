@@ -1,14 +1,9 @@
-// Copyright © 2026 Mikołaj Mikołajczyk
-// SPDX-License-Identifier: MIT
-//
-// getenv() for an image that is not the one the operator's env file was applied to.
-//
-// ⚠ USE THIS INSTEAD OF getenv() FOR ANY KNOB A LOADABLE MODULE MIGHT READ. The SDK's libc is a
-// static musl archive, so an executable and every .prx it loads carry their own `environ`;
-// setenv() in one is invisible to the others. src/orbis_env.cpp has the measurement that
-// established it and the reason nobody hit it until a core needed a knob.
-//
-// Answers from the process's own environment first, so anything genuinely set still wins.
+/* Copyright (c) 2026 Mikołaj Mikołajczyk
+ * SPDX-License-Identifier: MIT
+ *
+ * A setting from the environment, else from /data/orbis-env.txt. A program and each module that it loads have their own
+ * C library and so their own environment; the file is what they share.
+ */
 #ifndef ORBIS_ENV_H
 #define ORBIS_ENV_H
 
@@ -16,10 +11,11 @@
 extern "C" {
 #endif
 
-const char* orbis_env_get(const char* name);
+/* Null when neither has it. The file is read once: KEY=VALUE lines, and '#' starts a comment line. */
+const char *orbis_env_get(const char *name);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif  // ORBIS_ENV_H
+#endif /* ORBIS_ENV_H */

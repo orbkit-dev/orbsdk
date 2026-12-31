@@ -9,8 +9,7 @@ tags:
   - prospero
   - measurement
 ---
-**Status: measured on firmware 13.60, 2026-12-29, one run on one console.** This is question P2 of `plan.md`
-section 9.
+**Status: measured on firmware 13.60, 2026-12-29, one run on one console.** It answered question P2 of the plan.
 
 **The PlayStation 5 uses the PlayStation 4's structures and numbers**, so one set of FreeBSD 11.4 headers serves both
 (decision-3). `abi/prospero_abi.h` has the numbers. `scripts/build-sysroot.sh` compiles it, and

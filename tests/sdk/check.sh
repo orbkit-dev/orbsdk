@@ -77,22 +77,22 @@ printf 'ok       hello: ELF and eboot.bin from the installed SDK equal the check
 #    is pinned by ORBSDK_BUILD_DATE.
 (( PRODUCTS )) || exit 0
 PW="${WORK}/products"
-OUTS=(tests/g1-smoke/build/g1smoke.elf tests/g1-smoke/build/eboot.bin tests/g1-smoke/build/g1mod.prx
-      tests/g1-smoke/build/g1probe.prx
+CT="${PW}/orbsdk-console-test/orbis"
+OUTS=("${CT}/test.elf" "${CT}/eboot.bin" "${CT}/testmod.prx" "${CT}/importer.prx"
       "${PW}/orbsdk-examples/hello/hello" "${PW}/orbsdk-examples/hello/eboot.bin"
       "${PW}/orbsdk-examples/triangle/triangle" "${PW}/orbsdk-examples/triangle/eboot.bin"
       "${PW}/opengothic-orbis/opengothic/Gothic2Notr.elf" "${PW}/opengothic-orbis/opengothic/eboot.bin")
 build_products() {  # $1: label; the rest: the environment
   local label="$1"; shift
-  rm -rf "${PW}" "${ORBSDK_ROOT}/tests/g1-smoke/build"
-  for t in tests/g1-smoke tests/examples ports/opengothic; do
+  rm -rf "${PW:?}"
+  for t in tests/console tests/examples ports/opengothic; do
     env -i HOME="${HOME}" ORBSDK_WORK="${PW}" "ORBSDK_BUILD_DATE=2000-01-01 00:00" "$@" \
       "${BASH}" "${ORBSDK_ROOT}/${t}/build.sh" > "${WORK}/${label}-${t##*/}.log" 2>&1 \
       || { tail -5 "${WORK}/${label}-${t##*/}.log" >&2; die "${t} does not build ${label}"; }
   done
   mkdir -p "${WORK}/${label}"
   local i=0
-  for f in "${OUTS[@]}"; do cp "$(cd "${ORBSDK_ROOT}" && realpath "${f}")" "${WORK}/${label}/${i}"; i=$((i+1)); done
+  for f in "${OUTS[@]}"; do cp "${f}" "${WORK}/${label}/${i}"; i=$((i+1)); done
 }
 build_products installed PATH="${PATH}" ORBIS_SDK="${ROOT}"
 build_products checkout PATH="${PATH}"
@@ -101,4 +101,4 @@ for f in "${OUTS[@]}"; do
   cmp -s "${WORK}/installed/${i}" "${WORK}/checkout/${i}" || die "$(basename "${f}") differs between the installed SDK and the checkout"
   i=$((i+1))
 done
-printf 'ok       smoke, hello, triangle, OpenGothic: ELF and eboot.bin from ORBIS_SDK alone equal the checkout build\n'
+printf 'ok       console test, hello, triangle, OpenGothic: ELF and eboot.bin from ORBIS_SDK alone equal the checkout build\n'

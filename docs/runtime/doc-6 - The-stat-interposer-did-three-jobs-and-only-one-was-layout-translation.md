@@ -15,7 +15,7 @@ for the ORB-45 record of what the SDK's musl did with `struct stat`.
 
 ## The rule, in today's form
 
-A member of `liborbis-compat.a` is pulled in because a `-Wl,-u,<name>` names one of its symbols
+A member of `liborbsdk-overrides.a` is pulled in because a `-Wl,-u,<name>` names one of its symbols
 (decision-20). So removing an override means removing that name from the `OVERRIDE` array in
 `scripts/build-sysroot.sh` — and **every other symbol that member defined then falls through to
 whatever comes next on the link line.** Before you remove one:
@@ -29,7 +29,7 @@ which retires these overrides one at a time, is where it will be sprung if anywh
 
 ⚠ **And the converse, found live in ORB-64:** `orbis_abort_report.c` defined `abort_message` while
 libc++abi 22 calls `__abort_message`, so the override had never been reached at all. A name that is
-*almost* right binds to nothing and reports nothing. Both spellings are in `OVERRIDE` now.
+*almost* right binds to nothing and reports nothing.
 
 ## What sprang it (ORB-1 4b, hardware, 2026-09-21)
 
@@ -107,10 +107,10 @@ With FreeBSD's `lib/libc` over libkernel:
   functions agree, so `fnmatch` and `regcomp` need no renamed copy.
 - **What survives is the part that was never about layout: path anchoring**, in
   `runtime/libc-fixes/src/orbis_paths.cpp`, because the kernel still refuses a relative path and
-  `getcwd` still answers EPERM (re-measured 2026-09-22 on the new libc, ORB-19). `llvm-nm
-  --defined-only` on `liborbis-compat.a` today gives the whole survivor set: `open`, `open64`,
-  `unlink`, `rename`, `stat`, `lstat`. `fstatat` is no longer among them — it is FreeBSD's libc's now,
-  not an override.
+  `getcwd` still answers EPERM (re-measured 2026-09-22 on the new libc, ORB-19). Until 2026-12-31 only `open`, `unlink`,
+  `rename`, `stat` and `lstat` did it, so `std::filesystem::create_directory` failed on a relative path that `open`
+  accepted. Now every call of the C library that takes a path does: also `mkdir`, `rmdir`, `access`, `chmod`,
+  `truncate`, `utimes`, `fchmodat` and `utimensat`.
 - The smoke test's `stat_rd` line no longer calls `__map_file`, which was musl's internal. It opens the
   file, reads `st_size` with `fstat` and maps that many bytes — the same question, asked of the C
   library that is actually there.

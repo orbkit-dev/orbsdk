@@ -12,9 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* dEQP's deMemory.c. ⚠ NOT THROUGH <stdlib.h>, WHICH IS WHERE IT USED TO BE FOUND: musl declared it
-   there, FreeBSD declares it in <malloc_np.h>, and jemalloc defines it either way (ORB-58). A port
-   that included <stdlib.h> alone and compiled is a port that will not compile here. */
+/* dEQP's deMemory.c. FreeBSD declares it in <malloc_np.h> and not in <stdlib.h>. */
 static size_t usable(void *p)
 {
     return malloc_usable_size(p);

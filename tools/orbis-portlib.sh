@@ -7,7 +7,9 @@
 #   tools/orbis-portlib.sh list
 #   tools/orbis-portlib.sh show <name>
 #   tools/orbis-portlib.sh build <name>|--all     build on the current sysroot, install, stamp
-#   tools/orbis-portlib.sh check <name>|--all     the prefix matches the recipe and the sysroot ABI
+#   tools/orbis-portlib.sh check <name>|--all [--pinned]
+#                                                 the prefix matches the recipe and the sysroot ABI; --pinned: and
+#                                                 was built from the commit that the recipe pins, unchanged
 #
 # Recipes are ports/<name>.recipe. Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 set -uo pipefail
@@ -21,7 +23,7 @@ PREFIX="${ORBSDK_PORTLIBS}"
 STAMPS="${PREFIX}/share/orbsdk/portlibs"
 TOOLCHAIN="${ORBSDK_TOOLCHAIN}"
 # The build lines read these.
-export ORBSDK_TARGET ORBSDK_ROOT ORBSDK_WORK ORBSDK_PORTLIBS ORBSDK_MESA_SRC ORBSDK_MESA_BUILD ORBSDK_SDL2_SRC ORBSDK_SYSROOT
+export ORBSDK_TARGET ORBSDK_ROOT ORBSDK_TOOLCHAIN ORBSDK_NIXPKGS ORBSDK_WORK ORBSDK_PORTLIBS ORBSDK_MESA_SRC ORBSDK_MESA_BUILD ORBSDK_SDL2_SRC ORBSDK_SYSROOT
 
 ok()  { printf '  ok       %s\n' "$*"; }
 err() { printf '  FAILED   %s\n' "$*" >&2; RC=1; }
@@ -34,8 +36,16 @@ recipe() { local f="$REG/$1.recipe"; [[ -f $f ]] || { echo "no recipe ports/$1.r
 # A recipe with a targets: line is only for those consoles.
 for_target() { local t; t="$(rget "$REG/$1.recipe" targets)"; [[ -z $t || " $t " == *" ${ORBSDK_TARGET} "* ]]; }
 names() { local n; while read -r n; do if for_target "$n"; then printf '%s\n' "$n"; fi; done < <((cd "$REG" && ls ./*.recipe 2>/dev/null | sed 's|^\./||; s|\.recipe$||') | LC_ALL=C sort); }
+# What the sources of a recipe are at, for the stamp: a commit, and "-changed" when the checkout has changes.
+source_state() {
+  local f="$1" src owner
+  owner="$(rget "$f" built-by)"; [[ -z $owner ]] || f="$REG/$owner.recipe"
+  [[ -n $(rget "$f" pin) ]] || { rget "$f" version; return; }
+  src="$(eval "printf '%s' \"$(rget "$f" source)\"")"
+  printf '%s%s\n' "$(git -C "$src" rev-parse HEAD)" "$([[ -z $(git -C "$src" status --porcelain --untracked-files=no) ]] || echo -changed)"
+}
 abi() {
-  [[ -s ${ORBSDK_SYSROOT}/.orbsdk-abi ]] || { echo "no sysroot ABI stamp; run scripts/build-sysroot.sh" >&2; exit 4; }
+  [[ -s ${ORBSDK_SYSROOT}/.orbsdk-abi ]] || { echo "no sysroot ABI stamp; run scripts/build-sdk.sh" >&2; exit 4; }
   cat "${ORBSDK_SYSROOT}/.orbsdk-abi"
 }
 
@@ -74,16 +84,13 @@ build_one() {
   while IFS= read -r line; do
     [[ -n $line ]] || continue
     printf '   %s\n' "$line"
-    # ⚠ THE ONE ESCAPE FROM THE STALE-ABI CHECK, and it has to be here: cmake/orbsdk.cmake raises a
-    # FATAL_ERROR when a portlib's stamp does not match the sysroot, which is exactly the state a
-    # portlib is in WHILE it is being rebuilt onto a new sysroot. Set only for the recipe's own
-    # commands, never exported.
+    # cmake/orbsdk.cmake refuses portlibs of another sysroot, and that is what these are until they are rebuilt.
     ORBSDK_PORTLIBS_UNCHECKED=1 bash -c "set -euo pipefail; $line" </dev/null || { err "$name: $line"; return 1; }
   done < <(rlist "$f" build)
   mkdir -p "$STAMPS"
   local n; while read -r n; do
     if [[ $n == "$name" || $(rget "$REG/$n.recipe" built-by) == "$name" ]]; then
-      { abi; echo "target: ${ORBSDK_TARGET}"; } > "$STAMPS/$n.abi"; ok "$n stamped with sysroot ABI $(abi)"; BUILT+="$n "
+      { abi; echo "target: ${ORBSDK_TARGET}"; echo "source: $(source_state "$REG/$n.recipe")"; } > "$STAMPS/$n.abi"; ok "$n stamped with sysroot ABI $(abi)"; BUILT+="$n "
     fi
   done < <(names)
 }
@@ -91,6 +98,8 @@ build_one() {
 cmd_build() {
   mkdir -p "$PREFIX"
   if [[ $1 == --all ]]; then
+    # Into an empty prefix, so that no file of an earlier version stays in it.
+    rm -rf "${PREFIX:?}"/{bin,include,lib,share}
     local n; for n in $(names); do build_one "$n" || break; done
   else
     build_one "$1"
@@ -104,7 +113,7 @@ cmd_build() {
 check_resolves() {
   local name="$1" f="$2" pkg d v out e bad
   pkg="$(rget "$f" find-package)"; [[ -n $pkg ]] || return 0
-  mapfile -t vars < <(rlist "$f" resolves)
+  local vars=(); while IFS= read -r v; do vars+=("$v"); done < <(rlist "$f" resolves)
   (( ${#vars[@]} )) || return 0
   d="$TMPROOT/resolve.$name"; mkdir -p "$d"
   { echo 'cmake_minimum_required(VERSION 3.16)'; echo 'project(orbsdk_portlib_resolve C)'
@@ -127,8 +136,8 @@ check_resolves() {
 }
 
 check_one() {
-  local name="$1" f p n=0 missing=0 want got vf src pin head stamp tgt
-  f="$(recipe "$name")"
+  local name="$1" f p n=0 missing=0 want got vf src pin stamp tgt
+  f="$(recipe "$name")" || exit 2
   printf '== check %s\n' "$name"
   while read -r p; do
     [[ -n $p ]] || continue; n=$((n+1))
@@ -146,13 +155,15 @@ check_one() {
   else ok "$name: built on this sysroot's ABI"; fi
   # A stamp without a target is from before ORB-96, when there was one.
   tgt="$(sed -n 's/^target: //p' "$STAMPS/$name.abi" 2>/dev/null || true)"
-  [[ ${tgt:-orbis} == "${ORBSDK_TARGET}" ]] || err "$name: built for ${tgt:-orbis}, and the target is ${ORBSDK_TARGET}"
+  [[ ${tgt} == "${ORBSDK_TARGET}" ]] || err "$name: built for ${tgt:-an unknown target}, and the target is ${ORBSDK_TARGET}"
   check_resolves "$name" "$f"
-  # A moved checkout is information, not a failure: the recipe may have aged.
-  pin="$(rget "$f" pin)"; src="$(eval printf '%s' "\"$(rget "$f" source)\"" 2>/dev/null || true)"
-  if [[ -n $pin && -d $src/.git || -n $pin && -f $src/.git ]]; then
-    head="$(git -C "$src" rev-parse HEAD 2>/dev/null || true)"
-    [[ $head == "$pin" ]] || printf '  note     %s: the checkout is at %s, the recipe was written against %s\n' "$name" "${head:0:12}" "${pin:0:12}"
+  # During work on a fork its checkout is ahead of the pin, so only --pinned makes this a failure.
+  local owner; owner="$(rget "$f" built-by)"
+  if [[ -n $owner ]]; then pin="$(rget "$REG/$owner.recipe" pin)"; else pin="$(rget "$f" pin)"; fi
+  src="$(sed -n 's/^source: //p' "$STAMPS/$name.abi" 2>/dev/null || true)"
+  if [[ -n $pin && $src != "$pin" ]]; then
+    if (( PINNED )); then err "$name: built from ${src:-an unknown commit}, the recipe pins $pin"
+    else printf '  note     %s: built from %s, the recipe pins %s\n' "$name" "${src:-an unknown commit}" "${pin:0:12}"; fi
   fi
 }
 
@@ -166,19 +177,8 @@ check_unclaimed() {
   if [[ -n $extra ]]; then printf '  note     in the prefix and claimed by no recipe:%s\n' "$extra"; else ok "every archive and .pc in the prefix is claimed"; fi
 }
 
-# The sysroot must not answer a question the prefix answers. A portlib is authoritative only when
-# nothing else replies first, and the sysroot always replies first: its usr/include is on the default
-# include path because of --sysroot and its usr/lib on the default library path, while the prefix
-# reaches a compile only as an -I and a -L, through find_package or pkg-config. So a path in both
-# trees belongs to the sysroot for every build that does not ask by name, and the prefix's copy is
-# decoration.
-#
-# ⚠ THIS IS NOT A STYLE RULE, IT IS ORB-74 WRITTEN AS A TEST. The sysroot carried the SDK's SDL2
-# 2.0.9 beside this prefix's 2.32.10 — 89 headers, not one of them identical, plus libSDL2.a in both
-# trees. `#include <SDL2/SDL.h>` with -lSDL2 compiled and linked clean against the older pair, and
-# nothing objected: both trees were complete, so the ABI stamp (decision-17) hashed consistently,
-# find_package(SDL2) resolved inside the prefix, and only a version macro told the two apart. The
-# check is deliberately by path rather than by name, because the next one will not be SDL.
+# No file may be in both the sysroot and the prefix: the compiler would silently take the sysroot's. Compared by path,
+# whatever library it belongs to. decision-26.
 check_shadow() {
   local rel s hdr=0 lib=0 shown=0 n same
   if [[ -d $PREFIX/include ]]; then
@@ -217,10 +217,12 @@ cmd_check() {
   return "$RC"
 }
 
+PINNED=0
+if [[ ${1:-} == check && ${3:-} == --pinned ]]; then PINNED=1; set -- "$1" "$2"; fi
 case "${1:-}" in
   list)  cmd_list ;;
   show)  [[ $# -eq 2 ]] || exit 2; cmd_show "$2" ;;
   build) [[ $# -eq 2 ]] || exit 2; cmd_build "$2" ;;
   check) [[ $# -eq 2 ]] || exit 2; cmd_check "$2" ;;
-  *)     sed -n '5,12p' "$0"; exit 2 ;;
+  *)     orbsdk_usage "$0"; exit 2 ;;
 esac

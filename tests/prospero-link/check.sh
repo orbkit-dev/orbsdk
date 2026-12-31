@@ -16,7 +16,7 @@ die() { printf 'FAILED  %s\n' "$*" >&2; RC=1; }
 ok()  { printf 'ok       %s\n' "$*"; }
 LIB="${ORBSDK_SYSROOT}/usr/lib"; CC="${ORBSDK_BIN}/prospero-clang"
 [[ -x ${CC} && -f ${LIB}/crt1.o && -f ${LIB}/libkernel.so ]] \
-  || { printf 'INCOMPLETE  no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sysroot.sh\n' >&2; exit 4; }
+  || { printf 'INCOMPLETE  no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sdk.sh\n' >&2; exit 4; }
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 export ORBSDK_TARGET
 

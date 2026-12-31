@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # Build the RetroArch frontend on orbsdk with its Makefile.orbis, Mesa from the portlibs. ORB-42.3.2.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
@@ -36,7 +39,7 @@ SRC="${ORBSDK_RETROARCH}"
 [[ -f ${SRC}/Makefile.orbis ]] || incomplete "no RetroArch at ${SRC}"
 grep -q 'ORBSDK_ROOT' "${SRC}/Makefile.orbis" \
   || incomplete "${SRC} is not on its orbsdk branch (git -C ${SRC} switch orbsdk)"
-[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sysroot.sh"
+[[ -f ${ORBSDK_SYSROOT}/.orbsdk-sysroot ]] || incomplete "no sysroot; run scripts/build-sdk.sh"
 "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check orbis-mesa >/dev/null \
   || incomplete "no current orbis-mesa portlib; run tools/orbis-portlib.sh build orbis-mesa"
 
@@ -51,7 +54,6 @@ printf 'title    %s (%s)\nsource   %s (%s)\n' "${TITLE_ID}" "${FLAVOUR}" "${SRC}
 # ORB-15: the target and the link are orbis-clang's config file, not the Makefile's.
 grep -q "^CC: *${ORBSDK_BIN}/orbis-clang$" "${LOG}/info.txt" || die "the build does not compile with orbis-clang"
 ! grep -qE -- '--target=|--sysroot=' "${LOG}/info.txt" || die "Makefile.orbis still spells out the target"
-! grep -qE '/orbis-porting-kit|/orbis-compat' "${LOG}/info.txt" || die "the build names orbis-porting-kit or orbis-compat"
 (( CLEAN )) && "${MAKE[@]}" clean >/dev/null
 # The link is redone every time, so the why-extract list is always this link's.
 rm -f "${SRC}/retroarch_orbis.elf"

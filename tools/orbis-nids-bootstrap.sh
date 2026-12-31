@@ -40,7 +40,7 @@ done
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-[[ -x ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang ]] || incomplete "no ${ORBSDK_TARGET}-clang; run scripts/build-sysroot.sh"
+[[ -x ${ORBSDK_BIN}/${ORBSDK_TARGET}-clang ]] || incomplete "no ${ORBSDK_TARGET}-clang; run scripts/build-sdk.sh"
 if [[ ${ORBSDK_TARGET} == prospero ]]; then
   [[ -n ${DUMP} && ${#FIRMWARE[@]} -gt 0 ]] || { sed -n '15,18p' "$0" >&2; exit 2; }
   [[ -d ${DUMP}/system/common/lib && -d ${DUMP}/system_ex/common_ex/lib ]] || incomplete "no PS5 modules in ${DUMP}"

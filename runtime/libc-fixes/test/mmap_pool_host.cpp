@@ -3,12 +3,8 @@
 //
 // The direct-memory pool's block list, exercised on the host. ORB-59.
 //
-// ⚠ WHY THIS EXISTS. The pool was written against musl's allocator, which always unmapped the exact
-// base and length it had been given. jemalloc does not: it shrinks a huge allocation in place by
-// unmapping the tail, and pages_trim unmaps the head or the tail of a mapping it has just made. That
-// assumption cost a console run, and a console run costs a person's time - so the block list is
-// tested here, where a carve-out is an anonymous mmap and the shadow model below checks, after every
-// operation, the one invariant that matters: no two live ranges overlap.
+// jemalloc unmaps the head or the tail of a mapping, and not only the whole. A shadow model checks after every operation
+// that no two live ranges overlap.
 //
 //   cc -std=c++17 mmap_pool_host.cpp -o mmap_pool_host && ./mmap_pool_host
 //
@@ -72,17 +68,17 @@ int     sceKernelUsleep(unsigned int usec) { (void)usec; return 0; }
 
 // The pool logs through these; the test prints them, because a refusal is a result.
 static unsigned g_logged = 0;
+extern "C" int __orbsdk_pages_owned(const void *);
 extern "C" void orbis_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 extern "C" void orbis_log(const char *fmt, ...) {
+  // The program's log may allocate, so the pool must not hold its lock here.
+  if (__orbsdk_pages_owned(nullptr)) abort();
   va_list ap; va_start(ap, fmt);
   fputs("    pool: ", stdout); vprintf(fmt, ap); fputc('\n', stdout);
   va_end(ap);
   ++g_logged;
 }
 extern "C" int orbis_log_enabled(void) { return 1; }
-// The pool asks whether the direct page source is on; on the host it always is.
-extern "C" const char *orbis_env_get(const char *name) { (void)name; return nullptr; }
-namespace orbis { void memCensus(const char *) {} }
 
 #include "../src/orbis_mmap.cpp"   // NOLINT: the block list is TU-local by design
 
@@ -122,7 +118,7 @@ void check_disjoint(const char *where) {
 void *pool_map(size_t len) {
   void *p = __orbsdk_pages_map(len, 1);
   if (p == nullptr) return nullptr;
-  if (((uintptr_t)p & (JemallocChunkAlign - 1)) != 0) fail("a mapping is not chunk aligned");
+  if (((uintptr_t)p & (DirectAlign - 1)) != 0) fail("a mapping is not chunk aligned");
   g_live.push_back({(uintptr_t)p, (len + Page - 1) & ~(size_t)(Page - 1)});
   return p;
 }
@@ -155,7 +151,7 @@ bool all(const void *p, size_t n, unsigned char v) {
 }  // namespace
 
 int main(void) {
-  const size_t Chunk = (size_t)JemallocChunkAlign;
+  const size_t Chunk = (size_t)DirectAlign;
 
   // 1. A fresh mapping is chunk aligned, zero filled and writable.
   {

@@ -46,6 +46,7 @@ Each patch cites the measurement behind it. `abi/check.sh` reverses each patch o
 | 0003 `sys/errno.h` ENODATA 9919 | Linux/XSR code needs the name; 9919 is libc++'s own fallback value (ORB-47) |
 | 0004 `math.h` INFINITY/NAN only if undefined | clang's `<float.h>` defines them too; the redefinition warning breaks `-Werror` |
 | 0005 `sys/cdefs.h` `_Alignof` not a macro in C++ | FreeBSD defines `_Alignof(x)` as a function-like macro, and clang has an `_Alignof` of its own in C++. libc++'s C++03 branch defines `_LIBCPP_ALIGNOF(...)` as `_Alignof(__VA_ARGS__)` and calls it with a template-id, so the comma inside the template argument list splits the macro's arguments and `<type_traits>` fails to compile at `-std=c++98`. One of the four defects only a console-era rebuild found (decision-22), and the cause of seven of ORB-60's regressed libretro cores |
+| 0007 `sys/_cpuset.h` CPU_MAXSIZE 128 | libkernel's processor sets have 16 bytes, not 32 (doc-8) |
 
 FreeBSD is the third of the sysroot's four header layers, under orbsdk's own and liborbis's and above the SDK's non-libc directories; doc-10 has the layers and the trap in merging them.
 
@@ -53,11 +54,11 @@ Every correction written for musl that FreeBSD already gets right was deleted: `
 
 The two header-level interposers were deleted as well — they could not coexist with a libc that defines the real functions: the `sysctl`/`sysctlbyname` inline stubs in `sys/sysctl.h`, and the `#define sysconf orbis_sysconf` in `unistd.h`. They reported six CPUs where musl said one. That policy has to come back inside the libc (ORB-19).
 
-A third was renamed rather than deleted: `sys/umtx.h`, orbsdk's own `_umtx_op` for Mesa, became `orbis_umtx.h` and nothing includes it. Mesa now reaches libkernel's `_umtx_op` through FreeBSD's `sys/umtx.h`. The A/B between the two is ORB-35, and Mesa's build is ORB-58.
+A third was renamed rather than deleted: `sys/umtx.h`, orbsdk's own `_umtx_op` for Mesa, became `orbis_umtx.h`, which nothing included; it was removed on 2026-12-31. Mesa now reaches libkernel's `_umtx_op` through FreeBSD's `sys/umtx.h`. The A/B between the two is ORB-35, and Mesa's build is ORB-58.
 
 ## The libc build
 
-`runtime/libc/meson.build` reads `sources.txt` and builds `libc.a` through `orbis-clang` with the shipped cross file. It compiles against the sysroot's headers, so `build-sysroot.sh` runs first. `scripts/build-libc.sh` writes `build/libc/libc.a`.
+`runtime/libc/meson.build` reads `sources.txt` and builds `libc.a` through `orbis-clang` with the shipped cross file. It compiles against the sysroot's headers, so `build-sysroot.sh` runs first. `scripts/build-libc.sh` builds in `build/libc` and copies the archives into the sysroot.
 
 Flags are `lib/libc/Makefile`'s for amd64 — the `-D` list, `-fexceptions` (its CANCELPOINTS_CFLAGS), its `-Wno-*` list plus two warnings clang 22 turns on and FreeBSD's clang 10 did not — and the per-file exceptions it asks for (`-fno-strict-aliasing` for gdtoa, `-fwrapv` for `localtime.c`, `-DYY_BUF_SIZE=1024` for the name-service lexer). yacc/lex (`-p/-P _nsyy`) run at build time.
 
@@ -84,7 +85,7 @@ The files left out because a definition here would shadow libkernel's — the pt
 
 `libstdthreads` is FreeBSD's `lib/libstdthreads` — five files, C11 `<threads.h>` over pthreads — added in ORB-58 and listed in `runtime/libc/meson.build` rather than through a manifest, because there is nothing to compute. Its `threads.h` ships beside the library rather than in `include/`, so `scripts/build-sysroot.sh` copies that one header by hand. decision-20 says why the platform has to provide it: without it, two libraries in one program each grow a private copy and the link fails on duplicate `mtx_init`.
 
-Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no errors, and two clean builds byte-identical. Re-counted from the manifests on 2026-09-23 (`grep -c '^[^#]'`): unchanged. `scripts/build-sysroot.sh` takes `libc.a`, `libm.a` and `libstdthreads.a` from `build/libc`, and since ORB-58 the order is build-sysroot (headers and the crt), build-libc, build-runtimes, build-sysroot again — see doc-10 for why it is a cycle. The SDK's musl `libc.a`, `libm.a` and its other C libraries are gone; `libpthread.a`, `libdl.a` and `librt.a` are empty archives, because those functions are libkernel's or the libc's and `-lpthread` still has to link.
+Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no errors, and two clean builds byte-identical. Re-counted from the manifests on 2026-09-23 (`grep -c '^[^#]'`): unchanged. doc-10 has the order of the build.
 
 ## Patches to the pinned source
 
@@ -99,10 +100,11 @@ Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no e
 | 0005 `locale/utf8.c` | drops `static` from the five `_UTF8_*` converters so that 0006's static initialiser can name them. Nothing else; the names are in the implementation's reserved namespace |
 | 0006 `locale/none.c` | **the `C` locale is UTF-8** (decision-27). FreeBSD's is single-byte — `_none_wcrtomb` refuses any `wchar_t` above `UCHAR_MAX` with EILSEQ — and `setlocale` cannot fix it on this console: `C.UTF-8` needs `/usr/share/locale` and dies at LC_COLLATE before LC_CTYPE, while `setlocale(LC_ALL, "C")` and `("")` are no-ops. This file's two static initialisers ARE the platform's encoding. ⚠ Encoding only: `_DefaultRuneLocale`'s `__runetype` has 128 entries and no ext ranges, so `iswalpha` and `wcwidth` still answer 0 and -1 above U+00FF |
 | 0007 `stdlib/cxa_thread_atexit_impl.c` | the destructors of `thread_local` objects run without asking the loader, which does not answer (doc-33, section 4) |
+| 0008 `jemalloc_FreeBSD.h` | no initial-exec model for malloc's thread-local variables, which a loaded module cannot have (decision-24) |
 
 ⚠ **A patched header needs more than a patched source.** A patched source is compiled from a copy in the build tree, and that is all. But jemalloc's headers include each other by bare name (`#include "jemalloc_internal_defs.h"`), which the compiler resolves next to the including file, so a patched file alone on the include path is never reached — and the build looks correct while nothing changed. `patches/stage-headers.sh` therefore copies the whole `contrib/jemalloc/include` tree at configure time and patches the copy. The mistake cost four console runs on 2026-09-22; the tell was `arena_maxrun` printing `0x1f3000`, which is `chunksize - map_bias * 4 KiB`.
 
-`-Djemalloc_debug=true` (`scripts/build-libc.sh --jemalloc-debug`) builds a second archive in `build/libc-debug` without `MALLOC_PRODUCTION`, so jemalloc's assertions are on, and applies `patches/debug/*.patch`, which report every point where the allocator gives up. `tests/libc/hello/build.sh --jemalloc-debug` links against it. That pair is what found the page size.
+`-Djemalloc_debug=true` (`scripts/build-libc.sh --jemalloc-debug`) builds a second archive in `build/libc-debug` without `MALLOC_PRODUCTION`, so jemalloc's assertions are on. `tests/libc/hello/build.sh --jemalloc-debug` links against it.
 
 ## History: what the libc needed from outside at the end of ORB-18
 

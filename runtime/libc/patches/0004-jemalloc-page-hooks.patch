@@ -1,21 +1,10 @@
 jemalloc's page source can be a program's, through three weak hooks.
 
-A PS4 process has two disjoint memory budgets and mmap(MAP_ANON) draws from the smaller one. Measured
-on the console on 2026-09-22, OpenGothic loading a world: flexible memory 0 KiB free, direct memory
-3393536 KiB free and untouched, operator new(11835136) returning null. The predecessor SDK's musl was
-served out of direct memory by an interposer on its internal __mmap; jemalloc reaches the kernel
-through its own pages_map, so that pool became unreachable when the C library changed (ORB-58).
+A process has two separate memory budgets, and mmap(MAP_ANON) takes from the smaller one. The hooks let
+runtime/libc-fixes/src/orbis_mmap.cpp serve jemalloc from the larger one. A link without a provider behaves as before.
 
-These hooks put it back. A weak reference nothing defines reads as 0, so a libc with no such program
-in the link takes exactly the path it took before: the patch adds no behaviour of its own. The
-provider is runtime/libc-fixes/src/orbis_mmap.cpp, and what it must guarantee — a chunk-aligned
-answer, an exact unmap, commit as a no-op and DECOMMIT REFUSED — is in the comment at the end of that
-file and in the WARNING on pages_commit_impl below. ORB-59, ORB-63.
-
-⚠ WHY DECOMMIT MUST BE REFUSED is doc-26: reporting success for it made calloc stop zeroing, and the
-symptom was a #GP on a non-canonical address inside RADV. ORB-68 moved the derivation there and left
-the rule at the call site below, because a maintainer editing these hooks must not have to open a
-document to learn that the refusal is deliberate.
+The provider must refuse a decommit: jemalloc takes a successful one as a promise that the pages come back zeroed.
+See doc-26.
 
 --- a/contrib/jemalloc/src/pages.c
 +++ b/contrib/jemalloc/src/pages.c
@@ -82,7 +71,7 @@ document to learn that the refusal is deliberate.
 +	 * allocation with zero = true then does no memset at all: calloc returns its previous
 +	 * occupant's bytes. That was ORB-63, and it cost a #GP on a non-canonical address inside
 +	 * RADV. The derivation, the arena.c code path and why refusing is safe in the other
-+	 * direction: doc-26. tests/g1-smoke's calloc.zero line is the regression test. */
++	 * direction: doc-26. tests/console has a check for it. */
 +	if (__orbsdk_pages_owned != NULL && __orbsdk_pages_owned(addr))
 +		return (!commit);
 +#endif

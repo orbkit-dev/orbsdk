@@ -1,0 +1,6 @@
+# Mesa's host tools (meson, python and its modules, glslang) and the .NET SDK come from this commit of nixpkgs.
+# Move the pin with a build of Mesa and of PkgTool.Core.
+
+commit: 23bf3288d87fd6d46b0f2ef6e7050b770839f5d6
+pinned: 2026-12-31
+source: https://github.com/NixOS/nixpkgs.git

@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# ps4-app: the log tee, the /app0/ps4-run.cfg reader and the termination policy. Opt-in, and built by
-# the consumer so that the build stamp names the consumer's revision. ORB-40.
+# ps4-app: a title's log and its end (sysroot/headers/ps4_app.h). Built with the program, so that the build stamp has the
+# program's revision.
 #
 #   add_subdirectory("${ORBSDK_ROOT}/runtime/ps4-app" ps4-app)
 #   target_link_libraries(<app> PRIVATE ps4-app)

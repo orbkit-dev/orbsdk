@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # Compile the ABI truth table and prove the assertions can fail. See ORB-3.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
@@ -66,8 +69,10 @@ SDKINC="${ORBSDK_BUILD}/sdk-include"
 if [[ -d ${FBINC} && -d ${SDKINC} ]]; then
   HDRS=(--target=x86_64-unknown-freebsd11 -nostdlibinc -isystem "${ORBSDK_ROOT}/sysroot/headers"
         -isystem "${FBINC}" -isystem "${SDKINC}")
+  # orbsdk's ime_dialog.h includes OpenOrbis's by the name that it has in the sysroot (sysroot/orbis-headers.txt).
+  HDRS+=(-isystem "${ORBSDK_SYSROOT}/usr/include/orbis/_types")
 else
-  printf 'skip    header state: no staged FreeBSD headers; run scripts/build-sysroot.sh\n'
+  printf 'skip    header state: no staged FreeBSD headers; run scripts/build-sdk.sh\n'
   printf 'ok      %s\n' "kernel truth only"
   exit 0
 fi
@@ -173,5 +178,5 @@ if [[ -d ${ORBSDK_SYSROOT}/usr/include ]]; then
     || die "the sysroot's headers do not match the recorded ABI"
   printf 'ok      the sysroot matches the recorded ABI\n'
 else
-  printf 'skip    no assembled sysroot; run scripts/build-sysroot.sh\n'
+  printf 'skip    no assembled sysroot; run scripts/build-sdk.sh\n'
 fi

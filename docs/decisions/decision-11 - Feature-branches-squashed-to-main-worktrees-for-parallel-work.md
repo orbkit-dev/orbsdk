@@ -39,3 +39,5 @@ tree and neither loses state to a branch switch.
 - `git log` stays readable without filters, and `git bisect` tests only commits that changed code.
 - The cost is discipline at merge time and a little disk for worktrees. Both are cheap; the
   alternative is unreadable history that a stranger — or the maintainer in two years — cannot mine.
+- **What would reverse this**: several people working on one feature at the same time, who need each other's commits before the
+  feature is finished.

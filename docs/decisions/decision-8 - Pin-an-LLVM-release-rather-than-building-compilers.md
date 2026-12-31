@@ -60,3 +60,4 @@ major" as equivalent. An earlier version of this decision allowed that; it is wi
   the artifact that carries *our* work small and separately versioned from the compiler that builds it.
 - Windows hosts are covered by the same assets (`clang+llvm-*-pc-windows-msvc`), whenever Windows
   support is attempted.
+- **What would reverse this**: a change in the compiler that this target needs and that LLVM does not take.

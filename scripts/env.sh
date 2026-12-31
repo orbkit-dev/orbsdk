@@ -25,11 +25,11 @@
 #   ORBSDK_LLVM_BIN    the pinned LLVM (llvm.lock)      override: ORBIS_CACHE (holds llvm/)
 #   ORBSDK_FREEBSD     the pinned FreeBSD source (freebsd.lock), under ORBIS_CACHE
 #   ORBSDK_ORBABI      the pinned declarations of Sony's API (orbabi.lock), under ORBIS_CACHE
-#   ORBSDK_CONSOLE     the console's address            override: ORBIS_CONSOLE
+#   ORBSDK_CONSOLE     the console's address            set by: ORBIS_CONSOLE (no default)
 #
-#   ORBSDK_PREFIX      orbsdk's C++ runtime and replacements (scripts/build-runtimes.sh)
-#   ORBSDK_SYSROOT     the assembled sysroot (scripts/build-sysroot.sh)
-#   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-sysroot.sh);
+#   ORBSDK_PREFIX      the pinned LLVM's runtimes (scripts/build-runtimes.sh)
+#   ORBSDK_SYSROOT     the assembled sysroot (scripts/build-sdk.sh)
+#   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-driver.sh);
 #                      prospero-clang and so on for the other target
 #   ORBSDK_DEFS        the macros that name the target to a program (decision-30)
 #   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
@@ -39,26 +39,10 @@
 #   ORBSDK_FREEBSD_COMMIT  the 12-character commit from freebsd.lock, read once
 #   ORBSDK_ORBABI_COMMIT   the same from orbabi.lock
 #
-# ⚠ THESE ARE SHELL VARIABLES, NOT ENVIRONMENT VARIABLES. Sourcing this file does not export any of
-# them, so a child process sees none unless its caller passes them: tools/orbis-portlib.sh exports the
-# seven its recipe lines need, and tools/orbis-callsites.py takes --objdump because it cannot rely on
-# ORBSDK_LLVM_BIN being in its environment. That is deliberate — an exported ORBSDK_PORTLIBS is an
-# override, so exporting the lot would make every child's paths depend on who invoked it. A new caller
-# that needs one exports it by name, next to the command that needs it. ORB-83.
-#
-# ⚠ AND IT MUST BE SOURCED BY bash OR zsh. The file names its own directory, which no POSIX shell can
-# do; it refuses with a message rather than guessing, because the guess used to be silent and wrong.
+# These are shell variables and are not exported: an exported ORBSDK_PORTLIBS is an override, and a child's paths would
+# depend on its caller. A caller that needs one exports it by name. ORB-83.
 
-# ⚠ THE PATH OF THIS FILE, which every other path in it derives from, and no shell answers portably:
-# bash has BASH_SOURCE, zsh has the %x prompt escape, and a POSIX shell cannot name the file it is
-# sourcing at all.
-#
-# Before ORB-83 this was `dirname "${BASH_SOURCE[0]}"` alone. Under zsh that variable does not exist,
-# so it expanded to nothing, `dirname ""` answered `.`, and ORBSDK_ROOT became the **parent** of this
-# checkout — every path in the file wrong by one level. What the user saw was not that: it was an awk
-# error about a missing llvm.lock, then an empty ORBSDK_LLVM_VERSION composing into
-# `~/.orbis/llvm//macos-arm64/bin`, and finally a host clang compiling for the wrong target. Three
-# times in one day, each time diagnosed as the wrong thing. The empty version was the symptom.
+# Only bash and zsh can name the file that they are reading, and every path derives from it.
 if [ -n "${BASH_SOURCE:-}" ]; then
   _orbsdk_self="${BASH_SOURCE[0]}"
 elif [ -n "${ZSH_VERSION:-}" ]; then
@@ -96,8 +80,7 @@ if [[ -n ${ORBIS_SDK:-} ]]; then
   ORBSDK_INSTALLED=1
   ORBIS_SDK="$(cd "${ORBIS_SDK}" && pwd)"
   ORBIS_BUILD="${ORBIS_SDK}"
-  # Deliberately a path inside the root that does not exist: an installed root carries nothing from
-  # the predecessor SDK (ORB-79.3.2), and defaulting would read a developer's ~/.local/opt/openorbis.
+  # Does not exist, on purpose: an installed SDK uses nothing from OpenOrbis, not even a copy in the home directory.
   OO_PS4_TOOLCHAIN="${ORBIS_SDK}/libexec/openorbis"
 fi
 
@@ -116,13 +99,9 @@ if [[ ${ORBSDK_TARGET} != orbis ]]; then
   [[ ${ORBSDK_WORK} == */"${ORBSDK_TARGET}" ]] || ORBSDK_WORK="${ORBSDK_WORK}/${ORBSDK_TARGET}"
 fi
 ORBSDK_CACHE="${ORBIS_CACHE:-${HOME}/.orbis}"
-ORBSDK_CONSOLE="${ORBIS_CONSOLE:-192.168.50.231}"
+ORBSDK_CONSOLE="${ORBIS_CONSOLE:-}"
 
-# ⚠ AN EMPTY VERSION MUST NOT COMPOSE INTO A PATH. `~/.orbis/llvm//macos-arm64/bin` is not a path that
-# fails to exist loudly: it is a path whose `clang` is not found, so a build falls back to the host's
-# and produces objects for the wrong target. A missing lock is a missing prerequisite, and the two
-# lock files sit beside this one in a checkout and in an installed root alike, so there is no case
-# where reading them may fail. ORB-83.
+# An empty version in a path is not an error by itself: the build would use the host's clang. So a missing lock stops here.
 _orbsdk_lock() { # _orbsdk_lock <file> <awk program> <what>
   local v
   [ -r "${ORBSDK_ROOT}/$1" ] || { printf 'scripts/env.sh: no %s at %s\n' "$1" "${ORBSDK_ROOT}/$1" >&2; return 4; }
@@ -136,6 +115,13 @@ ORBSDK_FREEBSD_COMMIT="$(_orbsdk_lock freebsd.lock '/^commit:/{print substr($2,1
   || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
 ORBSDK_ORBABI_COMMIT="$(_orbsdk_lock orbabi.lock '/^commit:/{print substr($2,1,12); exit}' commit)" \
   || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
+# What a script gives to nix, as in: nix develop "${ORBSDK_NIXPKGS}#mesa". An installed SDK builds nothing with it.
+ORBSDK_NIXPKGS=""
+if (( ! ORBSDK_INSTALLED )); then
+  ORBSDK_NIXPKGS="$(_orbsdk_lock nixpkgs.lock '/^commit:/{print $2; exit}' commit)" \
+    || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
+  ORBSDK_NIXPKGS="github:NixOS/nixpkgs/${ORBSDK_NIXPKGS}"
+fi
 unset -f _orbsdk_lock
 case "$(uname -s)/$(uname -m)" in
   Darwin/arm64)              ORBSDK_HOSTARCH=macos-arm64 ;;
@@ -161,3 +147,8 @@ ORBSDK_TOOLCHAIN="${ORBSDK_ROOT}/cmake/orbsdk.cmake"
 
 # cmake/orbsdk.cmake and the SDK's tools read the SDK from the environment.
 export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}"
+
+# The comment at the top of a script, without its licence lines, is the script's help.
+orbsdk_usage() { # orbsdk_usage <script>
+  awk 'NR==1 && /^#!/ {next} !/^#/ {exit} /Copyright|SPDX/ {next} {sub(/^# ?/, ""); if (seen || NF) {print; seen=1}}' "$1"
+}

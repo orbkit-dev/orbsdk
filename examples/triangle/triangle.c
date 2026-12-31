@@ -1,79 +1,29 @@
 /* Copyright © 2026 Mikołaj Mikołajczyk
  * SPDX-License-Identifier: MIT
  *
- * A triangle on the television, from the bundle, in one file.
- *
- * WHAT THIS IS FOR. hello/ proves the bundle's LAYOUT: corrected headers, liborbis-compat.a, the
- * linker script, crt1.o, and orbis-elf turning the result into an eboot (ORB-26; it was
- * create-fself under --whole-archive when this was written). It
- * deliberately touches no Mesa. This one is the other half - the workflow a person actually came
- * here for. It answers, in one run and with no engine, whether RADV comes up on this console and
- * whether a frame reaches the screen.
- *
- * ⚠ THE SURFACE IS HEADLESS, AND THAT IS THE ONE PLATFORM-SPECIFIC LINE IN THE WHOLE FILE. There is
- * no window system here, so there is no VkSurfaceKHR to attach to one. The port creates a
- * VK_EXT_headless_surface and mesa-ps4's wsi_orbis.c turns its presents into
- * sceVideoOutRegisterBuffers + sceVideoOutSubmitFlip. Tempest does exactly this and says why:
- *
- *     ⚠ hwnd IS IGNORED (...) a headless surface has nothing to attach to anyway: it names THE
- *     display, of which there is one.                    - Tempest vswapchain.cpp:264
- *
- * Everything else below is ordinary Vulkan and would compile for any platform.
- *
- * ⚠ AND IT DOES NOT RETURN FROM main(). Returning is reported as CE-34878-0 on this console and
- * reads exactly like a crash - see README section 0. It draws, presents, reports, and idles. */
-
-#include <orbis_prefix.h>
-
-#include <stdarg.h>
+ * A triangle with Vulkan, in one file. One thing is the console's: there is no window system, so the surface is a
+ * headless one, and Mesa shows its images on the television. The rest is the same on any platform.
+ */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 
 #include <vulkan/vulkan.h>
-#ifdef __PROSPERO__
-#include <prospero/libkernel.h>
-#else
-#include <orbis/libkernel.h>
-#endif
 
 #include "tri_vert_spv.h"
 #include "tri_frag_spv.h"
 
-/* One channel, used by everything below. sceKernelDebugOutText is the console's own and needs no
- * library of ours, which matters when the thing being tested is the graphics stack. */
-static void say(const char *fmt, ...)
-{
-    char    buf[512];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf) - 2, fmt, ap);
-    va_end(ap);
-    strcat(buf, "\n");
-    sceKernelDebugOutText(0, buf);
-    fputs(buf, stdout);
-    fflush(stdout);
-}
-
-/* ⚠ EVERY CALL IS CHECKED AND NAMED. A Vulkan example that ignores results is a Vulkan example that
- * reports a black screen and nothing else - and a black screen is what this console shows for a
- * dozen different reasons. The step that failed is the whole value of running this. */
+/* The program ends at the first call that fails, and its name is in the console's log. */
 static void must(VkResult r, const char *what)
 {
     if (r != VK_SUCCESS) {
-        say("triangle: FAILED at %s -> VkResult %d", what, (int)r);
-        say("triangle: idling so the log can be read; close from the PS button menu");
-        for (;;)
-            sleep(1);
+        printf("triangle: %s failed with %d\n", what, (int)r);
+        exit(1);
     }
-    say("triangle: ok   %s", what);
 }
 
 int main(void)
 {
-    say("orbis-sdk bundle: triangle");
-
     /* ---------------------------------------------------------------- instance */
     const char *inst_ext[] = { "VK_KHR_surface", "VK_EXT_headless_surface" };
     VkApplicationInfo app = {
@@ -98,23 +48,20 @@ int main(void)
     /* ---------------------------------------------------------------- device */
     uint32_t ndev = 0;
     must(vkEnumeratePhysicalDevices(instance, &ndev, NULL), "vkEnumeratePhysicalDevices(count)");
-    if (ndev == 0) {
-        say("triangle: FAILED - no physical device. RADV did not enumerate this GPU.");
-        for (;;) sleep(1);
-    }
+    if (ndev == 0)
+        must(VK_ERROR_INITIALIZATION_FAILED, "looking for a GPU");
     VkPhysicalDevice phys[4];
     if (ndev > 4) ndev = 4;
     must(vkEnumeratePhysicalDevices(instance, &ndev, phys), "vkEnumeratePhysicalDevices");
 
     VkPhysicalDeviceProperties props;
     vkGetPhysicalDeviceProperties(phys[0], &props);
-    say("triangle: GPU '%s', api %u.%u.%u, driver 0x%08x",
+    printf("triangle: GPU '%s', api %u.%u.%u, driver 0x%08x\n",
         props.deviceName,
         VK_VERSION_MAJOR(props.apiVersion), VK_VERSION_MINOR(props.apiVersion),
         VK_VERSION_PATCH(props.apiVersion), props.driverVersion);
 
-    /* The one queue family that can both render and present. On this driver they are the same
-     * family, but asking is two lines and assuming is a bug on the next GPU. */
+    /* A queue family that can both render and present. */
     uint32_t nqf = 0, qf = UINT32_MAX;
     vkGetPhysicalDeviceQueueFamilyProperties(phys[0], &nqf, NULL);
     VkQueueFamilyProperties *qfp = calloc(nqf, sizeof(*qfp));
@@ -125,11 +72,8 @@ int main(void)
         if ((qfp[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) { qf = i; break; }
     }
     free(qfp);
-    if (qf == UINT32_MAX) {
-        say("triangle: FAILED - no queue family that both renders and presents");
-        for (;;) sleep(1);
-    }
-    say("triangle: queue family %u renders and presents", qf);
+    if (qf == UINT32_MAX)
+        must(VK_ERROR_INITIALIZATION_FAILED, "looking for a queue that renders and presents");
 
     const float prio = 1.0f;
     const char *dev_ext[] = { "VK_KHR_swapchain" };
@@ -162,7 +106,7 @@ int main(void)
 
     VkExtent2D extent = caps.currentExtent;
     if (extent.width == UINT32_MAX) { extent.width = 1920; extent.height = 1080; }
-    say("triangle: surface %ux%u, format %d, %u..%u images",
+    printf("triangle: surface %ux%u, format %d, %u..%u images\n",
         extent.width, extent.height, (int)fmt.format, caps.minImageCount, caps.maxImageCount);
 
     VkSwapchainCreateInfoKHR sci = {
@@ -185,7 +129,6 @@ int main(void)
     vkGetSwapchainImagesKHR(device, swapchain, &nimg, NULL);
     VkImage *images = calloc(nimg, sizeof(*images));
     vkGetSwapchainImagesKHR(device, swapchain, &nimg, images);
-    say("triangle: swapchain has %u images", nimg);
 
     /* ---------------------------------------------------------------- render pass */
     VkAttachmentDescription att = {
@@ -283,10 +226,6 @@ int main(void)
         .layout = layout, .renderPass = rp, .subpass = 0,
     };
     VkPipeline pipeline;
-    /* ⚠ THE FIRST PIPELINE COMPILE IS THE ONE THAT NEEDS A STACK. README section 2.8: a dEQP worker died
-     * inside radv_graphics_shaders_compile with about 72 KB of frame under it, and every thread that
-     * compiles a pipeline on this console has the same cliff. This happens on the main thread here,
-     * which has 2 MB, so it is not a test of the interposer - it is the call that would have found it. */
     must(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &gpci, NULL, &pipeline),
          "vkCreateGraphicsPipelines");
 
@@ -326,16 +265,12 @@ int main(void)
     must(vkCreateSemaphore(device, &semci, NULL, &acquired), "vkCreateSemaphore(acquired)");
     must(vkCreateSemaphore(device, &semci, NULL, &rendered), "vkCreateSemaphore(rendered)");
 
-    /* ---------------------------------------------------------------- present, forever */
-    say("triangle: setup complete - presenting");
-    unsigned long frame = 0;
+    /* ---------------------------------------------------------------- present, until the user closes the program */
     for (;;) {
         uint32_t idx = 0;
         VkResult r = vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, acquired, VK_NULL_HANDLE, &idx);
-        if (r != VK_SUCCESS && r != VK_SUBOPTIMAL_KHR) {
-            say("triangle: vkAcquireNextImageKHR -> %d at frame %lu", (int)r, frame);
-            break;
-        }
+        if (r != VK_SUBOPTIMAL_KHR)
+            must(r, "vkAcquireNextImageKHR");
         VkPipelineStageFlags wait = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         VkSubmitInfo si = {
             .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
@@ -343,8 +278,7 @@ int main(void)
             .commandBufferCount = 1, .pCommandBuffers = &cmds[idx],
             .signalSemaphoreCount = 1, .pSignalSemaphores = &rendered,
         };
-        r = vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE);
-        if (r != VK_SUCCESS) { say("triangle: vkQueueSubmit -> %d at frame %lu", (int)r, frame); break; }
+        must(vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE), "vkQueueSubmit");
 
         VkPresentInfoKHR pi = {
             .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
@@ -352,20 +286,8 @@ int main(void)
             .swapchainCount = 1, .pSwapchains = &swapchain, .pImageIndices = &idx,
         };
         r = vkQueuePresentKHR(queue, &pi);
-        if (r != VK_SUCCESS && r != VK_SUBOPTIMAL_KHR) {
-            say("triangle: vkQueuePresentKHR -> %d at frame %lu", (int)r, frame);
-            break;
-        }
-        vkQueueWaitIdle(queue);
-
-        /* Powers of two, for the same reason README section 2.8's census uses them: a line per frame
-         * would put this port's own log channel in the state it warns about. */
-        if ((frame & (frame - 1)) == 0)
-            say("triangle: frame %lu presented", frame);
-        frame++;
+        if (r != VK_SUBOPTIMAL_KHR)
+            must(r, "vkQueuePresentKHR");
+        must(vkQueueWaitIdle(queue), "vkQueueWaitIdle");
     }
-
-    say("triangle: stopped after %lu frame(s) - idling; close from the PS button menu", frame);
-    for (;;)
-        sleep(1);
 }

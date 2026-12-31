@@ -1,15 +1,4 @@
-UTF-8's converters are static in this file, so nothing outside it can install them. none.c's sibling
-patch needs their addresses in a static initialiser, which a static function cannot supply. Dropping
-the storage class is the whole change; the five names are in the implementation's reserved namespace,
-so making them global collides with nothing.
-
-⚠ THE CONVERTERS ARE TABLE-FREE, which is what makes this cheap and what limits it. _UTF8_wcrtomb and
-_UTF8_mbrtowc do pure bit arithmetic: the only use of the rune locale in this file is `l->runes = rl`
-in _UTF8_init, and neither converter reads runes, __invalid_rune, __sgetrune or __sputrune. So
-installing them fixes ENCODING with the default rune tables untouched - and leaves CLASSIFICATION
-alone, because _DefaultRuneLocale's __runetype has 128 entries and no ext ranges, so iswalpha and
-wcwidth still answer 0 and -1 above U+00FF. That is the honest half, and it is the half the measured
-failures need. ORB-61, decision-27.
+none.c's static initialisers need the addresses of UTF-8's converters (0006), so the converters are not static.
 
 --- a/lib/libc/locale/utf8.c
 +++ b/lib/libc/locale/utf8.c

@@ -5,8 +5,7 @@ type: specification
 created_date: '2026-12-29 15:00'
 updated_date: '2026-12-29 15:45'
 ---
-**Status: measured on files. No image that orbsdk linked has run on a PS5; gate G3 (ORB-101) decides
-whether this is enough.**
+**Status: measured on files, and enough: images linked this way run on the console since 2026-12-29 (doc-29).**
 
 ORB-100, and the fact sheet for ORB-99. Everything in sections 1 to 4 was counted on 2026-12-29 over the 639
 decrypted PS5-format images of firmware 13.60: 58 executables and 581 modules. The dynamic tags and the
@@ -180,11 +179,11 @@ System executables have a `DT_INIT` and a `DT_FINI`. crt1 defines an empty `_ini
 **The import of `Need_sceLibcInternal` is required.** Without it the process stops before the entry point:
 `libkernel` raises `0xA0020103` when the heap setup of `libSceLibcInternal` fails, and that setup fails when it
 finds no libc parameters. Measured on 13.60 with two images that differ only in this import. Why the import makes
-the parameters visible is not known. `-DORBSDK_CRT_NO_LIBC_INTERNAL` leaves it out.
+the parameters visible is not known.
 
 The word at `0x0c` of the libc parameters is 1, the heap size `0x10000000` and the extended heap flag 1, as in titles
 that run. They were set before the import was added and are not known to be needed: with them and without the import,
 the process stopped at the same place.
 
-The SDK version is `0x13600007`, the test console's firmware (`plan.md` section 9, decision E), and the console
+The SDK version is `0x13600007`, the test console's firmware , and the console
 accepts it. Whether a console on an older firmware refuses that is not measured.

@@ -8,9 +8,9 @@ source: $ORBSDK_SDL2_SRC
 
 # The PlayStation 4's video backend compiles against OrbisMesa's EGL headers; the PlayStation 5's draws with the CPU.
 depends-orbis: orbis-mesa
-build: cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" -DCMAKE_TOOLCHAIN_FILE="$ORBSDK_ROOT/cmake/orbsdk.cmake" -DCMAKE_BUILD_TYPE=Release
+build: cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" -DCMAKE_TOOLCHAIN_FILE="$ORBSDK_TOOLCHAIN" -DCMAKE_BUILD_TYPE=Release
 build: cmake --build "$ORBSDK_WORK/orbsdk-sdl2"
-build: cmake --install "$ORBSDK_WORK/orbsdk-sdl2"
+build: cmake --install "$ORBSDK_WORK/orbsdk-sdl2" --prefix "$ORBSDK_PORTLIBS"
 
 # Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
 # against (ORB-58).

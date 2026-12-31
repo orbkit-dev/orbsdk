@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mikołaj Mikołajczyk
+# SPDX-License-Identifier: MIT
+#
 # The FreeBSD libc extraction: the manifests are what the pinned source produces, the libc builds
 # from them, every listed source becomes an object, and two clean builds are identical (ORB-18).
 # The syscall bottom: the table is what libkernel's exports give, nothing is left unresolved, and
@@ -79,12 +82,7 @@ und="$("${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -shared --no-undefined -o "${WO
 [[ -z ${und} ]] || die "linking libstdthreads.a against the libc and libkernel leaves: ${und}"
 printf 'ok      the whole libstdthreads links against the libc and libkernel with nothing undefined\n'
 
-# 7. hello builds through orbis-clang on the sysroot and keeps the crt contract (ORB-57). It runs on
-# the console by hand: tests/libc/hello/build.sh --deploy --tag <text>.
-bash "${ORBSDK_ROOT}/tests/libc/hello/build.sh" >/dev/null || die "tests/libc/hello does not build"
-printf 'ok      tests/libc/hello builds and packages\n'
-
-# 7a. exit goes through __orbsdk_exit, and that asks the system before it calls _exit (doc-38).
+# 7. exit goes through __orbsdk_exit, and that asks the system before it calls _exit (doc-38).
 printf 'int main(void){return 0;}\n' > "${WORK}/end.c"
 "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/end.c" -o "${WORK}/end.elf" || die "an empty program does not link"
 "${ORBSDK_LLVM_BIN}/llvm-objdump" -d --no-show-raw-insn --disassemble-symbols=exit,__orbsdk_exit "${WORK}/end.elf" > "${WORK}/end.s"

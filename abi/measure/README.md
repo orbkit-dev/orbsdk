@@ -1,13 +1,11 @@
 # Measured evidence
 
-Raw data behind the decisions in `docs/decisions/` and the phases in `plan.md`. Nothing here is a
-build input. It is kept so that a claim can be checked without repeating the work that produced it.
+Raw data behind `abi/`, the documents and the decisions. Nothing here is a build input. It is kept so that a claim can be
+checked without repeating the work that produced it. The programs that it names, `tests/g1-smoke` and others, are in the git
+history at `8948411` (doc-41).
 
 | file | what it is | supports |
 |---|---|---|
-| `libkernel-exports.json` | The export table of `libkernel.prx`, from ps4libdoc | decision-4, decision-9 |
-| `libscelibcinternal-exports.json` | The export table of `libSceLibcInternal.prx`, from ps4libdoc | decision-4 (the C.2 fallback) |
-| `openorbis-v0.5.4-filelist.txt` | Every path in the OpenOrbis v0.5.4 release | decision-7, decision-8 |
 
 | `g3-hello-2026-12-29.klog` | `tests/prospero-hello` on a PS5, firmware 13.60: a folder title with `eboot.bin` and `sce_module/libc.prx`, build id `fed34e92`. Reduced to the program's own lines and the registers of its planned fault. The character after `hel` marks the channel, and was off by one: `held?` is the debug channel, `helo?` (stdout) never came | decision-31, gate G3 |
 | `prospero-runtime-2026-12-29.klog` | `tests/prospero-runtime` on a PS5, firmware 13.60, in the folder of the G3 title. Reduced to the program's own lines and its end | doc-33 |
@@ -17,7 +15,7 @@ build input. It is kept so that a claim can be checked without repeating the wor
 
 ## What these establish
 
-**`libkernel-exports.json`** — libkernel exports both `sce*` and bare POSIX names: 150 `pthread_*`
+**libkernel** (`nids/libkernel.yaml`) exports both `sce*` and bare POSIX names: 150 `pthread_*`
 beside 133 `scePthread*`, plus `__error`, `_umtx_op`, `__tls_get_addr`, `mmap`, `munmap`, `mprotect`,
 `madvise`, `open`, `read`, `write`, `fstat`, `getdirentries`, `socket`, `connect`, `kevent`, `poll`,
 `sigaction`, `sigaltstack`, `sigprocmask`, `clock_gettime`, `nanosleep`, `sysconf`, `getpagesize`,
@@ -27,7 +25,7 @@ Absent: `syscall`, the public `__sys_*` entry points, `setjmp`, `fork`, `getcwd`
 with the rule that the syscall instruction may only be issued from libkernel's own text, that is why
 every libc for this platform bottoms out in these exports, and why the TCB belongs to libkernel.
 
-**`libscelibcinternal-exports.json`** — 3025 exports. `setjmp` and `longjmp` live here rather than in
+**libSceLibcInternal** (`nids/libSceLibcInternal.yaml`) has 3025 exports. `setjmp` and `longjmp` live here rather than in
 libkernel. The C++ runtime is Dinkumware old-ABI `std::` — 952 `_ZNSt*` symbols, names like `_Stoul`,
 `_Xtime_get_ticks`, `_Mtxlock`, and zero `std::__1` symbols. That is what makes it a possible C
 library and an impossible C++ library.
@@ -48,9 +46,8 @@ library and an impossible C++ library.
 
 ## Provenance
 
-The export tables come from the public ps4libdoc database, which carries no licence. They are facts
-about an interface, kept as reference. See decision-7 for how the same question is handled for the
-import stubs, and ORB-12 for owning the database outright.
+The logs are what our own programs wrote. The export tables these conclusions were first read from were ps4libdoc's
+and were removed on 2026-12-31: `nids/` has the measured ones.
 
 ## Evidence for each number in orbis_abi.h
 
