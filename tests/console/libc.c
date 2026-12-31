@@ -204,6 +204,25 @@ test_libc(void)
 
 	p = mmap(NULL, 1 << 20, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
 	check(p != MAP_FAILED && munmap(p, 1 << 20) == 0, "mmap and munmap");
+	/* Code in a part of a page. The second function is written while the first one's part is executable. */
+	unsigned char *code = mmap(NULL, 1 << 16, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+	int ran = 0;
+	if (code != MAP_FAILED) {
+		for (int i = 0; i < 2; i++) {
+			unsigned char *at = code + 4096 * i;
+			const unsigned char text[] = {0xb8, (unsigned char)(40 + i), 0, 0, 0, 0xc3};   /* mov eax, 40 + i; ret */
+			int (*f)(void);
+			if (mprotect(at, 4096, PROT_READ | PROT_WRITE) != 0)
+				break;
+			memcpy(at, text, sizeof text);
+			if (mprotect(at, 4096, PROT_EXEC) != 0)
+				break;
+			memcpy(&f, &at, sizeof f);
+			ran += f();
+		}
+		munmap(code, 1 << 16);
+	}
+	check(ran == 81, "mprotect makes code run, and a second write beside it");
 	uint32_t hits[6] = {0};
 	int even = arc4random() != arc4random() || arc4random() != arc4random();
 	for (int i = 0; i < 6000; i++)

@@ -1,0 +1,17 @@
+Blocks of 2 MiB for the code of the RSP
+
+The consoles give memory at once and cannot reserve a gigabyte.
+
+diff --git a/mupen64plus-rsp-paraLLEl/jit_allocator.cpp b/mupen64plus-rsp-paraLLEl/jit_allocator.cpp
+index 5100e60..84c2ff3 100644
+--- a/mupen64plus-rsp-paraLLEl/jit_allocator.cpp
++++ b/mupen64plus-rsp-paraLLEl/jit_allocator.cpp
+@@ -14,7 +14,7 @@ namespace RSP
+ {
+ namespace JIT
+ {
+-#ifdef IOS // iOS/tvOS is 64bit but does not allow an infinite amount of VA space
++#if defined(IOS) || defined(__ORBSDK__) // 64bit, but without an infinite amount of VA space
+ static constexpr bool huge_va = false;
+ #else
+ static constexpr bool huge_va = std::numeric_limits<size_t>::max() > 0x100000000ull;

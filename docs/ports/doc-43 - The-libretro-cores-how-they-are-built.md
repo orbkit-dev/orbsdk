@@ -24,8 +24,9 @@ console they go to `/data/retroarch/cores`.
 | `upstream`, `ref` | the repository and the commit |
 | `dir`, `makefile` | where its makefile is, when that is not `Makefile` in the root |
 | `options` | what is added to the command line of `make` |
+| `flags` | what is added to the compiler's command |
 
-Patches are in `patches/<name>/`, with the `SERIES` that doc-14 describes. **Eight of the nine first cores need none.**
+Patches are in `patches/<name>/`, with the `SERIES` that doc-14 describes. **Most cores need none.**
 
 ## When a core is built again
 

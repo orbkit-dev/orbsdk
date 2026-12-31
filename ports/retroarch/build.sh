@@ -39,7 +39,7 @@ PORT="${ORBSDK_ROOT}/ports/retroarch"; WORK="${ORBSDK_WORK}/retroarch-${ORBSDK_T
 SRC="${RETROARCH_DIR:-}"
 [[ -n ${SRC} ]] || SRC="$("${ORBSDK_ROOT}/scripts/port-source.sh" retroarch)" || exit $?
 [[ -f ${SRC}/retroarch.c ]] || incomplete "no RetroArch in ${SRC}"
-for lib in orbis-mesa sdl2; do
+for lib in libgl sdl2; do
   "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check "${lib}" >/dev/null \
     || incomplete "no current ${lib}; run tools/orbis-portlib.sh build ${lib}"
 done
@@ -53,23 +53,19 @@ export PATH="${ORBSDK_BIN}:${PATH}"
 export PKG_CONFIG_LIBDIR="${ORBSDK_PORTLIBS}/lib/pkgconfig"
 CC="${T}-clang"; INCLUDE="-I${ORBSDK_PORTLIBS}/include"
 
-# The names of Vulkan's and OpenGL's functions, which a desktop has in libvulkan and libGL (doc-12).
+# The names of Vulkan's functions, which a desktop has in libvulkan (doc-12).
 VK="${ORBSDK_ROOT}/runtime/vkloader"
 python3 "${VK}/gen.py" --header "${ORBSDK_PORTLIBS}/include/vulkan/vulkan_core.h" --out "${L}/vkthunks.c"
-for f in "${VK}/vkloader.c" "${L}/vkthunks.c" "${PORT}/gl.c" "${PORT}/launch.c"; do
+for f in "${VK}/vkloader.c" "${L}/vkthunks.c" "${PORT}/launch.c"; do
   "${CC}" -O2 -Wall "${INCLUDE}" -I"${VK}" -c "${f}" -o "${L}/$(basename "${f}" .c).o" || die "$(basename "${f}") does not compile"
 done
 rm -f "${L}/libvulkan.a" "${L}/libGL.a"
 "${T}-ar" rcs "${L}/libvulkan.a" "${L}/vkloader.o" "${L}/vkthunks.o"
-"${T}-ar" rcs "${L}/libGL.a" "${L}/gl.o"
 
 # Upstream has code for another SDK under ORBIS. With OS=BSD and without that macro it is a program for FreeBSD.
 export OS=BSD CFLAGS="-O2 -U__ORBIS__ -UORBIS ${INCLUDE}" CXXFLAGS="-O2 -U__ORBIS__ -UORBIS ${INCLUDE}"
 LDFLAGS="-L${L} -L${ORBSDK_PORTLIBS}/lib $("${T}-pkg-config" --libs orbis-mesa-vulkan)"; export LDFLAGS
-OPTIONS=(--host="${T}" --enable-sdl2 --enable-vulkan --enable-networking)
-# SDL2 has OpenGL on the PlayStation 4 only.
-GL=enable; [[ ${T} == orbis ]] || GL=disable
-OPTIONS+=("--${GL}-opengl" "--${GL}-opengl_core")
+OPTIONS=(--host="${T}" --enable-sdl2 --enable-vulkan --enable-opengl --enable-opengl_core --enable-networking)
 for o in sdl qt x11 wayland egl opengl1 vulkan_display vulkan_custom_driver oss v4l2 cdrom ffmpeg discord game_ai; do
   OPTIONS+=("--disable-${o}")
 done
@@ -86,7 +82,8 @@ make -C "${B}" -j"${JOBS}" \
   || { grep -E 'error:|undefined symbol' "${WORK}/make.log" >&2; die "make failed; see ${WORK}/make.log"; }
 
 OUT="${WORK}/out"; rm -rf "${OUT:?}"; mkdir -p "${OUT}"
-"${T}-elf" build "${ELF}" --oelf "${OUT}/retroarch.oelf" --eboot "${OUT}/eboot.bin" >/dev/null || die "no eboot.bin"
+# Cores with OpenGL find Mesa through it (doc-44).
+"${T}-elf" build "${ELF}" --export eglGetProcAddress --oelf "${OUT}/retroarch.oelf" --eboot "${OUT}/eboot.bin" >/dev/null || die "no eboot.bin"
 "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${OUT}/eboot.bin" --out-dir "${OUT}" --title-id "${TITLE_ID}" --title "${TITLE}" \
   --content-label RETROARCH0000000 --icon "${PORT}/icon0.png" | sed -nE 's/^(pkg|app): /ok       /p'
 (( DEPLOY )) || exit 0

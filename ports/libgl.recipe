@@ -1,0 +1,14 @@
+# Desktop OpenGL's functions by name, generated from Mesa's headers: find_package(OpenGL), -lGL. See doc-44.
+patches: none, it is orbsdk's own code in runtime/libgl
+source: $ORBSDK_ROOT/runtime/libgl
+depends: orbis-mesa
+build: $ORBSDK_ROOT/ports/libgl.sh
+
+build-dir: $ORBSDK_WORK/orbsdk-libgl
+
+# Mesa's: the headers are what the functions come from.
+version: 26.3.3
+version-from: lib/pkgconfig/gl.pc
+
+provides: lib/libGL.a
+provides: lib/pkgconfig/gl.pc

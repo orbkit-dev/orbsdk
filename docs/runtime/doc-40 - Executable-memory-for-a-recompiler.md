@@ -51,3 +51,16 @@ mupen64plus, flycast and melonDS have their code cache as a static array, and `o
   result, because the test code must not be written over generated code.
 - The loader does not make all of a large `.bss` writable. swanstation failed with `SEGV_ACCERR` on the first write to a
   49 MiB array. The same call repairs that.
+
+## `mprotect`
+
+A program that is not written for a console asks for executable memory with `mprotect`. The SDK's own version
+(`runtime/libc-fixes/src/orbis_mprotect.c`) makes that work without a change in the program:
+
+- **A request with `PROT_EXEC`** makes the range readable, writable and executable, rounded outwards to 16 KiB. Recompilers count in
+  pages of 4 KiB.
+- **A later request that takes a right away is answered with success and does nothing**, except `PROT_NONE`. Two blocks of code can
+  share a page, and the first would stop running while the second is written.
+
+It writes no test code, because the range can hold a program's code already. `orbis_jit_alloc` stays for memory that must be near the
+module, or that comes and goes in small blocks.

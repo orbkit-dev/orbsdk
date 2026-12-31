@@ -107,6 +107,18 @@ for stale in usr/include/ft2build.h usr/include/freetype usr/lib/libfreetype.so;
 done
 printf 'ok       freetype builds through find_package and through pkg-config, and the sysroot has none of it\n'
 
+# 4b. libGL has every command that Mesa's headers declare, and a program with OpenGL 2.1 links on both routes. doc-44.
+want="$(cat "${ORBSDK_PORTLIBS}"/include/GL/{gl,glext}.h | tr '\n' ' ' | grep -oE 'APIENTRY +gl[A-Z][A-Za-z0-9_]+ *\(' | grep -oE 'gl[A-Z][A-Za-z0-9_]+' | sort -u)"
+missing="$(comm -23 <(printf '%s\n' "${want}") <(defined "${ORBSDK_PORTLIBS}/lib/libGL.a"))"
+[[ -n ${want} && -z ${missing} ]] || die "OpenGL commands without a function: ${missing//$'\n'/ }"
+GLX=(-G Ninja -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" -DORBSDK_TARGET="${ORBSDK_TARGET}")
+cmake -S "${ORBSDK_ROOT}/examples/opengl" -B "${W}/gl" "${GLX[@]}" >"${W}/gl.log" 2>&1 && cmake --build "${W}/gl" >>"${W}/gl.log" 2>&1 \
+  || { tail -6 "${W}/gl.log" >&2; die "examples/opengl does not build with find_package(OpenGL)"; }
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${ORBSDK_ROOT}/examples/opengl/main.c" \
+  $("${ORBSDK_BIN}/${ORBSDK_TARGET}-pkg-config" --cflags --libs sdl2 gl) -lc++ -lm -o "${W}/gl-pc" >"${W}/gl.log" 2>&1 \
+  || { tail -6 "${W}/gl.log" >&2; die "pkg-config sdl2 gl does not build a program"; }
+printf 'ok       libGL has %s commands, and a program links them through find_package and through pkg-config\n' "$(wc -l <<<"${want}" | tr -d ' ')"
+
 # 5. What the stamp is a hash OF. decision-17, ORB-90.
 #
 # ⚠ SECTION 2 CHECKS THAT A STALE STAMP STOPS A BUILD; it says nothing about whether the stamp changes

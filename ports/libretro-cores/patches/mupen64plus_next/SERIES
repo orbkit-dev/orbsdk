@@ -1,0 +1,6 @@
+# mupen64plus_next. See doc-14 for the fields. The sources are in cores/mupen64plus_next.
+
+patch: 0001-rsp-code-in-blocks-of-2-MiB.patch
+  exit: none
+  exit-why: mupen64plus-rsp-paraLLEl/jit_allocator.cpp - the consoles have no address space without memory behind it
+  upstream-status: local

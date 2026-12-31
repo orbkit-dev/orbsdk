@@ -27,7 +27,7 @@ It builds the program only. Nothing in the SDK starts this build, and it does no
 | patch 0003, `_POSIX_C_SOURCE` | FreeBSD's `time.h` hides `CLOCK_REALTIME` at the value that upstream asks for |
 | patch 0004, evdev | the consoles have none, and upstream leaves out the PlayStation 4 only |
 | `launch.c` | a console starts a program without a home directory, a log or settings |
-| `gl.c` | `glPolygonMode`, until the SDK has a `libGL` |
+| `--export eglGetProcAddress` | a core with OpenGL finds the program's Mesa through it (doc-44) |
 
 `vkGetInstanceProcAddr` is asked for by name at the link. SDL refers to it weakly, and a weak reference takes nothing out
 of an archive; without the option the program ends with "linked without a Vulkan driver".
@@ -44,5 +44,4 @@ RetroArch names buttons by the Nintendo layout: its A is Circle and its B is Cro
 
 ## What is missing
 
-- **OpenGL on the PlayStation 5.** SDL2 has only Vulkan there, so a core that draws with OpenGL does not run.
 - **The list of cores to download.** It stays off while the published cores are older than the ones that we build.

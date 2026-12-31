@@ -29,7 +29,7 @@ done
 mkdir -p "${WORK}/out"
 
 # The flags are in CC, because a core's makefile sets CFLAGS itself. Upstream has code for another SDK under ORBIS.
-FLAGS="-isystem ${ORBSDK_PORTLIBS}/include"; [[ ${T} == prospero ]] || FLAGS="-U__ORBIS__ -UORBIS ${FLAGS}"
+FLAGS="-isystem ${ORBSDK_PORTLIBS}/include -L${ORBSDK_PORTLIBS}/lib -Wno-unused-command-line-argument"; [[ ${T} == prospero ]] || FLAGS="-U__ORBIS__ -UORBIS ${FLAGS}"
 
 build() ( # build <core>, in a shell of its own
   set -e
@@ -45,9 +45,9 @@ build() ( # build <core>, in a shell of its own
       && git -C "${W}/src" -c advice.detachedHead=false checkout -q FETCH_HEAD; } > "${W}/fetch.log" 2>&1 || fail "its source cannot be fetched"
   [[ ! -d ${HERE}/patches/${core} ]] \
     || "${ORBSDK_ROOT}/tools/orbis-patch.sh" apply "libretro-cores/${core}" "${W}/src" > "${W}/patch.log" 2>&1 || fail "a patch does not apply"
-  dir="$(get dir)"; makefile="$(get makefile)"; read -ra options <<<"$(get options)"
-  make -C "${W}/src/${dir:-.}" -f "${makefile:-Makefile}" -j"${JOBS}" platform=unix "CC=${ORBSDK_BIN}/${T}-clang ${FLAGS}" \
-    "CXX=${ORBSDK_BIN}/${T}-clang++ ${FLAGS}" "AR=${ORBSDK_BIN}/${T}-ar" ${options[@]+"${options[@]}"} > "${W}/make.log" 2>&1 \
+  dir="$(get dir)"; makefile="$(get makefile)"; flags="${FLAGS} $(get flags)"; read -ra options <<<"$(get options)"
+  make -C "${W}/src/${dir:-.}" -f "${makefile:-Makefile}" -j"${JOBS}" platform=unix "CC=${ORBSDK_BIN}/${T}-clang ${flags}" \
+    "CXX=${ORBSDK_BIN}/${T}-clang++ ${flags}" "AR=${ORBSDK_BIN}/${T}-ar" ${options[@]+"${options[@]}"} > "${W}/make.log" 2>&1 \
     || fail "make failed"
   elf="${W}/src/${dir:-.}/${core}_libretro.so"; [[ -s ${elf} ]] || fail "make left no ${core}_libretro.so"
   bash "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${elf}" > "${W}/check.log" 2>&1 || fail "it is not a good module"

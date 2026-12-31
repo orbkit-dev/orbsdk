@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/mupen64plus-libretro-nx.git
+ref: 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+options: ARCH=x86_64 HAVE_PARALLEL_RDP=1 HAVE_PARALLEL_RSP=1 LLE=1 HAVE_THR_AL=1 WITH_DYNAREC=x86_64
+flags: -DCLOCK_MONOTONIC_RAW=CLOCK_MONOTONIC
