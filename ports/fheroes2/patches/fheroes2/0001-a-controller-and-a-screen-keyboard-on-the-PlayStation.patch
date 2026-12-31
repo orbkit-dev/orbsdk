@@ -1,0 +1,28 @@
+The PlayStation 4 and 5 start with the controller and have the keyboard on the screen, as the Vita and the Switch do.
+
+diff --git a/src/engine/core.cpp b/src/engine/core.cpp
+index d50ca80..aec85f2 100644
+--- a/src/engine/core.cpp
++++ b/src/engine/core.cpp
+@@ -173,7 +173,7 @@ namespace System
+     {
+         std::set<SystemInitializationComponent> components{ SystemInitializationComponent::Audio, SystemInitializationComponent::Video };
+ 
+-#if defined( TARGET_PS_VITA ) || defined( TARGET_NINTENDO_SWITCH )
++#if defined( TARGET_PS_VITA ) || defined( TARGET_NINTENDO_SWITCH ) || defined( TARGET_PLAYSTATION )
+         components.emplace( SystemInitializationComponent::GameController );
+ #endif
+ 
+diff --git a/src/engine/system.cpp b/src/engine/system.cpp
+index e3d7171..eb65845 100644
+--- a/src/engine/system.cpp
++++ b/src/engine/system.cpp
+@@ -278,7 +278,7 @@ bool System::isTouchInputAvailable()
+ 
+ bool System::isVirtualKeyboardSupported()
+ {
+-#if defined( ANDROID ) || defined( TARGET_PS_VITA ) || defined( TARGET_NINTENDO_SWITCH ) || defined( __IPHONEOS__ )
++#if defined( ANDROID ) || defined( TARGET_PS_VITA ) || defined( TARGET_NINTENDO_SWITCH ) || defined( TARGET_PLAYSTATION ) || defined( __IPHONEOS__ )
+     return true;
+ #else
+     return false;

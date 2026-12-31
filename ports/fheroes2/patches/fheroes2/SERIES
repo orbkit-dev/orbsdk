@@ -1,0 +1,11 @@
+# The Heroes of Might and Magic II engine. See doc-14 for the fields; scripts/port-source.sh reads this one for the
+# sources. The commit is release 1.1.19.
+
+upstream: https://github.com/ihhub/fheroes2.git
+ref: 9efe2c0e9c28559e0f93430e39ad9878e007b710
+into: .
+
+patch: 0001-a-controller-and-a-screen-keyboard-on-the-PlayStation.patch
+  exit: upstream (candidate)
+  exit-why: src/engine/core.cpp, src/engine/system.cpp - upstream lists the consoles by name
+  upstream-status: local

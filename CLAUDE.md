@@ -220,7 +220,8 @@ What a program needs from us is in `ports/<program>/`: the pinned commit of upst
 - **A new build of a program does not replace a version that works** until it is at least as good. Until then it has its
   own title id, so that both can be installed.
 - **Title ids.** `ORBS1xxxx` is a port that players install, one number for both consoles: 10001 RetroArch, 10002 OpenGothic,
-  10003 Sonic 3 A.I.R., 10004 OpenMW, 10005 OpenTyrian, 10006 vkQuake. `ORBS0xxxx` is a test or a probe. `TMPSxxxxx` is what `orbis-new` gives a user's program.
+  10003 Sonic 3 A.I.R., 10004 OpenMW, 10005 OpenTyrian, 10006 vkQuake, 10007 Heroes of Might and
+  Magic II. `ORBS0xxxx` is a test or a probe. `TMPSxxxxx` is what `orbis-new` gives a user's program.
 - **Nothing is sent to an upstream project without the maintainer's consent.**
 
 Repositories this one absorbs — `orbis-compat`, `orbis-porting-kit` — are not forks and get no orbsdk
