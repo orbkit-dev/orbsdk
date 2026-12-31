@@ -35,7 +35,11 @@ Every line in the console's log starts with `[test]`. A check is one line, `ok` 
 | `signals.cpp` | a handler that reads and changes registers, `getcontext` and `swapcontext` |
 | `threads.cpp` | attributes, processors, the smallest stack, condition variables, `thread_local` destructors, clocks, timers |
 | `network.cpp` | `SOCK_CLOEXEC` and `SOCK_NONBLOCK`, `accept4`, `pipe2`, and `getaddrinfo` with the console's DNS servers |
-| `modules.cpp` | PlayStation 4 only: `dlopen`, loading and unloading, thread-local variables in a module, a module that uses the program's functions |
+| `modules.cpp` | `dlopen`, loading and unloading, thread-local variables in a module, a module that uses the program's functions |
+
+On 2026-12-31 the PlayStation 5 passed all of it, 97 checks, on firmware 13.60. That answered two questions of `plan.md`. The
+console loads a program's own modules from `/app0`, with thread-local variables that work in threads older than the module.
+And a title may run code that it wrote itself: the runtime's arena for generated code calls a stub in it, and returned.
 
 The impossible stack in `test_last` comes last because the console's thread library cannot create a thread after it.
 

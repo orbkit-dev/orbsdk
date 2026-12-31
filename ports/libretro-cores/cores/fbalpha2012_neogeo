@@ -1,0 +1,3 @@
+upstream: https://github.com/libretro/fbalpha2012_neogeo.git
+ref: e092097037d494c50d17c5144a2758d68538061b
+makefile: makefile.libretro

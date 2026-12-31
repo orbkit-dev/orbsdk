@@ -41,9 +41,7 @@ int main() {
   static const struct { const char* name; void (*run)(); } parts[] = {
     {"libc", test_libc}, {"C++", test_cxx}, {"files", test_files}, {"signals", test_signals}, {"threads", test_threads},
     {"network", test_network},
-#ifdef __ORBIS__
     {"modules", test_modules},
-#endif
     {"last", test_last}};
   for (const auto& part : parts) {
     say("---- %s", part.name);

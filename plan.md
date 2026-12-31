@@ -18,11 +18,11 @@ does need is either in the SDK, for every program, or in `ports/<program>` (deci
 | | PlayStation 4 | PlayStation 5 |
 |---|---|---|
 | C and C++ libraries, threads, signals, files, timers | works | works |
-| loadable modules | works | not tried |
+| loadable modules | works | works |
 | SDL2: picture, sound, pad, keyboard | works | works |
 | Vulkan and OpenGL ES through Mesa | works | works |
 | OpenGothic | works | works |
-| RetroArch and its cores | works | the menu; no cores yet |
+| RetroArch and its cores | works | works; no cores that need OpenGL yet |
 | Sonic 3 A.I.R. | works, from its own branch | not built |
 | declarations of Sony's API | OpenOrbis's headers, GPL-3.0 | orbabi |
 
@@ -31,7 +31,12 @@ Three choices cannot be reversed without rebuilding every library and program: t
 
 ## What is left
 
-In this order, unless a task says otherwise.
+In this order, unless a task says otherwise. The label `release-1.0` marks the tasks that version 1.0 needs. The repository
+becomes public with 1.0, and 1.0 has the ports that work by then.
+
+Before the list below comes the work on the ports: RetroArch's cores (orb-ps5.19), `libGL.a` (orb-misc.25), OpenGL in SDL2 on the
+PlayStation 5 (orb-ps5.18), the Nintendo 64 core, the title ids (orb-misc.27) and Sonic 3 A.I.R. from upstream (orb-misc.17).
+OpenMW (orb-misc.24) follows while orb-79.2 waits for orbabi. It is not a condition of 1.0.
 
 1. **Nothing from OpenOrbis** (orb-79, orb-79.2). The PlayStation 4's sysroot takes 28 headers and stb from it. orbabi declares
    most of what they do; the rest has to be measured there first. After this no GPL-3.0 file is in the SDK, and a stranger
@@ -51,11 +56,9 @@ In this order, unless a task says otherwise.
 | | question | what it blocks |
 |---|---|---|
 | **M3** | Can a computer start a title on the PlayStation 4 by itself? | tests on hardware without a person (orb-10, orb-21) |
-| **P3** | How does the PlayStation 5's loader place thread-local storage, and does it load a program's own modules? | modules on that console |
-| **P4** | What may a title do with executable memory on the PlayStation 5? | emulators with a recompiler |
 
 The answered ones: M1 (doc-7), M2 (doc-2), M4, M6 and M7 (doc-8), M5 (doc-3), M8 (doc-29), P1 (doc-29), P2 (doc-34),
-P5 (doc-36).
+P3 and P4 (doc-41), P5 (doc-36).
 
 ## Considered and rejected
 

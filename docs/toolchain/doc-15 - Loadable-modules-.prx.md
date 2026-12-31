@@ -82,7 +82,7 @@ RetroArch's `ps4/orbis-module.ld` is a GPL-3.0 derivative of OpenOrbis's `link.x
 So `crtlib`'s `_init` runs `.init_array` and `_fini` runs `.fini_array` in reverse, both from the
 linker's `__init_array_*` and `__fini_array_*` bounds and behind one flag, so each runs at most once and
 `_fini` only after `_init`. `__orbsdk_module_init` is exported for a loader that does not call
-`DT_INIT`; it is the same once-only walk. Since ORB-36 and ORB-57 `_fini` also calls the module's own
+`DT_INIT`; it is the same once-only walk. A library's own version script may hide it. Since ORB-36 and ORB-57 `_fini` also calls the module's own
 `__cxa_finalize(0)` before walking `.fini_array`, the order FreeBSD's `crtbegin.c` uses for a shared
 object, so **a module's C++ static destructors do run at unload** (doc-19, `runtime/crt/crtlib.c`).
 `__attribute__((destructor))` functions ran even before that change, because they are in `.fini_array`.

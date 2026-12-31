@@ -5,7 +5,6 @@
 // older and newer than it, unloading, and a module that uses the program's functions. doc-15, decision-23, decision-24.
 #include "check.h"
 
-#ifdef __ORBIS__
 #include <atomic>
 #include <cstdint>
 #include <cstring>
@@ -168,4 +167,3 @@ void test_modules() {
   posix();
   imports();
 }
-#endif

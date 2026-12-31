@@ -81,18 +81,19 @@ __attribute__((noinline)) static void run_constructors(void)
 		(*f)();
 }
 
-/* DT_INIT. */
-void _init(void)
+/* DT_INIT. The PlayStation 5 unloads a module whose _init does not return 0 (error 0x80020064, doc-19). */
+int _init(void)
 {
 	run_constructors();
+	return 0;
 }
 
 /* DT_FINI: only what _init set up, and only once. */
-void _fini(void)
+int _fini(void)
 {
 	if (!__atomic_load_n(&constructed, __ATOMIC_ACQUIRE) ||
 	    __atomic_exchange_n(&destructed, 1, __ATOMIC_ACQ_REL))
-		return;
+		return 0;
 	if (__cxa_finalize)
 		__cxa_finalize(0);
 	for (const orbsdk_fn *f = __fini_array_end; f > __fini_array_start;)
@@ -100,6 +101,7 @@ void _fini(void)
 	__orbsdk_jit_release();
 	__orbsdk_pages_release();
 	__orbsdk_tls_finish();
+	return 0;
 }
 
 /* For a loader that does not call DT_INIT; returns 0. Safe after _init. */

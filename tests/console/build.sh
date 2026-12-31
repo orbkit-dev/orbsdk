@@ -34,6 +34,7 @@ W="${ORBSDK_WORK}/orbsdk-console-test/${T}"
 rm -rf "${W:?}"; mkdir -p "${W}"
 COMMIT="$(git -C "${ORBSDK_ROOT}" describe --always --dirty 2>/dev/null || echo unknown)"
 FLAGS=(-O2 -Wall -Wextra -Werror)
+NIDS="${ORBSDK_ROOT}/nids"; [[ ${T} == orbis ]] || NIDS+="/${T}"
 
 # --- the program. libc.c is first, so that its variable starts the thread-local block ---
 "${CC}" "${FLAGS[@]}" -std=c11 -c "${HERE}/libc.c" -o "${W}/libc.o"
@@ -49,29 +50,22 @@ bash "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" exe "${W}/test.elf"
 "${ORBSDK_LLVM_BIN}/llvm-readelf" -sW "${W}/test.elf" | awk '$4 == "TLS" && $8 == "tls_probe" && $2 + 0 == 0 { f = 1 } END { exit !f }' \
   || die "tls_probe does not start the thread-local block"
 
-if [[ ${T} == prospero ]]; then
-  "${ELF}" build "${W}/test.elf" --oelf "${W}/test.oelf" --eboot "${W}/eboot.bin" >/dev/null
-  python3 "${ORBSDK_ROOT}/tools/gen-icon0.py" --title-id ORBS00030 --out "${W}/icon0.png"
-  "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/eboot.bin" --out-dir "${W}" --title-id ORBS00030 --title "orbsdk console test" \
-    --content-label ORBSDKCONSOLTEST --icon "${W}/icon0.png" | sed -n 's/^app: /ok       /p'
-  exit 0
-fi
-
 # --- what the program offers to a module, and the modules (decision-23, decision-24) ---
 "${ELF}" build "${W}/test.elf" --oelf "${W}/test.oelf" --eboot "${W}/eboot.bin" --lib-name libtesthost \
   --export-list "${HERE}/exports.txt" --emit-import-db "${W}/hostdb" >/dev/null
 python3 "${ORBSDK_ROOT}/tools/orbis-nids.py" stubs --db "${W}/hostdb" --out "${W}/stubs" --llvm-bin "${ORBSDK_LLVM_BIN}" >/dev/null
 "${CC}" "${FLAGS[@]}" -c "${HERE}/module/module.c" -o "${W}/module.o"
 "${CC}++" "${FLAGS[@]}" -std=c++17 -c "${HERE}/module/module_cxx.cpp" -o "${W}/module_cxx.o"
+"${CC}" "${FLAGS[@]}" -c "${HERE}/module/last.c" -o "${W}/last.o"
 "${CC}" "${FLAGS[@]}" -c "${HERE}/module/importer.c" -o "${W}/importer.o"
 module() { # module <name> <link input>...
   local name="$1"; shift
   # The linker's message about _start is expected: a module has no entry point.
   "${CC}++" -shared "$@" -o "${W}/${name}.elf" 2> "${W}/${name}.log" || { cat "${W}/${name}.log" >&2; die "${name} does not link"; }
   bash "${ORBSDK_ROOT}/runtime/crt/check-elf.sh" module "${W}/${name}.elf"
-  "${ELF}" build "${W}/${name}.elf" --oelf "${W}/${name}.oelf" --prx "${W}/${name}.prx" --nids "${ORBSDK_ROOT}/nids" --nids "${W}/hostdb" >/dev/null
+  "${ELF}" build "${W}/${name}.elf" --oelf "${W}/${name}.oelf" --prx "${W}/${name}.prx" --nids "${NIDS}" --nids "${W}/hostdb" >/dev/null
 }
-module testmod "${W}/module.o" "${W}/module_cxx.o"
+module testmod "${W}/module.o" "${W}/module_cxx.o" "${W}/last.o"
 module importer "${W}/importer.o" -L"${W}/stubs" -ltesthost
 FRESH=()
 for n in 24 200; do
@@ -80,5 +74,11 @@ for n in 24 200; do
   FRESH+=(--extra "${W}/fresh${n}.prx:fresh${n}.prx")
 done
 
-"${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/eboot.bin" --out-dir "${W}" --title-id ORBS00041 --title "orbsdk console test" \
-  --extra "${W}/testmod.prx:testmod.prx" --extra "${W}/importer.prx:importer.prx" "${FRESH[@]}" | sed -n 's/^pkg: /ok       /p'
+ID=ORBS00041; ICON=()
+if [[ ${T} == prospero ]]; then
+  ID=ORBS00030; ICON=(--icon "${W}/icon0.png")
+  python3 "${ORBSDK_ROOT}/tools/gen-icon0.py" --title-id "${ID}" --out "${W}/icon0.png"
+fi
+"${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/eboot.bin" --out-dir "${W}" --title-id "${ID}" --title "orbsdk console test" \
+  --content-label ORBSDKCONSOLTEST ${ICON[@]+"${ICON[@]}"} --extra "${W}/testmod.prx:testmod.prx" --extra "${W}/importer.prx:importer.prx" "${FRESH[@]}" \
+  | sed -nE 's/^(pkg|app): /ok       /p'

@@ -50,7 +50,14 @@ the module's own weak `__cxa_finalize(0)` — present only if something register
 static's destructor — and then `.fini_array` in reverse, the order FreeBSD's `crtbegin.c` uses for a
 shared object. That atexit part is new behaviour: **a module's C++ static destructors now run at unload.**
 The module's `e_entry` is 0, as in working modules, and the `cannot find entry symbol _start` warning at
-module link stays. `__orbsdk_module_init` is `int32_t (void)`, returns 0, default visibility.
+module link stays.
+
+**`_init` and `_fini` return 0.** The PlayStation 5 takes a module whose `_init` leaves another number in `eax` for one that
+failed, and unloads it: `sceKernelLoadStartModule` gives `0x80020064`. Until 2026-12-31 `_init` returned nothing, so the
+last constructor's leftover decided. Of eight libretro cores two were refused. The
+PlayStation 4 loaded all eight.
+
+`__orbsdk_module_init` is `int32_t (void)`, returns 0, default visibility.
 
 `orbis-elf` builds a module's export library from `.symtab`'s globals, which is the half of the symbol
 question this crt depends on and is unchanged since ORB-62 made a module a shared object. What a module's

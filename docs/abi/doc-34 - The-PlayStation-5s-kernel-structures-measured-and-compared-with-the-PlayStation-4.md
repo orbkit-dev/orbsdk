@@ -84,5 +84,5 @@ program ran on with the right thread pointer after each handler.
   the fields around them and FreeBSD's order, not from a value of their own.
 - `kevent` was measured with timers only, and sockets on the loopback address only.
 - The static TLS block was at `tp-0xa0` for a segment of `0xa0` bytes. That fits the PlayStation 4's rule of rounding to 32
-  bytes, and does not test it. Question P3 stays open.
+  bytes, and does not test it. The console test did, on 2026-12-31 (doc-41).
 - The program ended with `SIGTRAP` in place of doc-29's `SIGSYS`, because its own handler took the `SIGSYS` first.

@@ -10,7 +10,7 @@
 #         SDK version at +0x14), "ORBI", page-aligned on the PlayStation 4; exactly
 #         one function in the image loads the address of .init_array (the crt's __orbsdk_start).
 # module: .data.sce_module_param is 0x18 bytes (0x20) with its magic, page-aligned likewise; DT_INIT is _init and
-#         DT_FINI is _fini; __orbsdk_module_init is a global; exactly one function walks .init_array.
+#         DT_FINI is _fini; __orbsdk_module_init is there; exactly one function walks .init_array.
 # Exit codes: 0 ok · 1 failed · 2 usage
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
@@ -47,10 +47,11 @@ else
   init="$(awk '/\(INIT\)/ { print $3 }' <<<"${dyn}")"; fini="$(awk '/\(FINI\)/ { print $3 }' <<<"${dyn}")"
   [[ -n ${init} ]] && (( init == $(hex "$(sym _init)") )) || fail "DT_INIT ${init:-missing} is not _init"
   [[ -n ${fini} ]] && (( fini == $(hex "$(sym _fini)") )) || fail "DT_FINI ${fini:-missing} is not _fini"
-  "${R}" -s "${ELF}" | awk '$8 == "__orbsdk_module_init" && $5 == "GLOBAL" && $6 == "DEFAULT" { f = 1 } END { exit !f }' \
-    || fail "__orbsdk_module_init is not a default-visibility global"
-  printf 'ok       %s: %s at 0x%s, 0x%s bytes; DT_INIT = _init, DT_FINI = _fini; __orbsdk_module_init exported\n' \
-    "$(basename "${ELF}")" "${sec}" "${addr}" "${MSIZE}"
+  # The loader does not look it up, so a library whose version script hides it is a working module (doc-19).
+  init="$("${R}" -s "${ELF}" | awk '$8 == "__orbsdk_module_init" { b = ($5 == "GLOBAL" && $6 == "DEFAULT") ? "exported" : "hidden" } END { print b }')"
+  [[ -n ${init} ]] || fail "no __orbsdk_module_init"
+  printf 'ok       %s: %s at 0x%s, 0x%s bytes; DT_INIT = _init, DT_FINI = _fini; __orbsdk_module_init %s\n' \
+    "$(basename "${ELF}")" "${sec}" "${addr}" "${MSIZE}" "${init}"
 fi
 
 # One walker: the functions whose code takes the address of .init_array's start.
