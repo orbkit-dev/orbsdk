@@ -67,7 +67,6 @@ printf 'ok       a path the sysroot also answers fails the check, and the real p
 # that is not enough: find_package(freetype CONFIG REQUIRED) configures cleanly and then fails at
 # generate time, because upstream's exported config names ZLIB::ZLIB without a find_dependency(ZLIB)
 # to define it. A consumer has to find zlib first, and only a build says so.
-if [[ ${ORBSDK_TARGET} == orbis ]]; then   # FreeType is built for the PlayStation 4 only
 mkdir -p "${W}/ft"
 cat > "${W}/ft/main.c" <<'EOF'
 #include <ft2build.h>
@@ -91,7 +90,7 @@ cmake -G Ninja -S "${W}/ft" -B "${W}/ft/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT
   && cmake --build "${W}/ft/b" >>"${W}/ft.log" 2>&1 \
   || { tail -6 "${W}/ft.log" >&2; die "find_package(freetype) does not build a program"; }
 # The pkg-config route, which is what a configure script uses; freetype2.pc's Requires pulls zlib in.
-"${ORBSDK_BIN}/orbis-clang" "${W}/ft/main.c" $("${ORBSDK_BIN}/orbis-pkg-config" --cflags --libs freetype2) \
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${W}/ft/main.c" $("${ORBSDK_BIN}/${ORBSDK_TARGET}-pkg-config" --cflags --libs freetype2) \
   -o "${W}/ft/pc-probe" >>"${W}/ft.log" 2>&1 || { tail -6 "${W}/ft.log" >&2; die "pkg-config freetype2 does not build a program"; }
 # Both must be complete: an unresolved inflate means zlib did not come along.
 for p in "${W}/ft/b/ft_probe" "${W}/ft/pc-probe"; do
@@ -107,7 +106,6 @@ for stale in usr/include/ft2build.h usr/include/freetype usr/lib/libfreetype.so;
   [[ ! -e ${ORBSDK_SYSROOT}/${stale} ]] || die "${stale} is back in the sysroot; FreeType is a portlib (decision-28)"
 done
 printf 'ok       freetype builds through find_package and through pkg-config, and the sysroot has none of it\n'
-fi
 
 # 5. What the stamp is a hash OF. decision-17, ORB-90.
 #

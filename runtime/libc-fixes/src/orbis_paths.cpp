@@ -140,10 +140,7 @@ extern "C" int open(const char* path, int flags, ...) {
     mode = va_arg(ap,int);
     va_end(ap);
     }
-  const int fd = onPath(path,[&](const char* p) { return sceKernelOpen(p,flags,uint16_t(mode)); });
-  if(fd>=0 && (flags & O_CLOEXEC)!=0)
-    fcntl(fd,F_SETFD,FD_CLOEXEC);
-  return fd;
+  return onPath(path,[&](const char* p) { return sceKernelOpen(p,flags,uint16_t(mode)); });
   }
 
 extern "C" int unlink(const char* path) { return onPath(path,sceKernelUnlink); }

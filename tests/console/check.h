@@ -17,6 +17,7 @@ void test_cxx(void);
 void test_files(void);
 void test_signals(void);
 void test_threads(void);
+void test_network(void);
 void test_modules(void);   // PlayStation 4
 void test_last(void);      // no thread can be created after this one
 

@@ -1,0 +1,13 @@
+diff --git a/libretro-common/rthreads/retro_eventcount.c b/libretro-common/rthreads/retro_eventcount.c
+index ae67559faf..f10382bc9a 100644
+--- a/libretro-common/rthreads/retro_eventcount.c
++++ b/libretro-common/rthreads/retro_eventcount.c
+@@ -34,7 +34,7 @@
+  * vanish, in files that never asked for any of this. */
+ #if defined(__unix__) && !defined(__APPLE__) && !defined(__sun__)
+ #ifndef _POSIX_C_SOURCE
+-#define _POSIX_C_SOURCE 199309
++#define _POSIX_C_SOURCE 199506
+ #endif
+ #endif
+ #if defined(__linux__) && !defined(_GNU_SOURCE)

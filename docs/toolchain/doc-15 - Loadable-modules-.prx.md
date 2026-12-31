@@ -3,7 +3,7 @@ id: doc-15
 title: Loadable modules (.prx)
 type: specification
 created_date: '2026-09-21 19:16'
-updated_date: '2026-09-23 09:48'
+updated_date: '2026-12-31 15:20'
 ---
 ORB-42.3.1. How orbsdk links a loadable module and what the console's loader does with one. Measured on
 the console on 2026-09-21 (abi/measure/g1-smoke-module-*.klog); the link changed in ORB-62 and ORB-71.
@@ -86,6 +86,18 @@ linker's `__init_array_*` and `__fini_array_*` bounds and behind one flag, so ea
 `__cxa_finalize(0)` before walking `.fini_array`, the order FreeBSD's `crtbegin.c` uses for a shared
 object, so **a module's C++ static destructors do run at unload** (doc-19, `runtime/crt/crtlib.c`).
 `__attribute__((destructor))` functions ran even before that change, because they are in `.fini_array`.
+
+## dlopen
+
+`runtime/libc-fixes/src/orbis_dlfcn.cpp` has `dlopen`, `dlclose`, `dlsym`, `dlerror` and `dladdr`. libkernel exports the
+first four, and its `dlopen` gives a title nothing (RetroArch's cores on the PlayStation 4, 2026-12-31). Ours use the
+`sceKernel*` functions, and differ from FreeBSD's in this:
+
+- The path is a file's. One that is not absolute is under the title's directory (doc-6). Nothing is searched for.
+- `RTLD_LAZY`, `RTLD_NOW`, `RTLD_GLOBAL` and `RTLD_LOCAL` change nothing. A module sees what it was linked with.
+- `dlsym` finds what a module exports. `RTLD_NEXT` and `RTLD_SELF` give an error.
+- `dladdr` gives the module and where it begins, and never a symbol.
+- A module that calls `dlopen` has its own list of what is open, because it has its own copy of these functions.
 
 ## Not covered
 

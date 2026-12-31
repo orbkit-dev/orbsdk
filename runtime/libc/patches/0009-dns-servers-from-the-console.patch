@@ -1,0 +1,41 @@
+The DNS servers come from sceNetGetDnsInfo, because a title has no /etc/resolv.conf. Measured on both consoles. See doc-20.
+
+--- a/lib/libc/resolv/res_init.c
++++ b/lib/libc/resolv/res_init.c
+@@ -124,6 +124,7 @@
+ #endif
+ 
+ static void res_setoptions(res_state, const char *, const char *);
++int sceNetGetDnsInfo(struct in_addr servers[2], int flags);
+ 
+ #ifdef RESOLVSORT
+ static const char sort_mask[] = "/&";
+@@ -545,10 +546,24 @@
+  * Last chance to get a nameserver.  This should not normally
+  * be necessary
+  */
+-#ifdef NO_RESOLV_CONF
+-	if(nserv == 0)
+-		nserv = get_nameservers(statp);
+-#endif
++	/* orbsdk: the console has no resolv.conf and tells its servers through this function. doc-20. */
++	if (nserv == 0) {
++		struct in_addr servers[2] = { { 0 }, { 0 } };
++		if (sceNetGetDnsInfo(servers, 0) >= 0) {
++			memset(u, 0, sizeof(u));
++			for (n = 0; n < 2; n++) {
++				if (servers[n].s_addr == 0)
++					continue;
++				u[nserv].sin.sin_addr = servers[n];
++				u[nserv].sin.sin_family = AF_INET;
++				u[nserv].sin.sin_port = htons(NAMESERVER_PORT);
++				u[nserv].sin.sin_len = sizeof(struct sockaddr_in);
++				nserv++;
++			}
++			if (nserv > 0)
++				res_setservers(statp, u, nserv);
++		}
++	}
+ 
+ 	if (statp->defdname[0] == 0 &&
+ 	    gethostname(buf, sizeof(statp->defdname) - 1) == 0 &&

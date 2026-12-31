@@ -108,7 +108,7 @@ relocs="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -cE '_UTF8_(
 [[ ${relocs} == 10 ]] || die "none.c installs ${relocs} UTF-8 converters, expected 10 — the C locale is not UTF-8 (ORB-61)"
 "${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -qE '_none_(wcrtomb|mbrtowc)$' \
   && die "none.c still installs a single-byte converter somewhere; UTF-8 must be the only one"
-data="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -s -j .data "${NONE_OBJ}" | awk '$1 == "0000" {print $2, $3; exit}')"
+data="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -s -j .data "${NONE_OBJ}" | awk '$1 == "0000" && !f {print $2, $3; f = 1}')"
 [[ ${data} == "04000000 80000000" ]] \
   || die "__mb_cur_max/__mb_sb_limit are '${data}', expected '04000000 80000000' (4 and 128; ORB-61)"
 printf 'ok      the C locale is UTF-8: ten converters installed, MB_CUR_MAX 4, single-byte limit 128\n'

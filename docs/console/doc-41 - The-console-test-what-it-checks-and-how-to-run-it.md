@@ -34,7 +34,8 @@ Every line in the console's log starts with `[test]`. A check is one line, `ok` 
 | `files.cpp` | `std::filesystem`, relative paths, `realpath`, `glob`, a mapped file |
 | `signals.cpp` | a handler that reads and changes registers, `getcontext` and `swapcontext` |
 | `threads.cpp` | attributes, processors, the smallest stack, condition variables, `thread_local` destructors, clocks, timers |
-| `modules.cpp` | PlayStation 4 only: loading and unloading, thread-local variables in a module, a module that uses the program's functions |
+| `network.cpp` | `SOCK_CLOEXEC` and `SOCK_NONBLOCK`, `accept4`, `pipe2`, and `getaddrinfo` with the console's DNS servers |
+| `modules.cpp` | PlayStation 4 only: `dlopen`, loading and unloading, thread-local variables in a module, a module that uses the program's functions |
 
 The impossible stack in `test_last` comes last because the console's thread library cannot create a thread after it.
 

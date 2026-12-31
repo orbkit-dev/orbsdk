@@ -39,7 +39,7 @@ FLAGS=(-O2 -Wall -Wextra -Werror)
 "${CC}" "${FLAGS[@]}" -std=c11 -c "${HERE}/libc.c" -o "${W}/libc.o"
 "${CC}" "${FLAGS[@]}" -std=c11 -c "${HERE}/exports.c" -o "${W}/exports.o"
 OBJECTS=("${W}/libc.o" "${W}/exports.o")
-for f in main cxx files signals threads modules; do
+for f in main cxx files signals threads network modules; do
   extra=(); [[ ${f} != signals ]] || extra=(-mavx)
   "${CC}++" "${FLAGS[@]}" -std=c++20 ${extra[@]+"${extra[@]}"} -DTEST_BUILD="\"${COMMIT}\"" -c "${HERE}/${f}.cpp" -o "${W}/${f}.o"
   OBJECTS+=("${W}/${f}.o")

@@ -28,18 +28,25 @@ OVERRIDES=(
   timer_create timer_settime timer_gettime timer_getoverrun timer_delete   # SIGEV_THREAD (doc-24)
   pthread_create                                                           # the stack and the signal stack
   __orbsdk_pages_map                                                       # malloc's pages (doc-25)
+  dlopen dlclose dlsym dlerror dladdr                                      # libkernel's refuse a title (doc-15)
+  accept4 pipe2 fcntl ioctl                                                # what the kernel refuses (doc-20)
 )
 LIB='<CFGDIR>/../sysroot/usr/lib'
-LINK=(-m,elf_x86_64 --script="${LIB}/ldscripts/${T}.ld" -z,max-page-size=0x4000 --eh-frame-hdr --no-rosegment -L"${LIB}"
+LINK=(-m,elf_x86_64 --script="${LIB}/ldscripts/${T}.ld" -z,max-page-size=0x4000 --eh-frame-hdr --no-rosegment
       -z,nodynamic-undefined-weak)   # a weak reference that nothing has is 0, not an import
-[[ ${T} == orbis ]] || LINK+=(--hash-style=sysv)
+if [[ ${T} == orbis ]]; then LINK+=(--wrap=socket --wrap=socketpair)   # SOCK_CLOEXEC and SOCK_NONBLOCK (doc-20)
+else LINK+=(--hash-style=sysv); fi
 for n in "${OVERRIDES[@]}"; do LINK+=("-u,${n}"); done
-LINK+=(-lorbsdk-overrides -lorbis -lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel
-       --push-state,--as-needed -lSceRandom -lSceSysmodule -lSceSystemService --pop-state)
+LINK+=(-lc++ -lc++abi -lunwind -lm -lstdthreads -lc -lclang_rt.builtins-x86_64 -lkernel
+       --push-state,--as-needed -lSceNet -lSceRandom -lSceSysmodule -lSceSystemService --pop-state)
+
+# These two come before the program's own libraries: its -lc would give the C library's version of these functions.
+FIRST=(-L"${LIB}" -lorbsdk-overrides -lorbis)
 
 # $ puts an option after the program's own objects. -l and -L go through -Wl because clang's driver sometimes crashed on
 # them in a config file (doc-33).
 linker() { local a; for a in "$@"; do printf '$-Wl,%s\n' "${a}"; done; }
+first() { local a; for a in "${FIRST[@]}"; do printf -- '-Wl,%s\n' "${a}"; done; }
 
 cat > "${ORBSDK_BIN}/${T}-common.cfg" <<CFG
 --target=x86_64-unknown-freebsd11
@@ -49,6 +56,7 @@ cat > "${ORBSDK_BIN}/${T}-common.cfg" <<CFG
 CFG
 {
   printf '@%s-common.cfg\n-pie\n' "${T}"
+  first
   linker "${LINK[@]}"
   [[ ${T} == orbis ]] || linker -lorbsdk-need-libc
   printf '$%s/crt1.o\n' "${LIB}"
@@ -57,6 +65,7 @@ CFG
   # -shared, not -pie, so that a module's thread-local variables are the loader's to place; -Bsymbolic keeps its other
   # symbols its own (decision-24).
   printf '@%s-common.cfg\n-shared\n' "${T}"
+  first
   linker -Bsymbolic --no-undefined "${LINK[@]}"
   printf '$%s/crtlib.o\n$%s/crttls.o\n' "${LIB}" "${LIB}"
 } > "${ORBSDK_BIN}/${T}-module.cfg"

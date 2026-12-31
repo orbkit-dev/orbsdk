@@ -1,0 +1,470 @@
+diff --git a/Makefile.common b/Makefile.common
+index 62d53a5088..45c9d63d39 100644
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -1884,6 +1884,9 @@ else ifeq ($(HAVE_SDL2), 1)
+ 	  gfx/common/sdl2_common.o \
+ 	  gfx/display_servers/dispserv_sdl2.o \
+ 	  audio/drivers/sdl2_audio.o
++   ifeq ($(HAVE_VULKAN), 1)
++      OBJ += gfx/drivers_context/sdl2_vk_ctx.o
++   endif
+    DEF_FLAGS += $(filter-out -Dmain=SDL_main,$(SDL2_CFLAGS))
+    # See the SDL3 note above: drop SDL's WinMain shim lib, we set
+    # SDL_MAIN_HANDLED and provide our own entry point.
+diff --git a/gfx/common/vulkan_common.c b/gfx/common/vulkan_common.c
+index 9b672d8472..f829c2abdf 100644
+--- a/gfx/common/vulkan_common.c
++++ b/gfx/common/vulkan_common.c
+@@ -79,6 +79,9 @@ static void sw2_kept_release(gfx_ctx_vulkan_data_t *vk, bool surface);
+  * real Vk* types instead of forward-declaring its own. */
+ #include <SDL3/SDL.h>
+ #include <SDL3/SDL_vulkan.h>
++#elif defined(HAVE_SDL2)
++#include <SDL.h>
++#include <SDL_vulkan.h>
+ #endif
+ 
+ #include "../../verbosity.h"
+@@ -2974,6 +2977,20 @@ static VkInstance vulkan_context_create_instance_wrapper(void *opaque, const VkI
+       case VULKAN_WSI_MVK_IOS:
+          required_extensions[required_extension_count++] = "VK_EXT_metal_surface";
+          break;
++#if defined(HAVE_SDL2) && !defined(HAVE_SDL3)
++      case VULKAN_WSI_SDL2:
++      {
++         const char *names[8];
++         unsigned count = ARRAY_SIZE(names);
++         if (!SDL_Vulkan_GetInstanceExtensions(NULL, &count, names))
++            count = 0;
++         for (i = 0; i < count; i++)
++            /* VK_KHR_surface already added above. */
++            if (!string_is_equal(names[i], "VK_KHR_surface"))
++               required_extensions[required_extension_count++] = names[i];
++         break;
++      }
++#endif
+ #ifdef HAVE_SDL3
+       case VULKAN_WSI_SDL3:
+       {
+@@ -3968,6 +3985,16 @@ static bool vulkan_wsi_surface_create(VkInstance instance,
+                 != VK_SUCCESS)
+                return false;
+          }
++#endif
++         break;
++      case VULKAN_WSI_SDL2:
++#if defined(HAVE_SDL2) && !defined(HAVE_SDL3)
++         if (!SDL_Vulkan_CreateSurface((SDL_Window*)surface, instance, out))
++         {
++            RARCH_ERR("[Vulkan] Failed to create SDL2 surface: %s.\n",
++                  SDL_GetError());
++            return false;
++         }
+ #endif
+          break;
+       case VULKAN_WSI_SDL3:
+@@ -6585,6 +6612,14 @@ bool vulkan_context_init(gfx_ctx_vulkan_data_t *vk,
+    /* OunceVK is linked in: there is no loader to open */
+    GetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)vkGetInstanceProcAddr;
+ #else
++#if defined(HAVE_SDL2) && !defined(HAVE_SDL3)
++   /* SDL has the loader open, or the driver linked in */
++   if (type == VULKAN_WSI_SDL2)
++      GetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)
++         SDL_Vulkan_GetVkGetInstanceProcAddr();
++   else
++#endif
++   {
+    if (!vulkan_library)
+    {
+ #ifdef _WIN32
+@@ -6638,6 +6673,7 @@ bool vulkan_context_init(gfx_ctx_vulkan_data_t *vk,
+ 
+    GetInstanceProcAddr =
+       (PFN_vkGetInstanceProcAddr)dylib_proc(vulkan_library, "vkGetInstanceProcAddr");
++   }
+ #if defined(HAVE_VULKAN_CUSTOM_DRIVER) && defined(__APPLE__)
+    if (vulkan_library_custom)
+    {
+diff --git a/gfx/common/vulkan_common.h b/gfx/common/vulkan_common.h
+index 678d0ea804..030ced67b2 100644
+--- a/gfx/common/vulkan_common.h
++++ b/gfx/common/vulkan_common.h
+@@ -195,6 +195,7 @@ enum vulkan_wsi_type
+    VULKAN_WSI_DISPLAY,
+    VULKAN_WSI_MVK_MACOS,
+    VULKAN_WSI_MVK_IOS,
++   VULKAN_WSI_SDL2,
+    VULKAN_WSI_SDL3,
+    VULKAN_WSI_SWITCH
+ };
+diff --git a/gfx/drivers/vulkan.c b/gfx/drivers/vulkan.c
+index 04e1b5ad60..d76eb7be41 100644
+--- a/gfx/drivers/vulkan.c
++++ b/gfx/drivers/vulkan.c
+@@ -5705,6 +5705,9 @@ static const gfx_ctx_driver_t *gfx_ctx_vk_drivers[] = {
+ #if defined(HAVE_X11) && defined(HAVE_XCB)
+    &gfx_ctx_vk_x,
+ #endif
++#if defined(HAVE_SDL2) && !defined(HAVE_SDL3)
++   &gfx_ctx_sdl2_vk,
++#endif
+ #if defined(HAVE_VULKAN_DISPLAY)
+    &gfx_ctx_khr_display,
+ #endif
+diff --git a/gfx/drivers_context/sdl2_vk_ctx.c b/gfx/drivers_context/sdl2_vk_ctx.c
+new file mode 100644
+index 0000000000..db8664f3e1
+--- /dev/null
++++ b/gfx/drivers_context/sdl2_vk_ctx.c
+@@ -0,0 +1,337 @@
++/*  RetroArch - A frontend for libretro.
++ *
++ *  RetroArch is free software: you can redistribute it and/or modify it under the terms
++ *  of the GNU General Public License as published by the Free Software Found-
++ *  ation, either version 3 of the License, or (at your option) any later version.
++ *
++ *  RetroArch is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
++ *  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
++ *  PURPOSE.  See the GNU General Public License for more details.
++ *
++ *  You should have received a copy of the GNU General Public License along with RetroArch.
++ *  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++/* Vulkan in an SDL2 window. As sdl3_vk_ctx.c, without the secondary screens. */
++
++#include <stdint.h>
++#include <stdlib.h>
++
++#ifdef HAVE_CONFIG_H
++#include "../../config.h"
++#endif
++
++#include "../common/vulkan_common.h"
++#include "../common/sdl2_common.h"
++#include "SDL_vulkan.h"
++
++#include "../../configuration.h"
++#include "../../verbosity.h"
++
++typedef struct gfx_ctx_sdl2_vk_data
++{
++   SDL_Window *win;
++   unsigned windowed_dims;
++   int interval;
++   gfx_ctx_vulkan_data_t vk;
++} gfx_ctx_sdl2_vk_data_t;
++
++static unsigned sdl2_vk_ctx_drawable_dims(SDL_Window *win)
++{
++   int width  = 0;
++   int height = 0;
++   SDL_Vulkan_GetDrawableSize(win, &width, &height);
++   return VIDEO_SCALE_PACK(width, height);
++}
++
++static void sdl2_vk_ctx_destroy(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++
++   if (!sdl)
++      return;
++
++   vulkan_context_destroy(&sdl->vk, sdl->win != NULL);
++   if (sdl->win)
++      SDL_DestroyWindow(sdl->win);
++   SDL_Vulkan_UnloadLibrary();
++   SDL_QuitSubSystem(SDL_INIT_VIDEO);
++   free(sdl);
++}
++
++static void *sdl2_vk_ctx_init(void *video_driver)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)
++      calloc(1, sizeof(*sdl));
++
++   if (!sdl)
++      return NULL;
++
++   if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0)
++   {
++      RARCH_WARN("[SDL2 Vulkan] Failed to initialize SDL video: %s.\n",
++            SDL_GetError());
++      free(sdl);
++      return NULL;
++   }
++
++   if (SDL_Vulkan_LoadLibrary(NULL) < 0)
++      RARCH_WARN("[SDL2 Vulkan] Failed to load the Vulkan library: %s.\n",
++            SDL_GetError());
++   else if (vulkan_context_init(&sdl->vk, VULKAN_WSI_SDL2))
++      return sdl;
++   else
++      SDL_Vulkan_UnloadLibrary();
++
++   SDL_QuitSubSystem(SDL_INIT_VIDEO);
++   free(sdl);
++   return NULL;
++}
++
++static void sdl2_vk_ctx_swap_interval(void *data, int interval)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++
++   if (sdl->interval == interval)
++      return;
++   sdl->interval = interval;
++   if (sdl->vk.swapchain)
++      sdl->vk.flags |= VK_DATA_FLAG_NEED_NEW_SWAPCHAIN;
++}
++
++static bool sdl2_vk_ctx_set_video_mode(void *data,
++      unsigned dims, bool fullscreen)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   settings_t *settings        = config_get_ptr();
++   unsigned display            = settings->uints.video_monitor_index;
++   Uint32 flags                = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE;
++
++   if (sdl->win)
++   {
++      /* The window keeps its surface */
++      if (!sdl2_window_change_fullscreen(sdl->win, dims,
++               &sdl->windowed_dims, fullscreen))
++         goto error;
++      sdl->vk.flags |= VK_DATA_FLAG_NEED_NEW_SWAPCHAIN;
++      return true;
++   }
++
++   if (fullscreen)
++      flags |= settings->bools.video_windowed_fullscreen
++         ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_FULLSCREEN;
++
++   if (!(sdl->win = SDL_CreateWindow("RetroArch",
++               SDL_WINDOWPOS_UNDEFINED_DISPLAY(display),
++               SDL_WINDOWPOS_UNDEFINED_DISPLAY(display),
++               VIDEO_SCALE_W(dims), VIDEO_SCALE_H(dims), flags)))
++      goto error;
++   sdl2_window_set_icon(sdl->win);
++   sdl->windowed_dims = fullscreen ? 0 : dims;
++   sdl2_fullscreen_window_made(sdl->win);
++
++#if defined(_WIN32)
++   sdl2_set_handles(sdl->win, RARCH_DISPLAY_WIN32);
++#elif defined(HAVE_X11)
++   sdl2_set_handles(sdl->win, RARCH_DISPLAY_X11);
++#elif defined(HAVE_COCOA)
++   sdl2_set_handles(sdl->win, RARCH_DISPLAY_OSX);
++#endif
++
++   if (vulkan_surface_create(&sdl->vk, VULKAN_WSI_SDL2, NULL, sdl->win,
++            sdl2_vk_ctx_drawable_dims(sdl->win), sdl->interval))
++      return true;
++
++error:
++   RARCH_WARN("[SDL2 Vulkan] Failed to set video mode: %s.\n",
++         SDL_GetError());
++   return false;
++}
++
++static void sdl2_vk_ctx_get_video_size(void *data, unsigned *dims)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   settings_t *settings        = config_get_ptr();
++   SDL_DisplayMode mode        = {0};
++
++   if (sdl->win)
++   {
++      *dims = sdl2_vk_ctx_drawable_dims(sdl->win);
++      return;
++   }
++   if (SDL_GetCurrentDisplayMode(settings->uints.video_monitor_index,
++            &mode) < 0)
++      RARCH_WARN("[SDL2 Vulkan] Failed to get the display mode: %s.\n",
++            SDL_GetError());
++   *dims = VIDEO_SCALE_PACK(mode.w, mode.h);
++}
++
++static float sdl2_vk_ctx_get_refresh_rate(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   SDL_DisplayMode mode        = {0};
++   int display                 = sdl->win
++      ? SDL_GetWindowDisplayIndex(sdl->win) : 0;
++
++   if (display < 0 || SDL_GetCurrentDisplayMode(display, &mode) < 0)
++      return 0.0f;
++   return (float)mode.refresh_rate;
++}
++
++static void sdl2_vk_ctx_update_title(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   const char *title           = video_driver_lend_window_title(NULL, false);
++   if (title && sdl->win)
++      SDL_SetWindowTitle(sdl->win, title);
++}
++
++static void sdl2_vk_ctx_check_window(void *data, bool *quit,
++      bool *resize, unsigned *dims)
++{
++   SDL_Event event;
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++
++   SDL_PumpEvents();
++   while (SDL_PeepEvents(&event, 1,
++            SDL_GETEVENT, SDL_QUIT, SDL_WINDOWEVENT) > 0)
++   {
++      if (event.type == SDL_QUIT || event.type == SDL_APP_TERMINATING)
++         *quit = true;
++      else if (event.type != SDL_WINDOWEVENT)
++         continue;
++      else if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
++         *resize = true;
++      else if (event.window.event == SDL_WINDOWEVENT_MOVED)
++         video_driver_window_output_changed();
++   }
++
++   if (sdl->vk.flags & VK_DATA_FLAG_NEED_NEW_SWAPCHAIN)
++      *resize = true;
++   if (*resize)
++      *dims   = sdl2_vk_ctx_drawable_dims(sdl->win);
++}
++
++static bool sdl2_vk_ctx_set_resize(void *data, unsigned dims)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++
++   if (!vulkan_create_swapchain(&sdl->vk, dims, sdl->interval))
++   {
++      RARCH_ERR("[SDL2 Vulkan] Failed to update swapchain.\n");
++      sdl->vk.swapchain = VK_NULL_HANDLE;
++      return false;
++   }
++
++   if (sdl->vk.flags & VK_DATA_FLAG_CREATED_NEW_SWAPCHAIN)
++   {
++      vulkan_acquire_next_image(&sdl->vk);
++      sdl->vk.context.flags |= VK_CTX_FLAG_INVALID_SWAPCHAIN;
++   }
++   sdl->vk.flags &= ~VK_DATA_FLAG_NEED_NEW_SWAPCHAIN;
++   return true;
++}
++
++static bool sdl2_vk_ctx_has_focus(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   return sdl->win
++      && (SDL_GetWindowFlags(sdl->win) & SDL_WINDOW_INPUT_FOCUS);
++}
++
++static bool sdl2_vk_ctx_presentable(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   if (     !sdl
++         || (sdl->win && (SDL_GetWindowFlags(sdl->win)
++               & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN))))
++      return false;
++   return sdl->vk.swapchain != VK_NULL_HANDLE;
++}
++
++static void sdl2_vk_ctx_swap_buffers(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++
++   if (sdl->vk.context.flags & VK_CTX_FLAG_HAS_ACQUIRED_SWAPCHAIN)
++   {
++      sdl->vk.context.flags &= ~VK_CTX_FLAG_HAS_ACQUIRED_SWAPCHAIN;
++      if (sdl->vk.swapchain != VK_NULL_HANDLE)
++         vulkan_present(&sdl->vk, sdl->vk.context.current_swapchain_index);
++   }
++   vulkan_acquire_next_image(&sdl->vk);
++}
++
++static uint32_t sdl2_vk_ctx_get_flags(void *data)
++{
++   gfx_ctx_sdl2_vk_data_t *sdl = (gfx_ctx_sdl2_vk_data_t*)data;
++   uint32_t flags              = 0;
++
++   if (     sdl
++         && retro_atomic_load_acquire_int(
++            &sdl->vk.context.supports_adaptive_vsync))
++      BIT32_SET(flags, GFX_CTX_FLAGS_ADAPTIVE_VSYNC);
++   if (sdl2_fullscreen_in_place())
++      BIT32_SET(flags, GFX_CTX_FLAGS_FULLSCREEN_IN_PLACE);
++#if defined(HAVE_SLANG) && (defined(HAVE_SPIRV_CROSS) || defined(HAVE_RSLC))
++   BIT32_SET(flags, GFX_CTX_FLAGS_SHADERS_SLANG);
++#endif
++   return flags;
++}
++
++static void *sdl2_vk_ctx_get_context_data(void *data)
++{
++   return &((gfx_ctx_sdl2_vk_data_t*)data)->vk.context;
++}
++
++static enum gfx_ctx_api sdl2_vk_ctx_get_api(void *data) { return GFX_CTX_VULKAN_API; }
++static bool sdl2_vk_ctx_bind_api(void *data, enum gfx_ctx_api api,
++      unsigned major, unsigned minor) { return api == GFX_CTX_VULKAN_API; }
++static bool sdl2_vk_ctx_suppress_screensaver(void *data, bool enable) { return false; }
++static void sdl2_vk_ctx_input_driver(void *data, const char *name) { }
++static void sdl2_vk_ctx_show_mouse(void *data, bool state) { SDL_ShowCursor(state); }
++static void sdl2_vk_ctx_set_flags(void *data, uint32_t flags) { }
++static void sdl2_vk_ctx_bind_hw_render(void *data, bool enable) { }
++
++const gfx_ctx_driver_t gfx_ctx_sdl2_vk = {
++   sdl2_vk_ctx_init,
++   sdl2_vk_ctx_destroy,
++   sdl2_vk_ctx_get_api,
++   sdl2_vk_ctx_bind_api,
++   sdl2_vk_ctx_swap_interval,
++   sdl2_vk_ctx_set_video_mode,
++   sdl2_vk_ctx_get_video_size,
++   sdl2_vk_ctx_get_refresh_rate,
++   NULL, /* get_video_output_size */
++   NULL, /* get_video_output_prev */
++   NULL, /* get_video_output_next */
++   NULL, /* get_metrics */
++   NULL, /* translate_aspect */
++   sdl2_vk_ctx_update_title,
++   sdl2_vk_ctx_check_window,
++   sdl2_vk_ctx_set_resize,
++   sdl2_vk_ctx_has_focus,
++   sdl2_vk_ctx_suppress_screensaver,
++   true, /* has_windowed */
++   sdl2_vk_ctx_swap_buffers,
++   sdl2_vk_ctx_input_driver,
++   NULL, /* get_proc_address */
++   NULL, /* image_buffer_init */
++   NULL, /* image_buffer_write */
++   sdl2_vk_ctx_show_mouse,
++   "vk_sdl2",
++   sdl2_vk_ctx_get_flags,
++   sdl2_vk_ctx_set_flags,
++   sdl2_vk_ctx_bind_hw_render,
++   sdl2_vk_ctx_get_context_data,
++   NULL, /* make_current */
++   NULL, /* create_surface */
++   NULL, /* destroy_surface */
++   sdl2_vk_ctx_presentable,
++   NULL, /* last_present_time */
++   NULL, /* release_current */
++   NULL, /* shared_context_new */
++   NULL, /* shared_context_bind */
++   NULL, /* shared_context_free */
++   NULL  /* windows */
++};
+diff --git a/gfx/video_driver.h b/gfx/video_driver.h
+index 72987bad39..28e25c8a31 100644
+--- a/gfx/video_driver.h
++++ b/gfx/video_driver.h
+@@ -4322,6 +4322,7 @@ bool video_null_frame(void *data, const void *frame, unsigned dims,
+ extern const gfx_ctx_driver_t gfx_ctx_osmesa;
+ extern const gfx_ctx_driver_t gfx_ctx_sdl1_gl;
+ extern const gfx_ctx_driver_t gfx_ctx_sdl2_gl;
++extern const gfx_ctx_driver_t gfx_ctx_sdl2_vk;
+ extern const gfx_ctx_driver_t gfx_ctx_sdl3_gl;
+ extern const gfx_ctx_driver_t gfx_ctx_sdl3_vk;
+ extern const gfx_ctx_driver_t gfx_ctx_x_egl;

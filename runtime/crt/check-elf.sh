@@ -19,7 +19,7 @@ KIND="${1:-}"; ELF="${2:-}"
 [[ ${KIND} == exe || ${KIND} == module ]] && [[ -f ${ELF} ]] || { sed -n '5,13p' "$0" >&2; exit 2; }
 R="${ORBSDK_LLVM_BIN}/llvm-readelf"
 fail() { printf 'FAILED  %s: %s\n' "$(basename "${ELF}")" "$*" >&2; exit 1; }
-sym() { "${R}" -s "${ELF}" | awk -v n="$1" '$8 == n { print $2; exit }'; }
+sym() { "${R}" -s "${ELF}" | awk -v n="$1" '$8 == n && !f { print $2; f = 1 }'; }   # reads to the end: pipefail
 hex() { printf '%d' "0x$1"; }
 
 sec="$([[ ${KIND} == exe ]] && echo .data.sce_process_param || echo .data.sce_module_param)"

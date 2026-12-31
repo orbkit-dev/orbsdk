@@ -1,0 +1,25 @@
+# RetroArch. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources.
+
+upstream: https://github.com/libretro/RetroArch.git
+ref: 3590dfa7152e1fd2366d3ddd5afacb36f5e3c7a1
+into: .
+
+patch: 0001-vulkan-in-an-sdl2-window.patch
+  exit: upstream (candidate)
+  exit-why: gfx/drivers_context/sdl2_vk_ctx.c - upstream has Vulkan in an SDL3 window and OpenGL in an SDL2 one, and not this
+  upstream-status: local
+
+patch: 0002-a-core-is-a-prx-file.patch
+  exit: none
+  exit-why: frontend/frontend_driver.c - the console loads modules by this name, and upstream looks for .so
+  upstream-status: local
+
+patch: 0003-clock-realtime-on-freebsd.patch
+  exit: upstream (candidate)
+  exit-why: retro_eventcount.c - _POSIX_C_SOURCE 199309 hides CLOCK_REALTIME in FreeBSD's time.h
+  upstream-status: local
+
+patch: 0004-no-evdev-on-the-consoles.patch
+  exit: none
+  exit-why: input/input_keymaps.c - upstream leaves the PlayStation 4 out of FreeBSD's evdev, and not the PlayStation 5
+  upstream-status: local

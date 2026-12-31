@@ -22,7 +22,7 @@ does need is either in the SDK, for every program, or in `ports/<program>` (deci
 | SDL2: picture, sound, pad, keyboard | works | works |
 | Vulkan and OpenGL ES through Mesa | works | works |
 | OpenGothic | works | works |
-| RetroArch and its cores | works | not built |
+| RetroArch and its cores | works | the menu; no cores yet |
 | Sonic 3 A.I.R. | works, from its own branch | not built |
 | declarations of Sony's API | OpenOrbis's headers, GPL-3.0 | orbabi |
 

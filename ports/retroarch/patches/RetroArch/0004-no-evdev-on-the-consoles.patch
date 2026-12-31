@@ -1,0 +1,22 @@
+diff --git a/input/input_keymaps.c b/input/input_keymaps.c
+index ad4d7cf9b0..5780a49110 100644
+--- a/input/input_keymaps.c
++++ b/input/input_keymaps.c
+@@ -56,7 +56,7 @@
+ #include <SDL3/SDL.h>
+ #endif
+ 
+-#if defined(__linux__) || defined(HAVE_WAYLAND) || defined(__FreeBSD__) && !defined(__PS4__)
++#if defined(__linux__) || defined(HAVE_WAYLAND) || defined(__FreeBSD__) && !defined(__PS4__) && !defined(__ORBSDK__)
+ #if defined(__linux__)
+ #include <linux/input.h>
+ #include <linux/kd.h>
+@@ -1514,7 +1514,7 @@ const struct rarch_key_map rarch_key_map_x11[] = {
+ };
+ #endif
+ 
+-#if defined(__linux__) || defined(HAVE_WAYLAND) || defined(__FreeBSD__) && !defined(__PS4__)
++#if defined(__linux__) || defined(HAVE_WAYLAND) || defined(__FreeBSD__) && !defined(__PS4__) && !defined(__ORBSDK__)
+ /* Note: Only one input can be mapped to each
+  * RETROK_* key. If several physical inputs
+  * correspond to the same key, these inputs

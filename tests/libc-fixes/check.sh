@@ -168,10 +168,24 @@ printf 'void arc4random_buf(void*,unsigned long);\nunsigned arc4random(void){ret
   > "${WORK}/three.c"
 "${CC}" "${ON_SYSROOT[@]}" -O1 -c "${WORK}/three.c" -o "${WORK}/three.o" || die "the control object does not compile"
 "${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${WORK}/libthree.a" "${WORK}/three.o"
-if "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/arc4.c" -o "${WORK}/three.elf" \
-     -L"${WORK}" -lthree -Wl,--no-allow-multiple-definition 2>"${WORK}/three.err"; then
+# Linked by hand: the driver puts our libraries before the program's, so this archive would not be first.
+"${CC}" "${ON_SYSROOT[@]}" -O1 -c "${WORK}/arc4.c" -o "${WORK}/arc4.o" || die "the control program does not compile"
+if "${ORBSDK_LLVM_BIN}/ld.lld" -m elf_x86_64 -e main --unresolved-symbols=ignore-all "${WORK}/arc4.o" "${WORK}/libthree.a" \
+     "${ORBSDK_SYSROOT}/usr/lib/libc.a" -o "${WORK}/three.elf" 2>"${WORK}/three.err"; then
   die "an archive defining three of the five arc4random names linked cleanly; section 8 proves nothing"
 fi
 grep -q 'duplicate symbol' "${WORK}/three.err" \
   || die "the three-of-five control failed for some other reason: $(head -2 "${WORK}/three.err")"
 printf 'ok       and an archive defining three of the five still fails, with a duplicate symbol\n'
+
+# 9. A program that names -lc itself, as many build systems do, still gets our functions and not the C library's.
+printf '#include <fcntl.h>\n#include <dlfcn.h>\n#include <stdlib.h>\n#include <sys/socket.h>\nint main(void){if(!dlopen("x.prx",RTLD_LAZY))abort();return open("x",O_RDONLY)+socket(AF_INET,SOCK_STREAM|SOCK_CLOEXEC,0);}\n' \
+  > "${WORK}/lc.c"
+"${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" "${WORK}/lc.c" -lc -lm -o "${WORK}/lc.elf" || die "a program that names -lc does not link"
+"${ORBSDK_LLVM_BIN}/llvm-nm" "${WORK}/lc.elf" > "${WORK}/lc.nm"
+ours=(sceKernelOpen sceKernelLoadStartModule)
+[[ ${ORBSDK_TARGET} != orbis ]] || ours+=(__wrap_socket)
+for n in "${ours[@]}"; do
+  grep -qE " [TU] ${n}$" "${WORK}/lc.nm" || die "a program that names -lc does not get our functions: no ${n}"
+done
+printf 'ok       a program that names -lc gets our open, dlopen and socket\n'

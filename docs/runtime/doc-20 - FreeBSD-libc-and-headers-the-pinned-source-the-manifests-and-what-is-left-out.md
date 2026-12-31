@@ -5,7 +5,7 @@ title: >-
   out
 type: specification
 created_date: '2026-09-22 14:34'
-updated_date: '2026-09-23 12:57'
+updated_date: '2026-12-31 15:20'
 ---
 ORB-18, decision-3, decision-4. The sysroot's headers and orbsdk's C library both come from FreeBSD 11. Where they come from, how the file lists are made, and what is left out and why.
 
@@ -101,10 +101,35 @@ Result on 2026-09-22: 704 libc sources (703 before `nls`) and 236 for libm, no e
 | 0006 `locale/none.c` | **the `C` locale is UTF-8** (decision-27). FreeBSD's is single-byte — `_none_wcrtomb` refuses any `wchar_t` above `UCHAR_MAX` with EILSEQ — and `setlocale` cannot fix it on this console: `C.UTF-8` needs `/usr/share/locale` and dies at LC_COLLATE before LC_CTYPE, while `setlocale(LC_ALL, "C")` and `("")` are no-ops. This file's two static initialisers ARE the platform's encoding. ⚠ Encoding only: `_DefaultRuneLocale`'s `__runetype` has 128 entries and no ext ranges, so `iswalpha` and `wcwidth` still answer 0 and -1 above U+00FF |
 | 0007 `stdlib/cxa_thread_atexit_impl.c` | the destructors of `thread_local` objects run without asking the loader, which does not answer (doc-33, section 4) |
 | 0008 `jemalloc_FreeBSD.h` | no initial-exec model for malloc's thread-local variables, which a loaded module cannot have (decision-24) |
+| 0009 `resolv/res_init.c` | the DNS servers come from `sceNetGetDnsInfo`; see "Names and sockets" |
 
 ⚠ **A patched header needs more than a patched source.** A patched source is compiled from a copy in the build tree, and that is all. But jemalloc's headers include each other by bare name (`#include "jemalloc_internal_defs.h"`), which the compiler resolves next to the including file, so a patched file alone on the include path is never reached — and the build looks correct while nothing changed. `patches/stage-headers.sh` therefore copies the whole `contrib/jemalloc/include` tree at configure time and patches the copy. The mistake cost four console runs on 2026-09-22; the tell was `arena_maxrun` printing `0x1f3000`, which is `chunksize - map_bias * 4 KiB`.
 
 `-Djemalloc_debug=true` (`scripts/build-libc.sh --jemalloc-debug`) builds a second archive in `build/libc-debug` without `MALLOC_PRODUCTION`, so jemalloc's assertions are on. `tests/libc/hello/build.sh --jemalloc-debug` links against it.
+
+## Names and sockets
+
+Measured on both consoles on 2026-12-31, with a program that tried each step of a lookup:
+
+| step | PlayStation 4 | PlayStation 5 |
+|---|---|---|
+| `/etc/resolv.conf`, `/etc/hosts`, `/etc/nsswitch.conf` | missing | missing |
+| `sceNetGetDnsInfo(servers, 0)`, without `sceNetInit` | 2, two IPv4 addresses | 2, two IPv4 addresses |
+| `socket` with `SOCK_CLOEXEC` | refused, EPROTONOSUPPORT | works |
+| `getaddrinfo`, with a server that answers | 15 ms | 6 ms |
+| `fcntl(F_GETFD)` | refused, EINVAL | refused, EINVAL |
+| `fcntl(F_SETFL, O_NONBLOCK)` on a socket; on a pipe | refused, EACCES; works | refused, EACCES; works |
+| `setsockopt(SOL_SOCKET, 0x1200)`, Sony's `SO_NBIO` | works, and `F_GETFL` has `O_NONBLOCK` | the same |
+
+Patch 0009 asks the console for the servers when there is no `resolv.conf`. The resolver does this once for each thread,
+so a thread that asked for a name without a network does not see a network that comes later. The servers are those of the
+console's network settings: when they do not answer, a lookup fails after about 45 seconds, and Sony's own resolver fails
+as well (0x804101e2).
+
+`runtime/libc-fixes/src/orbis_socket.c` has the rest. `fcntl` and `ioctl(FIONBIO)` set `SO_NBIO` where the kernel refuses
+them. Close-on-exec is always set, because a title cannot start a program. On the PlayStation 4 the driver links with
+`--wrap=socket` and `--wrap=socketpair`: libkernel has these functions under one name only, so a function of ours with the
+same name could not call them. `accept4` and `pipe2` are for both consoles, whose kernels have neither.
 
 ## History: what the libc needed from outside at the end of ORB-18
 

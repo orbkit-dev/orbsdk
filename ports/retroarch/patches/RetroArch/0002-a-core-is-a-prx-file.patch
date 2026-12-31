@@ -1,0 +1,16 @@
+diff --git a/frontend/frontend_driver.c b/frontend/frontend_driver.c
+index 61cb8b3772..f1d37648cf 100644
+--- a/frontend/frontend_driver.c
++++ b/frontend/frontend_driver.c
+@@ -173,7 +173,11 @@ static const char *frontend_core_name(bool salamander)
+       return driver->get_core_name(salamander);
+ #ifdef HAVE_DYNAMIC
+    if (!salamander)
++#ifdef __ORBSDK__
++      return "prx";
++#else
+       return "so";
++#endif
+ #endif
+    return NULL;
+ }

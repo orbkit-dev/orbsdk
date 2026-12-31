@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstring>
+#include <dlfcn.h>
 #include <initializer_list>
 #include <pthread.h>
 #include <unistd.h>
@@ -130,6 +131,26 @@ void memory() {
   check(loads == 40 && after + (1 << 20) >= before, "unloading a module gives its memory back");
 }
 
+// The same through dlopen.
+void posix() {
+  void* h = dlopen("/app0/testmod.prx", RTLD_LAZY | RTLD_LOCAL);
+  if (!h) say("     %s", dlerror());
+  check(h != nullptr, "dlopen");
+  if (!h) return;
+  auto* text = reinterpret_cast<const char* (*)()>(dlsym(h, "testmod_text"));
+  auto* sink = reinterpret_cast<void (*)(volatile int*)>(dlsym(h, "testmod_set_sink"));
+  check(text && sink && !strcmp(text(), "module says 42"), "dlsym");
+  check(!dlerror() && !dlsym(h, "no_such_function") && dlerror() && !dlerror(), "dlerror tells of one failure once");
+  Dl_info info = {};
+  check(dladdr(reinterpret_cast<void*>(text), &info) && !strcmp(info.dli_fname, "/app0/testmod.prx"), "dladdr of a module's function");
+  check(dladdr(reinterpret_cast<void*>(&test_modules), &info) && !strcmp(info.dli_fname, "/app0/eboot.bin"), "dladdr of the program's");
+  static volatile int destroyed;
+  if (sink) sink(&destroyed);
+  const bool same = dlopen("/app0/testmod.prx", RTLD_LAZY) == h;
+  check(same && dlclose(h) == 0 && destroyed == 0 && dlclose(h) == 0 && destroyed == 1, "the last dlclose unloads it");
+  check(!dlopen("/app0/no-such-module.prx", RTLD_LAZY) && dlerror(), "dlopen of a missing file");
+}
+
 void imports() {
   const int32_t h = load("/app0/importer.prx");
   auto* f = h < 0 ? nullptr : symbol<int(char*, int)>(h, "importer_host");
@@ -144,6 +165,7 @@ void test_modules() {
   thread_locals();
   first_values();
   memory();
+  posix();
   imports();
 }
 #endif
