@@ -1,0 +1,19 @@
+diff --git a/components/sqlite3/db.cpp b/components/sqlite3/db.cpp
+index f341fef..f7af59b 100644
+--- a/components/sqlite3/db.cpp
++++ b/components/sqlite3/db.cpp
+@@ -20,7 +20,13 @@ namespace Sqlite3
+         // so additional synchronization between threads is not required and SQLITE_OPEN_NOMUTEX can be used.
+         // This is unsafe to use NavMeshDb without external synchronization because of internal state.
+         const int flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX;
+-        if (const int ec = sqlite3_open_v2(std::string(path).c_str(), &handle, flags, nullptr); ec != SQLITE_OK)
++#ifdef __ORBIS__
++        // The console's disk gives every file the number 0, and SQLite's file locks need it.
++        const char* const vfs = "unix-none";
++#else
++        const char* const vfs = nullptr;
++#endif
++        if (const int ec = sqlite3_open_v2(std::string(path).c_str(), &handle, flags, vfs); ec != SQLITE_OK)
+         {
+             const std::string message(sqlite3_errmsg(handle));
+             sqlite3_close(handle);

@@ -1,0 +1,35 @@
+diff --git a/src/osg/GLExtensions.cpp b/src/osg/GLExtensions.cpp
+--- a/src/osg/GLExtensions.cpp
++++ b/src/osg/GLExtensions.cpp
+@@ -49,6 +49,8 @@
+     #else
+         #include <dlfcn.h>
+     #endif
++#elif defined(__ORBIS__) || defined(__PROSPERO__)
++    #include <EGL/egl.h>
+ #elif defined(__EMSCRIPTEN__)
+     // Emscripten ships EGL, which we use to get OpenGL function addresses.
+     #include <EGL/egl.h>
+@@ -396,6 +398,10 @@
+         static void *handle = dlopen((const char *)0L, RTLD_LAZY);
+         return dlsym(handle, funcName);
+ 
++    #elif defined(__ORBIS__) || defined(__PROSPERO__)
++
++        return convertPointerType<void*, __eglMustCastToProperFunctionPointerType>(eglGetProcAddress(funcName));
++
+     #elif defined (__FreeBSD__)
+ 
+         return dlsym( RTLD_DEFAULT, funcName );
+diff --git a/src/osgDB/FileUtils.cpp b/src/osgDB/FileUtils.cpp
+--- a/src/osgDB/FileUtils.cpp
++++ b/src/osgDB/FileUtils.cpp
+@@ -1183,7 +1183,7 @@
+ 
+     void osgDB::appendPlatformSpecificLibraryFilePaths(FilePathList& filepath)
+     {
+-#ifdef __unix__
++#if defined(__unix__) && !defined(__ORBIS__) && !defined(__PROSPERO__)
+         auto* application = dlopen(nullptr, RTLD_LAZY | RTLD_NOLOAD);
+         Dl_serinfo searchInfoSize;
+         dlinfo(application, RTLD_DI_SERINFOSIZE, &searchInfoSize);

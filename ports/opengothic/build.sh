@@ -45,7 +45,7 @@ for lib in orbis-mesa sdl2; do
   "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check "${lib}" >/dev/null \
     || incomplete "no current ${lib}; run tools/orbis-portlib.sh build ${lib}"
 done
-orbsdk_fresh_build_dir "${WORK}" || exit 4
+orbsdk_fresh_build_dir "${WORK}" "${SRC}" || exit 4
 printf 'target   %s\nsource   %s\nwork     %s\nportlibs %s\n' "${ORBSDK_TARGET}" "${SRC}" "${WORK}" "${ORBSDK_PORTLIBS}"
 
 cmake -G Ninja -S "${SRC}" -B "${WORK}" \

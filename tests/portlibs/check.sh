@@ -148,6 +148,36 @@ for i in WAV OGG MINIMP3 DRFLAC TIMIDITY; do
 done
 printf 'ok       SDL2_mixer has WAV, OGG, MP3, FLAC and MIDI, and a program links it on both routes\n'
 
+# 4d. A program's own prefix (ORBSDK_EXTRA_PREFIXES) is found on both routes, and WHOLE_ARCHIVE links an object that
+# nothing names.
+X="${W}/own/prefix"; mkdir -p "${X}/lib/pkgconfig" "${X}/include"
+printf 'int own(void);\n' > "${X}/include/own.h"
+printf 'int own(void) { return 0; }\n' > "${W}/own/own.c"
+printf '__attribute__((constructor)) void own_unnamed(void) {}\n' > "${W}/own/unnamed.c"
+for f in own unnamed; do "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang" -c "${W}/own/${f}.c" -o "${W}/own/${f}.o" || die "own ${f}.c"; done
+"${ORBSDK_LLVM_BIN}/llvm-ar" rcs "${X}/lib/libown.a" "${W}/own/own.o" "${W}/own/unnamed.o"
+printf 'prefix=${pcfiledir}/../..\nName: own\nDescription: a test\nVersion: 1.2\nLibs: -L${prefix}/lib -lown\nCflags: -I${prefix}/include\n' \
+  > "${X}/lib/pkgconfig/own.pc"
+printf '#include <own.h>\nint main(void) { return own(); }\n' > "${W}/own/main.c"
+cat > "${W}/own/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.24)
+project(own_probe C)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(OWN REQUIRED own=1.2)
+find_library(OWN_LIBRARY own REQUIRED)
+find_path(OWN_INCLUDE own.h REQUIRED)
+add_executable(own_probe main.c)
+target_include_directories(own_probe PRIVATE ${OWN_INCLUDE})
+target_link_libraries(own_probe PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${OWN_LIBRARY}>")
+EOF
+own=(-G Ninja -S "${W}/own" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake")
+if cmake "${own[@]}" -B "${W}/own/without" >"${W}/own.log" 2>&1; then die "the library of a program's own prefix is found without the prefix"; fi
+{ cmake "${own[@]}" -B "${W}/own/b" -DORBSDK_EXTRA_PREFIXES="${X}" && cmake --build "${W}/own/b"; } >"${W}/own.log" 2>&1 \
+  || { tail -6 "${W}/own.log" >&2; die "a program's own prefix is not found"; }
+"${ORBSDK_LLVM_BIN}/llvm-nm" "$(find "${W}/own/b" -maxdepth 1 -name 'own_probe*' -type f | head -1)" | grep -q own_unnamed \
+  || die "WHOLE_ARCHIVE left out an object"
+printf 'ok       a program finds the libraries of its own prefix, and links a whole archive\n'
+
 # 5. What the stamp is a hash OF. decision-17, ORB-90.
 #
 # ⚠ SECTION 2 CHECKS THAT A STALE STAMP STOPS A BUILD; it says nothing about whether the stamp changes

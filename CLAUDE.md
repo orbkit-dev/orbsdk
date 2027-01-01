@@ -212,6 +212,8 @@ What a program needs from us is in `ports/<program>/`: the pinned commit of upst
 `build.sh`. A fork is for a large change only. See decision-35; `ports/opengothic` is the example.
 
 - **Code that several programs can use goes to `runtime/`**, not into a program's directory.
+- **A library that only one program uses is built in `ports/<program>/`.** Before a second program builds the same library,
+  consider making it a recipe in `ports/`, which both then use.
 - **A fork of ours has the branch `orbsdk`**, which is its default branch. What was there before is `orbsdk_old`. Mesa is
   the exception: its branch is the one that `ports/orbis-mesa.recipe` pins.
 - **Our own packages are made the way a user of the SDK makes them**: `orbis_create_app` in CMake, or `tools/make-pkg.sh` for

@@ -1,0 +1,9 @@
+# OpenSceneGraph, OpenMW's fork of it. See doc-14 for the fields. ports/openmw/libraries.sh applies it to the archive of
+# the same commit.
+upstream: https://github.com/OpenMW/osg.git
+ref: e568aace1e62de021df9955c62429cbe55516fd3
+
+patch: 0001-OpenGL-through-EGL-on-the-PlayStation.patch
+  exit: upstream (candidate)
+  exit-why: src/osg/GLExtensions.cpp - Emscripten has the same branch for EGL
+  upstream-status: local

@@ -2,6 +2,8 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# pkg-config that sees the portlibs and nothing of the computer it runs on. ORBSDK_PORTLIBS overrides their place.
+# pkg-config that sees the portlibs and nothing of the computer it runs on. ORBSDK_PORTLIBS overrides their place, and
+# ORBSDK_EXTRA_PREFIXES adds a program's own prefixes, separated by semicolons.
 d=$(cd "$(dirname "$0")/.." && pwd)
-PKG_CONFIG_LIBDIR="${ORBSDK_PORTLIBS:-$d/portlibs}/lib/pkgconfig" PKG_CONFIG_PATH= PKG_CONFIG_SYSROOT_DIR= exec pkg-config "$@"
+dirs="${ORBSDK_PORTLIBS:-$d/portlibs}/lib/pkgconfig$(printf '%s' "${ORBSDK_EXTRA_PREFIXES:+;$ORBSDK_EXTRA_PREFIXES}" | sed 's|;\([^;]*\)|:\1/lib/pkgconfig|g')"
+PKG_CONFIG_LIBDIR="$dirs" PKG_CONFIG_PATH= PKG_CONFIG_SYSROOT_DIR= exec pkg-config "$@"

@@ -1,0 +1,8 @@
+# MyGUI. See doc-14 for the fields. ports/openmw/libraries.sh applies it to the archive of the same release.
+upstream: https://github.com/MyGUI/mygui.git
+ref: MyGUI3.4.3
+
+patch: 0001-characters-of-the-standard-library.patch
+  exit: upstream (candidate)
+  exit-why: MyGUI_UString.h - std::basic_string of an integer type is gone from newer versions of libc++
+  upstream-status: local

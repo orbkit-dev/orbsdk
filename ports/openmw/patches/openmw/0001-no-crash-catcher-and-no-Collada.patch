@@ -1,0 +1,39 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e7dd12c..7fc7180 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -320,7 +320,6 @@ set(USED_OSG_COMPONENTS
+     )
+ set(USED_OSG_PLUGINS
+     osgdb_bmp
+-    osgdb_dae
+     osgdb_dds
+     osgdb_freetype
+     osgdb_jpeg
+diff --git a/components/CMakeLists.txt b/components/CMakeLists.txt
+index 4c73b71..668edef 100644
+--- a/components/CMakeLists.txt
++++ b/components/CMakeLists.txt
+@@ -398,7 +398,7 @@ if(WIN32)
+         windowscrashmonitor
+         windowscrashshm
+     )
+-elseif(NOT ANDROID)
++elseif(NOT ANDROID AND NOT CMAKE_SYSTEM_NAME MATCHES "^(Orbis|Prospero)$")
+     add_component_dir (crashcatcher
+         crashcatcher
+     )
+diff --git a/components/crashcatcher/crashcatcher.hpp b/components/crashcatcher/crashcatcher.hpp
+index 60f749e..f5c1e2e 100644
+--- a/components/crashcatcher/crashcatcher.hpp
++++ b/components/crashcatcher/crashcatcher.hpp
+@@ -3,7 +3,8 @@
+ 
+ #include <filesystem>
+ 
+-#if (defined(__APPLE__) || (defined(__linux) && !defined(ANDROID)) || (defined(__unix) && !defined(ANDROID))           \
++#if !defined(__ORBIS__) && !defined(__PROSPERO__)                                                                       \
++    && (defined(__APPLE__) || (defined(__linux) && !defined(ANDROID)) || (defined(__unix) && !defined(ANDROID))           \
+     || defined(__posix))
+ void crashCatcherInstall(int argc, char** argv, const std::filesystem::path& crashLogPath);
+ #else

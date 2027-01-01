@@ -63,7 +63,7 @@ endif()
 _orbsdk_default(ORBSDK_PORTLIBS   ORBSDK_PORTLIBS   "${ORBSDK_BUILD}/portlibs")
 # try_compile projects re-read this file without the outer -D values.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-     ORBSDK_TARGET ORBSDK_ROOT ORBSDK_BUILD ORBSDK_SYSROOT ORBSDK_PORTLIBS)
+     ORBSDK_TARGET ORBSDK_ROOT ORBSDK_BUILD ORBSDK_SYSROOT ORBSDK_PORTLIBS ORBSDK_EXTRA_PREFIXES)
 
 if(NOT EXISTS "${ORBSDK_SYSROOT}/.orbsdk-sysroot")
   message(FATAL_ERROR "orbsdk: no sysroot at ${ORBSDK_SYSROOT}; run scripts/build-sdk.sh")
@@ -107,10 +107,20 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_SHARED_LIBRARY_C_FLAGS   "")
 set(CMAKE_SHARED_LIBRARY_CXX_FLAGS "")
 
+# $<LINK_LIBRARY:WHOLE_ARCHIVE,...>, which CMake knows only for its own platforms.
+set(CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE "-Wl,--whole-archive" "<LINK_ITEM>" "-Wl,--no-whole-archive")
+set(CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE)
+set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE "${CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE}")
+set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE)
+
 # --- finding things ---------------------------------------------------------------------------------
 # The sysroot, then the portlibs prefix, which is also where `cmake --install` goes (decision-17).
 set(CMAKE_FIND_ROOT_PATH "${ORBSDK_SYSROOT}" "${ORBSDK_PORTLIBS}")
 list(APPEND CMAKE_PREFIX_PATH "${ORBSDK_PORTLIBS}")
+# A program's own libraries: a list of prefixes, beside the portlibs.
+set(ORBSDK_EXTRA_PREFIXES "" CACHE STRING "more prefixes with libraries for this program")
+list(APPEND CMAKE_FIND_ROOT_PATH ${ORBSDK_EXTRA_PREFIXES})
+list(APPEND CMAKE_PREFIX_PATH ${ORBSDK_EXTRA_PREFIXES})
 set(CMAKE_INSTALL_PREFIX "${ORBSDK_PORTLIBS}" CACHE PATH "install prefix; orbsdk's portlibs prefix by default")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
@@ -119,6 +129,7 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 # The portlibs' .pc files are relocatable (prefix=${pcfiledir}/../..), so no sysroot is prepended.
 set(ENV{PKG_CONFIG_SYSROOT_DIR} "")
 set(ENV{PKG_CONFIG_LIBDIR} "${ORBSDK_PORTLIBS}/lib/pkgconfig")
+set(ENV{ORBSDK_EXTRA_PREFIXES} "${ORBSDK_EXTRA_PREFIXES}")   # for ${ORBSDK_TARGET}-pkg-config
 
 # Every portlib must have been built on this sysroot's headers. tools/orbis-portlib.sh build passes
 # ORBSDK_PORTLIBS_UNCHECKED while it rebuilds them.

@@ -69,6 +69,15 @@ Why headers only: a static portlib's objects depend on the layouts and constants
 - **zlib**: Mesa's meson wrap (zlib 1.3.1 with wrapdb's `meson.build`, which installs the checked-in `zconf.h`). One `lib/libz.a`, installed once by the Mesa package and named by both `OrbisMesa` and `ZLIB`.
 - **sdl2**: `SDL2/orbis`, the `orbis-2.32` fork's CMake project (2.32.10), with the audio (sceAudioOut), joystick (libScePad) and EGL video backends. It finds Mesa's EGL headers through `find_package(OrbisMesa)` in the prefix. On the PlayStation 5 the video backend draws with the CPU and needs no Mesa (doc-35).
 
+- **openal-soft**: OpenAL Soft from upstream's archive, a static library that plays through SDL2. A CMake program calls
+  `find_package(SDL2)` before `find_package(OpenAL CONFIG)`. OpenMW and RBDOOM-3-BFG use it.
+
+## A program's own libraries
+
+A library that one program uses is not a portlib. The program's script builds it into another prefix and gives that prefix to
+the toolchain file in `ORBSDK_EXTRA_PREFIXES`, a list. CMake and pkg-config then look there after the portlibs.
+`ports/openmw/libraries.sh` is the example (doc-51).
+
 ## Not here
 
 No binary packages and no package server (decision-14). A portlib installed by hand has no stamp and fails `check`.

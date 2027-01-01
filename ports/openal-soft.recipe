@@ -1,0 +1,27 @@
+# OpenAL Soft, from an upstream release. It plays through SDL2. OpenMW and RBDOOM-3-BFG use it.
+targets: orbis prospero
+upstream: https://github.com/kcat/openal-soft/archive/refs/tags/1.24.3.tar.gz
+ref: 1.24.3
+upstream-sha256: 7e1fecdeb45e7f78722b776c5cf30bd33934b961d7fd2a11e0494e064cc631ce
+patches: none
+source: $ORBSDK_CACHE/src/openal-soft-1.24.3
+
+depends: sdl2
+build: $ORBSDK_ROOT/ports/openal-soft.sh
+
+build-dir: $ORBSDK_WORK/orbsdk-openal-soft
+
+version: 1.24.3
+version-from: lib/pkgconfig/openal.pc
+
+# A CMake program must call find_package(SDL2) first.
+find-package: OpenAL
+resolves: OpenAL_DIR
+
+provides: lib/libopenal.a
+provides: lib/pkgconfig/openal.pc
+provides: lib/cmake/OpenAL/OpenALConfig.cmake
+provides: include/AL/al.h
+provides: include/AL/alc.h
+provides: share/licenses/openal-soft/COPYING
+provides: share/licenses/openal-soft/LICENSE-pffft

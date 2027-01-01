@@ -1,0 +1,15 @@
+# OpenMW, the engine for Morrowind. See doc-14 for the fields; scripts/port-source.sh reads this one for the sources. The
+# commit is release 0.52.0.
+
+upstream: https://github.com/OpenMW/openmw.git
+ref: 6624b6b9355a58d3f6f79a629c9694d904dc1b3c
+into: .
+
+patch: 0001-no-crash-catcher-and-no-Collada.patch
+  exit: upstream (candidate)
+  exit-why: components/CMakeLists.txt - upstream leaves the crash catcher out on Android in the same way
+  upstream-status: local
+patch: 0002-the-database-without-file-locks.patch
+  exit: none
+  exit-why: components/sqlite3/db.cpp - the PlayStation 4's disk gives every file the number 0 (doc-5)
+  upstream-status: local
