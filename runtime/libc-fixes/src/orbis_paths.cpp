@@ -47,18 +47,18 @@ std::atomic<const std::string*> working{nullptr};
 // "/data/<title id>/", or nothing when the console gives no usable id. The id becomes a directory's name, so it must
 // be letters and digits only.
 std::string titleRoot() {
-  OrbisAppInfo info = {};
+  SceKernelAppInfo info = {};
   if(sceKernelGetAppInfo(getpid(),&info)!=0)
     return {};
-  const size_t n = strnlen(info.TitleId,sizeof(info.TitleId));
+  const size_t n = strnlen(info.title_id,sizeof(info.title_id));
   if(n==0 || n>9)
     return {};
   for(size_t i=0; i<n; ++i) {
-    const char c = info.TitleId[i];
+    const char c = info.title_id[i];
     if(!((c>='A' && c<='Z') || (c>='a' && c<='z') || (c>='0' && c<='9')))
       return {};
     }
-  return "/data/"+std::string(info.TitleId,n)+"/";
+  return "/data/"+std::string(info.title_id,n)+"/";
   }
 
 std::string decideRoot() {

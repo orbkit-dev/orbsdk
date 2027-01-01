@@ -12,9 +12,9 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-#define ORBIS_KERNEL_PROT_CPU_RW 0x02
-#define ORBIS_KERNEL_WB_ONION    0
-#define SCE_KERNEL_WB_ONION      0
+typedef struct {
+	uint8_t unmeasured28[5];
+} SceKernelVirtualQueryInfo;
 
 #ifdef __cplusplus
 extern "C" {

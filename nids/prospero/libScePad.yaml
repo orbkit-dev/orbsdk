@@ -7,7 +7,7 @@ file: "/system/common/lib/libScePad.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libScePad"
   version: 1
@@ -59,7 +59,7 @@ libraries:
   - {"name": "scePadGetBluetoothAddress", "nid": "Q66U8FdrMaw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint64_t *)"}
   - {"name": "scePadGetCapability", "nid": "qtasqbvwgV4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (uint32_t, uint32_t *)"}
   - {"name": "scePadGetControllerIdleCount", "nid": "UxPKyWeAT7Y", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint64_t *)"}
-  - {"name": "scePadGetControllerInformation", "nid": "gjP9-KQzoUk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "scePadGetControllerInformation", "nid": "gjP9-KQzoUk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, ScePadControllerInformation *)"}
   - {"name": "scePadGetControllerType", "nid": "1Q0VRAW2fp0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "scePadGetControllerTypeLeonardo", "nid": "C+Qsy2AHkTk", "type": "function", "args": "unknown"}
   - {"name": "scePadGetDataInternal", "nid": "Uq6LgTJEmQs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (uint8_t, void *)"}
@@ -70,7 +70,7 @@ libraries:
   - {"name": "scePadGetFeatureReport", "nid": "PZSoY8j0Pko", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint8_t, void *, uint64_t)"}
   - {"name": "scePadGetFeatureReport2", "nid": "B36fgKhpfUE", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (uint32_t, uint8_t, void *, uint64_t)"}
   - {"name": "scePadGetHandle", "nid": "u1GRHp+oWoY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}
-  - {"name": "scePadGetIdleCount", "nid": "kiA9bZhbnAg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libScePad.h", "sig": "uint32_t (uint32_t)"}
+  - {"name": "scePadGetIdleCount", "nid": "kiA9bZhbnAg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libScePad.h", "sig": "uint64_t (uint32_t)"}
   - {"name": "scePadGetInfo", "nid": "1Odcw19nADw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (void *)"}
   - {"name": "scePadGetInfoByPortType", "nid": "4x5Im8pr0-4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (uint32_t, void *)"}
   - {"name": "scePadGetLicenseControllerInformation", "nid": "vegw8qax5MI", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *)"}
@@ -103,9 +103,9 @@ libraries:
   - {"name": "scePadMbusInit", "nid": "CfwUlQtCFi4", "type": "function", "args": 0, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (void)"}
   - {"name": "scePadMbusTerm", "nid": "s7CvzS+9ZIs", "type": "function", "args": 0, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (void)"}
   - {"name": "scePadOpen", "nid": "xk0AcarP3V4", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}
-  - {"name": "scePadOpenExt", "nid": "WFIiSfXGUq8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint32_t, int32_t, const uint16_t *)"}
+  - {"name": "scePadOpenExt", "nid": "WFIiSfXGUq8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint32_t, int32_t, const void *)"}
   - {"name": "scePadOpenExt2", "nid": "71E9e6n+2R8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (uint64_t, int32_t, const void *)"}
-  - {"name": "scePadOutputReport", "nid": "DrUu8cPrje8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint8_t, const void *, uint64_t)"}
+  - {"name": "scePadOutputReport", "nid": "DrUu8cPrje8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint8_t, const void *, size_t)"}
   - {"name": "scePadParseUniqueDataLeonardo", "nid": "d3Q+WyyvihI", "type": "function", "args": "unknown"}
   - {"name": "scePadRead", "nid": "q1cHNfGycLI", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *, int32_t)"}
   - {"name": "scePadReadAstonForTracker", "nid": "GzlAH0Hy5uE", "type": "function", "args": "unknown"}

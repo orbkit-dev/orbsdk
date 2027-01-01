@@ -19,8 +19,8 @@
 /* FreeBSD's MAP_FIXED. */
 #define ORBIS_JIT_MAP_FIXED 0x0010
 
-#define ORBIS_JIT_PROT_RW  (ORBIS_KERNEL_PROT_CPU_RW)                              /* 0x03 */
-#define ORBIS_JIT_PROT_RWX (ORBIS_KERNEL_PROT_CPU_RW | ORBIS_KERNEL_PROT_CPU_EXEC) /* 0x07 */
+#define ORBIS_JIT_PROT_RW  (ORBSDK_PROT_CPU_RW)
+#define ORBIS_JIT_PROT_RWX (ORBSDK_PROT_CPU_RW | ORBSDK_PROT_CPU_EXEC)
 
 #define ORBIS_JIT_ARENA_NAME "orbis_jit"
 
@@ -176,12 +176,12 @@ static uint8_t *orbis_jit_find_free(uintptr_t lo, uintptr_t hi, size_t len)
 
    while (p + granule <= hi)
    {
-      OrbisKernelVirtualQueryInfo info;
+      SceKernelVirtualQueryInfo info;
       memset(&info, 0, sizeof(info));
 
       if (sceKernelVirtualQuery((const void *)p, 0, &info, sizeof(info)) == 0)
       {
-         const uintptr_t end = (uintptr_t)info.unk02;
+         const uintptr_t end = (uintptr_t)info.end;
          p   = (end > p) ? ((end + (granule - 1)) & ~(granule - 1)) : (p + granule);
          run = p;
          continue;
@@ -203,7 +203,7 @@ static int orbis_jit_map(orbis_jit_arena *a, void *at, size_t len)
    int32_t rc;
 
    rc = sceKernelAllocateDirectMemory(0, (off_t)sceKernelGetDirectMemorySize(), len,
-                                      ORBIS_JIT_GRANULE, ORBIS_KERNEL_WB_ONION, &phys);
+                                      ORBIS_JIT_GRANULE, ORBSDK_MEMORY_CACHED, &phys);
    if (rc != 0)
    {
       orbis_report("jit", "no direct memory for %lu KiB -> 0x%08x (%s)",

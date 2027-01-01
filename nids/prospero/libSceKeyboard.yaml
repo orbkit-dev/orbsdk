@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceKeyboard.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceDbgKeyboard"
   version: 1
@@ -34,8 +34,8 @@ libraries:
   - {"name": "sceKeyboardDisconnectPort", "nid": "Hdm6rO0xlnw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (uint32_t, uint32_t)"}
   - {"name": "sceKeyboardGetConnection", "nid": "XNArvUsT18s", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (int32_t, uint8_t *)"}
   - {"name": "sceKeyboardGetDeviceInfo", "nid": "84mvEJFMYK4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (uint32_t, void *)"}
-  - {"name": "sceKeyboardGetHandle", "nid": "se0KYvZSzg8", "type": "function", "args": "unknown"}
-  - {"name": "sceKeyboardGetKey2Char", "nid": "yO9JwdRhtSA", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (int32_t, int32_t, uint32_t, uint32_t, uint16_t, void *)"}
+  - {"name": "sceKeyboardGetHandle", "nid": "se0KYvZSzg8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}
+  - {"name": "sceKeyboardGetKey2Char", "nid": "yO9JwdRhtSA", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (int32_t, uint32_t, uint32_t, uint32_t, uint16_t, void *)"}
   - {"name": "sceKeyboardInit", "nid": "wadT3QBCGY0", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (void)"}
   - {"name": "sceKeyboardMbusInit", "nid": "6zKouhabgjM", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (void)"}
   - {"name": "sceKeyboardOpen", "nid": "HJ+KnEHcaxI", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceKeyboard.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}

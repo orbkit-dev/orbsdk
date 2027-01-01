@@ -8,7 +8,7 @@ variants: ["/system/common/lib/libSceFreeTypeOptOl.sprx", "/system/common/lib/li
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceFreeType"
   file: ["/system/common/lib/libSceFreeTypeOl.sprx", "/system/common/lib/libSceFreeTypeOptOl.sprx", "/system/common/lib/libSceFreeTypeOt.sprx"]

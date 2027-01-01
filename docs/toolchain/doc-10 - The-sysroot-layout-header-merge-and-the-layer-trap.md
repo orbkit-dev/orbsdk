@@ -7,8 +7,8 @@ updated_date: '2026-12-31 12:00'
 ---
 The sysroot is a build artifact: `scripts/build-sdk.sh` writes `build/sysroot/`, or `build/prospero/sysroot/` for the
 PlayStation 5. There is one ABI for each console (decision-16, decision-29). The repository keeps only the sources:
-`sysroot/headers`, `sysroot/ldscripts`, `sysroot/patches`, and the two lists of headers, `sysroot/freebsd-headers.txt`
-(doc-20) and `sysroot/orbis-headers.txt`. A program compiles with the driver of doc-16 and names no path of the sysroot.
+`sysroot/headers`, `sysroot/ldscripts`, `sysroot/patches`, and the list of FreeBSD's headers, `sysroot/freebsd-headers.txt`
+(doc-20). A program compiles with the driver of doc-16 and names no path of the sysroot.
 
 ## Layout
 
@@ -52,10 +52,11 @@ results of the others and had to run again after each.
 
 Each layer is copied over the one before it, so the last one that has a file wins:
 
-1. Sony's API: OpenOrbis's `orbis/` and `stb/` on the PlayStation 4, orbabi's `prospero/` on the PlayStation 5
+1. Sony's API, from orbabi (decision-32): `orbis/` on the PlayStation 4, `prospero/` on the PlayStation 5, and `orbabi/`, whose
+   headers include the right one of the two
 2. FreeBSD 11's headers from the pinned source, with the patches in `sysroot/patches/freebsd`
 3. `runtime/liborbis/include`
-4. `sysroot/headers`; its `orbis/` directory corrects OpenOrbis's headers and is for the PlayStation 4 only
+4. `sysroot/headers`
 
 A header replaces the one below it whole. One needs the text that it replaces, `orbis/_types/ime_dialog.h`: the original is
 installed beside it as `ime_dialog_sdk.h`.

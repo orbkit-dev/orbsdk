@@ -7,20 +7,20 @@ file: "/system/common/lib/libSceMsgDialog.native.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceMsgDialog.native"
   version: 1
   exported: 10
   named: 10
   symbols:
-  - {"name": "sceMsgDialogClose", "nid": "HTrcDKlFKuM", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceMsgDialogGetResult", "nid": "Lr8ovHH9l6A", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (void *)"}
-  - {"name": "sceMsgDialogGetStatus", "nid": "CWVW78Qc3fI", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceMsgDialogInitialize", "nid": "lDqxaY1UbEo", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceMsgDialogOpen", "nid": "b06Hh0DPEaE", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (const void *)"}
-  - {"name": "sceMsgDialogProgressBarInc", "nid": "Gc5k1qcK4fs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (int32_t, uint32_t)"}
-  - {"name": "sceMsgDialogProgressBarSetMsg", "nid": "6H-71OdrpXM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (int32_t, const char *)"}
-  - {"name": "sceMsgDialogProgressBarSetValue", "nid": "wTpfglkmv34", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (int32_t, uint32_t)"}
-  - {"name": "sceMsgDialogTerminate", "nid": "ePw-kqZmelo", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceMsgDialogUpdateStatus", "nid": "6fIC3XKt2k0", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogClose", "nid": "HTrcDKlFKuM", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogGetResult", "nid": "Lr8ovHH9l6A", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (SceMsgDialogResult *)"}
+  - {"name": "sceMsgDialogGetStatus", "nid": "CWVW78Qc3fI", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "SceMsgDialogStatus (void)"}
+  - {"name": "sceMsgDialogInitialize", "nid": "lDqxaY1UbEo", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogOpen", "nid": "b06Hh0DPEaE", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceMsgDialogProgressBarInc", "nid": "Gc5k1qcK4fs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceMsgDialogProgressBarSetMsg", "nid": "6H-71OdrpXM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (int32_t, const char *)"}
+  - {"name": "sceMsgDialogProgressBarSetValue", "nid": "wTpfglkmv34", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceMsgDialogTerminate", "nid": "ePw-kqZmelo", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "int32_t (void)"}
+  - {"name": "sceMsgDialogUpdateStatus", "nid": "6fIC3XKt2k0", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMsgDialog.native.h", "sig": "SceMsgDialogStatus (void)"}

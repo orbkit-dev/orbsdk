@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceNet.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceNet"
   version: 1
@@ -26,7 +26,7 @@ libraries:
   - {"name": "sceNetBandwidthControlGetDefaultParam", "nid": "c8IRpl4L74I", "type": "function", "args": "unknown"}
   - {"name": "sceNetBandwidthControlSetDefaultParam", "nid": "P4zZXE7bpsA", "type": "function", "args": "unknown"}
   - {"name": "sceNetBind", "nid": "bErx49PgxyY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const sockaddr *, uint32_t)"}
-  - {"name": "sceNetClearDnsCache", "nid": "eyLyLJrdEOU", "type": "function", "args": "unknown"}
+  - {"name": "sceNetClearDnsCache", "nid": "eyLyLJrdEOU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceNetConfigAddArp", "nid": "Ea2NaVMQNO8", "type": "function", "args": "unknown"}
   - {"name": "sceNetConfigAddArpWithInterface", "nid": "0g0qIuPN3ZQ", "type": "function", "args": "unknown"}
   - {"name": "sceNetConfigAddIfaddr", "nid": "ge7g15Sqhks", "type": "function", "args": "unknown"}
@@ -100,7 +100,7 @@ libraries:
   - {"name": "sceNetConfigWlanScan", "nid": "-Mi5hNiWC4c", "type": "function", "args": "unknown"}
   - {"name": "sceNetConfigWlanSetDeviceConfig", "nid": "U1q6DrPbY6k", "type": "function", "args": "unknown"}
   - {"name": "sceNetConnect", "nid": "OXXX4mUk3uk", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const sockaddr *, uint32_t)"}
-  - {"name": "sceNetControl", "nid": "lDTIbqNs0ps", "type": "function", "args": "unknown"}
+  - {"name": "sceNetControl", "nid": "lDTIbqNs0ps", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t, uint32_t, void *, uint32_t)"}
   - {"name": "sceNetDbgInit", "nid": "26VqvOFbxYo", "type": "function", "args": "unknown"}
   - {"name": "sceNetDhcpGetAutoipInfo", "nid": "KhQxhlEslo0", "type": "function", "args": "unknown"}
   - {"name": "sceNetDhcpGetInfo", "nid": "ix4LWXd12F0", "type": "function", "args": "unknown"}
@@ -118,14 +118,14 @@ libraries:
   - {"name": "sceNetDuplicateIpStop", "nid": "QCbvCx9HL30", "type": "function", "args": "unknown"}
   - {"name": "sceNetEmulationDebugSettingsGet", "nid": "FCxn1he-3Cc", "type": "function", "args": "unknown"}
   - {"name": "sceNetEmulationDebugSettingsSet", "nid": "N8ndO75vfeo", "type": "function", "args": "unknown"}
-  - {"name": "sceNetEpollAbort", "nid": "w21YgGGNtBk", "type": "function", "args": "unknown"}
-  - {"name": "sceNetEpollControl", "nid": "ZVw46bsasAk", "type": "function", "args": "unknown"}
-  - {"name": "sceNetEpollCreate", "nid": "SF47kB2MNTo", "type": "function", "args": "unknown"}
-  - {"name": "sceNetEpollDestroy", "nid": "Inp1lfL+Jdw", "type": "function", "args": "unknown"}
-  - {"name": "sceNetEpollWait", "nid": "drjIbDbA7UQ", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int64_t, void *, int64_t, int64_t)"}
-  - {"name": "sceNetErrnoLoc", "nid": "HQOwnfMGipQ", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNet.h", "sig": "void *(void)"}
+  - {"name": "sceNetEpollAbort", "nid": "w21YgGGNtBk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t)"}
+  - {"name": "sceNetEpollControl", "nid": "ZVw46bsasAk", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, SceNetEpollOperation, int32_t, const void *)"}
+  - {"name": "sceNetEpollCreate", "nid": "SF47kB2MNTo", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const char *, int32_t)"}
+  - {"name": "sceNetEpollDestroy", "nid": "Inp1lfL+Jdw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceNetEpollWait", "nid": "drjIbDbA7UQ", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, void *, int32_t, int32_t)"}
+  - {"name": "sceNetErrnoLoc", "nid": "HQOwnfMGipQ", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t *(void)"}
   - {"name": "sceNetEtherNtostr", "nid": "v6M4txecCuo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const uint8_t *, char *, size_t)"}
-  - {"name": "sceNetEtherStrton", "nid": "b-bFZvNV59I", "type": "function", "args": "unknown"}
+  - {"name": "sceNetEtherStrton", "nid": "b-bFZvNV59I", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const char *, void *)"}
   - {"name": "sceNetEventCallbackCreate", "nid": "cWGGXoeZUzA", "type": "function", "args": "unknown"}
   - {"name": "sceNetEventCallbackDestroy", "nid": "jzP0MoZpYnI", "type": "function", "args": "unknown"}
   - {"name": "sceNetEventCallbackGetError", "nid": "tB3BB8AsrjU", "type": "function", "args": "unknown"}
@@ -134,24 +134,24 @@ libraries:
   - {"name": "sceNetGetAppMemInfo", "nid": "3hPkdX+BVdo", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetArpInfo", "nid": "q8j9OSdnN1Y", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetDns6Info", "nid": "wmoIm94hqik", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetDnsInfo", "nid": "nCL0NyZsd5A", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *, int32_t)"}
-  - {"name": "sceNetGetIfList", "nid": "HoV-GJyx7YY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, void *, int32_t)"}
+  - {"name": "sceNetGetDnsInfo", "nid": "nCL0NyZsd5A", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (SceNetDnsInfo *, int32_t)"}
+  - {"name": "sceNetGetIfList", "nid": "HoV-GJyx7YY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (SceNetInterface, void *, int32_t)"}
   - {"name": "sceNetGetIfListEx", "nid": "tIM8-wuTipw", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetIfListOnce", "nid": "ahiOMqoYYMc", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetIfName", "nid": "0MT2l3uIX7c", "type": "function", "args": "unknown"}
+  - {"name": "sceNetGetIfListOnce", "nid": "ahiOMqoYYMc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, void *, int32_t)"}
+  - {"name": "sceNetGetIfName", "nid": "0MT2l3uIX7c", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "const char *(SceNetInterface)"}
   - {"name": "sceNetGetIfnameNumList", "nid": "5lrSEHdqyos", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetInterfaceStats", "nid": "UjkVLnP+n0M", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetMacAddress", "nid": "6Oc0bLsIYe0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *, int32_t)"}
-  - {"name": "sceNetGetMemoryPoolStats", "nid": "rMyh97BU5pY", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetNameToIndex", "nid": "+S-2-jlpaBo", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetRandom", "nid": "G3O2j9f5z00", "type": "function", "args": "unknown"}
+  - {"name": "sceNetGetMemoryPoolStats", "nid": "rMyh97BU5pY", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, SceNetMemoryPoolStats *)"}
+  - {"name": "sceNetGetNameToIndex", "nid": "+S-2-jlpaBo", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceNetGetRandom", "nid": "G3O2j9f5z00", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (uint32_t *)"}
   - {"name": "sceNetGetRouteInfo", "nid": "6Nx1hIQL9h8", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetSockInfo", "nid": "hLuXdjHnhiI", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetSockInfo6", "nid": "Cidi9Y65mP8", "type": "function", "args": "unknown"}
+  - {"name": "sceNetGetSockInfo6", "nid": "Cidi9Y65mP8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, void *, int32_t, uint32_t)"}
   - {"name": "sceNetGetStatisticsInfo", "nid": "GA5ZDaLtUBE", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetStatisticsInfoInternal", "nid": "9mIcUExH34w", "type": "function", "args": "unknown"}
   - {"name": "sceNetGetSystemMemInfo", "nid": "lWLCuob+b8w", "type": "function", "args": "unknown"}
-  - {"name": "sceNetGetSystemTime", "nid": "p2vxsE2U3RQ", "type": "function", "args": "unknown"}
+  - {"name": "sceNetGetSystemTime", "nid": "p2vxsE2U3RQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "void (int64_t *)"}
   - {"name": "sceNetGetpeername", "nid": "TCkRD0DWNLg", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, sockaddr *, socklen_t *)"}
   - {"name": "sceNetGetsockname", "nid": "hoOAofhhRvE", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, sockaddr *, socklen_t *)"}
   - {"name": "sceNetGetsockopt", "nid": "xphrZusl78E", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *, socklen_t *)"}
@@ -159,19 +159,19 @@ libraries:
   - {"name": "sceNetHtonl", "nid": "9T2pDF2Ryqg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint32_t (uint32_t)"}
   - {"name": "sceNetHtonll", "nid": "3CHi1K1wsCQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint64_t (uint64_t)"}
   - {"name": "sceNetHtons", "nid": "iWQWrwiSt8A", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint16_t (uint32_t)"}
-  - {"name": "sceNetInetNtop", "nid": "9vA2aW+CHuA", "type": "function", "args": "unknown"}
-  - {"name": "sceNetInetNtopWithScopeId", "nid": "Eh+Vqkrrc00", "type": "function", "args": "unknown"}
-  - {"name": "sceNetInetPton", "nid": "8Kcp5d-q1Uo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const char *, void *)"}
-  - {"name": "sceNetInetPtonEx", "nid": "Xn2TA2QhxHc", "type": "function", "args": "unknown"}
-  - {"name": "sceNetInetPtonWithScopeId", "nid": "b+LixqREH6A", "type": "function", "args": "unknown"}
+  - {"name": "sceNetInetNtop", "nid": "9vA2aW+CHuA", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "const char *(SceNetAddressFamily, const void *, char *, uint32_t)"}
+  - {"name": "sceNetInetNtopWithScopeId", "nid": "Eh+Vqkrrc00", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceNet.h", "sig": "const char *(SceNetAddressFamily, const void *, char *, uint32_t, int32_t)"}
+  - {"name": "sceNetInetPton", "nid": "8Kcp5d-q1Uo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (SceNetAddressFamily, const char *, void *)"}
+  - {"name": "sceNetInetPtonEx", "nid": "Xn2TA2QhxHc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (SceNetAddressFamily, const char *, void *)"}
+  - {"name": "sceNetInetPtonWithScopeId", "nid": "b+LixqREH6A", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (SceNetAddressFamily, const char *, void *, int32_t *)"}
   - {"name": "sceNetInfoDumpStart", "nid": "cYW1ISGlOmo", "type": "function", "args": "unknown"}
   - {"name": "sceNetInfoDumpStop", "nid": "XfV-XBCuhDo", "type": "function", "args": "unknown"}
-  - {"name": "sceNetInit", "nid": "Nlev7Lg8k3A", "type": "function", "args": "unknown"}
-  - {"name": "sceNetInitParam", "nid": "6MojQ8uFHEI", "type": "function", "args": "unknown"}
-  - {"name": "sceNetIoctl", "nid": "ghqRRVQxqKo", "type": "function", "args": "unknown"}
+  - {"name": "sceNetInit", "nid": "Nlev7Lg8k3A", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void)"}
+  - {"name": "sceNetInitParam", "nid": "6MojQ8uFHEI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const void *)"}
+  - {"name": "sceNetIoctl", "nid": "ghqRRVQxqKo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, uint32_t, void *)"}
   - {"name": "sceNetListen", "nid": "kOj1HiAGE54", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t)"}
-  - {"name": "sceNetMemoryAllocate", "nid": "HKIa-WH0AZ4", "type": "function", "args": "unknown"}
-  - {"name": "sceNetMemoryFree", "nid": "221fvqVs+sQ", "type": "function", "args": "unknown"}
+  - {"name": "sceNetMemoryAllocate", "nid": "HKIa-WH0AZ4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "void *(int32_t, uint32_t)"}
+  - {"name": "sceNetMemoryFree", "nid": "221fvqVs+sQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "void (void *)"}
   - {"name": "sceNetNtohl", "nid": "pQGpHYopAIY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint32_t (uint32_t)"}
   - {"name": "sceNetNtohll", "nid": "tOrRi-v3AOM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint64_t (uint64_t)"}
   - {"name": "sceNetNtohs", "nid": "Rbvt+5Y2iEw", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint16_t (uint32_t)"}
@@ -183,19 +183,19 @@ libraries:
   - {"name": "sceNetRecvfrom", "nid": "304ooNZxWDY", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, void *, size_t, int32_t, sockaddr *, socklen_t *)"}
   - {"name": "sceNetRecvmsg", "nid": "wvuUDv0jrMI", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, msghdr *, int32_t)"}
   - {"name": "sceNetResolverAbort", "nid": "AzqoBha7js4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t)"}
-  - {"name": "sceNetResolverConnect", "nid": "JQk8ck8vnPY", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverConnectAbort", "nid": "bonnMiDoOZg", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverConnectCreate", "nid": "V5q6gvEJpw4", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverConnectDestroy", "nid": "QFPjG6rqeZg", "type": "function", "args": "unknown"}
+  - {"name": "sceNetResolverConnect", "nid": "JQk8ck8vnPY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *, const char *, uint16_t, const void *)"}
+  - {"name": "sceNetResolverConnectAbort", "nid": "bonnMiDoOZg", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *, uint32_t)"}
+  - {"name": "sceNetResolverConnectCreate", "nid": "V5q6gvEJpw4", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const char *, int32_t, void *, int32_t)"}
+  - {"name": "sceNetResolverConnectDestroy", "nid": "QFPjG6rqeZg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *)"}
   - {"name": "sceNetResolverCreate", "nid": "C4UgDHHPvdw", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const char *, int32_t, int32_t)"}
   - {"name": "sceNetResolverDestroy", "nid": "kJlYH5uMAWI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t)"}
-  - {"name": "sceNetResolverGetError", "nid": "J5i3hiLJMPk", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverStartAton", "nid": "Apb4YDxKsRI", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverStartAton6", "nid": "zvzWA5IZMsg", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverStartNtoa", "nid": "Nd91WaWmG2w", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const char *, void *, int32_t, int32_t, int32_t)"}
-  - {"name": "sceNetResolverStartNtoa6", "nid": "zl35YNs9jnI", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverStartNtoaMultipleRecords", "nid": "RCCY01Xd+58", "type": "function", "args": "unknown"}
-  - {"name": "sceNetResolverStartNtoaMultipleRecordsEx", "nid": "sT4nBQKUPqM", "type": "function", "args": "unknown"}
+  - {"name": "sceNetResolverGetError", "nid": "J5i3hiLJMPk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceNetResolverStartAton", "nid": "Apb4YDxKsRI", "type": "function", "args": 7, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const void *, char *, int32_t, int32_t, int32_t, int32_t)"}
+  - {"name": "sceNetResolverStartAton6", "nid": "zvzWA5IZMsg", "type": "function", "args": 7, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const void *, char *, int32_t, int32_t, int32_t, int32_t)"}
+  - {"name": "sceNetResolverStartNtoa", "nid": "Nd91WaWmG2w", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const char *, void *, int32_t, int32_t, SceNetResolverStartNtoaFlags)"}
+  - {"name": "sceNetResolverStartNtoa6", "nid": "zl35YNs9jnI", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const char *, void *, int32_t, int32_t, int32_t)"}
+  - {"name": "sceNetResolverStartNtoaMultipleRecords", "nid": "RCCY01Xd+58", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const char *, void *, int32_t, int32_t, int32_t)"}
+  - {"name": "sceNetResolverStartNtoaMultipleRecordsEx", "nid": "sT4nBQKUPqM", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const char *, void *, int32_t, int32_t, int32_t)"}
   - {"name": "sceNetSend", "nid": "beRjXBn-z+o", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const void *, size_t, int32_t)"}
   - {"name": "sceNetSendmsg", "nid": "2eKbgcboJso", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const msghdr *, int32_t)"}
   - {"name": "sceNetSendto", "nid": "gvD1greCu0A", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, const void *, size_t, int32_t, const sockaddr *, uint32_t)"}
@@ -221,22 +221,22 @@ libraries:
   - {"name": "sceNetShowRoute6WithMemory", "nid": "TCZyE2YI1uM", "type": "function", "args": "unknown"}
   - {"name": "sceNetShowRouteForBuffer", "nid": "n-IAZb7QB1Y", "type": "function", "args": "unknown"}
   - {"name": "sceNetShowRouteWithMemory", "nid": "0-XSSp1kEFM", "type": "function", "args": "unknown"}
-  - {"name": "sceNetShutdown", "nid": "TSM6whtekok", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t)"}
+  - {"name": "sceNetShutdown", "nid": "TSM6whtekok", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, SceNetShutdownHow)"}
   - {"name": "sceNetSocket", "nid": "Q4qBuN-c0ZM", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const char *, int32_t, int32_t, int32_t)"}
   - {"name": "sceNetSocketAbort", "nid": "zJGf8xjFnQE", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t, int32_t)"}
   - {"name": "sceNetSocketClose", "nid": "45ggEzakPJQ", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceNetSocketInternal", "nid": "rhhKDT2zXiU", "type": "function", "args": "unknown"}
-  - {"name": "sceNetSyncCreate", "nid": "6AJE2jKg-c0", "type": "function", "args": "unknown"}
-  - {"name": "sceNetSyncDestroy", "nid": "atGfzCaXMak", "type": "function", "args": "unknown"}
-  - {"name": "sceNetSyncGet", "nid": "sAleh-BoxLA", "type": "function", "args": "unknown"}
-  - {"name": "sceNetSyncSignal", "nid": "Z-8Jda650Vk", "type": "function", "args": "unknown"}
-  - {"name": "sceNetSyncWait", "nid": "NP5gxDeYhIM", "type": "function", "args": "unknown"}
-  - {"name": "sceNetSysctl", "nid": "3zRdT3O2Kxo", "type": "function", "args": "unknown"}
-  - {"name": "sceNetTerm", "nid": "cTGkc6-TBlI", "type": "function", "args": "unknown"}
-  - {"name": "sceNetThreadCreate", "nid": "j-Op3ibRJaQ", "type": "function", "args": "unknown"}
-  - {"name": "sceNetThreadExit", "nid": "KirVfZbqniw", "type": "function", "args": "unknown"}
-  - {"name": "sceNetThreadJoin", "nid": "pRbEzaV30qI", "type": "function", "args": "unknown"}
-  - {"name": "sceNetUsleep", "nid": "bjrzRLFali0", "type": "function", "args": "unknown"}
+  - {"name": "sceNetSyncCreate", "nid": "6AJE2jKg-c0", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *, uint32_t, const char *)"}
+  - {"name": "sceNetSyncDestroy", "nid": "atGfzCaXMak", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *)"}
+  - {"name": "sceNetSyncGet", "nid": "sAleh-BoxLA", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "void *(SceNetSyncObject)"}
+  - {"name": "sceNetSyncSignal", "nid": "Z-8Jda650Vk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *, uint32_t)"}
+  - {"name": "sceNetSyncWait", "nid": "NP5gxDeYhIM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNet.h", "sig": "uint32_t (void *, uint32_t *)"}
+  - {"name": "sceNetSysctl", "nid": "3zRdT3O2Kxo", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (const int32_t *, uint32_t, void *, size_t *, const void *, size_t)"}
+  - {"name": "sceNetTerm", "nid": "cTGkc6-TBlI", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void)"}
+  - {"name": "sceNetThreadCreate", "nid": "j-Op3ibRJaQ", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void **, void *, const char *)"}
+  - {"name": "sceNetThreadExit", "nid": "KirVfZbqniw", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNet.h", "sig": "void (void)"}
+  - {"name": "sceNetThreadJoin", "nid": "pRbEzaV30qI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (void *)"}
+  - {"name": "sceNetUsleep", "nid": "bjrzRLFali0", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNet.h", "sig": "int32_t (int32_t)"}
   - {"name": "sce_net_dummy", "nid": "VZgoeBxPXUQ", "type": "object", "size": 4}
   - {"name": "sce_net_in6addr_any", "nid": "GAtITrgxKDE", "type": "object", "size": 16}
   - {"name": "sce_net_in6addr_linklocal_allnodes", "nid": "84MgU4MMTLQ", "type": "object", "size": 16}

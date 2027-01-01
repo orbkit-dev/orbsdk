@@ -3,6 +3,8 @@
 //
 // The arc4random family over the console's generator. All five functions are here because libc.a has them in one
 // member: a program that took one of them from there would get the other four twice.
+#include <orbabi/libSceRandom.h>
+#include <orbabi/libSceSysmodule.h>
 #include <orbis_log.h>
 
 #include <pthread.h>
@@ -10,9 +12,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// The real shape; <orbis/Random.h> declares it with an empty argument list.
-int sceRandomGetRandomNumber(void *buf, size_t size);
-int sceSysmoduleLoadModule(uint16_t id);
 // libSceRandom.sprx. Linking its stub is not enough: until the module is loaded, the first call
 // dies with PRX_NOT_RESOLVED_FUNCTION.
 #define ORBIS_SYSMODULE_RANDOM 0x00BA

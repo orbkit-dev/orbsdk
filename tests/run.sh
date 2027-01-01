@@ -35,6 +35,7 @@ prospero tests/vkloader/check.sh
 prospero tests/x11/check.sh
 prospero tests/examples/build.sh
 prospero tests/console/build.sh
+orbis tests/orbabi/check.sh
 prospero tests/orbabi/check.sh
 prospero tests/prospero-abi/check.sh
 prospero tests/prospero-elf/check.sh

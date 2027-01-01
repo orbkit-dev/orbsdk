@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "ps4_app.h"
 
-#include <orbis/libkernel.h>
+#include <orbabi/libkernel.h>
 #include <orbis_log.h>
 
 #include <fcntl.h>

@@ -36,12 +36,7 @@ own="orbsdk (MIT or BSD-2-Clause, in each file)"
   printf '# Where this sysroot comes from\n\nAssembled by orbsdk (scripts/build-sdk.sh).\n\n| path | from | licence |\n|---|---|---|\n'
   row "usr/include, unless a row below names it" "FreeBSD stable/11 at ${ORBSDK_FREEBSD_COMMIT}, with orbsdk's patches (sysroot/patches/freebsd)" "BSD (in each file)"
   row "usr/include: the files of orbsdk's sysroot/headers and runtime/liborbis/include" "orbsdk" "${own}"
-  if [[ ${T} == orbis ]]; then
-    row "usr/include/orbis" "the OpenOrbis PS4 Toolchain, release toolchain-llvm-18.tar.gz (v0.5.4): the headers in orbsdk's sysroot/orbis-headers.txt" "the toolchain's terms (GPL-3.0)"
-    row "usr/include/stb" "stb, from that toolchain" "public domain or MIT (in each file)"
-  else
-    row "usr/include/${T}" "[orbabi](https://github.com/orbkit-dev/orbabi) at ${ORBSDK_ORBABI_COMMIT}, generated from measurements of the console (decision-32)" "Unlicense; the descriptions marked FreeBSD are under usr/include/${T}/LICENSE-FreeBSD"
-  fi
+  row "usr/include/${T}, usr/include/orbabi" "[orbabi](https://github.com/orbkit-dev/orbabi) at ${ORBSDK_ORBABI_COMMIT}, generated from measurements of the console (decision-32)" "Unlicense; the descriptions marked FreeBSD are under usr/include/${T}/LICENSE-FreeBSD"
   row "usr/include/c++/v1, usr/lib/libc++.a, libc++abi.a, libc++experimental.a, libunwind.a, libclang_rt.builtins-x86_64.a" "LLVM ${ORBSDK_LLVM_VERSION}, built by orbsdk" "Apache-2.0 WITH LLVM-exception"
   row "usr/lib/libc.a, libm.a, libstdthreads.a" "FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc)" "BSD (in each file)"
   row "usr/lib/lib*.so (import stubs)" "generated from orbsdk's nids/" "BSD-2-Clause"

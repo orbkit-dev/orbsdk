@@ -20,11 +20,7 @@ LIB="${ORBSDK_SYSROOT}/usr/lib"
 
 [[ -x ${ORBSDK_LLVM_BIN}/llvm-ar ]] || incomplete "no pinned LLVM; run scripts/fetch-llvm.sh"
 bash "${ORBSDK_ROOT}/scripts/fetch-freebsd.sh" --check >/dev/null || incomplete "no pinned FreeBSD source; run scripts/fetch-freebsd.sh"
-if [[ ${T} == orbis ]]; then
-  [[ -d ${ORBSDK_SDK}/include/orbis ]] || incomplete "no OpenOrbis SDK at ${ORBSDK_SDK}; set OO_PS4_TOOLCHAIN"
-else
-  bash "${ORBSDK_ROOT}/scripts/fetch-orbabi.sh" --check >/dev/null || incomplete "no pinned orbabi; run scripts/fetch-orbabi.sh"
-fi
+bash "${ORBSDK_ROOT}/scripts/fetch-orbabi.sh" --check >/dev/null || incomplete "no pinned orbabi; run scripts/fetch-orbabi.sh"
 
 rm -rf "${ORBSDK_SYSROOT:?}"
 mkdir -p "${INC}" "${LIB}/ldscripts"
@@ -50,27 +46,16 @@ for p in "${ORBSDK_ROOT}"/sysroot/patches/freebsd/*.patch; do
   patch -s -p1 -d "${FREEBSD_INC}" --no-backup-if-mismatch < "${p}" || die "$(basename "${p}") does not apply"
 done
 
-# --- the declarations of Sony's API: the platform only, because what a program chooses is a portlib (decision-26) ---
+# --- the declarations of Sony's API: the console's own in orbis/ or prospero/, and orbabi/, which chooses (decision-32) ---
 SONY_INC="${ORBSDK_BUILD}/sdk-include"
-rm -rf "${SONY_INC:?}"; mkdir -p "${SONY_INC}"
-if [[ ${T} == orbis ]]; then
-  cp -R "${ORBSDK_SDK}/include/stb" "${SONY_INC}/" || die "the OpenOrbis SDK has no include/stb"
-  while read -r dst src; do
-    [[ -z ${dst} || ${dst} == \#* ]] && continue
-    mkdir -p "${SONY_INC}/$(dirname "${dst}")"
-    cp "${ORBSDK_SDK}/include/${src:-${dst}}" "${SONY_INC}/${dst}" || die "sysroot/orbis-headers.txt names a header that the SDK does not have"
-  done < "${ORBSDK_ROOT}/sysroot/orbis-headers.txt"
-else
-  mkdir "${SONY_INC}/${T}"
-  cp "${ORBSDK_ORBABI}/include/${T}"/*.h "${ORBSDK_ORBABI}/include"/{UNLICENSE,LICENSE-FreeBSD} "${SONY_INC}/${T}/" \
-    || die "orbabi has no declarations for ${T}"
-fi
+rm -rf "${SONY_INC:?}"; mkdir -p "${SONY_INC}/${T}" "${SONY_INC}/orbabi"
+cp "${ORBSDK_ORBABI}/include/${T}"/*.h "${ORBSDK_ORBABI}/include"/{UNLICENSE,LICENSE-FreeBSD} "${SONY_INC}/${T}/" \
+  && cp "${ORBSDK_ORBABI}/include/orbabi"/*.h "${SONY_INC}/orbabi/" || die "orbabi has no declarations for ${T}"
 
 # --- the layers, the most important last ---
 for layer in "${SONY_INC}" "${FREEBSD_INC}" "${ORBSDK_ROOT}/runtime/liborbis/include" "${ORBSDK_ROOT}/sysroot/headers"; do
   cp -RL "${layer}/." "${INC}/"
 done
-[[ ${T} == orbis ]] || rm -rf "${INC:?}/orbis"   # corrections of OpenOrbis's headers
 printf 'headers  %s files\n' "$(find "${INC}" -type f | wc -l | tr -d ' ')"
 
 # --- import stubs. libc is orbsdk's own and FreeType is a portlib, so Sony's do not get those names (decision-28) ---

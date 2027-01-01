@@ -120,10 +120,6 @@ draws with Vulkan.
 needs glslang, and an SDK archive zstd. The pinned LLVM and FreeBSD sources take about 11 GB. The scripts also
 know Linux on x86-64 and ARM64, but orbsdk has not been tested there.
 
-**You also need**, for now, an unpacked [OpenOrbis toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
-v0.5.4 in `~/.local/opt/openorbis`, or wherever `OO_PS4_TOOLCHAIN` points. The PlayStation 4's declarations
-of Sony's API still come from it. They are being replaced by [orbabi](https://github.com/orbkit-dev/orbabi).
-
 ```sh
 git clone https://github.com/orbkit-dev/orbsdk.git
 git clone https://github.com/orbkit-dev/mesa-ps.git
@@ -133,7 +129,7 @@ cd orbsdk
 
 scripts/fetch-llvm.sh
 scripts/fetch-freebsd.sh
-scripts/fetch-orbabi.sh            # the PlayStation 5's declarations, and a check of the names
+scripts/fetch-orbabi.sh            # the declarations of Sony's API
 
 scripts/build-sdk.sh               # headers, compiler driver, C library, C++ runtime
 scripts/build-pkgtool.sh           # the packager
@@ -188,7 +184,7 @@ tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 
 |---|---|
 | ✅ Works on both | C and C++ programs, threads, exceptions, `std::filesystem`, SDL2, Vulkan, OpenGL ES, OpenGothic |
 | ✅ Works on the PlayStation 4 | loadable modules, packages, RetroArch |
-| 🚧 In progress | replacing the last OpenOrbis headers, a larger catalogue of libraries, binary releases |
+| 🚧 In progress | a larger catalogue of libraries, binary releases |
 
 ## Related projects
 
@@ -215,9 +211,8 @@ Forks and repackaging are welcome too.
 
 orbsdk is released under [BSD-2-Clause](LICENSE). Some files are under [MIT](LICENSE.MIT), and say so in their header.
 
-A built SDK also holds other projects' work under their own terms: FreeBSD, LLVM, Mesa, SDL2 and others. For
-the PlayStation 4 it currently includes 28 headers from OpenOrbis, which are GPL-3.0. The generated
-`sysroot/NOTICE.md` lists the origin and licence of every part of the sysroot.
+A built SDK also holds other projects' work under their own terms: FreeBSD, LLVM, Mesa, SDL2 and others. The
+generated `sysroot/NOTICE.md` lists the origin and licence of every part of the sysroot.
 
 orbsdk is not affiliated with or endorsed by Sony. It contains no Sony code. "PlayStation" is a trademark of
 Sony Interactive Entertainment Inc.

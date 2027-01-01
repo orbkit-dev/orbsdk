@@ -9,10 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#if defined(__PROSPERO__)
-#include <prospero/libkernel.h>
-#elif defined(__ORBIS__)
-#include <orbis/libkernel.h>
+#if defined(__ORBSDK__)
+#include <orbabi/libkernel.h>
 #endif
 
 // Mesa is in the program. A module has only the name, and finds it there.

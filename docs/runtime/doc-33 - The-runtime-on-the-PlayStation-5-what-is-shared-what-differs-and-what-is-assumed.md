@@ -14,7 +14,7 @@ PS4 with `ORBSDK_TARGET=prospero`. The order is doc-10's: sysroot, libc, runtime
 
 | | PS4 | PS5 | why |
 |---|---|---|---|
-| libkernel's declarations | the OpenOrbis headers | orbabi, through `runtime/include/orbis_system.h` | decision-32 |
+| libkernel's declarations | orbabi, through `runtime/include/orbis_system.h` | the same, and two structures of the PlayStation 4 that orbabi does not have for this console | decision-32 |
 | members of `liborbis` | 7 | 7 | |
 | memory type for the CPU's direct memory | `0` | `0x0b` | section 2 |
 | buffer of `sceKernelGetAppInfo` | `0x48` bytes | `0x58` bytes | orbabi; the PS4's structure would overflow |

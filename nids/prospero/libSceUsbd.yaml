@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceUsbd.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceUsbd"
   version: 1
@@ -15,20 +15,20 @@ libraries:
   named: 61
   symbols:
   - {"name": "sceUsbdAllocTransfer", "nid": "0ktE1PhzGFU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void *(int32_t)"}
-  - {"name": "sceUsbdAttachKernelDriver", "nid": "BKMEGvfCPyU", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdAttachKernelDriver", "nid": "BKMEGvfCPyU", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t)"}
   - {"name": "sceUsbdBulkTransfer", "nid": "fotb7DzeHYw", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t, void *, int32_t, int32_t *, uint32_t)"}
   - {"name": "sceUsbdCancelTransfer", "nid": "-KNh1VFIzlM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *)"}
   - {"name": "sceUsbdCheckConnected", "nid": "MlW6deWfPp0", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *)"}
   - {"name": "sceUsbdClaimInterface", "nid": "AE+mHBHneyk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t)"}
-  - {"name": "sceUsbdClearHalt", "nid": "3tPPMo4QRdY", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdClearHalt", "nid": "3tPPMo4QRdY", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t)"}
   - {"name": "sceUsbdClose", "nid": "HarYYlaFGJY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void *)"}
   - {"name": "sceUsbdControlTransfer", "nid": "RRKFcKQ1Ka4", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t, uint8_t, uint16_t, uint16_t, void *, uint16_t, uint32_t)"}
   - {"name": "sceUsbdControlTransferGetData", "nid": "XUWtxI31YEY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void *(void *)"}
   - {"name": "sceUsbdControlTransferGetSetup", "nid": "SEdQo8CFmus", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "SceUsbdControlSetup *(void *)"}
-  - {"name": "sceUsbdDetachKernelDriver", "nid": "Y5go+ha6eDs", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdEventHandlerActive", "nid": "Vw8Hg1CN028", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdEventHandlingOk", "nid": "e7gp1xhu6RI", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdExit", "nid": "Fq6+0Fm55xU", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdDetachKernelDriver", "nid": "Y5go+ha6eDs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t)"}
+  - {"name": "sceUsbdEventHandlerActive", "nid": "Vw8Hg1CN028", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void)"}
+  - {"name": "sceUsbdEventHandlingOk", "nid": "e7gp1xhu6RI", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void)"}
+  - {"name": "sceUsbdExit", "nid": "Fq6+0Fm55xU", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void)"}
   - {"name": "sceUsbdFillBulkTransfer", "nid": "oHCade-0qQ0", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void *, void *, uint8_t, void *, int32_t, void *, void *, uint32_t)"}
   - {"name": "sceUsbdFillControlSetup", "nid": "8KrqbaaPkE0", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (SceUsbdControlSetup *, uint8_t, uint8_t, uint16_t, uint16_t, uint16_t)"}
   - {"name": "sceUsbdFillControlTransfer", "nid": "7VGfMerK6m0", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void *, void *, void *, void *, void *, uint32_t)"}
@@ -47,31 +47,31 @@ libraries:
   - {"name": "sceUsbdGetDeviceAddress", "nid": "GjlCrU4GcIY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "uint8_t (void *)"}
   - {"name": "sceUsbdGetDeviceDescriptor", "nid": "bhomgbiQgeo", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceUsbdGetDeviceList", "nid": "8qB9Ar4P5nc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int64_t (void ***)"}
-  - {"name": "sceUsbdGetDeviceSpeed", "nid": "e1UWb8cWPJM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *)"}
+  - {"name": "sceUsbdGetDeviceSpeed", "nid": "e1UWb8cWPJM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "SceUsbdSpeed (void *)"}
   - {"name": "sceUsbdGetIsoPacketBuffer", "nid": "vokkJ0aDf54", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void *(void *, uint32_t)"}
   - {"name": "sceUsbdGetMaxIsoPacketSize", "nid": "nuIRlpbxauM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t)"}
   - {"name": "sceUsbdGetMaxPacketSize", "nid": "YJ0cMAlLuxQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t)"}
   - {"name": "sceUsbdGetStringDescriptor", "nid": "g2oYm1DitDg", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t, uint16_t, void *, int32_t)"}
   - {"name": "sceUsbdGetStringDescriptorAscii", "nid": "t4gUfGsjk+g", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t, char *, int32_t)"}
-  - {"name": "sceUsbdHandleEvents", "nid": "EkqGLxWC-S0", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdHandleEventsLocked", "nid": "rt-WeUGibfg", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdHandleEvents", "nid": "EkqGLxWC-S0", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void)"}
+  - {"name": "sceUsbdHandleEventsLocked", "nid": "rt-WeUGibfg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (const struct timeval *)"}
   - {"name": "sceUsbdHandleEventsTimeout", "nid": "+wU6CGuZcWk", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (const struct timeval *)"}
-  - {"name": "sceUsbdInit", "nid": "TOhg7P6kTH4", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdInit", "nid": "TOhg7P6kTH4", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void)"}
   - {"name": "sceUsbdInterruptTransfer", "nid": "rxi1nCOKWc8", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, uint8_t, void *, int32_t, int32_t *, uint32_t)"}
-  - {"name": "sceUsbdKernelDriverActive", "nid": "RLf56F-WjKQ", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdLockEventWaiters", "nid": "AeGaY8JrAV4", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdLockEvents", "nid": "u9yKks02-rA", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdKernelDriverActive", "nid": "RLf56F-WjKQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t)"}
+  - {"name": "sceUsbdLockEventWaiters", "nid": "AeGaY8JrAV4", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void)"}
+  - {"name": "sceUsbdLockEvents", "nid": "u9yKks02-rA", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void)"}
   - {"name": "sceUsbdOpen", "nid": "VJ6oMq-Di2U", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, void **)"}
   - {"name": "sceUsbdOpenDeviceWithVidPid", "nid": "vrQXYRo1Gwk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void *(uint16_t, uint16_t)"}
-  - {"name": "sceUsbdRefDevice", "nid": "U1t1SoJvV-A", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdRefDevice", "nid": "U1t1SoJvV-A", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void *(void *)"}
   - {"name": "sceUsbdReleaseInterface", "nid": "REfUTmTchMw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t)"}
   - {"name": "sceUsbdResetDevice", "nid": "hvMn0QJXj5g", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *)"}
   - {"name": "sceUsbdSetConfiguration", "nid": "FhU9oYrbXoA", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t)"}
   - {"name": "sceUsbdSetInterfaceAltSetting", "nid": "DVCQW9o+ki0", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *, int32_t, int32_t)"}
   - {"name": "sceUsbdSetIsoPacketLengths", "nid": "dJxro8Nzcjk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void *, uint32_t)"}
   - {"name": "sceUsbdSubmitTransfer", "nid": "L0EHgZZNVas", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void *)"}
-  - {"name": "sceUsbdTryLockEvents", "nid": "TcXVGc-LPbQ", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdUnlockEventWaiters", "nid": "1DkGvUQYFKI", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdUnlockEvents", "nid": "RA2D9rFH-Uw", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdUnrefDevice", "nid": "OULgIo1zAsA", "type": "function", "args": "unknown"}
-  - {"name": "sceUsbdWaitForEvent", "nid": "ys2e9VRBPrY", "type": "function", "args": "unknown"}
+  - {"name": "sceUsbdTryLockEvents", "nid": "TcXVGc-LPbQ", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (void)"}
+  - {"name": "sceUsbdUnlockEventWaiters", "nid": "1DkGvUQYFKI", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void)"}
+  - {"name": "sceUsbdUnlockEvents", "nid": "RA2D9rFH-Uw", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void)"}
+  - {"name": "sceUsbdUnrefDevice", "nid": "OULgIo1zAsA", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "void (void *)"}
+  - {"name": "sceUsbdWaitForEvent", "nid": "ys2e9VRBPrY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceUsbd.h", "sig": "int32_t (const struct timeval *)"}

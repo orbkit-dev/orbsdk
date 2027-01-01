@@ -7,33 +7,33 @@ file: "/system/common/lib/libSceMouse.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceMouse"
   version: 1
   exported: 25
   named: 23
   symbols:
-  - {"name": "sceMouseClose", "nid": "cAnT0Rw-IwU", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseConnectPort", "nid": "Ymyy1HSSJLQ", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseDebugGetDeviceId", "nid": "BRXOoXQtb+k", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseDeviceOpen", "nid": "WiGKINCZWkc", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseDisconnectAll", "nid": "8fjFFh4zZXU", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseDisconnectDevice", "nid": "eDQTFHbgeTU", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseDisconnectPort", "nid": "jJP1vYMEPd4", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseGetDeviceInfo", "nid": "QA9Qupz3Zjw", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseGetHandle", "nid": "P+9UQOe1F2g", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseInit", "nid": "Qs0wWulgl7U", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseMbusInit", "nid": "1FeceR5YhAo", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseOpen", "nid": "RaqxZIf6DvE", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseRead", "nid": "x8qnXqh-tiM", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseReadAbsolutePosition", "nid": "If6YTBcYAbc", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseResetAbsolutePosition", "nid": "c59jEdE4wzY", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseSetAbsoluteHighPrecisionMode", "nid": "stCCyzJJyM0", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseSetAbsoluteVirtualScreenSize", "nid": "oB2fBhW84tQ", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseSetHandType", "nid": "crkFfp-cmFo", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseSetPointerSpeed", "nid": "ghLUU2Z5Lcg", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseSetProcessPrivilege", "nid": "6aANndpS0Wo", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseVirtualDeviceAddDevice", "nid": "JB6ycme-yJ8", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseVirtualDeviceDeleteDevice", "nid": "HN2s86AOUiM", "type": "function", "args": "unknown"}
-  - {"name": "sceMouseVirtualDeviceGetCursor", "nid": "rdrYJpbUJyA", "type": "function", "args": "unknown"}
+  - {"name": "sceMouseClose", "nid": "cAnT0Rw-IwU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceMouseConnectPort", "nid": "Ymyy1HSSJLQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t, uint32_t)"}
+  - {"name": "sceMouseDebugGetDeviceId", "nid": "BRXOoXQtb+k", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceMouseDeviceOpen", "nid": "WiGKINCZWkc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint64_t, int32_t, int32_t)"}
+  - {"name": "sceMouseDisconnectAll", "nid": "8fjFFh4zZXU", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (void)"}
+  - {"name": "sceMouseDisconnectDevice", "nid": "eDQTFHbgeTU", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceMouseDisconnectPort", "nid": "jJP1vYMEPd4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t, uint32_t)"}
+  - {"name": "sceMouseGetDeviceInfo", "nid": "QA9Qupz3Zjw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t, void *)"}
+  - {"name": "sceMouseGetHandle", "nid": "P+9UQOe1F2g", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}
+  - {"name": "sceMouseInit", "nid": "Qs0wWulgl7U", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (void)"}
+  - {"name": "sceMouseMbusInit", "nid": "1FeceR5YhAo", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (void)"}
+  - {"name": "sceMouseOpen", "nid": "RaqxZIf6DvE", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, int32_t, int32_t, const void *)"}
+  - {"name": "sceMouseRead", "nid": "x8qnXqh-tiM", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, void *, int32_t)"}
+  - {"name": "sceMouseReadAbsolutePosition", "nid": "If6YTBcYAbc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, void *, int32_t)"}
+  - {"name": "sceMouseResetAbsolutePosition", "nid": "c59jEdE4wzY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, uint16_t, uint16_t)"}
+  - {"name": "sceMouseSetAbsoluteHighPrecisionMode", "nid": "stCCyzJJyM0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, uint8_t)"}
+  - {"name": "sceMouseSetAbsoluteVirtualScreenSize", "nid": "oB2fBhW84tQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceMouseSetHandType", "nid": "crkFfp-cmFo", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t, int32_t)"}
+  - {"name": "sceMouseSetPointerSpeed", "nid": "ghLUU2Z5Lcg", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t, uint32_t)"}
+  - {"name": "sceMouseSetProcessPrivilege", "nid": "6aANndpS0Wo", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceMouseVirtualDeviceAddDevice", "nid": "JB6ycme-yJ8", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (const void *, void *)"}
+  - {"name": "sceMouseVirtualDeviceDeleteDevice", "nid": "HN2s86AOUiM", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceMouseVirtualDeviceGetCursor", "nid": "rdrYJpbUJyA", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceMouse.h", "sig": "int32_t (uint32_t, void *)"}

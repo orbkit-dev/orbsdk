@@ -8,10 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(__PROSPERO__)
-#include <prospero/libkernel.h>
-#elif defined(__ORBIS__)
-#include <orbis/libkernel.h>
+#if defined(__ORBSDK__)
+#include <orbabi/libkernel.h>
 #endif
 
 #define COUNT(a) (sizeof(a)/sizeof((a)[0]))

@@ -46,7 +46,7 @@ grep -q 'ORBSDK_ROOT' "${SRC}/Makefile.orbis" \
 LOG="${ORBSDK_WORK}/retroarch-orbsdk"; mkdir -p "${LOG}"
 WHY="${LOG}/why-extract.txt"; rm -f "${WHY}"
 MAKE=(make -C "${SRC}" -f Makefile.orbis ORBSDK_ROOT="${ORBSDK_ROOT}" ORBSDK_SYSROOT="${ORBSDK_SYSROOT}"
-      ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS}" ORBSDK_BIN="${ORBSDK_BIN}" ORBSDK_SDK="${ORBSDK_SDK}"
+      ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS}" ORBSDK_BIN="${ORBSDK_BIN}"
       HAVE_VULKAN=1 "${GL[@]}" HAVE_STATIC_DUMMY=0 HAVE_DYNAMIC=1 PS4_TITLE_ID="${TITLE_ID}")
 printf 'title    %s (%s)\nsource   %s (%s)\n' "${TITLE_ID}" "${FLAVOUR}" "${SRC}" "$(git -C "${SRC}" describe --always --dirty)"
 

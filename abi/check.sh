@@ -69,8 +69,6 @@ SDKINC="${ORBSDK_BUILD}/sdk-include"
 if [[ -d ${FBINC} && -d ${SDKINC} ]]; then
   HDRS=(--target=x86_64-unknown-freebsd11 -nostdlibinc -isystem "${ORBSDK_ROOT}/sysroot/headers"
         -isystem "${FBINC}" -isystem "${SDKINC}")
-  # orbsdk's ime_dialog.h includes OpenOrbis's by the name that it has in the sysroot (sysroot/orbis-headers.txt).
-  HDRS+=(-isystem "${ORBSDK_SYSROOT}/usr/include/orbis/_types")
 else
   printf 'skip    header state: no staged FreeBSD headers; run scripts/build-sdk.sh\n'
   printf 'ok      %s\n' "kernel truth only"
@@ -86,8 +84,8 @@ printf 'ok      header state matches the recorded ABI\n'
 # --- negative controls for pass 2 ---------------------------------------------
 #
 # The same assertions, with one correction taken out, must fail, and fail on the thing that correction
-# changes. If one compiles, the assertions pass whatever the headers say. A correction is either a
-# file in sysroot/headers or a patch in sysroot/patches/freebsd, which is reversed on a copy.
+# changes. If one compiles, the assertions pass whatever the headers say. A correction is a
+# patch in sysroot/patches/freebsd, which is reversed on a copy.
 control() { # <layer to replace> <its replacement> <expected message> <what it corrects> <label>
   local cut=()
   for a in "${HDRS[@]}"; do [[ ${a} == "$1" ]] && a="$2"; cut+=("${a}"); done
@@ -98,12 +96,6 @@ control() { # <layer to replace> <its replacement> <expected message> <what it c
 ${out}"
   printf 'ok      without %s the header state fails, on %s\n' "$5" "$4"
 }
-without() { # <file under sysroot/headers> <expected message> <what it corrects>
-  rm -rf "${WORK}/headers-without" && mkdir "${WORK}/headers-without" \
-    && cp -R "${ORBSDK_ROOT}/sysroot/headers/." "${WORK}/headers-without" \
-    && rm "${WORK}/headers-without/$1"
-  control "${ORBSDK_ROOT}/sysroot/headers" "${WORK}/headers-without" "$2" "$3" "sysroot/headers/$1"
-}
 unpatched() { # <patch under sysroot/patches/freebsd> <expected message> <what it corrects>
   rm -rf "${WORK}/freebsd-without" && mkdir "${WORK}/freebsd-without" \
     && cp -R "${FBINC}/." "${WORK}/freebsd-without" \
@@ -111,7 +103,6 @@ unpatched() { # <patch under sysroot/patches/freebsd> <expected message> <what i
     || die "cannot reverse $1 on the staged headers"
   control "${FBINC}" "${WORK}/freebsd-without" "$2" "$3" "sysroot/patches/freebsd/$1"
 }
-without orbis/_types/ime_dialog.h "OrbisImeKeycode.character is not UTF-16" "the IME Dialog's UTF-16"
 unpatched 0001-machine-param-page-shift-14.patch "PAGE_SIZE is not the kernel's 16 KiB page" "PAGE_SIZE"
 unpatched 0002-pthread-stack-min-16k.patch "PTHREAD_STACK_MIN is not the kernel's minimum" "PTHREAD_STACK_MIN"
 unpatched 0003-errno-enodata.patch "use of undeclared identifier 'ENODATA'" "ENODATA"

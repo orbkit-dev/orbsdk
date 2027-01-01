@@ -150,14 +150,14 @@ bool addCarveLocked(uint64_t need, Event& event) {
 
   off_t   phys = 0;
   int32_t rc   = sceKernelAllocateDirectMemory(0,off_t(sceKernelGetDirectMemorySize()),size_t(len),
-                                               size_t(DirectAlign),ORBIS_KERNEL_WB_ONION,&phys);
+                                               size_t(DirectAlign),ORBSDK_MEMORY_CACHED,&phys);
   if(rc!=0) {
     event.set("sceKernelAllocateDirectMemory failed",len,rc);
     return false;
     }
   // Write-back memory for the processor only: the graphics driver has its own.
   void* va = nullptr;
-  rc = sceKernelMapDirectMemory(&va,size_t(len),ORBIS_KERNEL_PROT_CPU_RW,0,phys,size_t(DirectAlign));
+  rc = sceKernelMapDirectMemory(&va,size_t(len),ORBSDK_PROT_CPU_RW,0,phys,size_t(DirectAlign));
   if(rc!=0) {
     event.set("sceKernelMapDirectMemory failed",len,rc);
     sceKernelReleaseDirectMemory(phys,size_t(len));

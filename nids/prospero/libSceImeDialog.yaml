@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceImeDialog.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceImeDialog"
   version: 1
@@ -18,12 +18,12 @@ libraries:
   - {"name": "sceImeDialogForTestFunction", "nid": "UFcyYDf+e88", "type": "function", "args": "unknown"}
   - {"name": "sceImeDialogForceClose", "nid": "bX4H+sxPI-o", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (void)"}
   - {"name": "sceImeDialogGetCurrentStarState", "nid": "fy6ntM25pEc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (uint8_t *)"}
-  - {"name": "sceImeDialogGetPanelPositionAndForm", "nid": "8jqzzPioYl8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (void *)"}
+  - {"name": "sceImeDialogGetPanelPositionAndForm", "nid": "8jqzzPioYl8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (SceImeDialogPanelPositionAndForm *)"}
   - {"name": "sceImeDialogGetPanelSize", "nid": "wqsJvRXwl58", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (const void *, uint32_t *, uint32_t *)"}
   - {"name": "sceImeDialogGetPanelSizeExtended", "nid": "CRD+jSErEJQ", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (const void *, const void *, uint32_t *, uint32_t *)"}
-  - {"name": "sceImeDialogGetResult", "nid": "x01jxu+vxlc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (uint32_t *)"}
-  - {"name": "sceImeDialogGetStatus", "nid": "IADmD4tScBY", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (void)"}
-  - {"name": "sceImeDialogInit", "nid": "NUeBrN7hzf0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (const void *, const void *)"}
+  - {"name": "sceImeDialogGetResult", "nid": "x01jxu+vxlc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (SceImeDialogResult *)"}
+  - {"name": "sceImeDialogGetStatus", "nid": "IADmD4tScBY", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "SceImeDialogStatus (void)"}
+  - {"name": "sceImeDialogInit", "nid": "NUeBrN7hzf0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceImeDialog.h", "sig": "int32_t (const SceImeDialogParam *, const SceImeDialogExtendedParam *)"}
   - {"name": "sceImeDialogInitInternal", "nid": "KR6QDasuKco", "type": "function", "args": "unknown"}
   - {"name": "sceImeDialogInitInternalWithSubInfo", "nid": "O4MfLUgIKAM", "type": "function", "args": "unknown"}
   - {"name": "sceImeDialogSetPanelPosition", "nid": "-2WqB87KKGg", "type": "function", "args": "unknown"}

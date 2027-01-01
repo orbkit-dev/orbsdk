@@ -616,36 +616,6 @@ printf '         __tls_get_addr %s -> %s, DTPMOD64/TPOFF64 0/0 -> %s/%s, and -Bs
 printf '         JUMP_SLOT/GLOB_DAT at %s/%s against the control'"'"'s %s/%s (ORB-62)\n' \
   "${s_j}" "${s_g}" "${p_j}" "${p_g}"
 
-# --- 11. byte equivalence against the tool being replaced, while it is still here ------------------
-# The acceptance criterion, run on images built in this checkout rather than on a saved pair. The two
-# deliberate differences are passed back in: the vendor brand, and the original filename, which
-# create-fself records as the path it was handed and orbis-elf reduces to a basename.
-#
-# ⚠ THE MODULE COMPARED HERE IS THE -pie CONTROL, NOT THE ONE THIS SDK NOW BUILDS, and that is not a
-# weakening. What ORB-62 changed is the LINK, not this tool: orbis-elf still reproduces create-fself
-# byte for byte on any input it is handed. Comparing the -shared module would compare two different
-# images and prove nothing. Section 10 above is what covers the module this SDK actually ships.
-case "$(uname -s)" in Darwin) FSELF="${ORBSDK_SDK}/bin/macos/create-fself-macos"; [[ -x ${FSELF} ]] || FSELF="${ORBSDK_SDK}/bin/macos/create-fself" ;;
-                      *) FSELF="${ORBSDK_SDK}/bin/linux/create-fself" ;; esac
-if [[ -x ${FSELF} ]] && "${FSELF}" --help >/dev/null 2>&1; then
-  export OO_PS4_TOOLCHAIN="${ORBSDK_SYSROOT}/usr"   # where it looks for the libraries of the imports
-  ( cd "${W}" && "${FSELF}" -in=exe.elf -out=ref-exe.oelf --eboot ref-eboot.bin \
-      --paid 0x3800000000000011 >/dev/null )
-  ( cd "${W}" && "${FSELF}" -in=mod-pie.elf -out=ref-mod.oelf --lib=ref-mod.prx \
-      --paid 0x3800000000000011 >/dev/null )
-  ELF build "${W}/exe.elf" --oelf "${W}/cmp-exe.oelf" --eboot "${W}/cmp-eboot.bin" \
-    --brand OPENORBIS-HOMEBREW --original-filename exe.elf >/dev/null
-  ELF build "${W}/mod-pie.elf" --oelf "${W}/cmp-mod.oelf" --prx "${W}/cmp-mod.prx" \
-    --brand OPENORBIS-HOMEBREW --original-filename mod-pie.elf >/dev/null
-  for pair in exe.oelf:cmp-exe.oelf eboot.bin:cmp-eboot.bin mod.oelf:cmp-mod.oelf mod.prx:cmp-mod.prx; do
-    a="ref-${pair%%:*}"; b="${pair#*:}"
-    cmp -s "${W}/${a}" "${W}/${b}" || die "${b} is not byte-identical to create-fself's ${a}"
-  done
-  printf 'ok       .oelf and SELF byte-identical to create-fself, for an executable and a -pie module\n'
-else
-  printf 'skip     create-fself is gone; the byte comparison has nothing to compare against\n'
-fi
-
 # --- the package's param.sfo: the enter button of the system's dialogs is the console's (doc-37) ----
 mkdir "${W}/pkg"; head -c 4096 /dev/zero > "${W}/pkg/eboot.bin"
 "${ORBSDK_ROOT}/tools/make-pkg.sh" --eboot "${W}/pkg/eboot.bin" --out-dir "${W}/pkg" --title-id ORBS00007 --title t \

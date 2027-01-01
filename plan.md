@@ -24,7 +24,7 @@ does need is either in the SDK, for every program, or in `ports/<program>` (deci
 | OpenGothic | works | works |
 | RetroArch and its cores | works | works; no cores that need OpenGL yet |
 | Sonic 3 A.I.R. | works, from its own branch | not built |
-| declarations of Sony's API | OpenOrbis's headers, GPL-3.0 | orbabi |
+| declarations of Sony's API | orbabi | orbabi |
 
 Three choices cannot be reversed without rebuilding every library and program: the target `x86_64-unknown-freebsd11` with a
 32-bit `wchar_t` (decision-15), FreeBSD's C library (decision-22), and modules that are shared objects (decision-24).
@@ -36,19 +36,15 @@ becomes public with 1.0, and 1.0 has the ports that work by then.
 
 Before the list below comes the work on the ports: RetroArch's cores (orb-ps5.19), `libGL.a` (orb-misc.25), OpenGL in SDL2 on the
 PlayStation 5 (orb-ps5.18), the Nintendo 64 core, the title ids (orb-misc.27) and Sonic 3 A.I.R. from upstream (orb-misc.17).
-OpenMW (orb-misc.24) follows while orb-79.2 waits for orbabi. It is not a condition of 1.0.
 
-1. **Nothing from OpenOrbis** (orb-79, orb-79.2). The PlayStation 4's sysroot takes 28 headers and stb from it. orbabi declares
-   most of what they do; the rest has to be measured there first. After this no GPL-3.0 file is in the SDK, and a stranger
-   needs one download less.
-2. **An SDK that a stranger can install** (orb-24, orb-52). The archive exists (`scripts/package-sdk.sh`). It needs a build
+1. **An SDK that a stranger can install** (orb-24, orb-52). The archive exists (`scripts/package-sdk.sh`). It needs a build
    that does not depend on one computer, and the decision to publish: there are no public releases until then.
-3. **A larger catalogue of libraries** (orb-14, orb-23). decision-6 chose vcpkg before the recipes in `ports/` existed. orb-14
+2. **A larger catalogue of libraries** (orb-14, orb-23). decision-6 chose vcpkg before the recipes in `ports/` existed. orb-14
    either starts it or supersedes the decision.
-4. **Corrections that become the C library's own work** (orb-19, orb-86): relative paths, `getcwd`, timers.
-5. **One runtime for each process** (orb-80, orb-28). Every module carries its own C library today, so a RetroArch session has
+3. **Corrections that become the C library's own work** (orb-19, orb-86): relative paths, `getcwd`, timers.
+4. **One runtime for each process** (orb-80, orb-28). Every module carries its own C library today, so a RetroArch session has
    two allocators. An executable can already publish functions to a module (decision-23).
-6. **Changes for upstream projects**, each only with the maintainer's consent: SDL (orb-29), RetroArch (orb-30), and what
+5. **Changes for upstream projects**, each only with the maintainer's consent: SDL (orb-29), RetroArch (orb-30), and what
    OpenGothic, Tempest and ZenKit could take (orb-og).
 
 ## Open questions

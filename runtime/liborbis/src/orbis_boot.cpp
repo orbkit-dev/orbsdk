@@ -56,29 +56,30 @@ const char* signalName(int sig) {
   return "?";
   }
 
-bool query(uint64_t addr, OrbisKernelVirtualQueryInfo& out) {
+bool query(uint64_t addr, SceKernelVirtualQueryInfo& out) {
   std::memset(&out,0,sizeof(out));
   return sceKernelVirtualQuery(reinterpret_cast<const void*>(addr),0,&out,sizeof(out))==0;
   }
 
 // The part of [from, from+size) that starts at `from` and can be read. A fault in the handler would end the report.
 size_t readable(uint64_t from, size_t size) {
-  OrbisKernelVirtualQueryInfo q;
-  if(!query(from,q) || !q.isCommitted || (q.unk04 & ProtRead)==0)
+  SceKernelVirtualQueryInfo q;
+  if(!query(from,q) || (orbsdk_region_flags(&q) & ORBSDK_REGION_COMMITTED)==0 || (q.protection & ProtRead)==0)
     return 0;
-  return size_t(std::min<uint64_t>(size,reinterpret_cast<uint64_t>(q.unk02)-from));
+  return size_t(std::min<uint64_t>(size,q.end-from));
   }
 
 void describe(const char* what, uint64_t addr) {
-  OrbisKernelVirtualQueryInfo q;
+  SceKernelVirtualQueryInfo q;
   if(!query(addr,q)) {
     orbis_log_fatal("fatal: %s %#llx is not mapped",what,(unsigned long long)addr);
     return;
     }
+  const unsigned kind = orbsdk_region_flags(&q);
   orbis_log_fatal("fatal: %s %#llx is in %p-%p, protection %#x, %s memory%s, name %.*s",what,(unsigned long long)addr,
-                  q.unk01,q.unk02,unsigned(q.unk04),
-                  q.isDirectMemory ? "direct" : q.isFlexibleMemory ? "flexible" : q.isStack ? "stack" : "other",
-                  q.isCommitted ? "" : ", not committed",int(sizeof(q.name)),q.name);
+                  reinterpret_cast<void*>(q.start),reinterpret_cast<void*>(q.end),unsigned(q.protection),
+                  kind & ORBSDK_REGION_DIRECT ? "direct" : kind & ORBSDK_REGION_FLEXIBLE ? "flexible" : kind & ORBSDK_REGION_STACK ? "stack" : "other",
+                  kind & ORBSDK_REGION_COMMITTED ? "" : ", not committed",int(sizeof(q.name)),q.name);
   orbis::MmapDirectSpan s;
   if(orbis::mmapDirectDescribe(reinterpret_cast<const void*>(addr),s) && s.blockFound)
     orbis_log_fatal("fatal: %s is in malloc's memory, in a %s block of %llu KiB",what,s.blockUsed ? "used" : "freed",

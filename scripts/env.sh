@@ -13,7 +13,6 @@
 #                      share nothing that is built. decision-29
 #   ORBSDK_ROOT        this checkout
 #   ORBSDK_PORTS       the directory holding it and its sibling checkouts
-#   ORBSDK_SDK         OpenOrbis SDK                    override: OO_PS4_TOOLCHAIN
 #   ORBSDK_MESA_SRC    mesa-ps checkout                 override: ORBIS_MESA_SRC
 #   ORBSDK_SDL2_SRC    SDL2 checkout (orbis-2.32)       override: ORBIS_SDL2_DIR
 #   ORBSDK_LIBORBISPKG_SRC  LibOrbisPkg fork checkout   override: LIBORBISPKG_DIR
@@ -65,7 +64,7 @@ case "${ORBSDK_TARGET}" in
 esac
 
 # An installed SDK: this file inside one, or ORBIS_SDK naming one. It overrides, not defaults: an
-# installed root reads nothing from OO_PS4_TOOLCHAIN or ORBIS_BUILD.
+# installed root reads nothing from ORBIS_BUILD.
 [[ -f ${ORBSDK_ROOT}/.orbsdk-installed ]] && ORBIS_SDK="$(cd "${ORBSDK_ROOT}/../.." && pwd)"
 ORBSDK_INSTALLED=0
 if [[ -n ${ORBIS_SDK:-} ]]; then
@@ -76,11 +75,8 @@ if [[ -n ${ORBIS_SDK:-} ]]; then
   ORBSDK_INSTALLED=1
   ORBIS_SDK="$(cd "${ORBIS_SDK}" && pwd)"
   ORBIS_BUILD="${ORBIS_SDK}"
-  # Does not exist, on purpose: an installed SDK uses nothing from OpenOrbis, not even a copy in the home directory.
-  OO_PS4_TOOLCHAIN="${ORBIS_SDK}/libexec/openorbis"
 fi
 
-ORBSDK_SDK="${OO_PS4_TOOLCHAIN:-${HOME}/.local/opt/openorbis}"
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps}"
 ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
 ORBSDK_LIBORBISPKG_SRC="${LIBORBISPKG_DIR:-${ORBSDK_PORTS}/LibOrbisPkg}"
@@ -140,9 +136,6 @@ ORBSDK_PORTLIBS="${ORBSDK_PORTLIBS:-${ORBSDK_BUILD}/portlibs}"
 ORBSDK_PKGTOOL="${ORBSDK_BUILD}/libexec/liborbispkg/PkgTool.Core"
 ORBSDK_TOOLCHAIN="${ORBSDK_ROOT}/cmake/orbsdk.cmake"
 (( ORBSDK_INSTALLED )) && ORBSDK_TOOLCHAIN="${ORBIS_SDK}/share/orbsdk/cmake/orbsdk.cmake"
-
-# cmake/orbsdk.cmake and the SDK's tools read the SDK from the environment.
-export OO_PS4_TOOLCHAIN="${ORBSDK_SDK}"
 
 # The comment at the top of a script, without its licence lines, is the script's help.
 orbsdk_usage() { # orbsdk_usage <script>

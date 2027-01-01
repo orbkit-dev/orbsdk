@@ -1,0 +1,2 @@
+# Functions the runtime calls that orbabi eff344661138 does not declare for prospero.
+# Written by tests/orbabi/check.sh --update. A declaration is added in orbdata, never here (decision-32).

@@ -7,19 +7,32 @@ file: "/system/common/lib/libSceAudiodec.native.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceAudiodec"
   version: 1
   exported: 22
-  named: 9
+  named: 22
   symbols:
   - {"name": "sceAudiodecClearContext", "nid": "6Vf9WTLDoss", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudiodec.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceAudiodecClearContextEx", "nid": "3pBbmM8ZyN4", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecCreateDecoder", "nid": "O3f1sLMWRvs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAudiodec.h", "sig": "int32_t (void *, uint32_t)"}
+  - {"name": "sceAudiodecCreateDecoderEx", "nid": "F31VqfrQ80A", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecDecode", "nid": "KHXHMDLkILw", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceAudiodec.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceAudiodecDecode2", "nid": "+eFOGH-2A8M", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecDecode2Ex", "nid": "hxPWcZh4OZM", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecDecode2WithPriority", "nid": "S4per83VASY", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecDecode2WithPriorityEx", "nid": "3oL6ZnWIW80", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecDecodeEx", "nid": "Bsmr2r9f5Vg", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecDecodeWithPriority", "nid": "VUMO2kAbo7w", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecDecodeWithPriorityEx", "nid": "vbDE8iuKPKY", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecDeleteDecoder", "nid": "Tp+ZEy69mLk", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudiodec.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceAudiodecDeleteDecoderEx", "nid": "VZroxfK-OjE", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecGetAjmContext", "nid": "GkEWCZ1JH-k", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecGetContext", "nid": "pJf1t3SkkWw", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecInitLibrary", "nid": "VjhsmxpcezI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudiodec.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceAudiodecInitialize", "nid": "EsSbFnoWxVc", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecRegisterCodec", "nid": "wPZSJibBFsw", "type": "function", "args": "unknown"}
   - {"name": "sceAudiodecTermLibrary", "nid": "h5jSB2QIDV0", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceAudiodec.h", "sig": "int32_t (uint32_t)"}
+  - {"name": "sceAudiodecTerminate", "nid": "-Y0Yv5Y+h-M", "type": "function", "args": "unknown"}
+  - {"name": "sceAudiodecUnregisterCodec", "nid": "BwHzGZkW0Y4", "type": "function", "args": "unknown"}

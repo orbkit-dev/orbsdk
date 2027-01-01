@@ -3,9 +3,9 @@
 #
 # scripts/fetch-orbabi.sh refuses a checkout whose HEAD is anything else.
 
-commit: d440cfca02f85245dc327517f554e6e40924d897
-committed: 2026-12-29
-pinned: 2026-12-29
+commit: eff34466113804a2f9276c517240fccfdfcd3d41
+committed: 2026-12-31
+pinned: 2027-01-01
 source: https://github.com/orbkit-dev/orbabi.git
 
 # What scripts/fetch-orbabi.sh checks out. The manual pages and the site are never downloaded.

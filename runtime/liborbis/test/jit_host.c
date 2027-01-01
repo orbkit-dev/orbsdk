@@ -6,14 +6,15 @@
  */
 #include <assert.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <sys/mman.h>
 #include <sys/types.h>
 
-typedef struct { void *unk01, *unk02; } OrbisKernelVirtualQueryInfo;
-#define ORBIS_KERNEL_WB_ONION 0
-#define ORBIS_KERNEL_PROT_CPU_RW 3
-#define ORBIS_KERNEL_PROT_CPU_EXEC 4
+typedef struct { uint64_t start, end; } SceKernelVirtualQueryInfo;
+#define ORBSDK_MEMORY_CACHED 0
+#define ORBSDK_PROT_CPU_RW 3
+#define ORBSDK_PROT_CPU_EXEC 4
 #define ORBSDK_ORBIS_SYSTEM_H   /* instead of the console's */
 
 static size_t sceKernelGetDirectMemorySize(void) { return 1u << 30; }
@@ -28,7 +29,7 @@ static int sceKernelMprotect(void *a, size_t n, int p) { (void)a; (void)n; (void
 static int sceKernelMunmap(void *a, size_t n) { return munmap(a, n); }
 static int sceKernelReleaseDirectMemory(off_t p, size_t n) { (void)p; (void)n; return 0; }
 static int sceKernelUsleep(unsigned n) { (void)n; return 0; }
-static int sceKernelVirtualQuery(const void *a, int f, OrbisKernelVirtualQueryInfo *i, size_t n) { (void)a; (void)f; (void)i; (void)n; return -1; }
+static int sceKernelVirtualQuery(const void *a, int f, SceKernelVirtualQueryInfo *i, size_t n) { (void)a; (void)f; (void)i; (void)n; return -1; }
 
 #include "../src/orbis_jit.c"
 

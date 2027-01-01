@@ -44,11 +44,11 @@ ever been imported from decides what the archive contains.
 
 A consumer needs nothing but the root: `<root>/bin/orbis-cmake`, or
 `-DCMAKE_TOOLCHAIN_FILE=<root>/share/orbsdk/cmake/orbsdk.cmake`, or `CC=<root>/bin/orbis-clang`. Every
-tool finds the rest beside itself. No `OO_PS4_TOOLCHAIN`, `ORBIS_COMPAT_DIR`, `ORBIS_KIT_DIR` or
-`ORBIS_MESA_*` is read. CMake projects get the OpenOrbis tools as `ORBSDK_OPENORBIS`.
+tool finds the rest beside itself. No `ORBIS_COMPAT_DIR`, `ORBIS_KIT_DIR` or
+`ORBIS_MESA_*` is read. CMake projects get the packager as `ORBSDK_PKGTOOL`.
 
 In a checkout, `ORBIS_SDK=<root>` makes `scripts/env.sh` take every build product from that root:
-sysroot, `bin/`, portlibs, OpenOrbis tools and LLVM, and `ORBSDK_TOOLCHAIN` becomes the root's toolchain
+sysroot, `bin/`, portlibs, the packager and LLVM, and `ORBSDK_TOOLCHAIN` becomes the root's toolchain
 file. The test scripts use it, which is how `tests/sdk/check.sh --products` builds the smoke test, hello,
 triangle and OpenGothic from an installed root with nothing else set and compares them with the same
 programs built from the checkout. Without `ORBIS_SDK`, everything comes from the checkout's `build/` as

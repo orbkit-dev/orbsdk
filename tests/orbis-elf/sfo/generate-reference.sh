@@ -15,8 +15,8 @@
 set -uo pipefail
 # shellcheck source=../../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/scripts/env.sh"
-case "$(uname -s)" in Darwin) PT="${ORBSDK_SDK}/bin/macos/PkgTool.Core" ;; *) PT="${ORBSDK_SDK}/bin/linux/PkgTool.Core" ;; esac
-[[ -x ${PT} ]] || { echo "no PkgTool.Core at ${PT}; the fixtures are frozen and need no regeneration" >&2; exit 4; }
+PT="${PKGTOOL_REFERENCE:-}"   # the PkgTool.Core that the fixtures were made with
+[[ -x ${PT} ]] || { echo "PKGTOOL_REFERENCE names no PkgTool.Core; the fixtures are frozen and need no regeneration" >&2; exit 4; }
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 OUT="${1:?usage: generate-reference.sh <out-dir>}"; rm -rf "$OUT"; mkdir -p "$OUT"
 # case <name> then lines "KEY TYPE MAXSIZE VALUE" on stdin (VALUE may contain spaces; may be empty)

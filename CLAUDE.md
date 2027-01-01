@@ -164,7 +164,7 @@ place, which is why a stranger has to read a lab notebook to use the tool.
 
 ## Paths
 
-Every script sources `scripts/env.sh` and takes its paths from there (`ORBSDK_ROOT`, `ORBSDK_SDK`,
+Every script sources `scripts/env.sh` and takes its paths from there (`ORBSDK_ROOT`,
 `ORBSDK_LLVM_BIN`, `ORBSDK_SYSROOT`, `ORBSDK_CONSOLE`, …). A new script does the same
 and does not resolve a path of its own. Each path has one override variable, listed at the top of
 env.sh; with none set, everything is found beside this checkout. `cmake/orbsdk.cmake`

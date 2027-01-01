@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceNetCtl.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceNetBwe"
   version: 1
@@ -40,18 +40,18 @@ libraries:
   - {"name": "sceNetCtlEnableBandwidthManagementIpcInt", "nid": "x9bSmRSE+hc", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetBandwidthInfoIpcInt", "nid": "eCUIlA2t5CE", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetConnectionElapsedTimeIpcInt", "nid": "15JUzFaWTkY", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetEtherLinkMode", "nid": "2EfjPXVPk3s", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetIfStat", "nid": "teuK4QnJTGg", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetEtherLinkMode", "nid": "2EfjPXVPk3s", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceNetCtlGetIfStat", "nid": "teuK4QnJTGg", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (void *)"}
   - {"name": "sceNetCtlGetInfo", "nid": "obuxdTiwkF8", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceNetCtlGetInfoIpcInt", "nid": "xstcTqAhTys", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetInfoV6", "nid": "Jy1EO5GdlcM", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetInfoV6", "nid": "Jy1EO5GdlcM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceNetCtlGetInfoV6IpcInt", "nid": "arAQRFlwqaA", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetNatInfo", "nid": "JO4yuTuMoKI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (void *)"}
+  - {"name": "sceNetCtlGetNatInfo", "nid": "JO4yuTuMoKI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (SceNetCtlNatInfo *)"}
   - {"name": "sceNetCtlGetNatInfoIpcInt", "nid": "x+cnsAxKSHo", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetNetEvConfigInfoIpcInt", "nid": "hhTsdv99azU", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetResult", "nid": "0cBgduPRR+M", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceNetCtlGetResultIpcInt", "nid": "NEtnusbZyAs", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetResultV6", "nid": "H5yARg37U5g", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetResultV6", "nid": "H5yARg37U5g", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceNetCtlGetResultV6IpcInt", "nid": "vdsTa93atXY", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetScanInfoBssidForSsidListScanIpcInt", "nid": "wP0Ab2maR1Y", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetScanInfoBssidIpcInt", "nid": "Wn-+887Lt2s", "type": "function", "args": "unknown"}
@@ -61,16 +61,16 @@ libraries:
   - {"name": "sceNetCtlGetState", "nid": "uBPlr0lbuiI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceNetCtlGetState2IpcInt", "nid": "JXlI9EZVjf4", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetStateIpcInt", "nid": "gvnJPMkSoAY", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetStateV6", "nid": "+lxqIKeU9UY", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetStateV6", "nid": "+lxqIKeU9UY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceNetCtlGetStateV6IpcInt", "nid": "O8Fk4w5MWss", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlGetWifiInfoIpcInt", "nid": "HbZDtBLRKao", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetWifiType", "nid": "BXW9b3R1Nw4", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetWifiType", "nid": "BXW9b3R1Nw4", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceNetCtlInit", "nid": "gky0+oaNM4k", "type": "function", "args": 0, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (void)"}
   - {"name": "sceNetCtlIsBandwidthManagementEnabledIpcInt", "nid": "YtAnCkTR0K4", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlRegisterCallback", "nid": "UJ+Z7Q+4ck0", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (void (*)(int32_t, void *), void *, int32_t *)"}
   - {"name": "sceNetCtlRegisterCallbackForLibIpcInt", "nid": "WRvDk2syatE", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlRegisterCallbackIpcInt", "nid": "rqkh2kXvLSw", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlRegisterCallbackV6", "nid": "1NE9OWdBIww", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlRegisterCallbackV6", "nid": "1NE9OWdBIww", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (void (*)(int32_t, void *), void *, int32_t *)"}
   - {"name": "sceNetCtlRegisterCallbackV6IpcInt", "nid": "ipqlpcIqRsQ", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlScanIpcInt", "nid": "reIsHryCDx4", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlSetErrorNotificationEnabledIpcInt", "nid": "LJYiiIS4HB0", "type": "function", "args": "unknown"}
@@ -79,7 +79,7 @@ libraries:
   - {"name": "sceNetCtlUnregisterCallback", "nid": "Rqm2OnZMCz0", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceNetCtlUnregisterCallbackForLibIpcInt", "nid": "urWaUWkEGZg", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlUnregisterCallbackIpcInt", "nid": "by9cbB7JGJE", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlUnregisterCallbackV6", "nid": "hIUVeUNxAwc", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlUnregisterCallbackV6", "nid": "hIUVeUNxAwc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceNetCtlUnregisterCallbackV6IpcInt", "nid": "Hjxpy28aID8", "type": "function", "args": "unknown"}
   - {"name": "sceNetCtlUnsetStunWithPaddingFlagIpcInt", "nid": "1HSvkN9oxO4", "type": "function", "args": "unknown"}
 - library: "libSceNetCtlAp"
@@ -133,8 +133,8 @@ libraries:
   exported: 5
   named: 5
   symbols:
-  - {"name": "sceNetCtlGetInfoV6", "nid": "Jy1EO5GdlcM", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetResultV6", "nid": "H5yARg37U5g", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlGetStateV6", "nid": "+lxqIKeU9UY", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlRegisterCallbackV6", "nid": "1NE9OWdBIww", "type": "function", "args": "unknown"}
-  - {"name": "sceNetCtlUnregisterCallbackV6", "nid": "hIUVeUNxAwc", "type": "function", "args": "unknown"}
+  - {"name": "sceNetCtlGetInfoV6", "nid": "Jy1EO5GdlcM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceNetCtlGetResultV6", "nid": "H5yARg37U5g", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t, int32_t *)"}
+  - {"name": "sceNetCtlGetStateV6", "nid": "+lxqIKeU9UY", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceNetCtlRegisterCallbackV6", "nid": "1NE9OWdBIww", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (void (*)(int32_t, void *), void *, int32_t *)"}
+  - {"name": "sceNetCtlUnregisterCallbackV6", "nid": "hIUVeUNxAwc", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceNetCtl.h", "sig": "int32_t (int32_t)"}

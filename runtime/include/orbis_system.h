@@ -1,55 +1,63 @@
 /* Copyright (c) 2026 Mikołaj Mikołajczyk
  * SPDX-License-Identifier: MIT
  *
- * libkernel's declarations for runtime/, on either console. Not installed. The PlayStation 5's come from
- * orbabi, which has no structures and no constants; where those below come from is in doc-33.
+ * libkernel's declarations for runtime/, on either console. Not installed. They are orbabi's; what orbabi does not have
+ * yet is below, and doc-33 says where it comes from.
  */
 #ifndef ORBSDK_ORBIS_SYSTEM_H
 #define ORBSDK_ORBIS_SYSTEM_H
 
-#ifndef __PROSPERO__
-#include <orbis/libkernel.h>
-#else
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
-#include <prospero/libkernel.h>
+#include <orbabi/libkernel.h>
 
-/* What direct memory for the CPU is allocated as. The PlayStation 4's value under that name is 0. */
-#define ORBIS_KERNEL_WB_ONION       0x0b
-#define ORBIS_KERNEL_PROT_CPU_RW    0x03
-#define ORBIS_KERNEL_PROT_CPU_EXEC  0x04
+/* Numbers that the consoles accept for cached memory of the CPU. Sony's names for them are not proved. */
+#ifdef __PROSPERO__
+#define ORBSDK_MEMORY_CACHED 0x0b
+#else
+#define ORBSDK_MEMORY_CACHED 0x00
+#endif
+#define ORBSDK_PROT_CPU_RW   0x03
+#define ORBSDK_PROT_CPU_EXEC 0x04
 
-/* The PlayStation 4's structure with the PlayStation 4's names. */
+#ifdef __PROSPERO__
+/* The PlayStation 4's structure. */
 typedef struct {
-	void *unk01;		/* start */
-	void *unk02;		/* end */
-	off_t offset;
-	int32_t unk04;		/* protection */
-	int32_t unk05;		/* memory type */
-	unsigned isFlexibleMemory : 1;
-	unsigned isDirectMemory : 1;
-	unsigned isStack : 1;
-	unsigned isPooledMemory : 1;
-	unsigned isCommitted : 1;
+	uint64_t start;
+	uint64_t end;
+	uint64_t direct_memory_offset;
+	int32_t protection;
+	uint8_t unmeasured28[5];
 	char name[32];
-} OrbisKernelVirtualQueryInfo;
+	uint8_t unmeasured65[7];
+} SceKernelVirtualQueryInfo;
 
 /* 0x58 bytes, where the PlayStation 4 writes 0x48. */
 typedef struct {
-	int32_t AppId;
-	int32_t Unk;
-	char unk0x8[4];
-	int32_t AppType;
-	char TitleId[10];
-	char unk0x1A[0x3e];
-} OrbisAppInfo;
+	uint32_t app_id;
+	uint8_t unmeasured4[12];
+	char title_id[10];
+	uint8_t unmeasured26[62];
+} SceKernelAppInfo;
 
 #ifdef __cplusplus
-static_assert(sizeof(OrbisKernelVirtualQueryInfo) == 0x48 && offsetof(OrbisKernelVirtualQueryInfo, name) == 0x21,
+static_assert(sizeof(SceKernelVirtualQueryInfo) == 0x48 && offsetof(SceKernelVirtualQueryInfo, name) == 0x21,
     "not the measured structure");
-static_assert(sizeof(OrbisAppInfo) == 0x58, "sceKernelGetAppInfo writes 0x58 bytes");
+static_assert(sizeof(SceKernelAppInfo) == 0x58, "sceKernelGetAppInfo writes 0x58 bytes");
 #endif
 #endif /* __PROSPERO__ */
+
+/* The byte at 0x20 of SceKernelVirtualQueryInfo says what kind of memory it is. */
+enum {
+	ORBSDK_REGION_FLEXIBLE  = 1,
+	ORBSDK_REGION_DIRECT    = 2,
+	ORBSDK_REGION_STACK     = 4,
+	ORBSDK_REGION_COMMITTED = 16,
+};
+static inline unsigned orbsdk_region_flags(const SceKernelVirtualQueryInfo *info)
+{
+	return info->unmeasured28[4];
+}
 
 #endif /* ORBSDK_ORBIS_SYSTEM_H */

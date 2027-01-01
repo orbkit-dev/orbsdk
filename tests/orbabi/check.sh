@@ -2,14 +2,13 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# The PS5 sysroot's declarations of Sony's API are the pinned orbabi's, they compile, and every function
-# the runtime calls that they do not declare is listed in undeclared.txt. ORB-98, decision-32.
+# The declarations of Sony's API in the sysroot of the console that ORBSDK_TARGET names are the pinned orbabi's, they
+# compile, and every function the runtime calls that they do not declare is listed in undeclared-<target>.txt. decision-32.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  2 usage  ·  4 incomplete
 #
-#   ORBSDK_TARGET=prospero tests/orbabi/check.sh [--update]     --update rewrites undeclared.txt
+#   tests/orbabi/check.sh [--update]     --update rewrites the list
 set -uo pipefail
-ORBSDK_TARGET=prospero
 # shellcheck source=../../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 UPDATE=0
@@ -19,31 +18,33 @@ die() { printf 'FAILED  %s\n' "$*" >&2; RC=1; }
 ok()  { printf 'ok       %s\n' "$*"; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 INC="${ORBSDK_SYSROOT}/usr/include"
-CC="${ORBSDK_BIN}/prospero-clang"
+T="${ORBSDK_TARGET}"; CC="${ORBSDK_BIN}/${T}-clang"
 bash "${ORBSDK_ROOT}/scripts/fetch-orbabi.sh" --check >/dev/null || incomplete "no pinned orbabi; run scripts/fetch-orbabi.sh"
-[[ -x ${CC} && -d ${INC}/prospero ]] || incomplete "no PS5 sysroot; run ORBSDK_TARGET=prospero scripts/build-sdk.sh"
+[[ -x ${CC} && -d ${INC}/${T} ]] || incomplete "no sysroot; run ORBSDK_TARGET=${T} scripts/build-sdk.sh"
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
-LIST="${ORBSDK_ROOT}/tests/orbabi/undeclared.txt"
+LIST="${ORBSDK_ROOT}/tests/orbabi/undeclared-${T}.txt"
 
-# 1. What is staged is what is pinned, and nothing of OpenOrbis's came with it.
-for h in "${ORBSDK_ORBABI}"/include/prospero/*.h; do
-  cmp -s "${h}" "${INC}/prospero/$(basename "${h}")" || die "prospero/$(basename "${h}") is not the pinned orbabi's"
+# 1. What is staged is what is pinned, and no other console's headers are beside it.
+for d in "${T}" orbabi; do
+  out="$(diff -rq -x UNLICENSE -x LICENSE-FreeBSD -x '*.json' -x '*.csv' "${ORBSDK_ORBABI}/include/${d}" "${INC}/${d}")" || die "${d}/ is not the pinned orbabi's: ${out}"
 done
-extra="$(comm -13 <(cd "${ORBSDK_ORBABI}/include/prospero" && ls ./*.h | sort) <(cd "${INC}/prospero" && ls ./*.h | sort))"
-[[ -z ${extra} ]] || die "orbabi has no ${extra}"
-[[ ! -e ${INC}/orbis && ! -e ${INC}/stb ]] || die "a directory of the OpenOrbis SDK is in the PS5 sysroot"
-for f in UNLICENSE LICENSE-FreeBSD; do [[ -s ${INC}/prospero/${f} ]] || die "no ${f} beside orbabi's headers"; done
+for d in orbis prospero stb; do [[ ${d} == "${T}" || ! -e ${INC}/${d} ]] || die "${d}/ is in the sysroot of ${T}"; done
+for f in UNLICENSE LICENSE-FreeBSD; do [[ -s ${INC}/${T}/${f} ]] || die "no ${f} beside orbabi's headers"; done
 grep -q "orbabi.*${ORBSDK_ORBABI_COMMIT}.*Unlicense" "${ORBSDK_SYSROOT}/NOTICE.md" || die "NOTICE.md does not name orbabi, its commit and its terms"
-(( RC )) || ok "the sysroot's prospero/ is orbabi ${ORBSDK_ORBABI_COMMIT}, with its terms"
+(( RC )) || ok "the sysroot's ${T}/ and orbabi/ are orbabi ${ORBSDK_ORBABI_COMMIT}, with its terms"
 
 # 2. Every header compiles alone, as C and as C++.
-n=0
-for h in "${INC}"/prospero/*.h; do
-  b="prospero/$(basename "${h}")"; n=$((n+1))
-  printf '#include <%s>\n' "${b}" > "${W}/h.c"; cp "${W}/h.c" "${W}/h.cpp"
-  "${CC}" -std=c11 -Wall -Werror -fsyntax-only "${W}/h.c" 2> "${W}/log" || die "${b} as C: $(head -1 "${W}/log")"
-  "${CC}" -x c++ -std=c++17 -Wall -Werror -fsyntax-only "${W}/h.cpp" 2> "${W}/log" || die "${b} as C++: $(head -1 "${W}/log")"
-done
+compiles() { # compiles <header>: what the compiler says against it
+  "${CC}" -x c -std=c11 -Wall -Werror -fsyntax-only - <<< "#include <$1>" 2>&1 | sed -n "1s|^|$1 as C: |p"
+  "${CC}" -x c++ -std=c++17 -Wall -Werror -fsyntax-only - <<< "#include <$1>" 2>&1 | sed -n "1s|^|$1 as C++: |p"
+}
+export -f compiles; export CC
+# A header of orbabi/ refuses a console that does not have its library.
+(cd "${INC}" && for h in "${T}"/*.h orbabi/*.h; do [[ ! -f ${T}/${h#*/} ]] || printf '%s\n' "${h}"; done) > "${W}/headers"
+n="$(wc -l < "${W}/headers" | tr -d ' ')"
+xargs -P 8 -I{} bash -c 'compiles {}' < "${W}/headers" > "${W}/refused"
+while IFS= read -r line; do die "${line}"; done < "${W}/refused"
+[[ -n $(compiles "${T}/no_such_header.h") ]] || die "a header that does not compile is not noticed"
 (( n > 5 )) || die "only ${n} headers"
 (( RC )) || ok "${n} headers compile alone, as C and as C++"
 
@@ -68,7 +69,7 @@ for d, _, fs in os.walk(root + "/runtime"):
 print("\n".join(sorted(calls & known)))
 EOF
 undeclared() { # undeclared <name list>: the names no orbabi header declares
-  { for h in "${INC}"/prospero/*.h; do case "${h}" in *_sys.h|*.names.h) ;; *) printf '#include <prospero/%s>\n' "$(basename "${h}")" ;; esac; done
+  { for h in "${INC}/${T}"/*.h; do case "${h}" in *_sys.h|*.names.h) ;; *) printf '#include <%s/%s>\n' "${T}" "$(basename "${h}")" ;; esac; done
     printf 'void probe(void) {\n'; sed 's/.*/  (void)&;/' "$1"; printf '}\n'; } > "${W}/probe.c"
   "${CC}" -std=c11 -ferror-limit=0 -fsyntax-only "${W}/probe.c" 2>&1 \
     | sed -n "s/.*use of undeclared identifier '\([^']*\)'.*/\1/p" | LC_ALL=C sort -u
@@ -80,16 +81,16 @@ undeclared "${W}/calls" > "${W}/now"
 { cat "${W}/calls"; printf 'sceOrbsdkNoSuchFunction\n'; } > "${W}/calls+"
 [[ $(undeclared "${W}/calls+" | LC_ALL=C comm -13 "${W}/now" -) == sceOrbsdkNoSuchFunction ]] || die "an undeclared function is not noticed"
 if (( UPDATE )); then
-  { printf '# Functions the runtime calls that orbabi %s does not declare for the PS5.\n' "${ORBSDK_ORBABI_COMMIT}"
+  { printf '# Functions the runtime calls that orbabi %s does not declare for %s.\n' "${ORBSDK_ORBABI_COMMIT}" "${T}"
     printf '# Written by tests/orbabi/check.sh --update. A declaration is added in orbdata, never here (decision-32).\n'
     cat "${W}/now"; } > "${LIST}"
 fi
 grep -v '^#' "${LIST}" > "${W}/listed" 2>/dev/null || true
 if d="$(diff "${W}/listed" "${W}/now")"; then
-  ok "${total} functions called, $(wc -l < "${W}/now" | tr -d ' ') not declared, all in undeclared.txt"
+  ok "${total} functions called, $(wc -l < "${W}/now" | tr -d ' ') not declared, all in undeclared-${T}.txt"
   sed 's/^/           /' "${W}/now"
 else
-  die "undeclared.txt is out of date (< listed, > now); run with --update:"; printf '%s\n' "${d}" | grep '^[<>]' >&2
+  die "undeclared-${T}.txt is out of date (< listed, > now); run with --update:"; printf '%s\n' "${d}" | grep '^[<>]' >&2
 fi
 (( RC == 0 )) && printf 'PASS    orbabi\n'
 exit "${RC}"
