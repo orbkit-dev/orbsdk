@@ -27,6 +27,13 @@ fork() { at "$1" "$(sed -nE 's/^fork: ([^ ]+).*/\1/p' "ports/$2.recipe")" "$(sed
 both() { local t; for t in orbis prospero; do ORBSDK_TARGET="${t}" "$@"; done; }
 
 step_fetch() {
+  # The tools that Mesa's build takes from nix. Ubuntu's nix 2.18 crashes when a server refuses a request; see doc-55.
+  local try
+  for try in 1 2 3; do
+    nix develop "${ORBSDK_NIXPKGS}#mesa" --command true && break
+    (( try < 3 )) || die "nix cannot fetch the tools for Mesa"
+    sleep 30
+  done
   scripts/fetch-llvm.sh
   # A server has little disk, and this archive is unpacked now.
   [[ -z ${GITHUB_ACTIONS:-} ]] || rm -f "${ORBSDK_CACHE:?}"/downloads/LLVM-*

@@ -57,12 +57,15 @@ jobs:
       # Linux: in the system that ci/linux/Dockerfile describes. The forks go beside the checkout, so the directory above is mounted.
       - name: Build, check and package
         if: runner.os == 'Linux'
+        env:
+          # GitHub limits requests without a token, and then Ubuntu's nix crashes. The action for macOS sets the same; doc-55.
+          NIX_CONFIG: access-tokens = github.com=${{ github.token }}
         run: |
           sudo rm -rf /usr/local/lib/android # for the disk; doc-55
           df -h /
           docker build -q -t orbsdk-linux ci/linux
           docker run --rm -v "$(dirname "${GITHUB_WORKSPACE}"):/work" -w "/work/$(basename "${GITHUB_WORKSPACE}")" \
-            -e HOME=/work/home -e GITHUB_ACTIONS -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e 'GIT_CONFIG_VALUE_0=*' \
+            -e HOME=/work/home -e GITHUB_ACTIONS -e NIX_CONFIG -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e 'GIT_CONFIG_VALUE_0=*' \
             orbsdk-linux ci/build.sh
           sudo chown -R "$(id -u):$(id -g)" ../home
 

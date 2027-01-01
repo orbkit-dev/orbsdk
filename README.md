@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/orbkit-dev/orbsdk/releases"><img src="https://img.shields.io/badge/version-1.0.0--rc1-12bdf2" alt="Version 1.0.0-rc1"></a>
+  <a href="https://github.com/orbkit-dev/orbsdk/releases"><img src="https://img.shields.io/badge/version-1.0.0--rc2-12bdf2" alt="Version 1.0.0-rc2"></a>
   <img src="https://img.shields.io/badge/runs%20on-PS4%20%7C%20PS5-3355dd" alt="Runs on PS4 and PS5">
   <img src="https://img.shields.io/badge/build%20on-macOS%20%7C%20Linux-3355dd" alt="Build on macOS and Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-BSD--2--Clause-3355dd" alt="Licence: BSD-2-Clause"></a>
@@ -38,7 +38,7 @@ build with CMake or make, and get a package that installs on a console able to r
 </table>
 
 Each of them builds for both consoles, as do [OpenMW](ports/openmw) and [RBDOOM-3-BFG](ports/doom3bfg).
-[RetroArch](ports/retroarch) and its cores run on the PlayStation 4, and the PlayStation 5 is next. `ports/` has the patches and the build of each;
+[RetroArch](ports/retroarch) and 28 of its cores run on both consoles. `ports/` has the patches and the build of each;
 you supply the data of the games.
 
 ## Features
@@ -197,14 +197,13 @@ run its `install.sh`.
 
 ## Status
 
-Version 1.0.0-rc1, a release candidate for developers and for testing. Interfaces still change between versions. Everything is developed and
+Version 1.0.0-rc2, a release candidate for developers and for testing. Interfaces still change between versions. Everything is developed and
 tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 13.60.
 
 | | |
 |---|---|
-| ✅ Works on both | C and C++ programs, threads, exceptions, `std::filesystem`, SDL2, Vulkan, OpenGL ES, OpenGothic |
-| ✅ Works on the PlayStation 4 | loadable modules, packages, RetroArch |
-| 🚧 In progress | RetroArch on the PlayStation 5, a larger catalogue of libraries |
+| ✅ Works on both | C and C++ programs, threads, exceptions, `std::filesystem`, loadable modules, SDL2, Vulkan, OpenGL ES, OpenGothic, RetroArch |
+| 🚧 In progress | packages of the ports to install, a larger catalogue of libraries |
 
 ## Related projects
 
