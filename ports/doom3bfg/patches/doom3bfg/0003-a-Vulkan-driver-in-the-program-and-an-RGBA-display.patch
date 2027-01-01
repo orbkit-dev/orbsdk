@@ -1,0 +1,49 @@
+diff --git a/neo/sys/DeviceManager_VK.cpp b/neo/sys/DeviceManager_VK.cpp
+index b8a4081..ba46b42 100644
+--- a/neo/sys/DeviceManager_VK.cpp
++++ b/neo/sys/DeviceManager_VK.cpp
+@@ -39,6 +39,11 @@
+ #define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
+ #include <vulkan/vulkan.hpp>
+ 
++#if defined( VULKAN_LINKED_DRIVER )
++	// the driver is a part of the program, and there is no library to load
++	extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr( VkInstance instance, const char* pName );
++#endif
++
+ #if defined(__APPLE__)
+ 	#if defined( USE_MoltenVK )
+ 		// SRS - Needed for using MoltenVK's advanced performance statistics
+@@ -1353,10 +1358,16 @@ bool DeviceManager_VK::CreateDeviceAndSwapChain()
+ #endif
+ 	}
+ 
++#if !defined( VULKAN_LINKED_DRIVER )
+ 	// SRS - make static so ~DynamicLoader() does not prematurely unload vulkan dynamic lib
+ 	static const VulkanDynamicLoader dl;
+ #endif
++#endif
++#if defined( VULKAN_LINKED_DRIVER )
++	vkGetInstanceProcAddr = ::vkGetInstanceProcAddr;
++#else
+ 	vkGetInstanceProcAddr = dl.getProcAddress<PFN_vkGetInstanceProcAddr>( "vkGetInstanceProcAddr" );
++#endif
+ 	VULKAN_HPP_DEFAULT_DISPATCHER.init( vkGetInstanceProcAddr );
+ 
+ #define CHECK(a) if (!(a)) { return false; }
+@@ -1368,6 +1379,7 @@ bool DeviceManager_VK::CreateDeviceAndSwapChain()
+ 		installDebugCallback();
+ 	}
+ 
++#if !defined( __ORBIS__ ) && !defined( __PROSPERO__ )	// the consoles' displays have only RGBA
+ 	if( m_DeviceParams.swapChainFormat == nvrhi::Format::SRGBA8_UNORM )
+ 	{
+ 		m_DeviceParams.swapChainFormat = nvrhi::Format::SBGRA8_UNORM;
+@@ -1376,6 +1388,7 @@ bool DeviceManager_VK::CreateDeviceAndSwapChain()
+ 	{
+ 		m_DeviceParams.swapChainFormat = nvrhi::Format::BGRA8_UNORM;
+ 	}
++#endif
+ 
+ 	// add device extensions requested by the user
+ 	for( const std::string& name : m_DeviceParams.requiredVulkanDeviceExtensions )

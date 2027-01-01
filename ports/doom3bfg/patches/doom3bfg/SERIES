@@ -1,0 +1,36 @@
+# RBDOOM-3-BFG, the engine of Doom 3 BFG Edition. See doc-14 for the fields; scripts/port-source.sh reads this one for the
+# sources. The commit is of 2026-08-07: the last release is more than a year older.
+
+upstream: https://github.com/RobertBeckebans/RBDOOM-3-BFG.git
+ref: ea29c006e84fedcc0e7c173c383a087ce0a8c0d5
+submodules: recursive
+into: .
+
+patch: 0001-a-cross-build-without-the-programs-for-the-host.patch
+  exit: upstream (candidate)
+  exit-why: neo/CMakeLists.txt - the map compiler and ShaderMake run on the computer that builds, for any cross build
+  upstream-status: local
+patch: 0002-the-engine-s-own-files-from-a-second-directory.patch
+  exit: upstream (candidate)
+  exit-why: neo/framework/FileSystem.cpp - a package that cannot be written, beside game data that a person copies
+  upstream-status: local
+patch: 0003-a-Vulkan-driver-in-the-program-and-an-RGBA-display.patch
+  exit: none
+  exit-why: neo/sys/DeviceManager_VK.cpp - a console has no Vulkan loader, and its display takes no BGRA image
+  upstream-status: local
+patch: 0004-no-signal-handlers-on-the-consoles.patch
+  exit: none
+  exit-why: neo/sys/posix/posix_signal.cpp - they hide the crash report of our runtime
+  upstream-status: local
+patch: 0005-text-buffers-of-a-thread-on-the-heap.patch
+  exit: upstream (candidate)
+  exit-why: neo/idlib/Str.cpp - 192 KB of thread_local arrays in every thread; the PlayStation 4 has no room for that in 20 threads
+  upstream-status: local
+patch: 0006-the-images-of-a-level-in-more-than-one-submission.patch
+  exit: upstream (candidate)
+  exit-why: neo/renderer/ImageManager.cpp - one command buffer for all images of a level is larger than our driver can submit
+  upstream-status: local
+patch: 0007-old-render-targets-go-before-the-new-ones-come.patch
+  exit: upstream (candidate)
+  exit-why: neo/renderer/NVRHI/Framebuffer_NVRHI.cpp - several sets of render targets at the start do not fit into 2 GiB
+  upstream-status: local

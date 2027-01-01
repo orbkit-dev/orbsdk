@@ -1,0 +1,15 @@
+diff --git a/neo/framework/FileSystem.cpp b/neo/framework/FileSystem.cpp
+index 2fb794b..5af882b 100644
+--- a/neo/framework/FileSystem.cpp
++++ b/neo/framework/FileSystem.cpp
+@@ -3272,6 +3272,10 @@ void idFileSystemLocal::SetupGameDirectories( const char* gameName )
+ 	{
+ 		AddGameDirectory( fs_savepath.GetString(), gameName );
+ 	}
++#ifdef PACKAGE_PATH
++	// the engine's own files, where they cannot be beside the game's; they come before the game's
++	AddGameDirectory( PACKAGE_PATH, gameName );
++#endif
+ }
+ 
+ /*

@@ -1,0 +1,54 @@
+--- a/neo/renderer/ImageManager.cpp
++++ b/neo/renderer/ImageManager.cpp
+@@ -900,6 +900,22 @@
+ 	}
+ }
+ 
++#if !defined( DMAP )
++// Counts an image that was recorded, and submits after some of them: a level has thousands, and a driver can have a limit for
++// the size of one command buffer.
++static void R_SubmitImageUploads( nvrhi::ICommandList* commandList, int& pending )
++{
++	if( ++pending < 64 )
++	{
++		return;
++	}
++	pending = 0;
++	commandList->close();
++	deviceManager->GetDevice()->executeCommandList( commandList );
++	commandList->open();
++}
++#endif
++
+ /*
+ ===============
+ idImageManager::LoadLevelImages
+@@ -932,6 +948,7 @@
+ 	}
+ 
+ 	int	loadCount = 0;
++	int	pending = 0;
+ 	for( int i = 0 ; i < images.Num() ; i++ )
+ 	{
+ 		idImage* image = images[ i ];
+@@ -950,6 +967,7 @@
+ 		{
+ 			loadCount++;
+ 			image->ActuallyLoadImage( false, commandList );
++			R_SubmitImageUploads( commandList, pending );
+ 		}
+ 	}
+ 
+@@ -1078,10 +1096,12 @@
+ 		common->LoadPacifierProgressTotal( imagesToLoad.Num() );
+ 	}
+ 
++	int pending = 0;
+ 	for( int i = 0; i < globalImages->imagesToLoad.Num(); i++ )
+ 	{
+ 		// This is a "deferred" load of textures to the gpu.
+ 		globalImages->imagesToLoad[i]->ActuallyLoadImage( false, thisCmdList );
++		R_SubmitImageUploads( thisCmdList, pending );
+ 
+ 		if( !preloadPacifier )
+ 		{

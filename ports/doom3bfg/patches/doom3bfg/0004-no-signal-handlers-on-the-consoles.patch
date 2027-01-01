@@ -1,0 +1,16 @@
+diff --git a/neo/sys/posix/posix_signal.cpp b/neo/sys/posix/posix_signal.cpp
+index a72c6c8..b8f9165 100644
+--- a/neo/sys/posix/posix_signal.cpp
++++ b/neo/sys/posix/posix_signal.cpp
+@@ -136,6 +136,11 @@ void Posix_InitSigs()
+ 
+ 	fatalError[0] = '\0';
+ 
++#if defined( __ORBIS__ ) || defined( __PROSPERO__ )
++	// the handlers of the runtime write a report with a backtrace
++	return;
++#endif
++
+ 	/* Set up the structure */
+ 	action.sa_sigaction = sig_handler;
+ 	sigemptyset( &action.sa_mask );

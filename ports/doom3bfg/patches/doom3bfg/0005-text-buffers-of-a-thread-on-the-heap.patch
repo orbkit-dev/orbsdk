@@ -1,0 +1,42 @@
+--- a/neo/idlib/Str.cpp
++++ b/neo/idlib/Str.cpp
+@@ -494,6 +494,9 @@
+ 	return ( s1 >= name );
+ }
+ 
++// on the heap: a thread gets its thread_local memory when it starts, and some systems have little of it
++typedef char printBuffer_t[MAX_PRINT_MSG];
++
+ /*
+ =============
+ idStr::FloatArrayToString
+@@ -502,7 +505,8 @@
+ const char* idStr::FloatArrayToString( const float* array, const int length, const int precision )
+ {
+ 	thread_local int index = 0;
+-	thread_local char str[4][MAX_PRINT_MSG];	// in case called by nested functions
++	thread_local std::unique_ptr<printBuffer_t[]> storage( new printBuffer_t[4] );	// in case called by nested functions
++	printBuffer_t* str = storage.get();
+ 	int i, n;
+ 	char format[16], *s;
+ 
+@@ -550,7 +554,8 @@
+ const char* idStr::CStyleQuote( const char* str )
+ {
+ 	thread_local int index = 0;
+-	thread_local char buffers[4][MAX_PRINT_MSG];	// in case called by nested functions
++	thread_local std::unique_ptr<printBuffer_t[]> storage( new printBuffer_t[4] );	// in case called by nested functions
++	printBuffer_t* buffers = storage.get();
+ 	unsigned int i;
+ 	char* buf;
+ 
+@@ -634,7 +639,8 @@
+ 	}
+ 
+ 	thread_local int index = 0;
+-	thread_local char buffers[4][MAX_PRINT_MSG];	// in case called by nested functions
++	thread_local std::unique_ptr<printBuffer_t[]> storage( new printBuffer_t[4] );	// in case called by nested functions
++	printBuffer_t* buffers = storage.get();
+ 	unsigned int i;
+ 	char* buf;
+ 

@@ -1,0 +1,80 @@
+--- a/neo/renderer/NVRHI/Framebuffer_NVRHI.cpp
++++ b/neo/renderer/NVRHI/Framebuffer_NVRHI.cpp
+@@ -219,37 +219,57 @@
+ 
+ void Framebuffer::ReloadImages()
+ {
+-	backEnd.commandList->open();
+-	globalImages->ldrImage->Reload( false, backEnd.commandList );
+-	globalImages->currentRenderImage->Reload( false, backEnd.commandList );
+-	globalImages->currentDepthImage->Reload( false, backEnd.commandList );
+-	globalImages->currentRenderHDRImage->Reload( false, backEnd.commandList );
++	idList< idImage* > targets;
++	targets.Append( globalImages->ldrImage );
++	targets.Append( globalImages->currentRenderImage );
++	targets.Append( globalImages->currentDepthImage );
++	targets.Append( globalImages->currentRenderHDRImage );
+ 	for( int i = 0; i < MAX_SSAO_BUFFERS; i++ )
+ 	{
+-		globalImages->ambientOcclusionImage[i]->Reload( false, backEnd.commandList );
++		targets.Append( globalImages->ambientOcclusionImage[i] );
+ 	}
+-	globalImages->hierarchicalZbufferImage->Reload( false, backEnd.commandList );
+-	globalImages->gbufferNormalsRoughnessImage->Reload( false, backEnd.commandList );
+-	globalImages->taaMotionVectorsImage->Reload( false, backEnd.commandList );
+-	globalImages->taaFeedback1Image->Reload( false, backEnd.commandList );
+-	globalImages->taaFeedback2Image->Reload( false, backEnd.commandList );
+-	globalImages->taaResolvedImage->Reload( false, backEnd.commandList );
++	targets.Append( globalImages->hierarchicalZbufferImage );
++	targets.Append( globalImages->gbufferNormalsRoughnessImage );
++	targets.Append( globalImages->taaMotionVectorsImage );
++	targets.Append( globalImages->taaFeedback1Image );
++	targets.Append( globalImages->taaFeedback2Image );
++	targets.Append( globalImages->taaResolvedImage );
+ 
+-	globalImages->smaaInputImage->Reload( false, backEnd.commandList );
+-	globalImages->smaaEdgesImage->Reload( false, backEnd.commandList );
+-	globalImages->smaaBlendImage->Reload( false, backEnd.commandList );
++	targets.Append( globalImages->smaaInputImage );
++	targets.Append( globalImages->smaaEdgesImage );
++	targets.Append( globalImages->smaaBlendImage );
+ 
+-	globalImages->shadowAtlasImage->Reload( false, backEnd.commandList );
++	targets.Append( globalImages->shadowAtlasImage );
+ 	for( int i = 0; i < MAX_SHADOWMAP_RESOLUTIONS; i++ )
+ 	{
+-		globalImages->shadowImage[i]->Reload( false, backEnd.commandList );
++		targets.Append( globalImages->shadowImage[i] );
+ 	}
+ 	for( int i = 0; i < MAX_BLOOM_BUFFERS; i++ )
+ 	{
+-		globalImages->bloomRenderImage[i]->Reload( false, backEnd.commandList );
++		targets.Append( globalImages->bloomRenderImage[i] );
++	}
++	targets.Append( globalImages->guiEdit );
++	targets.Append( globalImages->accumImage );
++
++	// The old images go before the new ones come: together they can be more than the memory of the GPU.
++	deviceManager->GetDevice()->waitForIdle();
++	deviceManager->GetDevice()->runGarbageCollection();
++	for( int i = 0; i < targets.Num(); i++ )
++	{
++		targets[i]->PurgeImage();
++	}
++#if defined( USE_AMD_ALLOCATOR )
++	for( int i = 0; i < NUM_FRAME_DATA; i++ )
++	{
++		idImage::EmptyGarbage();
++	}
++#endif
++
++	backEnd.commandList->open();
++	for( int i = 0; i < targets.Num(); i++ )
++	{
++		targets[i]->Reload( false, backEnd.commandList );
+ 	}
+-	globalImages->guiEdit->Reload( false, backEnd.commandList );
+-	globalImages->accumImage->Reload( false, backEnd.commandList );
+ 	backEnd.commandList->close();
+ 	deviceManager->GetDevice()->executeCommandList( backEnd.commandList );
+ }

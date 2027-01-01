@@ -1,0 +1,29 @@
+diff --git a/neo/CMakeLists.txt b/neo/CMakeLists.txt
+index a0d9e6e..363689b 100644
+--- a/neo/CMakeLists.txt
++++ b/neo/CMakeLists.txt
+@@ -483,7 +483,7 @@ endif()
+ 
+ # RB: there haven't been requests for a separate map compiler executable by macOS users
+ # and it is ok to not support it until someone also supports TrenchBroomBFG on macOS
+-if(NOT APPLE AND NOT FLATPAK)
++if(NOT APPLE AND NOT FLATPAK AND NOT CMAKE_CROSSCOMPILING)
+ 	add_subdirectory(tools/compilers)
+ endif()
+ 
+@@ -1487,7 +1487,12 @@ endif()
+ target_link_libraries(${APP_NAME} nvrhi)
+ target_link_libraries(${APP_NAME} ShaderMakeBlob ${MASKED_OCCLUSION_LIBRARY} ${ISPC_TEXCOMP_LIBRARY})
+ 
+-add_subdirectory(shaders)
+-add_dependencies(Shaders ShaderMake)
+-add_dependencies(${APP_NAME} Shaders ${MASKED_OCCLUSION_LIBRARY} ${ISPC_TEXCOMP_LIBRARY})
++add_dependencies(${APP_NAME} ${MASKED_OCCLUSION_LIBRARY} ${ISPC_TEXCOMP_LIBRARY})
++
++# ShaderMake runs on the host, so a cross build needs the shaders compiled before
++if(NOT CMAKE_CROSSCOMPILING)
++	add_subdirectory(shaders)
++	add_dependencies(Shaders ShaderMake)
++	add_dependencies(${APP_NAME} Shaders)
++endif()
+ 
