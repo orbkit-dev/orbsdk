@@ -206,7 +206,7 @@ test_libc(void)
 	check(p != MAP_FAILED && munmap(p, 1 << 20) == 0, "mmap and munmap");
 	/* Code in a part of a page. The second function is written while the first one's part is executable. */
 	unsigned char *code = mmap(NULL, 1 << 16, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
-	int ran = 0;
+	int ran = 0, guard = 0;
 	if (code != MAP_FAILED) {
 		for (int i = 0; i < 2; i++) {
 			unsigned char *at = code + 4096 * i;
@@ -220,9 +220,14 @@ test_libc(void)
 			memcpy(&f, &at, sizeof f);
 			ran += f();
 		}
+		if (mprotect(code, 4096, PROT_NONE) == 0) {   /* a page that the console took would end the program here */
+			code[4096] = 0xc3;
+			guard = 1;
+		}
 		munmap(code, 1 << 16);
 	}
 	check(ran == 81, "mprotect makes code run, and a second write beside it");
+	check(guard, "a guard of 4 KiB leaves the code beside it writable");
 	uint32_t hits[6] = {0};
 	int even = arc4random() != arc4random() || arc4random() != arc4random();
 	for (int i = 0; i < 6000; i++)

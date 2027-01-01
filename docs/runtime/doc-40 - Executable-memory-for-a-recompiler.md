@@ -61,6 +61,8 @@ A program that is not written for a console asks for executable memory with `mpr
   pages of 4 KiB.
 - **A later request that takes a right away is answered with success and does nothing**, except `PROT_NONE`. Two blocks of code can
   share a page, and the first would stop running while the second is written.
+- **`PROT_NONE` is rounded inwards**, to whole pages of 16 KiB, and does nothing when there is none. SwanStation puts a guard of 4 KiB
+  before its code. The console took the whole page, and the first write of code ended the program (PlayStation 4, 2027-01-01).
 
 It writes no test code, because the range can hold a program's code already. `orbis_jit_alloc` stays for memory that must be near the
 module, or that comes and goes in small blocks.

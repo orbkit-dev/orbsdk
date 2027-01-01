@@ -66,6 +66,11 @@ mprotect(const void *address, size_t length, int protection)
   const uintptr_t from = start & ~(PAGE-1), to = (end + PAGE-1) & ~(PAGE-1);
   if(protection != PROT_NONE && length != 0 && is_code(from, to))
     return 0;
+  if(protection == PROT_NONE) {
+    // A guard of 4 KiB beside code: the console would take the code's page with it. Only whole pages lose their rights.
+    const uintptr_t first = (start + PAGE-1) & ~(PAGE-1), last = end & ~(PAGE-1);
+    return first < last ? protect(first, last, PROT_NONE) : 0;
+    }
   if((protection & PROT_EXEC) == 0)
     return protect(start, end, protection);
   if(protect(from, to, PROT_READ|PROT_WRITE|PROT_EXEC) != 0)
