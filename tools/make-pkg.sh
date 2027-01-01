@@ -65,7 +65,7 @@ if [[ $ORBSDK_TARGET == orbis ]]; then
   [[ -f "$ORBIS_ELF" ]] || die "orbis-elf.py not found at $ORBIS_ELF"
 fi
 
-# CONTENT_ID layout, copied from every OpenOrbis sample:
+# CONTENT_ID layout:
 #   <6-char publisher>-<TITLE_ID>_00-<16-char label>
 if [[ -z "$CONTENT_LABEL" ]]; then
   CONTENT_LABEL="$TITLE_ID"

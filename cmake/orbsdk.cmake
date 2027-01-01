@@ -78,9 +78,6 @@ endif()
 set(ORBSDK_LLVM_BIN "${ORBSDK_BIN}/llvm/bin")
 # The program that writes a .pkg (scripts/build-pkgtool.sh).
 set(ORBSDK_PKGTOOL "${ORBSDK_BUILD}/libexec/liborbispkg/PkgTool.Core")
-# sonic3air's names for that directory, until its branch uses ORBSDK_PKGTOOL.
-get_filename_component(ORBSDK_OPENORBIS_BIN "${ORBSDK_PKGTOOL}" DIRECTORY)
-set(ORBSDK_OPENORBIS "${ORBSDK_OPENORBIS_BIN}")
 set(CMAKE_C_COMPILER   "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang")
 set(CMAKE_CXX_COMPILER "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang++")
 set(CMAKE_ASM_COMPILER "${ORBSDK_BIN}/${ORBSDK_TARGET}-clang")

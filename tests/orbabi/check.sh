@@ -42,9 +42,10 @@ export -f compiles; export CC
 # A header of orbabi/ refuses a console that does not have its library.
 (cd "${INC}" && for h in "${T}"/*.h orbabi/*.h; do [[ ! -f ${T}/${h#*/} ]] || printf '%s\n' "${h}"; done) > "${W}/headers"
 n="$(wc -l < "${W}/headers" | tr -d ' ')"
-xargs -P 8 -I{} bash -c 'compiles {}' < "${W}/headers" > "${W}/refused"
-while IFS= read -r line; do die "${line}"; done < "${W}/refused"
-[[ -n $(compiles "${T}/no_such_header.h") ]] || die "a header that does not compile is not noticed"
+# The control goes the same way as the headers.
+{ cat "${W}/headers"; printf 'no_such_header.h\n'; } | xargs -P 8 -I{} bash -c 'compiles {}' > "${W}/refused" || die "the headers were not compiled"
+[[ $(grep -c '^no_such_header.h as C' "${W}/refused") == 2 ]] || die "a header that does not compile is not noticed"
+while IFS= read -r line; do die "${line}"; done < <(grep -v '^no_such_header.h' "${W}/refused")
 (( n > 5 )) || die "only ${n} headers"
 (( RC )) || ok "${n} headers compile alone, as C and as C++"
 

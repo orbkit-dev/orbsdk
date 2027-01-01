@@ -42,9 +42,7 @@ The functions that a program calls by name are in liborbis, which is linked like
 
 ## Headers
 
-One header of `sysroot/headers` needs the text of the header that it replaces, `orbis/_types/ime_dialog.h`; it includes it as `ime_dialog_sdk.h` (doc-10).
-
-**A defect the move exposed:** `orbis_mmap.cpp` called `sceKernel*` without including `<orbis/libkernel.h>`. The SDK's libc++ 11 included that header from `__threading_support`, so `<atomic>` supplied the declarations by accident. libc++ 22 does not, and the include is now explicit.
+**A defect the move exposed:** `orbis_mmap.cpp` called `sceKernel*` without including libkernel's header. The SDK's libc++ 11 included that header from `__threading_support`, so `<atomic>` supplied the declarations by accident. libc++ 22 does not, and the include is now explicit.
 
 ## Checks
 
@@ -61,7 +59,7 @@ One header of `sysroot/headers` needs the text of the header that it replaces, `
 
 Every object in an orbsdk program is built by the pinned compiler, and nothing else. Measured 2026-09-23: `llvm-readelf -p .comment tests/g1-smoke/build/g1smoke.elf` gives `clang version 22.1.8` and no other. Host clang 23.1.1 went with ORB-38; 11.0.0 and 18.1.4 came from the SDK's prebuilt musl `libc.a` and the `libc16_*.o` objects cut out of it, and left with musl (ORB-18, ORB-58).
 
-`ports/opengothic/build.sh` is the check: every `clang version` in the linked executable must be the pinned one, and its list of accounted prebuilt inputs is empty on purpose, so one creeping back in is visible. That script, `tests/sonic3air` and `tests/vkglcts` also fail if the build so much as names `orbis-porting-kit` or `orbis-compat`; nothing is read from either checkout any more (ORB-40, ORB-41).
+`ports/opengothic/build.sh` is the check: every `clang version` in the linked executable must be the pinned one, and its list of accounted prebuilt inputs is empty on purpose, so one creeping back in is visible. That script and `tests/vkglcts` also fail if the build so much as names `orbis-porting-kit` or `orbis-compat`; nothing is read from either checkout any more (ORB-40, ORB-41).
 
 
 ---

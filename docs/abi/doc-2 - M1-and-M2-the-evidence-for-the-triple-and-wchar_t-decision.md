@@ -65,9 +65,8 @@ it points at. The one value field, `character`, sits in a struct that is one of 
 layout is identical under both triples, because the surrounding `uint16_t keycode` and `uint32_t
 status` absorb the difference.
 
-Landed since: ORB-48 declares that surface `char16_t` in `sysroot/headers/orbis/_types/ime_dialog.h`
-(`#define wchar_t char16_t` around the SDK's header), and `abi/orbis_abi.h` asserts the resulting
-`OrbisImeKeycode` layout — 2, 4, 8, 12, 16, 24 in 32 bytes.
+Since 2027-01-01 the declarations are orbabi's (decision-32). They have `uint16_t` there, and their own assertions of the
+layout, so the width of `wchar_t` no longer reaches Sony's API.
 
 ## The predefined macros, for the record
 

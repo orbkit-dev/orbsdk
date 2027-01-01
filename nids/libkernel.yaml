@@ -8,7 +8,7 @@ variants: ["/system/common/lib/libkernel_sys.sprx", "/system/common/lib/libkerne
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceCoredump"
   version: 1
@@ -336,7 +336,7 @@ libraries:
   - {"name": "_sigintr", "nid": "nQVWJEGHObc", "type": "object", "size": 16}
   - {"name": "_sigprocmask", "nid": "6xVpy0Fdq+I", "type": "function", "args": "unknown"}
   - {"name": "_sigsuspend", "nid": "9zpLsLESzTs", "type": "function", "args": "unknown"}
-  - {"name": "_umtx_op", "nid": "04AjkP0jO9U", "type": "function", "args": 5, "args_from": "sysroot:orbis_umtx.h", "sig": "int (void *, int, unsigned long, void *, void *)"}
+  - {"name": "_umtx_op", "nid": "04AjkP0jO9U", "type": "function", "args": 5, "args_from": "sysroot:sys/umtx.h", "sig": "int (void *, int, u_long, void *, void *)"}
   - {"name": "_wait4", "nid": "RFlsu7nfopM", "type": "function", "args": "unknown"}
   - {"name": "_write", "nid": "FxVZqBAA7ks", "type": "function", "args": "unknown"}
   - {"name": "_writev", "nid": "YSHRBRLn2pI", "type": "function", "args": "unknown"}
@@ -387,7 +387,7 @@ libraries:
   - {"name": "get_sdk_compiled_version", "nid": "fi+JX2wq2XU", "type": "function", "args": "unknown"}
   - {"name": "get_self_auth_info", "nid": "p2xgfB-30g8", "type": "function", "args": "unknown"}
   - {"name": "get_vm_map_timestamp", "nid": "Hx-KCms9n4s", "type": "function", "args": "unknown"}
-  - {"name": "getargc", "nid": "iKJMWrAumPE", "type": "function", "args": "unknown"}
+  - {"name": "getargc", "nid": "iKJMWrAumPE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.unprefixed.h", "sig": "int32_t (void)"}
   - {"name": "getargv", "nid": "FJmglmTMdr4", "type": "function", "args": "unknown"}
   - {"name": "getcontext", "nid": "dar03AOn+nM", "type": "function", "args": 1, "args_from": "sysroot:sys/ucontext.h", "sig": "int (ucontext_t *)"}
   - {"name": "getdents", "nid": "2G6i6hMIUUY", "type": "function", "args": 3, "args_from": "sysroot:dirent.h", "sig": "int (int, char *, int)"}
@@ -629,7 +629,7 @@ libraries:
   - {"name": "rmdir", "nid": "c7ZnT7V1B98", "type": "function", "args": 1, "args_from": "sysroot:unistd.h", "sig": "int (const char *)"}
   - {"name": "rtld_printf", "nid": "u8M56qpqTtw", "type": "function", "args": "unknown"}
   - {"name": "rtprio_thread", "nid": "2I2RV6LyNng", "type": "function", "args": 3, "args_from": "sysroot:sys/rtprio.h", "sig": "int (int, lwpid_t, struct rtprio *)"}
-  - {"name": "sceKernelAddCpumodeEvent", "nid": "NhL5qID2iho", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelAddCpumodeEvent", "nid": "NhL5qID2iho", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t, void *)"}
   - {"name": "sceKernelAddFileEvent", "nid": "cG3t15OK4Ow", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t, uint32_t, void *)"}
   - {"name": "sceKernelAddGpuExceptionEvent", "nid": "YJ7JscWubcU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelAddHRTimerEvent", "nid": "R74tt43xP6k", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t, struct timespec *, void *)"}
@@ -638,28 +638,28 @@ libraries:
   - {"name": "sceKernelAddUserEvent", "nid": "4R6-OvI2cEA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t)"}
   - {"name": "sceKernelAddUserEventEdge", "nid": "WDszmSbWuDk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t)"}
   - {"name": "sceKernelAddWriteEvent", "nid": "R-tyYMpYaxY", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t, int64_t, void *)"}
-  - {"name": "sceKernelAioCancelRequest", "nid": "fR521KIGgb8", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioCancelRequests", "nid": "3Lca1XBrQdY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioDeleteRequest", "nid": "5TgME6AYty4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioDeleteRequests", "nid": "Ft3EtsZzAoY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioInitializeImpl", "nid": "vYU8P9Td2Zo", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelAioCancelRequest", "nid": "fR521KIGgb8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelAioCancelRequests", "nid": "3Lca1XBrQdY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *, int32_t, void *)"}
+  - {"name": "sceKernelAioDeleteRequest", "nid": "5TgME6AYty4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelAioDeleteRequests", "nid": "Ft3EtsZzAoY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *, int32_t, void *)"}
+  - {"name": "sceKernelAioInitializeImpl", "nid": "vYU8P9Td2Zo", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t *, uint32_t)"}
   - {"name": "sceKernelAioInitializeParam", "nid": "nu4a0-arQis", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "void (uint32_t *)"}
-  - {"name": "sceKernelAioPollRequest", "nid": "2pOuoWoCxdk", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioPollRequests", "nid": "o7O4z3jwKzo", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioSetParam", "nid": "9WK-vhNXimw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioSubmitReadCommands", "nid": "HgX7+AORI58", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioSubmitReadCommandsMultiple", "nid": "lXT0m3P-vs4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioSubmitWriteCommands", "nid": "XQ8C8y+de+E", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioSubmitWriteCommandsMultiple", "nid": "xT3Cpz0yh6Y", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioWaitRequest", "nid": "KOF-oJbQVvc", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelAioWaitRequests", "nid": "lgK+oIWkJyA", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelAioPollRequest", "nid": "2pOuoWoCxdk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelAioPollRequests", "nid": "o7O4z3jwKzo", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *, int32_t, void *)"}
+  - {"name": "sceKernelAioSetParam", "nid": "9WK-vhNXimw", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)"}
+  - {"name": "sceKernelAioSubmitReadCommands", "nid": "HgX7+AORI58", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, uint32_t, uint32_t, void *)"}
+  - {"name": "sceKernelAioSubmitReadCommandsMultiple", "nid": "lXT0m3P-vs4", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, uint32_t, uint32_t, void *)"}
+  - {"name": "sceKernelAioSubmitWriteCommands", "nid": "XQ8C8y+de+E", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, uint32_t, uint32_t, void *)"}
+  - {"name": "sceKernelAioSubmitWriteCommandsMultiple", "nid": "xT3Cpz0yh6Y", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, uint32_t, uint32_t, void *)"}
+  - {"name": "sceKernelAioWaitRequest", "nid": "KOF-oJbQVvc", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t *, void *)"}
+  - {"name": "sceKernelAioWaitRequests", "nid": "lgK+oIWkJyA", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *, int32_t, int32_t *, int32_t, void *)"}
   - {"name": "sceKernelAllocateDirectMemory", "nid": "rTXw65xmLIA", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int64_t, size_t, uint64_t, int32_t, int64_t *)"}
   - {"name": "sceKernelAllocateDirectMemoryForMiniApp", "nid": "ll8I9K4RtUM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelAllocateMainDirectMemory", "nid": "B+vc2AO2Zrc", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (size_t, size_t, int32_t, int64_t *)"}
   - {"name": "sceKernelAllocateTraceDirectMemory", "nid": "g6fhW-+NuuU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelAvailableDirectMemorySize", "nid": "C0f7TJcbfac", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int64_t, size_t, int64_t *, size_t *)"}
   - {"name": "sceKernelAvailableFlexibleMemorySize", "nid": "aNz11fnnzi4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (size_t *)"}
-  - {"name": "sceKernelBacktraceSelf", "nid": "xRwvvcfZfHM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelBacktraceSelf", "nid": "xRwvvcfZfHM", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, int32_t *, uint32_t)"}
   - {"name": "sceKernelBatchMap", "nid": "2SKEx6bSq-4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, int32_t, int32_t *)"}
   - {"name": "sceKernelBatchMap2", "nid": "kBJzF8x4SyE", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, int32_t, int32_t *, int32_t)"}
   - {"name": "sceKernelCancelEventFlag", "nid": "PZku4ZrXJqg", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, uint64_t, uint64_t)"}
@@ -670,15 +670,15 @@ libraries:
   - {"name": "sceKernelClearBootReqNotifyCount", "nid": "N9SrpMINuLw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelClearEventFlag", "nid": "7uhBFWRAS60", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, uint64_t)"}
   - {"name": "sceKernelClearGameDirectMemory", "nid": "EgJqC+9VmvM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelClockGetres", "nid": "wRYVA5Zolso", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelClockGetres", "nid": "wRYVA5Zolso", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, struct timespec *)"}
   - {"name": "sceKernelClockGettime", "nid": "QBi7HCK03hw", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, timespec *)"}
   - {"name": "sceKernelClose", "nid": "UK2Tl2DWUns", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceKernelCloseEport", "nid": "J5RqzZ7nMVc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelCloseEventFlag", "nid": "s9-RaxukuzQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t)"}
-  - {"name": "sceKernelCloseSema", "nid": "HBkUky2PZPA", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelConfiguredFlexibleMemorySize", "nid": "n1-v6FgU7MQ", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelConvertLocaltimeToUtc", "nid": "0NTHN1NKONI", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelConvertUtcToLocaltime", "nid": "-o5uEDpN+oY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelCloseSema", "nid": "HBkUky2PZPA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "sceKernelConfiguredFlexibleMemorySize", "nid": "n1-v6FgU7MQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint64_t *)"}
+  - {"name": "sceKernelConvertLocaltimeToUtc", "nid": "0NTHN1NKONI", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, uint64_t, int64_t *, void *, int32_t *)"}
+  - {"name": "sceKernelConvertUtcToLocaltime", "nid": "-o5uEDpN+oY", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int64_t *, void *, int32_t *)"}
   - {"name": "sceKernelCreateEport", "nid": "KF25CDxFn48", "type": "function", "args": "unknown"}
   - {"name": "sceKernelCreateEqueue", "nid": "D0OdFMjp46I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t *, const char *)"}
   - {"name": "sceKernelCreateEventFlag", "nid": "BpFoboUJoZU", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t *, const char *, uint32_t, uint64_t, uint64_t)"}
@@ -694,7 +694,7 @@ libraries:
   - {"name": "sceKernelDebugRaiseExceptionWithContext", "nid": "DKWTYfo-jMY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugRaiseExceptionWithInfo", "nid": "HbRSpVkdVF0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugReleaseDebugContext", "nid": "8rHK-6bbvqM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelDeleteCpumodeEvent", "nid": "OwjivtyfODU", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelDeleteCpumodeEvent", "nid": "OwjivtyfODU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t)"}
   - {"name": "sceKernelDeleteEport", "nid": "HhGAQ+ffliw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDeleteEqueue", "nid": "jpFjmgAC5AE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t)"}
   - {"name": "sceKernelDeleteEventFlag", "nid": "8mql9OcQnd4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t)"}
@@ -709,10 +709,10 @@ libraries:
   - {"name": "sceKernelDirectMemoryQuery", "nid": "BHouLQzh0X0", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t, void *, size_t)"}
   - {"name": "sceKernelDirectMemoryQueryForId", "nid": "ZB9HZnouJrc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDlsym", "nid": "LwG8g3niqwA", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, const char *, void **)"}
-  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelEnableDmemAliasing2", "nid": "v4V7yvdU9zo", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelEnableDmemAliasing3", "nid": "RbhD-epf6c0", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelEnablePthreadObjectCheck", "nid": "vhlQXKkQFe0", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "sceKernelEnableDmemAliasing2", "nid": "v4V7yvdU9zo", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "sceKernelEnableDmemAliasing3", "nid": "RbhD-epf6c0", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "sceKernelEnablePthreadObjectCheck", "nid": "vhlQXKkQFe0", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelError", "nid": "D4yla3vx4tY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceKernelEventLogInit", "nid": "c7noapHDHWU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelEventLogPread", "nid": "H6bIN2qvlxY", "type": "function", "args": "unknown"}
@@ -720,16 +720,16 @@ libraries:
   - {"name": "sceKernelEventLogWrite", "nid": "TmkVz5YgHg8", "type": "function", "args": "unknown"}
   - {"name": "sceKernelFchmod", "nid": "UtszJWHrDcA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, mode_t)"}
   - {"name": "sceKernelFcntl", "nid": "SoZkxZkCHaw", "type": "function", "args": 2, "variadic": true, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t, ...)"}
-  - {"name": "sceKernelFdatasync", "nid": "30Rh4ixbKy4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelFlock", "nid": "YDg-SQj66AQ", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelFdatasync", "nid": "30Rh4ixbKy4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceKernelFlock", "nid": "YDg-SQj66AQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelFlockOperation)"}
   - {"name": "sceKernelFstat", "nid": "kBwCPsYX-m4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (int, struct stat *)"}
   - {"name": "sceKernelFsync", "nid": "fTx66l5iWIA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceKernelFtruncate", "nid": "VW3TVZiM4-E", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, off_t)"}
   - {"name": "sceKernelFutimes", "nid": "NLq2b1jOaN0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, const struct timeval *)"}
   - {"name": "sceKernelGetAllowedSdkVersionOnSystem", "nid": "YeU23Szo3BM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetAppInfo", "nid": "G-MYv5erXaU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelGetAppInfo", "nid": "G-MYv5erXaU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelAppInfo *)"}
   - {"name": "sceKernelGetAppMemoryInfo", "nid": "9KpeTiVh5Hk", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetAslrStatus", "nid": "1UOnecNlNW0", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetAslrStatus", "nid": "1UOnecNlNW0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceKernelGetBackupRestoreMode", "nid": "QtLhuYZf9jg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetBackupRestoreModeOfNextBoot", "nid": "CQ1bzp1ba0k", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetBasicProductShape", "nid": "wSxRrFKzKXk", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
@@ -737,18 +737,18 @@ libraries:
   - {"name": "sceKernelGetBioUsageAll", "nid": "n0FvTzIPodM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetBootReqNotifyCount", "nid": "oYr9L7WSCww", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetCallRecord", "nid": "ikkTGg4Cshw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCompiledSdkVersion", "nid": "WB66evu8bsU", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
-  - {"name": "sceKernelGetCompiledSdkVersionByPath", "nid": "jgYD8N1DILg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCompiledSdkVersionByPid", "nid": "8BrtU9maWG4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCpuFrequency", "nid": "iUohlUDiGac", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCpuTemperature", "nid": "qiL4fFObAxM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetCompiledSdkVersion", "nid": "WB66evu8bsU", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t *)"}
+  - {"name": "sceKernelGetCompiledSdkVersionByPath", "nid": "jgYD8N1DILg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, uint32_t *)"}
+  - {"name": "sceKernelGetCompiledSdkVersionByPid", "nid": "8BrtU9maWG4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelGetCpuFrequency", "nid": "iUohlUDiGac", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint64_t (void)"}
+  - {"name": "sceKernelGetCpuTemperature", "nid": "qiL4fFObAxM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "sceKernelGetCpuUsage", "nid": "ssmH9nMYO4o", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetCpuUsageAll", "nid": "ToISj0q68Qg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCpuUsageProc", "nid": "VS45LnNqyCo", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCpuUsageProc2", "nid": "QbdkmhQQfIM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetCpuUsageThread", "nid": "XkEs5rH1bSk", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetCpuUsageProc", "nid": "VS45LnNqyCo", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelGetCpuUsageProc2", "nid": "QbdkmhQQfIM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelGetCpuUsageThread", "nid": "XkEs5rH1bSk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "sceKernelGetCpumode", "nid": "VOx8NGmHXTs", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
-  - {"name": "sceKernelGetCpumodeGame", "nid": "F9LZ1EbJnfo", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetCpumodeGame", "nid": "F9LZ1EbJnfo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t *)"}
   - {"name": "sceKernelGetCurrentCpu", "nid": "g0VTBxfJyu0", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelGetDataTransferMode", "nid": "i-H8tE6wTqI", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetDebugMenuMiniModeForRcmgr", "nid": "JVYt1hlHSvo", "type": "function", "args": "unknown"}
@@ -762,12 +762,12 @@ libraries:
   - {"name": "sceKernelGetEventFilter", "nid": "23CPPI1tyBY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (struct kevent *)"}
   - {"name": "sceKernelGetEventId", "nid": "mJ7aghmgvfc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int64_t (struct kevent *)"}
   - {"name": "sceKernelGetEventUserData", "nid": "vz+pg2zdopI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(struct kevent *)"}
-  - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelGetExtLibcHandle", "nid": "OA7xpGDL8sY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetFakeFinalizeMenuForRcmgr", "nid": "cVC4JXxpb-s", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetFlagedUpdaterForRcmgr", "nid": "LJVcP+0wRIk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetForceUpdateModeForRcmgr", "nid": "we5t5V4Fc70", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "const char *(void)"}
   - {"name": "sceKernelGetGPI", "nid": "4oXYe9Xmk0Q", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint64_t (void)"}
   - {"name": "sceKernelGetGPO", "nid": "6sy3Y9QjOJw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetHwFeatureInfoForDecid", "nid": "ZTJiZPZvNk4", "type": "function", "args": "unknown"}
@@ -775,8 +775,8 @@ libraries:
   - {"name": "sceKernelGetIdTableCurrentCount", "nid": "2YsHtbvCrgs", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetIpcPath", "nid": "ePRSOZsroIQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetLibkernelTextLocation", "nid": "AmJ0mn2l4lM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetMainSocId", "nid": "0vTn5IDMU9A", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetModuleInfo", "nid": "kUpgrXIrz7Q", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelGetMainSocId", "nid": "0vTn5IDMU9A", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint32_t (void)"}
+  - {"name": "sceKernelGetModuleInfo", "nid": "kUpgrXIrz7Q", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelModuleInfo *)"}
   - {"name": "sceKernelGetModuleInfoForUnwind", "nid": "RpQJJVKTiFM", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, void *)"}
   - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, void *)"}
   - {"name": "sceKernelGetModuleInfoInternal", "nid": "HZO7xOos4xc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
@@ -787,14 +787,14 @@ libraries:
   - {"name": "sceKernelGetPagingStatsOfAllObjects", "nid": "NSw6bEcrtWo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetPagingStatsOfAllThreads", "nid": "7hsMq4oz0Sc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetPhysPageSize", "nid": "Zzxstsom9-w", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProcParam", "nid": "959qrazPIrg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProcessName", "nid": "fUJRLEbJOuQ", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetProcParam", "nid": "959qrazPIrg", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(void)"}
+  - {"name": "sceKernelGetProcessName", "nid": "fUJRLEbJOuQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *)"}
   - {"name": "sceKernelGetProcessTime", "nid": "4J2sUJmuHZQ", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int64_t (void)"}
   - {"name": "sceKernelGetProcessTimeCounter", "nid": "fgxnMeTNUtY", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint64_t (void)"}
   - {"name": "sceKernelGetProcessTimeCounterFrequency", "nid": "BNowx2l588E", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint64_t (void)"}
   - {"name": "sceKernelGetProcessType", "nid": "+g+UP8Pyfmo", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProductCode", "nid": "pyAyDVpDOhw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetProductStr", "nid": "tlLu+KqzgDY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetProductCode", "nid": "pyAyDVpDOhw", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "sceKernelGetProductStr", "nid": "tlLu+KqzgDY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (char *)"}
   - {"name": "sceKernelGetPrtAperture", "nid": "L0v2Go5jOuM", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void **, size_t *)"}
   - {"name": "sceKernelGetPsmIntdevModeForRcmgr", "nid": "C2ltEJILIGE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetPsnAccessTraceLogForRcmgr", "nid": "ZotSeVujZaU", "type": "function", "args": "unknown"}
@@ -802,25 +802,25 @@ libraries:
   - {"name": "sceKernelGetQafExpirationTimeNotbeforeForRcmgr", "nid": "QZ3WWIhtNbE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetQafGenerationForRcmgr", "nid": "H0hj8V6fJwk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetQafNameForRcmgr", "nid": "qJnZcaDrZvI", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetRenderingMode", "nid": "9thKyBzyAR4", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetRenderingMode", "nid": "9thKyBzyAR4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceKernelGetResidentCount", "nid": "Q30w46WtYQw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetResidentFmemCount", "nid": "a7DM+5cDkAg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetSafemode", "nid": "bmQaivctXo4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSanitizerMallocReplace", "nid": "bt0POEUZddE", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSanitizerMallocReplaceExternal", "nid": "py6L8jiVAN8", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSanitizerNewReplace", "nid": "F4Kib3Mb0wI", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSanitizerNewReplaceExternal", "nid": "bnZxYgAFeA0", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSocPowerConsumption", "nid": "CA5jcDb2vYI", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSocSensorTemperature", "nid": "zzKyvoELf4I", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetSanitizerMallocReplace", "nid": "bt0POEUZddE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(void)"}
+  - {"name": "sceKernelGetSanitizerMallocReplaceExternal", "nid": "py6L8jiVAN8", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(void)"}
+  - {"name": "sceKernelGetSanitizerNewReplace", "nid": "F4Kib3Mb0wI", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(void)"}
+  - {"name": "sceKernelGetSanitizerNewReplaceExternal", "nid": "bnZxYgAFeA0", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(void)"}
+  - {"name": "sceKernelGetSocPowerConsumption", "nid": "CA5jcDb2vYI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "sceKernelGetSocSensorTemperature", "nid": "zzKyvoELf4I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceKernelGetSpecialIForRcmgr", "nid": "3KIbxxVQv84", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSubsysId", "nid": "ou2GyAJwJ+Q", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetSubsysId", "nid": "ou2GyAJwJ+Q", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t *)"}
   - {"name": "sceKernelGetSystemExVersion", "nid": "mpbGISNJ6go", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetSystemLevelDebuggerModeForRcmgr", "nid": "fFMg-cBHBBY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetSystemSwBeta", "nid": "3EDFoWECKOg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetSystemSwVersion", "nid": "Mv1zUObHvXI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "sceKernelGetThreadName", "nid": "4vkZwDJbMx0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *)"}
   - {"name": "sceKernelGetTraceMemoryStats", "nid": "Od0uMJZoVWg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetTscFrequency", "nid": "1j3S3n-tTW4", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetTscFrequency", "nid": "1j3S3n-tTW4", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint64_t (void)"}
   - {"name": "sceKernelGetUtokenDataExecutionForRcmgr", "nid": "ToKKfC8tKIk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetUtokenExpirationTimeNotafterForRcmgr", "nid": "8PGQdZFioFQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetUtokenExpirationTimeNotbeforeForRcmgr", "nid": "Htwoe5tvNYg", "type": "function", "args": "unknown"}
@@ -836,10 +836,10 @@ libraries:
   - {"name": "sceKernelGetdents", "nid": "j2AIqSqJP0w", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t)"}
   - {"name": "sceKernelGetdirentries", "nid": "taRWhTJFTgE", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, int64_t *)"}
   - {"name": "sceKernelGettimeofday", "nid": "ejekcaNQNq0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (timeval *)"}
-  - {"name": "sceKernelGettimezone", "nid": "kOcnerypnQA", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGettimezone", "nid": "kOcnerypnQA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "sceKernelHasNeoMode", "nid": "rNRtm1uioyY", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelHwHasOpticalOut", "nid": "l-zbaxNzruE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *)"}
-  - {"name": "sceKernelHwHasWlanBt", "nid": "+ofrEv1aAU0", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelHwHasWlanBt", "nid": "+ofrEv1aAU0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceKernelIccControlBDPowerState", "nid": "1wxFFk3xIhA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccControlUSBPowerState", "nid": "ZqxPUMisNkY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccGetBDDriveChuckingState", "nid": "-uPq82VbRMI", "type": "function", "args": "unknown"}
@@ -867,7 +867,7 @@ libraries:
   - {"name": "sceKernelIccSetCPMode", "nid": "hc0GFWwSrR4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccSetCpuInfoBit", "nid": "RP9ImTNDfP8", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccSetDownloadMode", "nid": "o4NI2wpFhbI", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelInstallExceptionHandler", "nid": "WkwEd3N7w0Y", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelInstallExceptionHandler", "nid": "WkwEd3N7w0Y", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceKernelInternalGetKmemStatistics", "nid": "L7aj7caj8+s", "type": "function", "args": "unknown"}
   - {"name": "sceKernelInternalGetMapStatistics", "nid": "n2nyhRL5uUg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelInternalHeapPrintBacktraceWithModuleInfo", "nid": "rb8JKArrzc0", "type": "function", "args": "unknown"}
@@ -884,26 +884,26 @@ libraries:
   - {"name": "sceKernelIsDebuggerAttached", "nid": "K0ZTCJ-wFrM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIsDevKit", "nid": "QNjGUdj1HPM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsExperimentalBeta", "nid": "B1K98ubk6V8", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelIsGenuineCEX", "nid": "ts25M0mp2uY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelIsGenuineDevKit", "nid": "lFf3UU811v4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelIsGenuineKratosCex", "nid": "H54cSDvjryI", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelIsGenuineCEX", "nid": "ts25M0mp2uY", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "sceKernelIsGenuineDevKit", "nid": "lFf3UU811v4", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "sceKernelIsGenuineKratosCex", "nid": "H54cSDvjryI", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsGenuineN", "nid": "u3h77G+tFVc", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
-  - {"name": "sceKernelIsGenuineTestKit", "nid": "S4XWKGFp+bc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelIsGenuineTestKit", "nid": "S4XWKGFp+bc", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsInSandbox", "nid": "xeu-pV8wkKs", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsKratos", "nid": "miPa6vSAqos", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsMainOnStanbyMode", "nid": "Jp76d0USJeM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIsMainOnStandbyMode", "nid": "vZser6ysSbM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelIsNeoMode", "nid": "WslcK1FQcGI", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelIsNeoMode", "nid": "WslcK1FQcGI", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsStack", "nid": "yDBwVAolDgg", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, void **, void **)"}
   - {"name": "sceKernelIsTestKit", "nid": "1CVP7E-WFKk", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, void **, uint64_t *, uint32_t *)"}
+  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "sceKernelKernelHeapUsage", "nid": "m5zDvD-LLjo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelLoadStartModule", "nid": "wzvqT4UqKX8", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, size_t, const void *, uint32_t, const void *, int32_t *)"}
   - {"name": "sceKernelLoadStartModuleForSysmodule", "nid": "Gg3+yWL6DWU", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelLseek", "nid": "oib76F-12fk", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "off_t (int32_t, off_t, int32_t)"}
+  - {"name": "sceKernelLseek", "nid": "oib76F-12fk", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "off_t (int32_t, off_t, SceKernelSeekWhence)"}
   - {"name": "sceKernelLwfsAllocateBlock", "nid": "LFbwY8r50o8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int64_t)"}
   - {"name": "sceKernelLwfsLseek", "nid": "s2PjRq4By9U", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int64_t (int32_t, int64_t, int32_t)"}
   - {"name": "sceKernelLwfsSetAttribute", "nid": "T4osaR3EDkI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t)"}
@@ -913,76 +913,76 @@ libraries:
   - {"name": "sceKernelMapDirectMemory2", "nid": "BQQniolj9tQ", "type": "function", "args": 7, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int32_t, int64_t, uint64_t)"}
   - {"name": "sceKernelMapFlexibleMemory", "nid": "IWIBBdTHit4", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t)"}
   - {"name": "sceKernelMapNamedDirectMemory", "nid": "NcaWUxfMNIQ", "type": "function", "args": 7, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int64_t, uint64_t, const char *)"}
-  - {"name": "sceKernelMapNamedFlexibleMemory", "nid": "mL8NDH86iQI", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, const char *)"}
-  - {"name": "sceKernelMapNamedSystemFlexibleMemory", "nid": "kc+LEEIYakc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelMapNamedFlexibleMemory", "nid": "mL8NDH86iQI", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, SceKernelProtection, int32_t, const char *)"}
+  - {"name": "sceKernelMapNamedSystemFlexibleMemory", "nid": "kc+LEEIYakc", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, const char *)"}
   - {"name": "sceKernelMapSanitizerShadowMemory", "nid": "8cAlCzoOiic", "type": "function", "args": "unknown"}
   - {"name": "sceKernelMapTraceMemory", "nid": "DpDnfM6StzA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelMemoryPoolBatch", "nid": "YN878uKRBbE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelMemoryPoolCommit", "nid": "Vzl66WmfLvk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelMemoryPoolDecommit", "nid": "LXo1tpFqJGs", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMemoryPoolExpand", "nid": "qCSfqDILlns", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMemoryPoolGetBlockStats", "nid": "bvD+95Q6asU", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelMemoryPoolExpand", "nid": "qCSfqDILlns", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int64_t, size_t, uint64_t, int64_t *)"}
+  - {"name": "sceKernelMemoryPoolGetBlockStats", "nid": "bvD+95Q6asU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t)"}
   - {"name": "sceKernelMemoryPoolMove", "nid": "e1GIcX4AlY4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMemoryPoolReserve", "nid": "pU-QydtGcGY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelMemoryPoolReserve", "nid": "pU-QydtGcGY", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, uint64_t, int32_t, void **)"}
   - {"name": "sceKernelMkdir", "nid": "1-LFLmRFxxM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, mode_t)"}
-  - {"name": "sceKernelMlock", "nid": "3k6kx-zOOSQ", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMlockall", "nid": "EfqmKkirJF0", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, int32_t, int32_t, int32_t, off_t, void **)"}
-  - {"name": "sceKernelMprotect", "nid": "vSMAm3cxYTY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, int32_t)"}
-  - {"name": "sceKernelMsync", "nid": "DkNebxmJyVI", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, int32_t)"}
+  - {"name": "sceKernelMlock", "nid": "3k6kx-zOOSQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, size_t)"}
+  - {"name": "sceKernelMlockall", "nid": "EfqmKkirJF0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (SceKernelMlockallFlags)"}
+  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, int32_t, int32_t, off_t, void **)"}
+  - {"name": "sceKernelMprotect", "nid": "vSMAm3cxYTY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection)"}
+  - {"name": "sceKernelMsync", "nid": "DkNebxmJyVI", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelMsyncFlags)"}
   - {"name": "sceKernelMtypeprotect", "nid": "9bfdLIyuwCY", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, int32_t, int32_t)"}
-  - {"name": "sceKernelMunlock", "nid": "xQIIfJ860sk", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMunlockall", "nid": "lvD71jP2Mnk", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelMunlock", "nid": "xQIIfJ860sk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, size_t)"}
+  - {"name": "sceKernelMunlockall", "nid": "lvD71jP2Mnk", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelMunmap", "nid": "cQke9UuBQOk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (void *, size_t)"}
   - {"name": "sceKernelNanosleep", "nid": "QvsZxomvUHs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const struct timespec *, struct timespec *)"}
-  - {"name": "sceKernelNormalizePath", "nid": "KB7Vc2+5S54", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelNormalizePath", "nid": "KB7Vc2+5S54", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, size_t, char *, size_t)"}
   - {"name": "sceKernelNotifyAppStateChanged", "nid": "2z1Tkrqh8jE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelNotifySystemSuspendResumeProgress", "nid": "hjErHT1CwJM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelNotifySystemSuspendStart", "nid": "da6-yq0GbLg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelOpen", "nid": "1G3lF1Gg1k8", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, int32_t, mode_t)"}
   - {"name": "sceKernelOpenEport", "nid": "wibWed78GyY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelOpenEventFlag", "nid": "1vDaenmJtyA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t *, const char *)"}
-  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void *)"}
+  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, const char *)"}
   - {"name": "sceKernelPollEventFlag", "nid": "9lvj5DjHZiA", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, uint64_t, uint32_t, uint64_t *)"}
   - {"name": "sceKernelPollSema", "nid": "12wOHk8ywb0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t)"}
   - {"name": "sceKernelPread", "nid": "+r3rMFwItV4", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, void *, size_t, off_t)"}
   - {"name": "sceKernelPreadv", "nid": "yTj62I7kw4s", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, const struct iovec *, int32_t, off_t)"}
   - {"name": "sceKernelPrintBacktraceWithModuleInfo", "nid": "Wl2o5hOVZdw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelProtectDirectMemory", "nid": "k1jIkFHa9OU", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelProtectDirectMemory", "nid": "k1jIkFHa9OU", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, size_t, int32_t)"}
   - {"name": "sceKernelProtectDirectMemoryForPID", "nid": "cBp0Ad-24LA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelPwrite", "nid": "nKWi-N2HBV4", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, const void *, size_t, off_t)"}
   - {"name": "sceKernelPwritev", "nid": "mBd4AfLP+u8", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, const struct iovec *, int32_t, off_t)"}
   - {"name": "sceKernelQueryMemoryProtection", "nid": "WFcfL2lzido", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, void **, void **, uint32_t *)"}
   - {"name": "sceKernelQueryTraceMemory", "nid": "+8GCeq43o7c", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelRaiseException", "nid": "il03nluKfMk", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelRaiseException", "nid": "il03nluKfMk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int32_t)"}
   - {"name": "sceKernelRandomizedPath", "nid": "p2suRCR4KqE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelRdup", "nid": "LxIacrWiJ3w", "type": "function", "args": "unknown"}
   - {"name": "sceKernelRead", "nid": "Cg4srZ6TKbU", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, void *, size_t)"}
-  - {"name": "sceKernelReadTsc", "nid": "-2IRUCO--PM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelReadTsc", "nid": "-2IRUCO--PM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "uint64_t (void)"}
   - {"name": "sceKernelReadv", "nid": "QqxBetgJH+g", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, const struct iovec *, int32_t)"}
   - {"name": "sceKernelReboot", "nid": "bXxVDD3VuWc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReleaseDirectMemory", "nid": "MBuItvba6z8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, size_t)"}
   - {"name": "sceKernelReleaseFlexibleMemory", "nid": "teiItL2boFw", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint64_t, size_t)"}
   - {"name": "sceKernelReleaseTraceDirectMemory", "nid": "Alqa9RE0Y5k", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelRemoveExceptionHandler", "nid": "Qhv5ARAoOEc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelRemoveExceptionHandler", "nid": "Qhv5ARAoOEc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceKernelRename", "nid": "52NcYU9+lEo", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (const char *, const char *)"}
   - {"name": "sceKernelReportUnpatchedFunctionCall", "nid": "M0z6Dr6TNnM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReserve2mbPage", "nid": "VjWR6g9qL2k", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReserveSystemDirectMemory", "nid": "4zUh1kGuaiw", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReserveVirtualRange", "nid": "7oxv3PPCumo", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, size_t)"}
   - {"name": "sceKernelResumeDirectMemoryRelease", "nid": "PS5hxxGEVB8", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelRmdir", "nid": "naInUjYt3so", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (char *)"}
+  - {"name": "sceKernelRmdir", "nid": "naInUjYt3so", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (const char *)"}
   - {"name": "sceKernelRtldControl", "nid": "Kf10sqhOoRY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSandboxPath", "nid": "ASVb7Y-pR4Y", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSendNotificationRequest", "nid": "zl7hupSO0C0", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t, const void *, size_t, int32_t)"}
   - {"name": "sceKernelSetAppInfo", "nid": "CkomU+GYCQ8", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetBackupRestoreMode", "nid": "9xRIkqnNibE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetBaseModeClock", "nid": "V0ey5Vz5F7k", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelSetBesteffort", "nid": "WS7uPTZ0WCs", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelSetBesteffort", "nid": "WS7uPTZ0WCs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint16_t, uint64_t)"}
   - {"name": "sceKernelSetBootReqNotify", "nid": "c8J3uxxQTl4", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetCallRecord", "nid": "P6dUEXUHXjo", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetCompressionAttribute", "nid": "FeBOnMEm0SY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t)"}
-  - {"name": "sceKernelSetCpumodeGame", "nid": "KCwXUKT269I", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelSetCpumodeGame", "nid": "KCwXUKT269I", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t)"}
   - {"name": "sceKernelSetDataTransferMode", "nid": "+rSNKzU+aNQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetEventFlag", "nid": "IOnSvHzqu6A", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, uint64_t)"}
   - {"name": "sceKernelSetFsstParam", "nid": "VjBtg5Btl94", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, uint64_t)"}
@@ -993,7 +993,7 @@ libraries:
   - {"name": "sceKernelSetMemoryPstate", "nid": "A1zOC17L80g", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetNeoModeClock", "nid": "EA4bmgm02o8", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetPhysFmemLimit", "nid": "BDLSyH7y6Mo", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelSetProcessName", "nid": "8UVYwy0F2Hk", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelSetProcessName", "nid": "8UVYwy0F2Hk", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *)"}
   - {"name": "sceKernelSetProcessProperty", "nid": "-W4xI5aVI8w", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetProcessPropertyString", "nid": "U5HG6wD4smU", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetPrtAperture", "nid": "BohYr-F7-is", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *, size_t)"}
@@ -1001,28 +1001,28 @@ libraries:
   - {"name": "sceKernelSetTimezoneInfo", "nid": "cxdklXtQcqA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSetVirtualRangeName", "nid": "DGMG3JshrZU", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, const char *)"}
   - {"name": "sceKernelSetVmContainer", "nid": "R7Xj-th93gs", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelSettimeofday", "nid": "ChCOChPU-YM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelSettimeofday", "nid": "ChCOChPU-YM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const struct timeval *, const void *)"}
   - {"name": "sceKernelSignalSema", "nid": "4czppHBiriw", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t)"}
   - {"name": "sceKernelSleep", "nid": "-ZR+hG7aDHw", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t)"}
   - {"name": "sceKernelSlvNotifyError", "nid": "8KDMful7g1Y", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelStat", "nid": "eV9wAD2riIA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (char *, struct stat *)"}
+  - {"name": "sceKernelStat", "nid": "eV9wAD2riIA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (const char *, struct stat *)"}
   - {"name": "sceKernelStopUnloadModule", "nid": "QKd0qM58Qes", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, size_t, const void *, uint32_t, const void *, int32_t *)"}
   - {"name": "sceKernelSuspendDirectMemoryRelease", "nid": "C8wi8QOUQQk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSwitchToBaseMode", "nid": "KK6B72YC-js", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSwitchToNeoMode", "nid": "+DVcq4YF6Xg", "type": "function", "args": "unknown"}
   - {"name": "sceKernelSync", "nid": "uvT2iYBBnkY", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void (void)"}
   - {"name": "sceKernelTerminateSysCore", "nid": "hUN72ocX6gM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelTitleWorkaroundIsEnabled", "nid": "1yca4VvfcNA", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelTitleWorkdaroundIsEnabled", "nid": "GST42pfUfMc", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int64_t, void *)"}
+  - {"name": "sceKernelTitleWorkaroundIsEnabled", "nid": "1yca4VvfcNA", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, uint32_t, int32_t *)"}
+  - {"name": "sceKernelTitleWorkdaroundIsEnabled", "nid": "GST42pfUfMc", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, int32_t, int32_t *)"}
   - {"name": "sceKernelTraceMemoryTypeProtect", "nid": "eESTogkCMPE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelTriggerEport", "nid": "is-XQhYPRaQ", "type": "function", "args": "unknown"}
   - {"name": "sceKernelTriggerUserEvent", "nid": "F6e0kwo4cnk", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, int32_t, void *)"}
   - {"name": "sceKernelTruncate", "nid": "WlyEA-sLDf0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, off_t)"}
-  - {"name": "sceKernelUnlink", "nid": "AUXVxWeJU-A", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (char *)"}
+  - {"name": "sceKernelUnlink", "nid": "AUXVxWeJU-A", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int (const char *)"}
   - {"name": "sceKernelUsleep", "nid": "1jfXLRVzisc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint32_t)"}
   - {"name": "sceKernelUtimes", "nid": "0Cq8ipKr9n0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const char *, const struct timeval *)"}
   - {"name": "sceKernelUuidCreate", "nid": "Xjoosiw+XPI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
-  - {"name": "sceKernelVirtualQuery", "nid": "rVjRvHJ0X6c", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, int32_t, void *, size_t)"}
+  - {"name": "sceKernelVirtualQuery", "nid": "rVjRvHJ0X6c", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const void *, int32_t, SceKernelVirtualQueryInfo *, size_t)"}
   - {"name": "sceKernelVirtualQueryAll", "nid": "f77qlxIbqu0", "type": "function", "args": "unknown"}
   - {"name": "sceKernelWaitEqueue", "nid": "fzyMKs9kim0", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, struct kevent *, int32_t, int32_t *, const uint32_t *)"}
   - {"name": "sceKernelWaitEventFlag", "nid": "JTvBflhYazQ", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int64_t, uint64_t, uint32_t, uint64_t *, uint32_t *)"}
@@ -1032,28 +1032,28 @@ libraries:
   - {"name": "sceKernelWritev", "nid": "kAt6VDbHmro", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "ssize_t (int32_t, const struct iovec *, int32_t)"}
   - {"name": "sceKernelYieldCpumode", "nid": "BtJ3gH33xss", "type": "function", "args": "unknown"}
   - {"name": "sceLibcMspaceCreateForMonoMutex", "nid": "pi90NsG3zPA", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAtfork", "nid": "i1kREW2pchs", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAtfork", "nid": "i1kREW2pchs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void *, void *)"}
   - {"name": "scePthreadAttrDestroy", "nid": "62KCwEMmzcM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *)"}
   - {"name": "scePthreadAttrGet", "nid": "x1X76arYMxU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, pthread_attr_t *)"}
   - {"name": "scePthreadAttrGetaffinity", "nid": "8+s5BzZjxSg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, uint64_t *)"}
   - {"name": "scePthreadAttrGetdetachstate", "nid": "JaRMy+QcpeU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, int32_t *)"}
   - {"name": "scePthreadAttrGetguardsize", "nid": "txHtngJ+eyc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, size_t *)"}
-  - {"name": "scePthreadAttrGetinheritsched", "nid": "lpMP8HhkBbg", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrGetschedparam", "nid": "FXPWHNk8Of0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void *)"}
-  - {"name": "scePthreadAttrGetschedpolicy", "nid": "NMyIQ9WgWbU", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadAttrGetscope", "nid": "+7B2AEKKns8", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrGetinheritsched", "nid": "lpMP8HhkBbg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, int32_t *)"}
+  - {"name": "scePthreadAttrGetschedparam", "nid": "FXPWHNk8Of0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, struct sched_param *)"}
+  - {"name": "scePthreadAttrGetschedpolicy", "nid": "NMyIQ9WgWbU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, int32_t *)"}
+  - {"name": "scePthreadAttrGetscope", "nid": "+7B2AEKKns8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, int32_t *)"}
   - {"name": "scePthreadAttrGetstack", "nid": "-quPa4SEJUw", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, void **, size_t *)"}
   - {"name": "scePthreadAttrGetstackaddr", "nid": "Ru36fiTtJzA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, void **)"}
   - {"name": "scePthreadAttrGetstacksize", "nid": "-fA+7ZlGDQs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (const pthread_attr_t *, size_t *)"}
   - {"name": "scePthreadAttrInit", "nid": "nsYoNRywwNg", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *)"}
   - {"name": "scePthreadAttrSetaffinity", "nid": "3qxgM4ezETA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, uint64_t)"}
-  - {"name": "scePthreadAttrSetcreatesuspend", "nid": "GZSR0Ooae9Q", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrSetcreatesuspend", "nid": "GZSR0Ooae9Q", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *)"}
   - {"name": "scePthreadAttrSetdetachstate", "nid": "-Wreprtu0Qs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, int32_t)"}
   - {"name": "scePthreadAttrSetguardsize", "nid": "El+cQ20DynU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, size_t)"}
   - {"name": "scePthreadAttrSetinheritsched", "nid": "eXbUSpEaTsA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, int32_t)"}
   - {"name": "scePthreadAttrSetschedparam", "nid": "DzES9hQF4f4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, const struct sched_param *)"}
-  - {"name": "scePthreadAttrSetschedpolicy", "nid": "4+h9EzwKF4I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, int32_t)"}
-  - {"name": "scePthreadAttrSetscope", "nid": "YdZfEZfRnPk", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadAttrSetschedpolicy", "nid": "4+h9EzwKF4I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, ScePthreadSchedPolicy)"}
+  - {"name": "scePthreadAttrSetscope", "nid": "YdZfEZfRnPk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, ScePthreadScope)"}
   - {"name": "scePthreadAttrSetstack", "nid": "Bvn74vj6oLo", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, void *, size_t)"}
   - {"name": "scePthreadAttrSetstackaddr", "nid": "F+yfmduIBB8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, void *)"}
   - {"name": "scePthreadAttrSetstacksize", "nid": "UTXzJbWhhTE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_attr_t *, size_t)"}
@@ -1061,9 +1061,9 @@ libraries:
   - {"name": "scePthreadBarrierInit", "nid": "5dgOEPsEGqw", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_barrier_t *, const pthread_barrierattr_t *, uint32_t, const char *)"}
   - {"name": "scePthreadBarrierWait", "nid": "t9vVyTglqHQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_barrier_t *)"}
   - {"name": "scePthreadBarrierattrDestroy", "nid": "oT-j4DqJHY8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_barrierattr_t *)"}
-  - {"name": "scePthreadBarrierattrGetpshared", "nid": "SkutDtgqJ9g", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadBarrierattrGetpshared", "nid": "SkutDtgqJ9g", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_barrierattr_t *, int32_t *)"}
   - {"name": "scePthreadBarrierattrInit", "nid": "SDkV9xhINKI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_barrierattr_t *)"}
-  - {"name": "scePthreadBarrierattrSetpshared", "nid": "NpfpcLf5PYM", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadBarrierattrSetpshared", "nid": "NpfpcLf5PYM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_barrierattr_t *, int32_t)"}
   - {"name": "scePthreadCancel", "nid": "qBDmpCyGssE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadCondBroadcast", "nid": "JGgj7Uvrl+A", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_cond_t *)"}
   - {"name": "scePthreadCondDestroy", "nid": "g+PZd2hiacg", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_cond_t *)"}
@@ -1073,58 +1073,58 @@ libraries:
   - {"name": "scePthreadCondTimedwait", "nid": "BmMjYxmew1w", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_cond_t *, pthread_mutex_t *, uint32_t)"}
   - {"name": "scePthreadCondWait", "nid": "WKAXJ4XBPQ4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_cond_t *, pthread_mutex_t *)"}
   - {"name": "scePthreadCondattrDestroy", "nid": "waPcxYiR3WA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_condattr_t *)"}
-  - {"name": "scePthreadCondattrGetclock", "nid": "6qM3kO5S3Oo", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondattrGetpshared", "nid": "Dn-DRWi9t54", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadCondattrGetclock", "nid": "6qM3kO5S3Oo", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_condattr_t *, clockid_t *)"}
+  - {"name": "scePthreadCondattrGetpshared", "nid": "Dn-DRWi9t54", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_condattr_t *, int32_t *)"}
   - {"name": "scePthreadCondattrInit", "nid": "m5-2bsNfv7s", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_condattr_t *)"}
-  - {"name": "scePthreadCondattrSetclock", "nid": "c-bxj027czs", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadCondattrSetpshared", "nid": "6xMew9+rZwI", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadCondattrSetclock", "nid": "c-bxj027czs", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_condattr_t *, int32_t)"}
+  - {"name": "scePthreadCondattrSetpshared", "nid": "6xMew9+rZwI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_condattr_t *, int32_t)"}
   - {"name": "scePthreadCreate", "nid": "6UgtwV+0zb4", "type": "function", "args": 5, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, const pthread_attr_t *, void *(*)(void *), void *, const char *)"}
   - {"name": "scePthreadDetach", "nid": "4qGrR6eoP9Y", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadEqual", "nid": "3PtV6p3QNX4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void *)"}
   - {"name": "scePthreadExit", "nid": "3kg7rT0NQIs", "type": "function", "args": "unknown"}
   - {"name": "scePthreadGetaffinity", "nid": "rcrVFJsQWRY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, uint64_t *)"}
-  - {"name": "scePthreadGetconcurrency", "nid": "zLlLc3h2Prk", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadGetconcurrency", "nid": "zLlLc3h2Prk", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "scePthreadGetcpuclockid", "nid": "tWFPPuAJxks", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, clockid_t *)"}
   - {"name": "scePthreadGetname", "nid": "How7B8Oet6k", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, char *)"}
   - {"name": "scePthreadGetprio", "nid": "1tKyG7RlMJo", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int32_t *)"}
-  - {"name": "scePthreadGetschedparam", "nid": "P41kTWUS3EI", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadGetschedparam", "nid": "P41kTWUS3EI", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int32_t *, struct sched_param *)"}
   - {"name": "scePthreadGetspecific", "nid": "eoht7mQOCmo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(int32_t)"}
   - {"name": "scePthreadGetthreadid", "nid": "EI-5-jlq2dE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "scePthreadJoin", "nid": "onNY9Byn-W8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void **)"}
   - {"name": "scePthreadKeyCreate", "nid": "geDaqgH9lTg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t *, void (*)(void *))"}
   - {"name": "scePthreadKeyDelete", "nid": "PrdHuuDekhY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
-  - {"name": "scePthreadMain", "nid": "55aShElDfY4", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMulti", "nid": "JVc71p0lpFs", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMain", "nid": "55aShElDfY4", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "scePthreadMulti", "nid": "JVc71p0lpFs", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "scePthreadMutexDestroy", "nid": "2Of0f+3mhhE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *)"}
   - {"name": "scePthreadMutexGetprioceiling", "nid": "5mO+cXIAaRI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, int32_t *)"}
-  - {"name": "scePthreadMutexGetspinloops", "nid": "pOmNmyRKlIE", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexGetyieldloops", "nid": "AWS3NyViL9o", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexGetspinloops", "nid": "pOmNmyRKlIE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, int32_t *)"}
+  - {"name": "scePthreadMutexGetyieldloops", "nid": "AWS3NyViL9o", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, int32_t *)"}
   - {"name": "scePthreadMutexInit", "nid": "cmo1RIYva9o", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, const pthread_mutexattr_t *, const char *)"}
   - {"name": "scePthreadMutexInitForInternalLibc", "nid": "qH1gXoq71RY", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexIsowned", "nid": "W6OrTBO95UY", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexIsowned", "nid": "W6OrTBO95UY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *)"}
   - {"name": "scePthreadMutexLock", "nid": "9UK1vLZQft4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *)"}
   - {"name": "scePthreadMutexSetprioceiling", "nid": "XAzZo12sbN8", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, int32_t, int32_t *)"}
-  - {"name": "scePthreadMutexSetspinloops", "nid": "42YkUouoMI0", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexSetyieldloops", "nid": "bP+cqFmBW+A", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexSetspinloops", "nid": "42YkUouoMI0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, int32_t)"}
+  - {"name": "scePthreadMutexSetyieldloops", "nid": "bP+cqFmBW+A", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, int32_t)"}
   - {"name": "scePthreadMutexTimedlock", "nid": "IafI2PxcPnQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *, uint32_t)"}
   - {"name": "scePthreadMutexTrylock", "nid": "upoVrzMHFeE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *)"}
   - {"name": "scePthreadMutexUnlock", "nid": "tn3VlD0hG60", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutex_t *)"}
   - {"name": "scePthreadMutexattrDestroy", "nid": "smWEktiyyG0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *)"}
-  - {"name": "scePthreadMutexattrGetkind", "nid": "rH2mWEndluc", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrGetkind", "nid": "rH2mWEndluc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadMutexattrGetprioceiling", "nid": "SgjMpyH9Z9I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t *)"}
   - {"name": "scePthreadMutexattrGetprotocol", "nid": "GoTmFeui+hQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t *)"}
-  - {"name": "scePthreadMutexattrGetpshared", "nid": "losEubHc64c", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrGetpshared", "nid": "losEubHc64c", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t *)"}
   - {"name": "scePthreadMutexattrGettype", "nid": "gquEhBrS2iw", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t *)"}
   - {"name": "scePthreadMutexattrInit", "nid": "F8bUHwAG284", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *)"}
   - {"name": "scePthreadMutexattrInitForInternalLibc", "nid": "n2MMpvU8igI", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadMutexattrSetkind", "nid": "UWZbVSFze24", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrSetkind", "nid": "UWZbVSFze24", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t)"}
   - {"name": "scePthreadMutexattrSetprioceiling", "nid": "532IaQguwMg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t)"}
-  - {"name": "scePthreadMutexattrSetprotocol", "nid": "1FGvU0i9saQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t)"}
-  - {"name": "scePthreadMutexattrSetpshared", "nid": "mxKx9bxXF2I", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadMutexattrSetprotocol", "nid": "1FGvU0i9saQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, ScePthreadMutexProtocol)"}
+  - {"name": "scePthreadMutexattrSetpshared", "nid": "mxKx9bxXF2I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t)"}
   - {"name": "scePthreadMutexattrSettype", "nid": "iMp8QpE+XO4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_mutexattr_t *, int32_t)"}
   - {"name": "scePthreadOnce", "nid": "14bOACANTBo", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_once_t *, void (*)(void))"}
   - {"name": "scePthreadRename", "nid": "GBUY7ywdULE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, const char *)"}
-  - {"name": "scePthreadResume", "nid": "DB7Mkm+Pqzw", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadResume", "nid": "DB7Mkm+Pqzw", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadResumeAll", "nid": "te+MBYMzDhY", "type": "function", "args": "unknown"}
   - {"name": "scePthreadRwlockDestroy", "nid": "BB+kb08Tl9A", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **)"}
   - {"name": "scePthreadRwlockInit", "nid": "6ULAa0fq4jA", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, const pthread_rwlockattr_t *, const char *)"}
@@ -1136,34 +1136,34 @@ libraries:
   - {"name": "scePthreadRwlockUnlock", "nid": "+L98PIbGttk", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **)"}
   - {"name": "scePthreadRwlockWrlock", "nid": "mqdNorrB+gI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **)"}
   - {"name": "scePthreadRwlockattrDestroy", "nid": "i2ifZ3fS2fo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_rwlockattr_t *)"}
-  - {"name": "scePthreadRwlockattrGetpshared", "nid": "LcOZBHGqbFk", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadRwlockattrGettype", "nid": "Kyls1ChFyrc", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadRwlockattrGetpshared", "nid": "LcOZBHGqbFk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_rwlockattr_t *, int32_t *)"}
+  - {"name": "scePthreadRwlockattrGettype", "nid": "Kyls1ChFyrc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_rwlockattr_t *, int32_t *)"}
   - {"name": "scePthreadRwlockattrInit", "nid": "yOfGg-I1ZII", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_rwlockattr_t *)"}
-  - {"name": "scePthreadRwlockattrSetpshared", "nid": "-ZvQH18j10c", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadRwlockattrSettype", "nid": "h-OifiouBd8", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadRwlockattrSetpshared", "nid": "-ZvQH18j10c", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_rwlockattr_t *, int32_t)"}
+  - {"name": "scePthreadRwlockattrSettype", "nid": "h-OifiouBd8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (pthread_rwlockattr_t *, int32_t)"}
   - {"name": "scePthreadSelf", "nid": "aI+OeCz8xrQ", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void *(void)"}
-  - {"name": "scePthreadSemDestroy", "nid": "Vwc+L05e6oE", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSemDestroy", "nid": "Vwc+L05e6oE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *)"}
   - {"name": "scePthreadSemGetvalue", "nid": "DjpBvGlaWbQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *, int32_t *)"}
-  - {"name": "scePthreadSemInit", "nid": "GEnUkDZoUwY", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSemInit", "nid": "GEnUkDZoUwY", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *, int32_t, uint32_t, const char *)"}
   - {"name": "scePthreadSemPost", "nid": "aishVAiFaYM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *)"}
-  - {"name": "scePthreadSemTimedwait", "nid": "fjN6NQHhK8k", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSemTimedwait", "nid": "fjN6NQHhK8k", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *, uint32_t)"}
   - {"name": "scePthreadSemTrywait", "nid": "H2a+IN9TP0E", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *)"}
   - {"name": "scePthreadSemWait", "nid": "C36iRE0F5sE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (sem_t *)"}
-  - {"name": "scePthreadSetBesteffort", "nid": "i3tB6CuvHb4", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadSetDefaultstacksize", "nid": "oVZ+-KgZJGo", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSetBesteffort", "nid": "i3tB6CuvHb4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int32_t, uint64_t)"}
+  - {"name": "scePthreadSetDefaultstacksize", "nid": "oVZ+-KgZJGo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (size_t)"}
   - {"name": "scePthreadSetName", "nid": "XeTqw+0Zl10", "type": "function", "args": "unknown"}
   - {"name": "scePthreadSetaffinity", "nid": "bt3CTBKmGyI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, uint64_t)"}
   - {"name": "scePthreadSetcancelstate", "nid": "OAmWq+OHSjw", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "scePthreadSetcanceltype", "nid": "sCJd99Phct0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t *)"}
-  - {"name": "scePthreadSetconcurrency", "nid": "gdnv6wF6hwI", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSetconcurrency", "nid": "gdnv6wF6hwI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
   - {"name": "scePthreadSetprio", "nid": "W0Hpm2X0uPE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int32_t)"}
-  - {"name": "scePthreadSetschedparam", "nid": "oIRFTjoILbg", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSetschedparam", "nid": "oIRFTjoILbg", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, ScePthreadSchedPolicy, const struct sched_param *)"}
   - {"name": "scePthreadSetspecific", "nid": "+BzXYkqYeLE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, const void *)"}
-  - {"name": "scePthreadSingle", "nid": "OTb0kHrf1pE", "type": "function", "args": "unknown"}
-  - {"name": "scePthreadSuspend", "nid": "ywmONkF81ok", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadSingle", "nid": "OTb0kHrf1pE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
+  - {"name": "scePthreadSuspend", "nid": "ywmONkF81ok", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "scePthreadSuspendAll", "nid": "HlzHlgqiBo8", "type": "function", "args": "unknown"}
   - {"name": "scePthreadTestcancel", "nid": "LapIb799SSE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void (void)"}
-  - {"name": "scePthreadTimedjoin", "nid": "HLUSF4Oi7Pc", "type": "function", "args": "unknown"}
+  - {"name": "scePthreadTimedjoin", "nid": "HLUSF4Oi7Pc", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void **, const struct timespec *)"}
   - {"name": "scePthreadYield", "nid": "T72hz6ffq08", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "void (void)"}
   - {"name": "sched_get_priority_max", "nid": "CBNtXOoef-E", "type": "function", "args": 1, "args_from": "sysroot:sched.h", "sig": "int (int)"}
   - {"name": "sched_get_priority_min", "nid": "m0iS6jNsXds", "type": "function", "args": 1, "args_from": "sysroot:sched.h", "sig": "int (int)"}
@@ -1272,8 +1272,8 @@ libraries:
   exported: 5
   named: 5
   symbols:
-  - {"name": "sceKernelAddCpumodeEvent", "nid": "NhL5qID2iho", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelDeleteCpumodeEvent", "nid": "OwjivtyfODU", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelAddCpumodeEvent", "nid": "NhL5qID2iho", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t, void *)"}
+  - {"name": "sceKernelDeleteCpumodeEvent", "nid": "OwjivtyfODU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, int32_t)"}
   - {"name": "sceKernelGetCpumode", "nid": "VOx8NGmHXTs", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelSetFsstParam", "nid": "VjBtg5Btl94", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, uint64_t)"}
   - {"name": "sceKernelYieldCpumode", "nid": "BtJ3gH33xss", "type": "function", "args": "unknown"}
@@ -1288,35 +1288,35 @@ libraries:
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
 - library: "libkernel_dmem_aliasing2"
   version: 1
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
 - library: "libkernel_dmem_aliasing2_for_dev"
   version: 1
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
 - library: "libkernel_dmem_aliasing3"
   version: 1
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelEnableDmemAliasing", "nid": "usHTMoFoBTM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
 - library: "libkernel_exception"
   version: 1
   exported: 5
   named: 5
   symbols:
   - {"name": "sceKernelAddGpuExceptionEvent", "nid": "YJ7JscWubcU", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelBacktraceSelf", "nid": "xRwvvcfZfHM", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelBacktraceSelf", "nid": "xRwvvcfZfHM", "type": "function", "args": 4, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, size_t, int32_t *, uint32_t)"}
   - {"name": "sceKernelDeleteGpuExceptionEvent", "nid": "8skggWXlSqM", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelInstallExceptionHandler", "nid": "WkwEd3N7w0Y", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelRemoveExceptionHandler", "nid": "Qhv5ARAoOEc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelInstallExceptionHandler", "nid": "WkwEd3N7w0Y", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelRemoveExceptionHandler", "nid": "Qhv5ARAoOEc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}
 - library: "libkernel_jvm"
   version: 1
   exported: 23
@@ -1328,11 +1328,11 @@ libraries:
   - {"name": "kill", "nid": "W0xkN0+ZkCE", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pid_t, int)"}
   - {"name": "poll", "nid": "ku7D4q1Y9PI", "type": "function", "args": 3, "args_from": "sysroot:poll.h", "sig": "int (struct pollfd *, nfds_t, int)"}
   - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pthread_t, int)"}
-  - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, void **, uint64_t *, uint32_t *)"}
+  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "setrlimit", "nid": "4X0QwvuCfjc", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, const struct rlimit *)"}
   - {"name": "sigaction", "nid": "KiJEPEWRyUY", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const struct sigaction *restrict, struct sigaction *restrict)"}
   - {"name": "sigaddset", "nid": "JUimFtKe0Kc", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (sigset_t *, int)"}
@@ -1373,8 +1373,8 @@ libraries:
   symbols:
   - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": 6, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, void **, uint64_t *, uint32_t *)"}
+  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "socketpair", "nid": "MZb0GKT3mo8", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, int *)"}
 - library: "libkernel_psmkit"
   version: 1
@@ -1398,12 +1398,12 @@ libraries:
   - {"name": "pthread_suspend_user_context_np", "nid": "cfjAjVTFG6A", "type": "function", "args": "unknown"}
   - {"name": "sceKernelDebugRaiseException", "nid": "OMDRKKAZ8I4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, uint64_t)"}
   - {"name": "sceKernelDebugRaiseExceptionWithContext", "nid": "DKWTYfo-jMY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": 0, "args_from": "orbabi:orbis/libkernel.h", "sig": "const char *(void)"}
   - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, void *)"}
   - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, void *)"}
+  - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
+  - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void **, const char *)"}
   - {"name": "sceKernelSetProcessProperty", "nid": "-W4xI5aVI8w", "type": "function", "args": "unknown"}
   - {"name": "sem_setname", "nid": "-wUggz2S5yk", "type": "function", "args": "unknown"}
   - {"name": "sigaction", "nid": "KiJEPEWRyUY", "type": "function", "args": 3, "args_from": "sysroot:signal.h", "sig": "int (int, const struct sigaction *restrict, struct sigaction *restrict)"}
@@ -1424,7 +1424,7 @@ libraries:
   named: 6
   symbols:
   - {"name": "ioctl", "nid": "PfccT7qURYE", "type": "function", "args": 2, "variadic": true, "args_from": "sysroot:sys/ioccom.h", "sig": "int (int, unsigned long, ...)"}
-  - {"name": "sceKernelGetSocPowerConsumption", "nid": "CA5jcDb2vYI", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetSocPowerConsumption", "nid": "CA5jcDb2vYI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *)"}
   - {"name": "sceKernelIccGetCountTime", "nid": "U0NKl-rjhYA", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccGetErrLog", "nid": "8TqMzIggthc", "type": "function", "args": "unknown"}
   - {"name": "sceKernelIccGetHwInfo", "nid": "C+i9gJY4A1I", "type": "function", "args": "unknown"}
@@ -1442,6 +1442,6 @@ libraries:
   exported: 3
   named: 3
   symbols:
-  - {"name": "sceKernelInstallExceptionHandler", "nid": "WkwEd3N7w0Y", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelRaiseException", "nid": "il03nluKfMk", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelRemoveExceptionHandler", "nid": "Qhv5ARAoOEc", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelInstallExceptionHandler", "nid": "WkwEd3N7w0Y", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceKernelRaiseException", "nid": "il03nluKfMk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (void *, int32_t)"}
+  - {"name": "sceKernelRemoveExceptionHandler", "nid": "Qhv5ARAoOEc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libkernel.h", "sig": "int32_t (int32_t)"}

@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceSystemService.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceAppMessaging"
   version: 1
@@ -343,26 +343,26 @@ libraries:
   - {"name": "sceSystemServiceChangeSamuClock", "nid": "lgTlIAEJ33M", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeUvdClock", "nid": "BQUi7AW+2tQ", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceChangeVceClock", "nid": "fzguXBQzNvI", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceDisableMusicPlayer", "nid": "x1UB9bwDSOw", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceDisableMusicPlayer", "nid": "x1UB9bwDSOw", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceDisablePersonalEyeToEyeDistanceSetting", "nid": "Mr1IgQaRff0", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceDisableSuspendConfirmationDialog", "nid": "PQ+SjXAg3EM", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceDisableSuspendConfirmationDialog", "nid": "PQ+SjXAg3EM", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceEnablePersonalEyeToEyeDistanceSetting", "nid": "O3irWUQ2s-g", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceEnableSuspendConfirmationDialog", "nid": "Rn32O5PDlmo", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceEnableSuspendConfirmationDialog", "nid": "Rn32O5PDlmo", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceGetAppFocusedAppStatus", "nid": "xjE7xLfrLUk", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetAppIdOfBigApp", "nid": "f4oDTxAJCHE", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceGetAppIdOfMiniApp", "nid": "BBSmGrxok5o", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
-  - {"name": "sceSystemServiceGetAppStatus", "nid": "t5ShV0jWEFE", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceGetAppStatus", "nid": "t5ShV0jWEFE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (SceSystemServiceAppStatus *)"}
   - {"name": "sceSystemServiceGetAppType", "nid": "YLbhAXS20C0", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetDisplaySafeAreaInfo", "nid": "1n37q1Bvc5Y", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceGetDisplaySafeAreaInfo", "nid": "1n37q1Bvc5Y", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (float *)"}
   - {"name": "sceSystemServiceGetEventForDaemon", "nid": "JFg3az5ITN4", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetGpuLoadEmulationMode", "nid": "4imyVMxX5-8", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetHdrToneMapLuminance", "nid": "mPpPxv5CZt4", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceGetHdrToneMapLuminance", "nid": "mPpPxv5CZt4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (float *)"}
   - {"name": "sceSystemServiceGetLocalProcessStatusList", "nid": "ZNIuJjqdtgI", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetPSButtonEvent", "nid": "gbUBqHCEgAI", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceGetPSButtonEvent", "nid": "gbUBqHCEgAI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const void *, SceSystemServicePSButtonEvent *)"}
   - {"name": "sceSystemServiceGetParentSocket", "nid": "UMIlrOlGNQU", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceGetParentSocketForPsmKit", "nid": "4ZYuSI8i2aM", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetRenderingMode", "nid": "jA629PcMCKU", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceGetRenderingMode", "nid": "jA629PcMCKU", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t *)"}
+  - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void *)"}
   - {"name": "sceSystemServiceGetTitleWorkaroundInfo", "nid": "VrvpoJEoSSU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetVersionNumberOfCameraCalibrationData", "nid": "s4OcLqLsKn0", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceHideSplashScreen", "nid": "Vo5V8KAwCmk", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
@@ -378,7 +378,7 @@ libraries:
   - {"name": "sceSystemServiceLaunchEventDetails", "nid": "wX9wVFaegaM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchTournamentList", "nid": "G5AwzWnHxks", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceLaunchTournamentsTeamProfile", "nid": "wIc92b0x6hk", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const char *)"}
   - {"name": "sceSystemServiceLoadExec", "nid": "JoBqSQt1yyA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const char *, char *const *)"}
   - {"name": "sceSystemServiceNavigateToAnotherApp", "nid": "9ScDVErRRgw", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceNavigateToGoBack", "nid": "e4E3MIEAS2A", "type": "function", "args": "unknown"}
@@ -386,13 +386,13 @@ libraries:
   - {"name": "sceSystemServiceNavigateToGoHome", "nid": "x2-o9eBw3ZU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceParamGetInt", "nid": "fZo48un7LK4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t, int32_t *)"}
   - {"name": "sceSystemServiceParamGetString", "nid": "SsC-m-S9JTA", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t, char *, size_t)"}
-  - {"name": "sceSystemServicePowerTick", "nid": "XbbJC3E+L5M", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServicePowerTick", "nid": "XbbJC3E+L5M", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceRaiseExceptionLocalProcess", "nid": "2xenlv7M-UU", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceReceiveEvent", "nid": "656LMQSrg6U", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceReenableMusicPlayer", "nid": "9kPCz7Or+1Y", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceReceiveEvent", "nid": "656LMQSrg6U", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSystemServiceReenableMusicPlayer", "nid": "9kPCz7Or+1Y", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceRegisterDaemon", "nid": "Pi3K47Xw0ss", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceReleaseFb0", "nid": "Oms065qIClY", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceReportAbnormalTermination", "nid": "3s8cHiCBKBE", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceReportAbnormalTermination", "nid": "3s8cHiCBKBE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const void *)"}
   - {"name": "sceSystemServiceRequestCameraCalibration", "nid": "3ZFpzcRqYsk", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceRequestToChangeRenderingMode", "nid": "P71fvnHyFTQ", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceResumeLocalProcess", "nid": "tMuzuZcUIcA", "type": "function", "args": "unknown"}
@@ -400,12 +400,12 @@ libraries:
   - {"name": "sceSystemServiceSetGpuLoadEmulationMode", "nid": "eLWnPuja+Y8", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceSetOutOfVrPlayAreaFlag", "nid": "Xn-eH9-Fu60", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceSetOutOfVrPlayZoneWarning", "nid": "sgRPNJjrWjg", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceShowControllerSettings", "nid": "w9wlKcHrmm8", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceShowDisplaySafeAreaSettings", "nid": "tPfQU2pD4-M", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceShowControllerSettings", "nid": "w9wlKcHrmm8", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
+  - {"name": "sceSystemServiceShowDisplaySafeAreaSettings", "nid": "tPfQU2pD4-M", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceShowEyeToEyeDistanceSetting", "nid": "f8eZvJ8hV6o", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceSuspendBackgroundApp", "nid": "vY1-RZtvvbk", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceSuspendLocalProcess", "nid": "kTiAx7e2zU4", "type": "function", "args": "unknown"}
-  - {"name": "sceSystemServiceTickVideoPlayback", "nid": "zlXqkzPY-ds", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceTickVideoPlayback", "nid": "zlXqkzPY-ds", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceTurnOffScreenSaver", "nid": "vOhqz-IMiW4", "type": "function", "args": "unknown"}
 - library: "libSceSystemServiceActivateHevc"
   version: 1
@@ -581,7 +581,7 @@ libraries:
   exported: 1
   named: 1
   symbols:
-  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": "unknown"}
+  - {"name": "sceSystemServiceLaunchWebBrowser", "nid": "-+3hY+y8bNo", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (const char *)"}
 - library: "libSceSystemService_jvm"
   version: 1
   exported: 3

@@ -23,6 +23,8 @@ itself. That would repeat what orbatlas already does.
 
 ## Consequences
 
+Done for both consoles on 2027-01-01 (orb-79.2): no header of OpenOrbis is in the SDK.
+
 orbsdk waits on orbdata for each declaration it lacks. The type names change, because orbabi does not
 use OpenOrbis's names, so liborbis and the forks need edits. ORB-79.2 and ORB-84 follow this method.
 

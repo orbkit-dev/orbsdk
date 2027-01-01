@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceVideoOut.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [0, 0]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceDbgVideoOut"
   version: 1
@@ -28,11 +28,11 @@ libraries:
   - {"name": "sceVideoOutAddDisplayPositionEvent", "nid": "Cxb2w82t7lw", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutAddDriver", "nid": "HtwSd4H2Tws", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutAddFlipEvent", "nid": "HXzjK9yI30k", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t, void *)"}
-  - {"name": "sceVideoOutAddPreVblankStartEvent", "nid": "keipklF0pMY", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutAddPreVblankStartEvent", "nid": "keipklF0pMY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t, void *)"}
   - {"name": "sceVideoOutAddS3dHmdPrivilege", "nid": "iT+aFczA7ak", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutAddSetModeEvent", "nid": "AjtlFa2HRws", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutAddSetModeEvent", "nid": "AjtlFa2HRws", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t, void *)"}
   - {"name": "sceVideoOutAddStereoBuffer", "nid": "Ax1Qs3Cm95Q", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutAddVblankEvent", "nid": "Xru92wHJRmg", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutAddVblankEvent", "nid": "Xru92wHJRmg", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t, void *)"}
   - {"name": "sceVideoOutAdjustColor_", "nid": "pv9CI5VC+R0", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutClose", "nid": "uquVH4-Du78", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceVideoOutColorSettingsSetGamma_", "nid": "DYhhWbJSeRg", "type": "function", "args": "unknown"}
@@ -41,21 +41,21 @@ libraries:
   - {"name": "sceVideoOutConfigureOutputModeEx_", "nid": "lQh55Q8DUAg", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutConfigureOutputMode_", "nid": "N1bEoJ4SRw4", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutControlHdcpEncryption", "nid": "M-JkRj7X+No", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorDisable", "nid": "fEPEwROdCwM", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorEnable", "nid": "UPZWCH8qTM4", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorIsUpdatePending", "nid": "HibOtezzT6M", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorSet2xMagnify", "nid": "Se-Zs6koGzk", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorSetHotSpot", "nid": "jr52f45OlWg", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorSetImageAddress", "nid": "u-9bhWQApq8", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorSetPosition", "nid": "N17AK88NdD0", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutCursorSetPositionStereo", "nid": "735GfVO9v2s", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutCursorDisable", "nid": "fEPEwROdCwM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceVideoOutCursorEnable", "nid": "UPZWCH8qTM4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, const void *)"}
+  - {"name": "sceVideoOutCursorIsUpdatePending", "nid": "HibOtezzT6M", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, uint32_t)"}
+  - {"name": "sceVideoOutCursorSet2xMagnify", "nid": "Se-Zs6koGzk", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, uint32_t)"}
+  - {"name": "sceVideoOutCursorSetHotSpot", "nid": "jr52f45OlWg", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, int32_t, int32_t)"}
+  - {"name": "sceVideoOutCursorSetImageAddress", "nid": "u-9bhWQApq8", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, const void *)"}
+  - {"name": "sceVideoOutCursorSetPosition", "nid": "N17AK88NdD0", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, int32_t, int32_t)"}
+  - {"name": "sceVideoOutCursorSetPositionStereo", "nid": "735GfVO9v2s", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, uint32_t, int32_t, int32_t, int32_t)"}
   - {"name": "sceVideoOutCurveSamplePointsCalc_", "nid": "kazBRXPqR7c", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutDeleteDisplayPositionEvent", "nid": "gbJ8QxXOR6g", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutDeleteDriver", "nid": "KA515kD5rAY", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutDeleteFlipEvent", "nid": "-Ozn0F1AFRg", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutDeletePreVblankStartEvent", "nid": "elWQ9vERF-Q", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutDeleteSetModeEvent", "nid": "fXCSkDTpJFg", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutDeleteVblankEvent", "nid": "oNOQn3knW6s", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutDeleteFlipEvent", "nid": "-Ozn0F1AFRg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t)"}
+  - {"name": "sceVideoOutDeletePreVblankStartEvent", "nid": "elWQ9vERF-Q", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t)"}
+  - {"name": "sceVideoOutDeleteSetModeEvent", "nid": "fXCSkDTpJFg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t)"}
+  - {"name": "sceVideoOutDeleteVblankEvent", "nid": "oNOQn3knW6s", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int64_t, int32_t)"}
   - {"name": "sceVideoOutDriverAddEvent", "nid": "oeNtdmvV4II", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutDriverDecrementBufferLabel", "nid": "0jGJbNTpSV4", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutDriverDeleteEvent", "nid": "lOR+Nos+Je8", "type": "function", "args": "unknown"}
@@ -67,15 +67,15 @@ libraries:
   - {"name": "sceVideoOutDriverResetBufferLabel", "nid": "soAIjspgdt8", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutDriverTriggerEvent", "nid": "OHnnkrUcShM", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetBufferInformation", "nid": "5V8YGx9g0UA", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutGetBufferLabelAddress", "nid": "OcQybQejHEY", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutGetBufferLabelAddress", "nid": "OcQybQejHEY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, void **)"}
   - {"name": "sceVideoOutGetCoredumpOutputMode", "nid": "IZw2TINic+0", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetCurrentOutputMode_", "nid": "W0iQAbGaTBg", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetDeviceCapabilityInfo_", "nid": "kGVLc3htQE8", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetDeviceInfoExOts_", "nid": "p7FV-mU6EM0", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetDeviceInfoEx_", "nid": "k6JLQGuPEYA", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetEventCount", "nid": "Mt4QHHkxkOc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (struct kevent *)"}
-  - {"name": "sceVideoOutGetEventData", "nid": "rWUTcKdkUzQ", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutGetEventId", "nid": "U2JJtSqNKZI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (void *)"}
+  - {"name": "sceVideoOutGetEventData", "nid": "rWUTcKdkUzQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (const struct kevent *, int64_t *)"}
+  - {"name": "sceVideoOutGetEventId", "nid": "U2JJtSqNKZI", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (const struct kevent *)"}
   - {"name": "sceVideoOutGetFlipStatus", "nid": "SbU3dwp80lQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceVideoOutGetHdmiKsvList_", "nid": "hZvzQy2VLKY", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetHdmiMonitorInfoNoMask_", "nid": "421cr+-5Mus", "type": "function", "args": "unknown"}
@@ -84,14 +84,14 @@ libraries:
   - {"name": "sceVideoOutGetPortStatusInfo_", "nid": "SDoPm73tOyI", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutGetResolutionStatus", "nid": "6kPnj51T62Y", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceVideoOutGetStatusForWebcore", "nid": "+tB28CUr9W0", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutGetVblankStatus", "nid": "1FZBKy8HeNU", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutGetVblankStatus", "nid": "1FZBKy8HeNU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceVideoOutGetVideoOutModeByBusSpecifier_", "nid": "UazrNFzZPRU", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutHdmiMonitorInfoIsSupportedHdcpVersion_", "nid": "KCijjig3lGo", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (void *, int64_t, int64_t)"}
   - {"name": "sceVideoOutHdmiMonitorInfoIsSupportedVideoOutMode_", "nid": "WBZrUaQY+EU", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (void *, void *, int64_t)"}
   - {"name": "sceVideoOutIsFlipPending", "nid": "zgXifHT9ErY", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceVideoOutLockBuffer", "nid": "7ifZFxWJ9Q4", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutModeSetAny_", "nid": "pjkDsgxli6c", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutOpen", "nid": "Up36PTk687E", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, const uint32_t *)"}
+  - {"name": "sceVideoOutOpen", "nid": "Up36PTk687E", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, const void *)"}
   - {"name": "sceVideoOutRazorAddCallback", "nid": "ZX7C79uOujU", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRazorRecallCallbacks", "nid": "hGcTks-qqIU", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRazorRemoveCallback", "nid": "zUDW7kIFclI", "type": "function", "args": "unknown"}
@@ -152,7 +152,7 @@ libraries:
   - {"name": "sceVideoOutUnlockBuffer", "nid": "amghnA-Ev5s", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutUnregisterBufferAttribute", "nid": "SRQSpP4QK5U", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutUnregisterBuffers", "nid": "N5KDtkIjjJ4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t)"}
-  - {"name": "sceVideoOutWaitVblank", "nid": "j6RaAUlaLv0", "type": "function", "args": "unknown"}
+  - {"name": "sceVideoOutWaitVblank", "nid": "j6RaAUlaLv0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceVideoOut.h", "sig": "int32_t (int32_t)"}
 - library: "libSceVideoOutAniso"
   version: 1
   exported: 1

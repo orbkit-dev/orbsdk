@@ -23,7 +23,7 @@ does need is either in the SDK, for every program, or in `ports/<program>` (deci
 | Vulkan and OpenGL ES through Mesa | works | works |
 | OpenGothic | works | works |
 | RetroArch and its cores | works | works; no cores that need OpenGL yet |
-| Sonic 3 A.I.R. | works, from its own branch | not built |
+| Sonic 3 A.I.R. | works | works |
 | declarations of Sony's API | orbabi | orbabi |
 
 Three choices cannot be reversed without rebuilding every library and program: the target `x86_64-unknown-freebsd11` with a

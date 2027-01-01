@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceJpegEnc.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceJpegEnc"
   version: 1
@@ -16,5 +16,5 @@ libraries:
   symbols:
   - {"name": "sceJpegEncCreate", "nid": "K+rocojkr-I", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceJpegEnc.h", "sig": "int32_t (const void *, void *, uint32_t, void **)"}
   - {"name": "sceJpegEncDelete", "nid": "j1LyMdaM+C0", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceJpegEnc.h", "sig": "int32_t (void *)"}
-  - {"name": "sceJpegEncEncode", "nid": "QbrU0cUghEM", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceJpegEnc.h", "sig": "int32_t (void *, const void *, void *)"}
+  - {"name": "sceJpegEncEncode", "nid": "QbrU0cUghEM", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceJpegEnc.h", "sig": "int32_t (void *, const void *, SceJpegEncOutputInfo *)"}
   - {"name": "sceJpegEncQueryMemorySize", "nid": "o6ZgXfFdWXQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceJpegEnc.h", "sig": "int32_t (const void *)"}

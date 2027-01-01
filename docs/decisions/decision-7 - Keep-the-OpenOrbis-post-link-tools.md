@@ -42,9 +42,9 @@ wrote, emits the `.gp4`, and dumps an image. `scripts/package-sdk.sh` skips the 
 name and deletes the wrapper, so no GPL-3.0 object ships and the redistribution obligation this decision
 was written to answer ends by the files not travelling.
 
-`create-fself` is still run in one place, from the OpenOrbis SDK's own directory:
-`tests/orbis-elf/check.sh` byte-compares `orbis-elf`'s output against `create-fself`'s, and that
-comparison is the only guard against `orbis-elf` drifting from the shapes doc-22 measured.
+Nothing runs `create-fself` any more. Until 2027-01-01 `tests/orbis-elf/check.sh` compared `orbis-elf`'s output
+with its output, and they were equal to the last run. The test now has the digests of `orbis-elf`'s output for two
+frozen images, which guards against drift without the OpenOrbis SDK.
 
 ⚠ And replacing them stopped being optional, which is the part this decision got **wrong** rather than
 merely out of date. `create-fself` published an export library for a `.prx` and none for an eboot, so

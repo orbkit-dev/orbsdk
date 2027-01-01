@@ -16,7 +16,6 @@
 #   ORBSDK_MESA_SRC    mesa-ps checkout                 override: ORBIS_MESA_SRC
 #   ORBSDK_SDL2_SRC    SDL2 checkout (orbis-2.32)       override: ORBIS_SDL2_DIR
 #   ORBSDK_LIBORBISPKG_SRC  LibOrbisPkg fork checkout   override: LIBORBISPKG_DIR
-#   ORBSDK_SONIC3AIR   sonic3air checkout               override: SONIC3AIR_DIR
 #   ORBSDK_RETROARCH   RetroArch checkout               override: RETROARCH_DIR
 #   ORBSDK_VKGLCTS     VK-GL-CTS checkout               override: VKGLCTS_DIR
 #   ORBSDK_BUILD       runtimes and prefixes            override: ORBIS_BUILD
@@ -80,7 +79,6 @@ fi
 ORBSDK_MESA_SRC="${ORBIS_MESA_SRC:-${ORBSDK_PORTS}/mesa-ps}"
 ORBSDK_SDL2_SRC="${ORBIS_SDL2_DIR:-${ORBSDK_PORTS}/SDL2}"
 ORBSDK_LIBORBISPKG_SRC="${LIBORBISPKG_DIR:-${ORBSDK_PORTS}/LibOrbisPkg}"
-ORBSDK_SONIC3AIR="${SONIC3AIR_DIR:-${ORBSDK_PORTS}/sonic3air}"
 ORBSDK_RETROARCH="${RETROARCH_DIR:-${ORBSDK_PORTS}/RetroArch}"
 ORBSDK_VKGLCTS="${VKGLCTS_DIR:-${ORBSDK_PORTS}/VK-GL-CTS}"
 ORBSDK_BUILD="${ORBIS_BUILD:-${ORBSDK_ROOT}/build}"

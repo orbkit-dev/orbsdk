@@ -7,15 +7,15 @@ file: "/system/common/lib/libSceNpTrophy.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceNpTrophy"
   version: 1
   exported: 87
   named: 83
   symbols:
-  - {"name": "sceNpTrophyAbortHandle", "nid": "aTnHs7W-9Uk", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyCaptureScreenshot", "nid": "cqGkYAN-gRw", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyAbortHandle", "nid": "aTnHs7W-9Uk", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceNpTrophyCaptureScreenshot", "nid": "cqGkYAN-gRw", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, const void *, uint32_t)"}
   - {"name": "sceNpTrophyConfigGetTrophyDetails", "nid": "lhE4XS9OJXs", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyConfigGetTrophyFlagArray", "nid": "qJ3IvrOoXg0", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyConfigGetTrophyGroupArray", "nid": "zDjF2G+6tI0", "type": "function", "args": "unknown"}
@@ -29,13 +29,13 @@ libraries:
   - {"name": "sceNpTrophyCreateHandle", "nid": "q7U6tEAQf7c", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t *)"}
   - {"name": "sceNpTrophyDestroyContext", "nid": "E1Wrwd07Lr8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceNpTrophyDestroyHandle", "nid": "GNcF4oidY0Y", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t)"}
-  - {"name": "sceNpTrophyGetGameIcon", "nid": "HLwz1fRIycA", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyGetGameInfo", "nid": "YYP3f2W09og", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyGetGroupIcon", "nid": "w4uMPmErD4I", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyGetGroupInfo", "nid": "wTUwGfspKic", "type": "function", "args": "unknown"}
-  - {"name": "sceNpTrophyGetTrophyIcon", "nid": "eBL+l6HG9xk", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyGetGameIcon", "nid": "HLwz1fRIycA", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, void *, uint64_t *)"}
+  - {"name": "sceNpTrophyGetGameInfo", "nid": "YYP3f2W09og", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, void *, void *)"}
+  - {"name": "sceNpTrophyGetGroupIcon", "nid": "w4uMPmErD4I", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *, uint64_t *)"}
+  - {"name": "sceNpTrophyGetGroupInfo", "nid": "wTUwGfspKic", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *, void *)"}
+  - {"name": "sceNpTrophyGetTrophyIcon", "nid": "eBL+l6HG9xk", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *, uint64_t *)"}
   - {"name": "sceNpTrophyGetTrophyInfo", "nid": "qqUVGDgQBm0", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, int32_t, void *, void *)"}
-  - {"name": "sceNpTrophyGetTrophyUnlockState", "nid": "LHuSmO3SLd8", "type": "function", "args": "unknown"}
+  - {"name": "sceNpTrophyGetTrophyUnlockState", "nid": "LHuSmO3SLd8", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceNpTrophy.h", "sig": "int32_t (int32_t, int32_t, void *, uint32_t *)"}
   - {"name": "sceNpTrophyGroupArrayGetNum", "nid": "Ht6MNTl-je4", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyIntAbortHandle", "nid": "u9plkqa2e0k", "type": "function", "args": "unknown"}
   - {"name": "sceNpTrophyIntCheckNetSyncTitles", "nid": "pE5yhroy9m0", "type": "function", "args": "unknown"}

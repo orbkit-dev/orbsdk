@@ -117,7 +117,7 @@ Two things only hardware could answer, and now has:
   must be a bare `%fs:0x0` rather than a baked-in offset; and `JUMP_SLOT`/`GLOB_DAT` must stay near
   the control's, which is what catches `-Bsymbolic` silently going away. An assertion that cannot fail
   is not one.
-- **The byte comparison against `create-fself` now runs on the `-pie` control**, which is the honest
+- **The byte comparison against `create-fself` ran on the `-pie` control** until 2027-01-01 (decision-7), which was the honest
   like-for-like: what changed is the link, not the tool, and `orbis-elf` still reproduces the
   predecessor byte for byte on any input it is handed.
 - **What this did not fix, and what that turned out to be**: a core still took a SIGBUS before its first

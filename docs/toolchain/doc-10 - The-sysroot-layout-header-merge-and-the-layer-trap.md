@@ -58,8 +58,7 @@ Each layer is copied over the one before it, so the last one that has a file win
 3. `runtime/liborbis/include`
 4. `sysroot/headers`
 
-A header replaces the one below it whole. One needs the text that it replaces, `orbis/_types/ime_dialog.h`: the original is
-installed beside it as `ime_dialog_sdk.h`.
+A header replaces the one below it whole.
 
 A project must not put another header tree ahead of the sysroot. `orbsdk_verify()` (doc-12) fails its configure.
 
@@ -103,7 +102,7 @@ were complete and hashed consistently; `orbsdk_verify()` (doc-12) checks libc fa
 version macro told the two apart.
 
 **The rule.** The sysroot carries what the platform *is*; a portlib carries what a program *chooses*.
-Sony's API and the SDK libraries no portlib replaces (`freetype`, `stb`) are the platform. SDL and GL
+Sony's API and the SDK libraries no portlib replaces are the platform. SDL and GL
 are a choice, and a choice has one source.
 
 `tools/orbis-portlib.sh check --all` enforces it by path, not by name, because the next collision will
@@ -114,7 +113,7 @@ earlier. See decision-26.
 
 ## Checks
 
-- `abi/check.sh` compiles the header-state assertions through `--sysroot=build/sysroot`, which must pass. Its negative controls take one correction away at a time, a file from a copy of `sysroot/headers` or a patch reversed on a copy of the staged FreeBSD headers, and each must fail on what it corrects. Until decision-16 a wide sysroot served as the negative control.
+- `abi/check.sh` compiles the header-state assertions through `--sysroot=build/sysroot`, which must pass. Its negative controls take one correction away at a time, a patch reversed on a copy of the staged FreeBSD headers, and each must fail on what it corrects. Until decision-16 a wide sysroot served as the negative control.
 - `finish-sysroot.sh` compiles a probe: `sizeof(mode_t) == 2`, `SIGUSR1 == 30`, 16 KiB pages. For the PlayStation 5 it
   compiles `abi/prospero_abi.h` against the headers (doc-34).
 - `tools/orbis-portlib.sh check --all` fails if the sysroot shadows any portlib path (above). On the

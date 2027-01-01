@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceAudioOut.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceAudioDeviceControl"
   version: 1
@@ -37,7 +37,7 @@ libraries:
   - {"name": "sceAudioOutGetFocusEnablePid", "nid": "I3Fwcmkg5Po", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetHandleStatusInfo", "nid": "Y3lXfCFEWFY", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetInfo", "nid": "-00OAutAw+c", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutGetInfoOpenNum", "nid": "RqmKxBqB8B4", "type": "function", "args": "unknown"}
+  - {"name": "sceAudioOutGetInfoOpenNum", "nid": "RqmKxBqB8B4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceAudioOutGetLastOutputTime", "nid": "Ptlts326pds", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t, uint64_t *)"}
   - {"name": "sceAudioOutGetPortState", "nid": "GrQ9s4IrNaQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceAudioOutGetSimulatedBusUsableStatusByBusType", "nid": "c7mVozxJkPU", "type": "function", "args": "unknown"}
@@ -45,14 +45,14 @@ libraries:
   - {"name": "sceAudioOutGetSimulatedHandleStatusInfo2", "nid": "oPLghhAWgMM", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetSparkVss", "nid": "5+r7JYHpkXg", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutGetSystemState", "nid": "R5hemoKKID8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (void *)"}
-  - {"name": "sceAudioOutInit", "nid": "JfEPXVxhFqA", "type": "function", "args": "unknown"}
+  - {"name": "sceAudioOutInit", "nid": "JfEPXVxhFqA", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (void)"}
   - {"name": "sceAudioOutInitIpmiGetSession", "nid": "n16Kdoxnvl0", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutMasteringGetState", "nid": "r+qKw+ueD+Q", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (void *)"}
   - {"name": "sceAudioOutMasteringInit", "nid": "xX4RLegarbg", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceAudioOutMasteringSetParam", "nid": "4055yaUg3EY", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutMasteringTerm", "nid": "RVWtUgoif5o", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutMbusInit", "nid": "-LXhcGARw3k", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutOpen", "nid": "ekNvsT22rsY", "type": "function", "args": 6, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, uint32_t, uint32_t, uint32_t)"}
+  - {"name": "sceAudioOutOpen", "nid": "ekNvsT22rsY", "type": "function", "args": 6, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, uint32_t, uint32_t, SceAudioOutFormat)"}
   - {"name": "sceAudioOutOpenEx", "nid": "qLpSK75lXI4", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutOutput", "nid": "QOQtbeDqsT4", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t, const void *)"}
   - {"name": "sceAudioOutOutputs", "nid": "w3PdaSTSwGE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (const void *, uint32_t)"}
@@ -66,7 +66,7 @@ libraries:
   - {"name": "sceAudioOutSetJediJackVolume", "nid": "18IVGrIQDU4", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSetJediSpkVolume", "nid": "h0o+D4YYr1k", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSetMainOutput", "nid": "KI9cl22to7E", "type": "function", "args": "unknown"}
-  - {"name": "sceAudioOutSetMixLevelPadSpk", "nid": "wVwPU50pS1c", "type": "function", "args": "unknown"}
+  - {"name": "sceAudioOutSetMixLevelPadSpk", "nid": "wVwPU50pS1c", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceAudioOut.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceAudioOutSetMorpheusParam", "nid": "eeRsbeGYe20", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSetMorpheusWorkingMode", "nid": "IZrItPnflBM", "type": "function", "args": "unknown"}
   - {"name": "sceAudioOutSetPortConnections", "nid": "Gy0ReOgXW00", "type": "function", "args": "unknown"}

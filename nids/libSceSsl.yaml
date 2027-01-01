@@ -8,7 +8,7 @@ variants: ["/system/common/lib/libSceSsl2.sprx"]
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceSsl"
   version: 1
@@ -184,40 +184,40 @@ libraries:
   - {"name": "SSL_validateCertParam", "nid": "2Bd7UoCRhQ8", "type": "function", "args": "unknown"}
   - {"name": "VLONG_freeVlongQueue", "nid": "wcVuyTUr5ys", "type": "function", "args": "unknown"}
   - {"name": "getCertSigAlgo", "nid": "pOmcRglskbI", "type": "function", "args": "unknown"}
-  - {"name": "sceSslCheckRecvPending", "nid": "1VM0h1JrUfA", "type": "function", "args": "unknown"}
-  - {"name": "sceSslClose", "nid": "viRXSHZYd0c", "type": "function", "args": "unknown"}
-  - {"name": "sceSslConnect", "nid": "zXvd6iNyfgc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int64_t)"}
-  - {"name": "sceSslCreateSslConnection", "nid": "P14ATpXc4J8", "type": "function", "args": "unknown"}
-  - {"name": "sceSslDeleteSslConnection", "nid": "hwrHV6Pprk4", "type": "function", "args": "unknown"}
-  - {"name": "sceSslDisableOption", "nid": "iLKz4+ukLqk", "type": "function", "args": "unknown"}
+  - {"name": "sceSslCheckRecvPending", "nid": "1VM0h1JrUfA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, uint8_t *)"}
+  - {"name": "sceSslClose", "nid": "viRXSHZYd0c", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceSslConnect", "nid": "zXvd6iNyfgc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceSslCreateSslConnection", "nid": "P14ATpXc4J8", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, int32_t, const char *)"}
+  - {"name": "sceSslDeleteSslConnection", "nid": "hwrHV6Pprk4", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceSslDisableOption", "nid": "iLKz4+ukLqk", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceSslDisableOptionInternal", "nid": "-WqxBRAUVM4", "type": "function", "args": "unknown"}
   - {"name": "sceSslDisableOptionInternalInsecure", "nid": "w1+L-27nYas", "type": "function", "args": "unknown"}
-  - {"name": "sceSslEnableOption", "nid": "m-zPyAsIpco", "type": "function", "args": "unknown"}
+  - {"name": "sceSslEnableOption", "nid": "m-zPyAsIpco", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceSslEnableOptionInternal", "nid": "g-zCwUKstEQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSslFreeCaCerts", "nid": "qIvLs0gYxi0", "type": "function", "args": "unknown"}
-  - {"name": "sceSslFreeCaList", "nid": "+DzXseDVkeI", "type": "function", "args": "unknown"}
-  - {"name": "sceSslFreeSslCertName", "nid": "RwXD8grHZHM", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetCaCerts", "nid": "TDfQqO-gMbY", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetCaList", "nid": "qOn+wm28wmA", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetIssuerName", "nid": "7whYpYfHP74", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetMemoryPoolStats", "nid": "-PoIzr3PEk0", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetNameEntryCount", "nid": "R1ePzopYPYM", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetNameEntryInfo", "nid": "7RBSTKGrmDA", "type": "function", "args": "unknown"}
+  - {"name": "sceSslFreeCaCerts", "nid": "qIvLs0gYxi0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *)"}
+  - {"name": "sceSslFreeCaList", "nid": "+DzXseDVkeI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceSslFreeSslCertName", "nid": "RwXD8grHZHM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceSslGetCaCerts", "nid": "TDfQqO-gMbY", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, SceSslCaCerts *)"}
+  - {"name": "sceSslGetCaList", "nid": "qOn+wm28wmA", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceSslGetIssuerName", "nid": "7whYpYfHP74", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "void *(int32_t, const void *)"}
+  - {"name": "sceSslGetMemoryPoolStats", "nid": "-PoIzr3PEk0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, uint64_t *)"}
+  - {"name": "sceSslGetNameEntryCount", "nid": "R1ePzopYPYM", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *)"}
+  - {"name": "sceSslGetNameEntryInfo", "nid": "7RBSTKGrmDA", "type": "function", "args": 8, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *, int32_t, char *, uint64_t, void *, uint64_t, uint64_t *)"}
   - {"name": "sceSslGetNanoSSLModuleId", "nid": "AzUipl-DpIw", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetNotAfter", "nid": "xHpt6+2pGYk", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetNotBefore", "nid": "Eo0S65Jy28Q", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetSerialNumber", "nid": "DOwXL+FQMEY", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetSslError", "nid": "0XcZknp7-Wc", "type": "function", "args": "unknown"}
-  - {"name": "sceSslGetSubjectName", "nid": "dQReuBX9sD8", "type": "function", "args": "unknown"}
+  - {"name": "sceSslGetNotAfter", "nid": "xHpt6+2pGYk", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *, uint64_t *)"}
+  - {"name": "sceSslGetNotBefore", "nid": "Eo0S65Jy28Q", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *, uint64_t *)"}
+  - {"name": "sceSslGetSerialNumber", "nid": "DOwXL+FQMEY", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *, void *, uint64_t *)"}
+  - {"name": "sceSslGetSslError", "nid": "0XcZknp7-Wc", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, int32_t *, uint32_t *)"}
+  - {"name": "sceSslGetSubjectName", "nid": "dQReuBX9sD8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "void *(int32_t, const void *)"}
   - {"name": "sceSslInit", "nid": "hdpVEUDFW3s", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (uint64_t)"}
-  - {"name": "sceSslLoadCert", "nid": "Ab7+DH+gYyM", "type": "function", "args": "unknown"}
-  - {"name": "sceSslLoadRootCACert", "nid": "3-643mGVFJo", "type": "function", "args": "unknown"}
-  - {"name": "sceSslRecv", "nid": "hi0veU3L2pU", "type": "function", "args": "unknown"}
-  - {"name": "sceSslReuseConnection", "nid": "50R2xYaYZwE", "type": "function", "args": "unknown"}
-  - {"name": "sceSslSend", "nid": "p5bM5PPufFY", "type": "function", "args": "unknown"}
-  - {"name": "sceSslSetMinSslVersion", "nid": "QWSxBzf6lAg", "type": "function", "args": "unknown"}
-  - {"name": "sceSslSetSslVersion", "nid": "bKaEtQnoUuQ", "type": "function", "args": "unknown"}
-  - {"name": "sceSslSetVerifyCallback", "nid": "E4a-ahM57QQ", "type": "function", "args": "unknown"}
+  - {"name": "sceSslLoadCert", "nid": "Ab7+DH+gYyM", "type": "function", "args": 5, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, int32_t, const void **, const void *, const void *)"}
+  - {"name": "sceSslLoadRootCACert", "nid": "3-643mGVFJo", "type": "function", "args": 6, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (uint32_t, uint32_t, void **, void *, uint64_t, uint64_t *)"}
+  - {"name": "sceSslRecv", "nid": "hi0veU3L2pU", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, void *, uint64_t)"}
+  - {"name": "sceSslReuseConnection", "nid": "50R2xYaYZwE", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, int32_t)"}
+  - {"name": "sceSslSend", "nid": "p5bM5PPufFY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, const void *, uint64_t)"}
+  - {"name": "sceSslSetMinSslVersion", "nid": "QWSxBzf6lAg", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceSslSetSslVersion", "nid": "bKaEtQnoUuQ", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, uint32_t)"}
+  - {"name": "sceSslSetVerifyCallback", "nid": "E4a-ahM57QQ", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t, void *, void *)"}
   - {"name": "sceSslShowMemoryStat", "nid": "lnHFrZV5zAY", "type": "function", "args": "unknown"}
-  - {"name": "sceSslTerm", "nid": "0K1yQ6Lv-Yc", "type": "function", "args": "unknown"}
-  - {"name": "sceSslUnloadCert", "nid": "UQ+3Qu7v3cA", "type": "function", "args": "unknown"}
+  - {"name": "sceSslTerm", "nid": "0K1yQ6Lv-Yc", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t)"}
+  - {"name": "sceSslUnloadCert", "nid": "UQ+3Qu7v3cA", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSsl.h", "sig": "int32_t (int32_t)"}

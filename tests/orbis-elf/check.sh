@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: MIT
 #
 # orbis-elf on the host: every property doc-22 measured off the four console-verified images,
-# asserted on images built here, plus a byte comparison against the tool it replaces while that tool
-# is still in the tree. ORB-26.
+# asserted on images built here, plus the exact output for two frozen images. ORB-26.
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  4 incomplete
 #
@@ -615,6 +614,17 @@ printf '         __tls_get_addr %s -> %s, DTPMOD64/TPOFF64 0/0 -> %s/%s, and -Bs
   "${p_gd}" "${s_gd}" "${s_dm}" "${s_tp}"
 printf '         JUMP_SLOT/GLOB_DAT at %s/%s against the control'"'"'s %s/%s (ORB-62)\n' \
   "${s_j}" "${s_g}" "${p_j}" "${p_g}"
+
+# --- 11. two frozen images give the bytes that they gave when the tool still equalled create-fself --------
+# ref/ has the linked images and the digests of what the tool made of them on 2027-01-01 (decision-7). A change of the
+# output that is meant changes ref/SHA256SUMS in the same commit.
+mkdir "${W}/ref"
+for n in exe mod; do gzip -dc "${ORBSDK_ROOT}/tests/orbis-elf/ref/${n}.elf.gz" > "${W}/ref/${n}.elf" || die "ref/${n}.elf.gz"; done
+ELF build "${W}/ref/exe.elf" --oelf "${W}/ref/exe.oelf" --eboot "${W}/ref/eboot.bin" >/dev/null
+ELF build "${W}/ref/mod.elf" --oelf "${W}/ref/mod.oelf" --prx "${W}/ref/mod.prx" >/dev/null
+( cd "${W}/ref" && shasum -a 256 -c "${ORBSDK_ROOT}/tests/orbis-elf/ref/SHA256SUMS" ) > "${W}/ref/log" 2>&1 \
+  || die "the output for a frozen image changed: $(grep FAILED "${W}/ref/log" | tr '\n' ' ')"
+printf 'ok       the .oelf and SELF of two frozen images are byte for byte what they were\n'
 
 # --- the package's param.sfo: the enter button of the system's dialogs is the console's (doc-37) ----
 mkdir "${W}/pkg"; head -c 4096 /dev/zero > "${W}/pkg/eboot.bin"

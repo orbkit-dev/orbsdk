@@ -8,7 +8,7 @@ variants: ["/system/common/lib/libSceGnmDriverForNeoMode.sprx"]
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libSceGnmDebugModuleReset"
   version: 1
@@ -62,7 +62,7 @@ libraries:
   - {"name": "sceGnmDrawIndirect", "nid": "4v+otIIdjqg", "type": "function", "args": 7, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "int32_t (uint32_t *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)"}
   - {"name": "sceGnmDrawIndirectCountMulti", "nid": "cUCo8OvArrw", "type": "function", "args": "unknown"}
   - {"name": "sceGnmDrawIndirectMulti", "nid": "f5QQLp9rzGk", "type": "function", "args": "unknown"}
-  - {"name": "sceGnmDrawInitDefaultHardwareState", "nid": "Idffwf3yh8s", "type": "function", "args": "unknown"}
+  - {"name": "sceGnmDrawInitDefaultHardwareState", "nid": "Idffwf3yh8s", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "uint32_t (uint32_t *, uint32_t)"}
   - {"name": "sceGnmDrawInitDefaultHardwareState175", "nid": "QhnyReteJ1M", "type": "function", "args": "unknown"}
   - {"name": "sceGnmDrawInitDefaultHardwareState200", "nid": "0H2vBYbTLHI", "type": "function", "args": "unknown"}
   - {"name": "sceGnmDrawInitDefaultHardwareState350", "nid": "yb2cRhagD1I", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "uint32_t (uint32_t *, uint32_t)"}
@@ -152,8 +152,8 @@ libraries:
   - {"name": "sceGnmSetEsShader", "nid": "FUHG8sQ3R58", "type": "function", "args": "unknown"}
   - {"name": "sceGnmSetGsRingSizes", "nid": "jtkqXpAOY6w", "type": "function", "args": "unknown"}
   - {"name": "sceGnmSetGsShader", "nid": "UJwNuMBcUAk", "type": "function", "args": "unknown"}
-  - {"name": "sceGnmSetHsShader", "nid": "VJNjFtqiF5w", "type": "function", "args": "unknown"}
-  - {"name": "sceGnmSetLsShader", "nid": "vckdzbQ46SI", "type": "function", "args": "unknown"}
+  - {"name": "sceGnmSetHsShader", "nid": "VJNjFtqiF5w", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "int32_t (uint32_t *, uint32_t, const uint32_t *, uint32_t)"}
+  - {"name": "sceGnmSetLsShader", "nid": "vckdzbQ46SI", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "int32_t (uint32_t *, uint32_t, const uint32_t *, uint32_t)"}
   - {"name": "sceGnmSetPsShader", "nid": "bQVd5YzCal0", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "int32_t (uint32_t *, uint32_t, const uint32_t *)"}
   - {"name": "sceGnmSetPsShader350", "nid": "5uFKckiJYRM", "type": "function", "args": 3, "args_from": "orbabi:orbis/libSceGnmDriver.h", "sig": "int32_t (uint32_t *, uint32_t, const uint32_t *)"}
   - {"name": "sceGnmSetResourceRegistrationUserMemory", "nid": "q-qhDxP67Hg", "type": "function", "args": "unknown"}

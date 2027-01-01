@@ -163,8 +163,8 @@ it still fails, the declarations that clang did parse are used, invalid ones dro
 
 | database | functions | with a count | from orbabi | from the C library | conflicts |
 |---|---|---|---|---|---|
-| PS4 | 33,430 | 2,418 | 741 | 1,677 | 10 |
-| PS5 | 28,756 | 2,151 | 973 | 1,178 | 5 |
+| PS4 | 33,430 | 2,918 | 1,241 | 1,677 | 10 |
+| PS5 | 28,783 | 2,591 | 1,413 | 1,178 | 5 |
 
 No tool here reads the counts: the stubs and the images need only names, NIDs, types and sizes.
 
@@ -238,9 +238,8 @@ this by removal: `orbis-elf` has no stub search path. The library and module of 
 the database passed with `--nids`, and a library two databases place differently is refused outright
 rather than resolved by order (decision-23). RetroArch's three entry points — `Makefile.orbis`,
 `ps4/build-core.sh` and `ps4/build-cores.sh` — moved to `orbis-elf` with the `-shared` change
-(decision-24). Only `tests/orbis-elf/check.sh` section 11 still runs the old tool, where an OpenOrbis SDK is
-installed: it is the reference side of a byte comparison, the guard that catches `orbis-elf` drifting. That section compares the **`-pie` control** module rather than the
-`-shared` one this SDK builds, because what ORB-62 changed is the link and not the tool.
+(decision-24). Nothing runs the old tool any more. The guard that catches `orbis-elf` drifting is section 11 of
+`tests/orbis-elf/check.sh`, which has the digests of its output for two frozen images.
 
 The measurements that established the behaviour, by black-box experiment with hand-made stubs and a
 minimal program (orbsdk's crt1.o and orbis.ld), read back with readoelf:

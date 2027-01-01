@@ -90,6 +90,12 @@ assert n > 30000, f"only {n} symbols"
 EOF
 done
 
+# Both databases are from the pinned orbabi.
+for d in "${ORBSDK_ROOT}/nids" "${ORBSDK_ROOT}/nids/prospero"; do
+  other="$(grep -L "orbabi@${ORBSDK_ORBABI_COMMIT:0:7};" "${d}"/*.yaml | head -1)"
+  [[ -z ${other} ]] && ok "${d##*/}: made with the pinned orbabi" || die "${other##*/} is from another orbabi; generate ${d##*/} again with tools/orbis-nids-bootstrap.sh"
+done
+
 # The names are the pinned orbabi's (decision-34): each is in the database, and none under another name. Two
 # lists are of files no program of that console loads; doc-30.
 for t in orbis prospero; do

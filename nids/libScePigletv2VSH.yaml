@@ -7,7 +7,7 @@ file: "/system/common/lib/libScePigletv2VSH.sprx"
 firmware: "11.00"
 sdk_version: "0x10000000"
 version: [0, 0]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@d440cfc; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
 libraries:
 - library: "libScePigletv2VSH"
   version: 1
@@ -323,7 +323,7 @@ libraries:
   - {"name": "scePigletGetShaderCacheConfiguration", "nid": "cYSjErZW5gE", "type": "function", "args": "unknown"}
   - {"name": "scePigletGetUsageVSH", "nid": "6u98-pOEZ7A", "type": "function", "args": 3, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (int64_t, void *, void *)"}
   - {"name": "scePigletHeapDump", "nid": "BHBgaf-ZEy4", "type": "function", "args": 3, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (FILE *, uint32_t, uint32_t)"}
-  - {"name": "scePigletHeapGetInfo", "nid": "PNO0IUA8nwc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (void *, uint32_t)"}
+  - {"name": "scePigletHeapGetInfo", "nid": "PNO0IUA8nwc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (ScePigletHeapInfo *, uint32_t)"}
   - {"name": "scePigletReleaseSystemMemoryEx", "nid": "T-+xooU3VvQ", "type": "function", "args": "unknown"}
   - {"name": "scePigletReleaseVideoMemoryEx", "nid": "AcruVcmKz78", "type": "function", "args": "unknown"}
   - {"name": "scePigletSetConfigurationVSH", "nid": "M9RtXpjSYtE", "type": "function", "args": 1, "args_from": "orbabi:orbis/libScePigletv2VSH.h", "sig": "int32_t (const void *)"}
