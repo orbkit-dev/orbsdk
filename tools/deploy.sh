@@ -133,8 +133,7 @@ if [[ -n "${PKG}" ]]; then
   echo
   echo "== INSTALL + RUN"
   echo "   Install ${REMOTE} on the console, then start it."
-  echo "   ⚠ An older package under the same title id is already installed; without installing"
-  echo "     this one the run uses the old binary and ignores everything built above."
+  echo "   If an older package with the same title id is installed, it stays in use until you install this one."
 elif [[ -n "${APP}" ]]; then
   :
 elif [[ ${#ALSO[@]} -gt 0 ]]; then

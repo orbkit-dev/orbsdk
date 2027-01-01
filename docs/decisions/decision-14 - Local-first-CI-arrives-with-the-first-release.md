@@ -5,6 +5,8 @@ date: '2026-09-20 21:28'
 status: accepted
 ---
 
+**Expired on 2027-01-01, as the last clause of the Consequences says: the SDK is built on GitHub (ORB-52, doc-55).**
+
 ## Context
 
 The plan leans on CI in several places: a build on every push, an ABI header compiled in every job, a

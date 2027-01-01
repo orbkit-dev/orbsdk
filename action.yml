@@ -5,9 +5,9 @@ name: Set up orbsdk
 description: Install orbsdk, the SDK for the PlayStation 4 and the PlayStation 5
 inputs:
   version:
-    description: The version to install, for example 1.0.0
+    description: The version to install, for example 1.0.0; the newest release if it is left out
   archive:
-    description: Instead of a version, a directory of this computer that has the archive
+    description: Instead of a version, an archive on this computer
 outputs:
   sdk:
     description: The directory of the installed SDK
@@ -28,25 +28,10 @@ runs:
         ARCHIVE: ${{ inputs.archive }}
       run: |
         set -euo pipefail
-        case "${RUNNER_OS}/${RUNNER_ARCH}" in
-          Linux/X64) host=linux-x64 ;; Linux/ARM64) host=linux-arm64 ;; macOS/ARM64) host=macos-arm64 ;;
-          *) echo "::error::orbsdk has no archive for ${RUNNER_OS} on ${RUNNER_ARCH}"; exit 1 ;;
-        esac
-        to="${RUNNER_TEMP}/orbsdk"; mkdir -p "${to}"
-        if [[ -n ${ARCHIVE} ]]; then
-          files=("${ARCHIVE}"/orbsdk-*-"${host}.tar.zst")
-          [[ ${#files[@]} -eq 1 && -f ${files[0]} ]] || { echo "::error::${ARCHIVE} does not have one archive for ${host}"; exit 1; }
-          file="${files[0]}"
-        else
-          [[ ${VERSION} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be like 1.0.0"; exit 1; }
-          name="orbsdk-${VERSION}-${host}.tar.zst"; file="${to}/${name}"
-          from="https://github.com/orbkit-dev/orbsdk/releases/download/v${VERSION}"
-          curl --fail --silent --show-error --location --retry 3 -o "${file}" "${from}/${name}" -o "${to}/SHA256SUMS" "${from}/SHA256SUMS"
-          (cd "${to}" && grep -F " ${name}" SHA256SUMS | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; })
-        fi
-        zstd -dc "${file}" | tar -xf - -C "${to}"
-        sdk="$(echo "${to}"/orbsdk-*-"${host}")"
-        "${sdk}/install.sh"
+        to="${RUNNER_TEMP}/orbsdk"; args=(--to "${to}" --no-path)
+        if [[ -n ${ARCHIVE} ]]; then args+=(--archive "${ARCHIVE}"); elif [[ -n ${VERSION} ]]; then args+=(--version "${VERSION}"); fi
+        "${GITHUB_ACTION_PATH}/get.sh" "${args[@]}"
+        sdk="$(cd "${to}/current" && pwd -P)"
         { echo "${sdk}/bin"; echo "${sdk}/prospero/bin"; } >> "${GITHUB_PATH}"
         echo "ORBIS_SDK=${sdk}" >> "${GITHUB_ENV}"
         echo "sdk=${sdk}" >> "${GITHUB_OUTPUT}"

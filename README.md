@@ -43,21 +43,27 @@ that installs on a console able to run homebrew. `ORBSDK_TARGET=prospero` choose
   [`abi/orbis_abi.h`](abi/orbis_abi.h), so a wrong header fails the build and not your program.
 - **One reproducible archive.** The same inputs give the same SDK, byte for byte.
 
-These run on hardware with it: [OpenGothic](ports/opengothic),
-[Sonic 3 A.I.R.](https://github.com/orbis-ports/sonic3air) and
-[RetroArch](https://github.com/orbis-ports/RetroArch) with libretro cores.
+[`ports/`](ports) has what these programs need to build for both consoles: OpenGothic, Sonic 3 A.I.R., OpenMW, RBDOOM-3-BFG, vkQuake,
+fheroes2, Augustus and OpenTyrian, and RetroArch with its cores for the PlayStation 4. You supply the data of the games.
 
 ## Quick start
 
-There is no binary release yet, so [build the SDK](#building-the-sdk) first. Then create a project:
+Install the newest release on macOS (Apple silicon) or Linux (x86-64, ARM64):
 
 ```sh
-tools/orbis-new.sh mygame          # C; --type cpp, vulkan or sdl2 for the others
+curl -fsSL https://raw.githubusercontent.com/orbkit-dev/orbsdk/main/get.sh | bash
+```
+
+It installs to `~/.orbsdk` and adds the SDK to your `PATH`; [`get.sh`](get.sh) lists its options. Of LLVM, which it downloads from
+the LLVM project, it keeps about 0.6 to 0.9 GB. Then open a new terminal and create a project:
+
+```sh
+orbis-new mygame                   # C; --type cpp, vulkan or sdl2 for the others
 cd mygame
 ./build.sh ps4                     # or ps5; what the console installs is under build/
 ```
 
-`tools/orbis-new.sh --check` lists anything missing on your machine and how to get it.
+`orbis-new --check` lists anything missing on your machine and how to get it.
 
 The program is ordinary C:
 
@@ -76,7 +82,7 @@ To run it, send the package to a console with an FTP server on port 2121, instal
 ```sh
 export ORBIS_CONSOLE=<the console's address>
 ./build.sh ps4 --deploy                   # uploads to /data/pkg, for the PS5 to /data/homebrew
-<orbsdk>/tools/logs.sh klog               # shows the program's output
+~/.orbsdk/current/share/orbsdk/tools/logs.sh klog   # shows the program's output
 ```
 
 > [!NOTE]
@@ -96,7 +102,7 @@ orbis_create_app(mygame TITLE_ID TMPS12144 TITLE "mygame")
 ```
 
 ```sh
-<orbsdk>/build/bin/orbis-cmake -S . -B build -G Ninja
+orbis-cmake -S . -B build -G Ninja         # prospero-cmake for the PlayStation 5
 cmake --build build
 ```
 
@@ -104,7 +110,7 @@ cmake --build build
 enough:
 
 ```sh
-make CC=<orbsdk>/build/bin/orbis-clang CXX=<orbsdk>/build/bin/orbis-clang++
+make CC=orbis-clang CXX=orbis-clang++
 ```
 
 `orbis-pkg-config` finds the ported libraries, and `orbis.ini` is a Meson cross file. Code for the console
@@ -112,6 +118,13 @@ goes under `#ifdef __ORBIS__`.
 
 [`examples/hello`](examples/hello) is a small complete program, and [`examples/triangle`](examples/triangle)
 draws with Vulkan.
+
+**GitHub Actions.** The setup action installs the SDK and puts it on `PATH`
+([more](docs/toolchain/doc-55%20-%20Building-the-SDK-on-a-server-releases-the-installer-and-the-setup-action.md)):
+
+```yaml
+- uses: orbkit-dev/orbsdk@main
+```
 
 ## Building the SDK
 
@@ -185,7 +198,7 @@ tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 
 |---|---|
 | ✅ Works on both | C and C++ programs, threads, exceptions, `std::filesystem`, SDL2, Vulkan, OpenGL ES, OpenGothic |
 | ✅ Works on the PlayStation 4 | loadable modules, packages, RetroArch |
-| 🚧 In progress | a larger catalogue of libraries, binary releases |
+| 🚧 In progress | RetroArch on the PlayStation 5, a larger catalogue of libraries |
 
 ## Related projects
 
@@ -198,10 +211,7 @@ tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 
 
 ## Contributing
 
-Bug reports and ports are welcome. A useful report names the orbsdk commit and the console's firmware, and
-includes the kernel log. Please remove identifiers such as account names from the log first.
-
-[CLAUDE.md](CLAUDE.md) holds the working rules, for people and coding agents alike. Two matter most:
+Bug reports, results from other consoles and small fixes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how. Two rules matter most:
 
 - **Never include Sony's files**, or code copied from Sony or from projects with an incompatible licence.
 - **Measure, do not assume.** A fact about the console comes with the log or test that shows it.

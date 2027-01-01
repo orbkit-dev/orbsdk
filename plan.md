@@ -31,14 +31,15 @@ Three choices cannot be reversed without rebuilding every library and program: t
 
 ## What is left
 
-In this order, unless a task says otherwise. The label `release-1.0` marks the tasks that version 1.0 needs. The repository
-becomes public with 1.0, and 1.0 has the ports that work by then.
+In this order, unless a task says otherwise. The label `release-rc` marks the tasks that 1.0.0-rc1 needs, and
+`release-1.0` those that version 1.0 needs. The repository becomes public with 1.0.0-rc1, a version for developers and for testing.
+1.0 has the ports that work by then.
 
 Before the list below comes the work on the ports: RetroArch's cores (orb-ps5.19), `libGL.a` (orb-misc.25), OpenGL in SDL2 on the
 PlayStation 5 (orb-ps5.18), the Nintendo 64 core, the title ids (orb-misc.27) and Sonic 3 A.I.R. from upstream (orb-misc.17).
 
-1. **An SDK that a stranger can install** (orb-24, orb-52). The archive exists (`scripts/package-sdk.sh`). It needs a build
-   that does not depend on one computer, and the decision to publish: there are no public releases until then.
+1. **An SDK that a stranger can install** (orb-24, orb-52). The archive exists (`scripts/package-sdk.sh`). GitHub
+   builds it for three hosts, and `get.sh` installs it (doc-55). What is left is to publish 1.0.0-rc1.
 2. **A larger catalogue of libraries** (orb-14, orb-23). decision-6 chose vcpkg before the recipes in `ports/` existed. orb-14
    either starts it or supersedes the decision.
 3. **Corrections that become the C library's own work** (orb-19, orb-86): relative paths, `getcwd`, timers.

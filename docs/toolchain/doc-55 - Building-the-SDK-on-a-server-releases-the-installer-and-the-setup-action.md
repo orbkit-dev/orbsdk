@@ -1,6 +1,6 @@
 ---
 id: doc-55
-title: 'Building the SDK on a server, and the setup action'
+title: 'Building the SDK on a server, releases, the installer and the setup action'
 type: guide
 created_date: '2027-01-01'
 ---
@@ -11,6 +11,7 @@ and macOS have not run there.**
 |---|---|
 | `ci/build.sh` | the whole build from a checkout and nothing else: fetch the pins, build for both consoles, run `tests/run.sh` and `tests/sdk/check.sh`. It runs on any computer |
 | `.github/workflows/sdk.yml` | runs that script for the three hosts and keeps the archives; then installs each on a fresh runner with the action and builds a project of each type |
+| `get.sh` | the installer, for `curl ... \| bash`: downloads the archive of a release, checks it, runs its `install.sh` |
 | `action.yml` | `uses: orbkit-dev/orbsdk@v<version>` in another repository: installs the SDK and puts its programs on `PATH` |
 
 The scripts are the source of truth, and the workflow only calls them. On Linux it runs in the image of `ci/linux/Dockerfile`, so a
@@ -47,9 +48,18 @@ A program that is missing is added to `keep`. `clang-scan-deps` is there because
 - uses: actions/checkout@v7
 - uses: orbkit-dev/orbsdk@v1.0.0
   with:
-    version: 1.0.0
+    version: 1.0.0   # the newest release without it
 - run: ./build.sh ps4 && ./build.sh ps5
 ```
 
-It downloads the archive and `SHA256SUMS` from the release `v<version>` and refuses a file that does not match. With `archive` it takes
-one from a directory instead, which is how the workflow tries an archive that is not released.
+It runs `get.sh`, which downloads the archive and `SHA256SUMS` from the release `v<version>` and refuses a file that does not match. With
+`archive` it takes a file instead, which is how the workflow tries an archive that is not released.
+
+## Making a release
+
+1. Put the version in `VERSION`, for example `1.0.0-rc1`, and merge it to `main`.
+2. Push the tag `v<version>`. The workflow builds and tries all three archives, and then makes a **draft** of the release with them and
+   `SHA256SUMS`. A version with a `-` becomes a pre-release. It stops if the tag and `VERSION` differ.
+3. Read the draft and publish it. Nobody but the maintainers sees it before that.
+
+`get.sh` without a version takes the newest full release, and a release candidate only while there is no full one.

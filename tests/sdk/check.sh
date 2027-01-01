@@ -50,6 +50,19 @@ ROOT="${WORK}/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}"
 ! grep -rqs -- "${ORBSDK_ROOT}" "${ROOT}/bin" "${ROOT}/share" || die "the installed SDK names this checkout"
 printf 'ok       installs to %s\n' "${ROOT}"
 
+#    get.sh installs it from a release, puts it on PATH, and refuses a file that SHA256SUMS does not name so.
+REL="${WORK}/releases/v${VERSION}"; mkdir -p "${REL}" "${WORK}/home"; cp "${TARBALL}" "${REL}/"
+(cd "${REL}" && printf '%s  %s\n' "$(orbsdk_sha256 "$(basename "${TARBALL}")")" "$(basename "${TARBALL}")" > SHA256SUMS)
+get() { env HOME="${WORK}/home" SHELL=/bin/bash ORBIS_CACHE="${ORBSDK_CACHE}" ORBSDK_RELEASES="file://${WORK}/releases" bash -s -- --version "${VERSION}" < "${ORBSDK_ROOT}/get.sh"; }
+get >/dev/null || die "get.sh failed"
+# shellcheck disable=SC2016
+env HOME="${WORK}/home" bash -c '. "${HOME}/.bashrc"; orbis-clang --version && prospero-clang --version && orbis-new --check' >/dev/null || die "get.sh did not put the SDK on PATH"
+rm -rf "${WORK}/home/.orbsdk"; printf x >> "${REL}/$(basename "${TARBALL}")"
+! get >/dev/null 2>&1 || die "get.sh installed an archive with a wrong checksum"
+[[ -z $(ls -A "${WORK}/home/.orbsdk") ]] || die "get.sh left something behind after a failure"
+rm -rf "${WORK:?}/releases" "${WORK:?}/home"
+printf 'ok       get.sh installs a release and refuses a wrong checksum\n'
+
 #    LICENSES.md names every library, and the texts that it names are there.
 for c in "" prospero/; do
   for f in "${ROOT}/${c}"sysroot/usr/lib/*.[ao] "${ROOT}/${c}"portlibs/lib/*.a; do
