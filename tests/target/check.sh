@@ -73,5 +73,12 @@ for t in orbis prospero; do
 done
 (( RC )) || ok "a configured directory keeps its target, and each target has its own image writer"
 
+# 6. Every header of orbsdk is in both sysroots, and a library there defines what it declares.
+for t in orbis prospero; do
+  python3 "${ROOT}/tests/target/headers.py" "$(get "${t}" ORBSDK_SYSROOT)" "$(get "${t}" ORBSDK_BIN)/${t}-clang++" "$(get "${t}" ORBSDK_LLVM_BIN)/llvm-nm" \
+    "${ROOT}"/runtime/liborbis/include/*.h "${ROOT}"/sysroot/headers/*.h || die "${t}'s headers and libraries do not agree"
+done
+(( RC )) || ok "both sysroots have orbsdk's headers, and the libraries define what they declare"
+
 (( RC == 0 )) && printf 'PASS    targets\n'
 exit "${RC}"

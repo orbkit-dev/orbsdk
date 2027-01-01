@@ -35,3 +35,4 @@ provides: include/freetype2/freetype/config/ftoption.h
 provides: share/licenses/freetype/LICENSE.TXT
 provides: share/licenses/freetype/FTL.TXT
 provides: share/licenses/freetype/GPLv2.TXT
+provides: share/licenses/freetype/NOTICES

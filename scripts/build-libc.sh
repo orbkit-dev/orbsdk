@@ -64,7 +64,28 @@ ninja -C "${OUT}" >"${OUT}/ninja.log" 2>&1 || { tail -40 "${OUT}/ninja.log" >&2;
 for a in libc.a libm.a libstdthreads.a; do
   bash "${ORBSDK_ROOT}/runtime/libc/check-archive.sh" "${OUT}/${a}" || die "${a} bypasses libkernel"
 done
+# Meson names an object after the whole path of its source. The sysroot's copy has only the part inside FreeBSD.
+install_archive() { # install_archive <archive>
+  local d="${OUT}/members" ar="${ORBSDK_LLVM_BIN}/llvm-ar" to m n names=()
+  to="${ORBSDK_SYSROOT}/usr/lib/$(basename "$1")"
+  rm -rf "${d:?}" "${to:?}"; mkdir -p "${d}"
+  (cd "${d}" && "${ar}" x "$1") || return 1
+  while read -r m; do
+    n="${m##*freebsd-"${ORBSDK_FREEBSD_COMMIT}"_}"
+    [[ ! ${n} =~ ^[0-9a-f]{40}_(.*) ]] || n="${BASH_REMATCH[1]}"   # a hash of the path, where the name was too long
+    [[ ${n} == "${m}" ]] || { [[ ! -e ${d}/${n} ]] && mv "${d}/${m}" "${d}/${n}"; } || return 1
+    names+=("${n}")
+  done < <("${ar}" t "$1")
+  [[ $(find "${d}" -type f | wc -l) -eq ${#names[@]} ]] || return 1   # two members of one name
+  (cd "${d}" && "${ar}" rcsD "${to}" "${names[@]}") || return 1
+  rm -rf "${d:?}"
+}
 if (( ! DEBUG )); then
-  cp "${OUT}/libc.a" "${OUT}/libm.a" "${OUT}/libstdthreads.a" "${ORBSDK_SYSROOT}/usr/lib/"
+  for a in libc.a libm.a libstdthreads.a; do install_archive "${OUT}/${a}" || die "${a} could not be copied to the sysroot"; done
+  LICENCES="${ORBSDK_SYSROOT}/usr/share/licenses/FreeBSD"
+  mkdir -p "${LICENCES}"
+  cp "${ORBSDK_FREEBSD}/contrib/jemalloc/COPYING" "${LICENCES}/COPYING-jemalloc"
+  python3 "${ORBSDK_ROOT}/scripts/notices.py" "${OUT}" "build=${OUT}" "freebsd=${ORBSDK_FREEBSD}" > "${LICENCES}/NOTICES" \
+    || die "no notices of the C library"
 fi
 printf 'ok       %s: %s objects\n' "${OUT}/libc.a" "$("${ORBSDK_LLVM_BIN}/llvm-ar" t "${OUT}/libc.a" | wc -l | tr -d ' ')"

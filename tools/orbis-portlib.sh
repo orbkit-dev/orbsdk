@@ -87,6 +87,11 @@ build_one() {
     # cmake/orbsdk.cmake refuses portlibs of another sysroot, and that is what these are until they are rebuilt.
     ORBSDK_PORTLIBS_UNCHECKED=1 bash -c "set -euo pipefail; $line" </dev/null || { err "$name: $line"; return 1; }
   done < <(rlist "$f" build)
+  # A .pc file finds the prefix from its own place, because an installed SDK is somewhere else.
+  local pc; for pc in "$PREFIX"/lib/pkgconfig/*.pc; do
+    [[ -e $pc ]] && grep -qF "$PREFIX" "$pc" || continue
+    sed -e 's|^prefix=.*|prefix=${pcfiledir}/../..|' -e "s|${PREFIX}|\${prefix}|g" "$pc" > "$pc.part" && mv "$pc.part" "$pc"
+  done
   mkdir -p "$STAMPS"
   local n; while read -r n; do
     if [[ $n == "$name" || $(rget "$REG/$n.recipe" built-by) == "$name" ]]; then

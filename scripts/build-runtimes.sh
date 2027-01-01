@@ -57,7 +57,9 @@ fi
 # The flags are written out here and not taken from the driver, whose link is not complete until this script has run.
 # REMOVE_ALL_USE_DIRECTORY_ITERATOR: std::filesystem::remove_all without openat and unlinkat, which this kernel refuses.
 TRIPLE=x86_64-unknown-freebsd11
-FLAGS="--target=${TRIPLE} --sysroot=${ORBSDK_SYSROOT} -fPIC -funwind-tables ${ORBSDK_DEFS}"
+# No path of this computer in an object, through __FILE__ or otherwise.
+MAP="-ffile-prefix-map=${BUILD}=build -ffile-prefix-map=${LLVM_SRC}=llvm -ffile-prefix-map=${ORBSDK_ROOT}=orbsdk"
+FLAGS="--target=${TRIPLE} --sysroot=${ORBSDK_SYSROOT} -fPIC -funwind-tables ${MAP} ${ORBSDK_DEFS}"
 CMAKE_FLAGS="${FLAGS} -DREMOVE_ALL_USE_DIRECTORY_ITERATOR"
 # CMAKE_SYSTEM_NAME is FreeBSD: for Generic, CMake turns libunwind's shared target into a second libunwind.a.
 CONFIG=(
@@ -102,6 +104,12 @@ done
 rm -rf "${ORBSDK_SYSROOT:?}/usr/include/c++"
 mkdir "${ORBSDK_SYSROOT}/usr/include/c++"
 cp -R "${PREFIX}/include/c++/v1" "${ORBSDK_SYSROOT}/usr/include/c++/v1"
+
+LICENCES="${ORBSDK_SYSROOT}/usr/share/licenses"
+mkdir -p "${LICENCES}/LLVM" "${LICENCES}/orbsdk"
+for l in compiler-rt libcxx libcxxabi libunwind; do cp "${LLVM_SRC}/${l}/LICENSE.TXT" "${LICENCES}/LLVM/LICENSE-${l}.TXT"; done
+python3 "${ORBSDK_ROOT}/scripts/notices.py" "${BUILD}" "llvm=${LLVM_SRC}" > "${LICENCES}/LLVM/NOTICES" || die "no notices of LLVM's runtimes"
+cp "${ORBSDK_ROOT}/LICENSE" "${LICENCES}/orbsdk/"
 
 # --- orbsdk's own libraries: runtime/libc-fixes and runtime/liborbis (doc-11, doc-10) ---
 OBJECTS="${ORBSDK_BUILD}/objects"

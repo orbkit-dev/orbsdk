@@ -9,7 +9,7 @@
 #
 #   scripts/build-pkgtool.sh
 #
-# Output: <build>/libexec/liborbispkg/{PkgTool.Core,LICENSE.txt,NOTICE}, which package-sdk.sh ships
+# Output: <build>/libexec/liborbispkg/{PkgTool.Core,NOTICE and the licence texts}, which package-sdk.sh ships
 # as it stands.
 set -euo pipefail
 # shellcheck source=env.sh
@@ -62,15 +62,20 @@ mkdir -p "${WORK}" "${OUT}"
 # --artifacts-path keeps obj/ and bin/ out of the fork's checkout.
 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
   "${DOTNET[@]}" publish "${SRC}/PkgTool.Core/PkgTool.Core.csproj" -c Release -r "${RID}" \
-    --self-contained true -p:PublishSingleFile=true --artifacts-path "${WORK}" -o "${WORK}/publish" \
+    --self-contained true -p:PublishSingleFile=true -p:DebugType=none --artifacts-path "${WORK}" -o "${WORK}/publish" \
     > "${WORK}.log" 2>&1 \
   || { grep -E ' error ' "${WORK}.log" | head -10 >&2; die "dotnet publish failed; see ${WORK}.log"; }
 
 [[ -x ${WORK}/publish/PkgTool.Core ]] || die "dotnet publish produced no PkgTool.Core"
 cp "${WORK}/publish/PkgTool.Core" "${OUT}/PkgTool.Core"
 cp "${SRC}/LICENSE.txt" "${OUT}/LICENSE.txt"
+cp "${ORBSDK_ROOT}/toolchain/licenses/GPL-3.0.txt" "${OUT}/"
+RUNTIME="$("${DOTNET[@]}" --list-sdks | sed -n 's/^10\..*\[\(.*\)\/sdk\]$/\1/p' | head -1)"
+cp "${RUNTIME}/LICENSE.txt" "${OUT}/LICENSE-dotnet.txt" && cp "${RUNTIME}/ThirdPartyNotices.txt" "${OUT}/NOTICES-dotnet.txt" \
+  || die "no licence texts of .NET at ${RUNTIME:-an unknown place}"
 cat > "${OUT}/NOTICE" <<EOF
-PkgTool.Core is LibOrbisPkg's command-line packaging tool, LGPL-3.0; LICENSE.txt beside it is that grant.
+PkgTool.Core is LibOrbisPkg's command-line packaging tool, LGPL-3.0: LICENSE.txt, with GPL-3.0.txt, to which
+it refers. The program contains the .NET runtime, MIT: LICENSE-dotnet.txt, and NOTICES-dotnet.txt for what is in it.
 
 Built by orbsdk's scripts/build-pkgtool.sh for ${RID}, self-contained, from
   ${FORK} (https://github.com/orbis-ports/LibOrbisPkg)

@@ -74,7 +74,7 @@ cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/orba
 # --- libexec/liborbispkg: PkgTool.Core, built by orbsdk ------------------------------------------
 cp -R "$(dirname "${ORBSDK_PKGTOOL}")" "${STAGE}/libexec/liborbispkg"
 
-cp "${ORBSDK_ROOT}/toolchain/install.sh" "${STAGE}/install.sh"
+cp "${ORBSDK_ROOT}/toolchain/install.sh" "${ORBSDK_ROOT}/toolchain/LICENSES.md" "${STAGE}/"
 
 # --- the archive: sorted, owned by 0:0, dated by the commit ---------------------------------------
 EPOCH="$(git -C "${ORBSDK_ROOT}" log -1 --format=%ct 2>/dev/null || echo 0)"

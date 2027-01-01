@@ -39,3 +39,4 @@ provides: include/GLES2/gl2.h
 provides: include/GLES/gl.h
 provides: include/vulkan/vulkan_core.h
 provides: share/licenses/orbis-mesa/MIT
+provides: share/licenses/orbis-mesa/NOTICES

@@ -8,9 +8,10 @@ source: $ORBSDK_SDL2_SRC
 
 # The video backends compile against OrbisMesa's EGL headers.
 depends: orbis-mesa
-build: cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" -DCMAKE_TOOLCHAIN_FILE="$ORBSDK_TOOLCHAIN" -DCMAKE_BUILD_TYPE=Release
+build: CFLAGS="-ffile-prefix-map=$ORBSDK_SDL2_SRC=SDL2" cmake -G Ninja -S "$ORBSDK_SDL2_SRC/orbis" -B "$ORBSDK_WORK/orbsdk-sdl2" -DCMAKE_TOOLCHAIN_FILE="$ORBSDK_TOOLCHAIN" -DCMAKE_BUILD_TYPE=Release
 build: cmake --build "$ORBSDK_WORK/orbsdk-sdl2"
 build: cmake --install "$ORBSDK_WORK/orbsdk-sdl2" --prefix "$ORBSDK_PORTLIBS"
+build: python3 "$ORBSDK_ROOT/scripts/notices.py" "$ORBSDK_WORK/orbsdk-sdl2" "SDL2=$ORBSDK_SDL2_SRC" > "$ORBSDK_PORTLIBS/share/licenses/SDL2/NOTICES"
 
 # Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
 # against (ORB-58).
@@ -37,3 +38,4 @@ provides: include/SDL2/SDL.h
 provides: include/SDL2/SDL_config.h
 provides: include/SDL2/SDL_config_orbis.h
 provides: share/licenses/SDL2/LICENSE.txt
+provides: share/licenses/SDL2/NOTICES

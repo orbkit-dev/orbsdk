@@ -83,4 +83,6 @@ cmake -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -S "${ORBSDK_MESA_SRC}
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" -DORBIS_MESA_BUILD="${BUILD}" >"${PKGB}.log" 2>&1 \
   || { tail -20 "${PKGB}.log" >&2; die "the portlib package did not configure"; }
 cmake --install "${PKGB}" --prefix "${ORBSDK_PORTLIBS}" >>"${PKGB}.log" 2>&1 || { tail -20 "${PKGB}.log" >&2; die "install failed"; }
+python3 "${ORBSDK_ROOT}/scripts/notices.py" "${BUILD}" "mesa=${ORBSDK_MESA_SRC}" > "${ORBSDK_PORTLIBS}/share/licenses/orbis-mesa/NOTICES" \
+  || die "no notices"
 printf 'ok       %s libvulkan_radeon.a, installed into %s\n' "$(du -h "${BUILD}/src/amd/vulkan/libvulkan_radeon.a" | cut -f1)" "${ORBSDK_PORTLIBS}"

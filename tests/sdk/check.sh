@@ -50,6 +50,28 @@ ROOT="${WORK}/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}"
 ! grep -rqs -- "${ORBSDK_ROOT}" "${ROOT}/bin" "${ROOT}/share" || die "the installed SDK names this checkout"
 printf 'ok       installs to %s\n' "${ROOT}"
 
+#    LICENSES.md names every library, and the texts that it names are there.
+for c in "" prospero/; do
+  for f in "${ROOT}/${c}"sysroot/usr/lib/*.[ao] "${ROOT}/${c}"portlibs/lib/*.a; do
+    n="$(basename "${f}" | sed 's/^libgallium-.*/libgallium-*.a/')"
+    grep -qF "\`${n}\`" "${ROOT}/LICENSES.md" || die "LICENSES.md does not name ${c}${n}"
+  done
+  while read -r d; do
+    [[ -n $(ls "${ROOT}/${c}${d}" 2>/dev/null) ]] || die "LICENSES.md names ${c}${d}, and no text is there"
+    [[ ${d} == */orbsdk || ${d} == */zlib || -s ${ROOT}/${c}${d}/NOTICES ]] || die "${c}${d} has no NOTICES"
+  done < <(grep -oE '(sysroot/usr|portlibs)/share/licenses/[A-Za-z0-9_-]+' "${ROOT}/LICENSES.md" | sort -u)
+done
+for f in LICENSE.txt GPL-3.0.txt LICENSE-dotnet.txt NOTICES-dotnet.txt NOTICE; do
+  [[ -s ${ROOT}/libexec/liborbispkg/${f} ]] || die "PkgTool.Core has no ${f}"
+done
+printf 'ok       the licence texts of every library are in the archive\n'
+
+#    No file names a directory of the computer that built it.
+named="$(find "${ROOT}" -path "${ROOT}/llvm" -prune -o -type f -print0 |
+  LC_ALL=C xargs -0 grep -laF -e "${HOME}/" -e "${ORBSDK_ROOT}" -e "${ORBSDK_CACHE}" -e "${ORBSDK_WORK}" -e "${HOME//\//_}_" || true)"
+[[ -z ${named} ]] || die "files with a path of this computer: $(head -5 <<<"${named}" | tr '\n' ' ')"
+printf 'ok       no file has a path of this computer\n'
+
 # 3. For both consoles, examples/hello from the installed root, with nothing set and the system's own shell tools
 #    first, then from this checkout in the same directory, because the ELF has the paths that it was compiled from.
 cp -R "${ORBSDK_ROOT}/examples/hello" "${WORK}/src"

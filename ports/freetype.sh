@@ -65,6 +65,7 @@ for f in LICENSE.TXT docs/FTL.TXT docs/GPLv2.TXT; do
   [[ -f ${SRC}/${f} ]] || die "${f} is not in the FreeType tree; the licence cannot be staged"
   cp "${SRC}/${f}" "${LIC}/$(basename "${f}")"
 done
+python3 "${ORBSDK_ROOT}/scripts/notices.py" "${BUILD}" "freetype=${SRC}" > "${LIC}/NOTICES" || die "no notices"
 
 # --- and check what was installed, not what was asked for -------------------------------------------
 

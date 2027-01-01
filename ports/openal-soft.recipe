@@ -25,3 +25,4 @@ provides: include/AL/al.h
 provides: include/AL/alc.h
 provides: share/licenses/openal-soft/COPYING
 provides: share/licenses/openal-soft/LICENSE-pffft
+provides: share/licenses/openal-soft/NOTICES

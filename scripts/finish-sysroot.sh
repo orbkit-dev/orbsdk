@@ -23,6 +23,10 @@ for a in "${OUT}"/usr/lib/*.a; do
   [[ ! -e ${a%.a}.so ]] || die "$(basename "${a%.a}").so would be linked in place of $(basename "${a}")"
 done
 
+for l in FreeBSD/NOTICES FreeBSD/COPYING-jemalloc LLVM/NOTICES LLVM/LICENSE-libcxx.TXT orbsdk/LICENSE; do
+  [[ -s ${OUT}/usr/share/licenses/${l} ]] || die "the sysroot has no usr/share/licenses/${l}; run scripts/build-sdk.sh"
+done
+
 bash "${ORBSDK_ROOT}/runtime/sce-module/build.sh" "${OUT}/sce_module" || die "sce_module does not build"
 
 # --- where each part is from ---
@@ -42,6 +46,7 @@ own="orbsdk (MIT or BSD-2-Clause, in each file)"
   row "usr/lib/libc.a, libm.a, libstdthreads.a" "FreeBSD stable/11 lib/libc, lib/msun and lib/libstdthreads, built by orbsdk (runtime/libc)" "BSD (in each file)"
   row "usr/lib/lib*.so (import stubs)" "generated from orbsdk's nids/" "BSD-2-Clause"
   row "usr/lib/crt1.o, crtlib.o, crttls.o, ldscripts, sce_module" "orbsdk" "${own}"
+  row "usr/share/licenses" "the licence texts and copyright notices of the libraries in usr/lib" "see each text"
   row "usr/lib/liborbis.a, liborbsdk-overrides.a, and the empty libdl.a, libpthread.a, librt.a" "orbsdk" "${own}"
 } > "${OUT}/NOTICE.md"
 for f in "${OUT}"/usr/lib/*; do

@@ -32,6 +32,8 @@ libc_dir = fb / 'lib/libc'
 c_args = [
   '-DINET6', '-D__DBINTERFACE_PRIVATE', '-D_ACL_PRIVATE', '-DPOSIX_MISTAKE',
   '-fexceptions',
+  # No path of this computer in an object, through __FILE__ or otherwise.
+  '-ffile-prefix-map=' + meson.project_build_root() + '=build', '-ffile-prefix-map=' + fb + '=freebsd',
   '-include', meson.current_source_dir() / 'include/orbsdk_libc.h',
   '-Wno-empty-body', '-Wno-string-plus-int', '-Wno-unused-const-variable',
   '-Wno-tautological-compare', '-Wno-unused-value', '-Wno-parentheses-equality',

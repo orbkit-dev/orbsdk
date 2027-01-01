@@ -12,6 +12,7 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
 
     orbsdk-0.1.0-macos-arm64/
       install.sh              fetches the LLVM
+      LICENSES.md             the licences of the libraries, and what to publish with a program (doc-53)
       bin/                    orbis-new (doc-12), orbis-clang and its config files, orbis-cmake,
                               orbis-pkg-config, orbis-elf, orbis.ini (doc-16)
       sysroot/                the assembled sysroot (ORB-11)
@@ -19,8 +20,8 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
                               examples/, tools/{orbis-new.sh,orbis-elf.py,orbis-nids.py,nids/,make-pkg.sh,gen-icon0.py,
                               deploy.sh,logs.sh}, nids/, scripts/env.sh,
                               llvm.lock, freebsd.lock, VERSION, LICENSE, .orbsdk-installed
-      libexec/liborbispkg/    PkgTool.Core built from orbsdk's LibOrbisPkg fork, with its LGPL-3.0
-                              LICENSE.txt and a NOTICE naming the fork and commit as the source
+      libexec/liborbispkg/    PkgTool.Core built from orbsdk's LibOrbisPkg fork, with the licence
+                              texts and a NOTICE naming the fork and commit as the source
                               (ORB-79.3.2). ⚠ Nothing in the archive comes from the predecessor SDK's
                               tree any more: create-fself, create-gp4 and readoelf went in ORB-26, the
                               two .prx modules in ORB-79.4, PkgTool.Core's copy in ORB-79.3.2.

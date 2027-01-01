@@ -21,3 +21,4 @@ resolves: SDL2_mixer_DIR
 provides: lib/libSDL2_mixer.a
 provides: lib/pkgconfig/SDL2_mixer.pc
 provides: include/SDL2/SDL_mixer.h
+provides: share/licenses/SDL2_mixer/NOTICES

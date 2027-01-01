@@ -27,3 +27,4 @@ cmake --install "${BUILD}" || die "install failed"
 
 LIC="${ORBSDK_PORTLIBS}/share/licenses/openal-soft"; mkdir -p "${LIC}"
 cp "${SRC}/COPYING" "${SRC}/LICENSE-pffft" "${LIC}/"
+python3 "${ORBSDK_ROOT}/scripts/notices.py" "${BUILD}" "openal-soft=${SRC}" > "${LIC}/NOTICES" || die "no notices"
