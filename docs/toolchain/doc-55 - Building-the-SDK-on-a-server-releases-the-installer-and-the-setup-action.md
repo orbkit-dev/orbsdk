@@ -4,8 +4,7 @@ title: 'Building the SDK on a server, releases, the installer and the setup acti
 type: guide
 created_date: '2027-01-01'
 ---
-**Status: on GitHub the build for Linux x86-64 passed on 2027-01-01. The install test after it has not passed there yet, and Linux ARM64
-and macOS have not run there.**
+**Status: release 1.0.0-rc1 was built by it on 2027-01-01, for all three hosts, with the install tests passed.**
 
 | file | what |
 |---|---|
@@ -19,12 +18,15 @@ failure can be repeated on a computer with Docker.
 
 ## When it runs
 
-By hand only, while the repository is private. GitHub's prices on 2027-01-01: a private repository of an organization on the free plan
-has 12 USD of runner time a month, and a minute costs 0.006 USD on Linux x86-64, 0.005 on Linux ARM64 and 0.062 on macOS. So a
-macOS build costs ten times as much. A public repository pays nothing for these runners. When the repository is public, add `push`
-to the workflow's triggers.
+- A push to `main`, for all three hosts, unless it changes only `docs/`, `assets/` or Markdown files. A newer push stops the build of an
+  older one.
+- A tag `v<version>`, which also makes the draft of a release.
+- By hand, for one host or for all.
 
-Such a runner has 2 or 3 processors, 7 or 8 GB of memory and 14 GB of disk.
+These runners cost nothing for a public repository. For a private one of an organization on the free plan, GitHub's prices on 2027-01-01
+were 0.006 USD a minute on Linux x86-64, 0.005 on Linux ARM64 and 0.062 on macOS, out of 12 USD a month.
+
+A private repository's runner has 2 or 3 processors, 7 or 8 GB of memory and 14 GB of disk.
 
 A build from nothing in the Linux image (ARM64, 4 processors of an M-series Mac) took 17 minutes and 14.4 GB: 7.5 for the checkouts,
 LLVM and the builds, 6.9 for nix. So the workflow removes the Android SDK from the runner first. That is enough: the first

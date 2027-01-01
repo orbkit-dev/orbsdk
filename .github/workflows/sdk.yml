@@ -1,9 +1,11 @@
 # The SDK's archive for the three hosts, built from nothing and tried on a clean computer. doc-55.
-# A tag v<version> also makes a draft of the release, which a person publishes. Otherwise by hand only while the repository is private: its minutes are limited then, and macOS counts ten times.
+# A tag v<version> also makes a draft of the release, which a person publishes. A push to main builds too, unless it changes only documents.
 name: sdk
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore: ["docs/**", "assets/**", "**.md"]
   workflow_dispatch:
     inputs:
       hosts:
