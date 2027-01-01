@@ -124,7 +124,7 @@ check_resolves() {
   { echo 'cmake_minimum_required(VERSION 3.16)'; echo 'project(orbsdk_portlib_resolve C)'
     echo "find_package($pkg CONFIG REQUIRED)"
     for v in "${vars[@]}"; do echo "message(STATUS \"portlib-resolve: $v=\${$v}\")"; done; } > "$d/CMakeLists.txt"
-  if ! cmake -S "$d" -B "$d/b" -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" </dev/null >"$d/log" 2>&1; then
+  if ! cmake -G Ninja -S "$d" -B "$d/b" -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" </dev/null >"$d/log" 2>&1; then
     err "$name: find_package($pkg CONFIG REQUIRED) does not configure against $PREFIX"
     grep -E 'CMake Error|orbsdk:|Could NOT find' "$d/log" | head -4 | sed 's/^/           /' >&2
     return 0

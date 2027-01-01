@@ -72,14 +72,14 @@ printf 'ok       settings go through orbis_env_get\n'
 # 5. The direct-memory pool's block list, on the host: alignment, partial unmaps, reused memory that is zero, and no two live
 #    ranges that overlap.
 "${HOST_CXX:-c++}" -std=c++17 -O1 -I "${LF}/test/shim" -I "${ORBSDK_ROOT}/runtime/include" \
-  -I "${ORBSDK_ROOT}/sysroot/headers" \
+  -idirafter "${ORBSDK_ROOT}/sysroot/headers" \
   "${LF}/test/mmap_pool_host.cpp" -o "${WORK}/mmap_pool_host" \
   || die "mmap_pool_host.cpp did not compile for the host"
 "${WORK}/mmap_pool_host" > "${WORK}/mmap_pool_host.log" 2>&1 \
   || { grep -E "^FAIL" "${WORK}/mmap_pool_host.log" | head -5 >&2; die "the direct-memory pool broke an invariant; the whole log is ${WORK}/mmap_pool_host.log"; }
 printf 'ok       the direct-memory pool holds its invariants on the host\n'
 LO="${ORBSDK_ROOT}/runtime/liborbis"
-"${HOST_CC:-cc}" -O1 -I "${LO}/include" -I "${ORBSDK_ROOT}/runtime/include" -I "${ORBSDK_ROOT}/sysroot/headers" "${LO}/test/jit_host.c" -o "${WORK}/jit_host" \
+"${HOST_CC:-cc}" -O1 -I "${LO}/include" -I "${ORBSDK_ROOT}/runtime/include" -idirafter "${ORBSDK_ROOT}/sysroot/headers" "${LO}/test/jit_host.c" -o "${WORK}/jit_host" \
   && "${WORK}/jit_host" >/dev/null || die "the executable-memory allocator broke an invariant"
 printf 'ok       the executable-memory allocator holds its invariants on the host\n'
 
@@ -122,7 +122,7 @@ printf 'ok       std::filesystem in libc++.a does not use openat or unlinkat\n'
 #     and still give the program libc's enosys entry.
 for s in fchmodat utimensat; do
   "${ORBSDK_LLVM_BIN}/llvm-nm" --defined-only -g "${SR}/usr/lib/liborbsdk-overrides.a" 2>/dev/null \
-    | awk '$2 ~ /^[TDBR]$/ {print $3}' | grep -qx "${s}" \
+    | awk '$2 ~ /^[TDBR]$/ {print $3}' | grep -x "${s}" >/dev/null \
     || die "liborbsdk-overrides.a does not define ${s}; std::filesystem's permissions()/last_write_time() get libc's ENOSYS stub (ORB-82)"
 done
 printf 'ok       liborbsdk-overrides.a defines fchmodat and utimensat\n'

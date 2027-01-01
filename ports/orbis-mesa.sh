@@ -50,7 +50,7 @@ printf 'tree     %s (%s)\n' "${ORBSDK_MESA_SRC}" "$(git -C "${ORBSDK_MESA_SRC}" 
 printf 'build    %s\n' "${BUILD}"
 
 # --- configure: mesa-ps's own options ------------------------------------------------
-BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" sysroot | shasum -a 256 | cut -c1-40)"
+BUILD_ID="$(printf 'orbsdk-%s-%s' "$(git -C "${ORBSDK_MESA_SRC}" rev-parse HEAD)" sysroot | orbsdk_sha256 | cut -c1-40)"
 # meson --reconfigure keeps the link arguments of the cross file it was set up with; a changed cross
 # file needs --wipe.
 SETUP=()
@@ -59,6 +59,9 @@ if [[ -f ${BUILD}/build.ninja ]]; then
     SETUP=(--reconfigure); else SETUP=(--wipe); fi
 fi
 
+# Meson names a source by its path from the build directory. In the objects it is mesa/..., wherever the two directories are.
+FROM="$(python3 -c 'import os, sys; print(os.path.relpath(*map(os.path.realpath, sys.argv[1:])))' "${ORBSDK_MESA_SRC}" "${BUILD}")"
+MAP="-ffile-prefix-map=${FROM}/=mesa/"
 ( cd "${ORBSDK_MESA_SRC}" && nix develop "${ORBSDK_NIXPKGS}#mesa" --command env ORBSDK_PORTLIBS="${CROSS}" \
   meson setup "${BUILD}" ${SETUP[@]+"${SETUP[@]}"} --cross-file "${CROSSFILE}" \
     -Ddefault_library=static -Dwrap_mode=nodownload \
@@ -68,7 +71,7 @@ fi
     -Degl=enabled -Dglx=disabled -Dgbm=disabled -Dglvnd=disabled \
     -Dvideo-codecs= -Dllvm=disabled -Dxmlconfig=disabled -Dbuildtype=release \
     -Dplatforms=console -Dzlib=enabled -Dshader-cache=enabled -Dforce_fallback_for=zlib \
-    "-Dradv-build-id=${BUILD_ID}" ) || die "meson setup failed"
+    "-Dc_args=${MAP}" "-Dcpp_args=${MAP}" "-Dradv-build-id=${BUILD_ID}" ) || die "meson setup failed"
 cp "${CROSSFILE}" "${BUILD}/.orbsdk-cross.ini"; cp "${COMMONCFG}" "${BUILD}/.orbsdk-common.cfg"
 
 # --- build -------------------------------------------------------------------------

@@ -564,7 +564,7 @@ grep -q 'initial-exec model.*bad' "${W}/ie.log" || die "the refusal does not nam
 (( s_fs < p_fs )) || die "the module still has ${s_fs} %fs: accesses, no fewer than the -pie control's ${p_fs}"
 # Every surviving %fs: must be a read of the thread pointer itself, %fs:0x0. A nonzero immediate
 # there is a local-exec offset baked in by the static link, which is the defect.
-if "${NM%nm}objdump" -d "${W}/mod.elf" | grep -o '%fs:0x[0-9a-f]*' | grep -qv '%fs:0x0$'; then
+if "${NM%nm}objdump" -d "${W}/mod.elf" | grep -o '%fs:0x[0-9a-f]*' | grep -v '%fs:0x0$' >/dev/null; then
   die "the module has a %fs: access with a nonzero immediate offset, which is local-exec"
 fi
 # ⚠ AND -Bsymbolic MUST STILL BE THERE. A plain -shared link makes every symbol preemptible, which on
@@ -622,8 +622,9 @@ mkdir "${W}/ref"
 for n in exe mod; do gzip -dc "${ORBSDK_ROOT}/tests/orbis-elf/ref/${n}.elf.gz" > "${W}/ref/${n}.elf" || die "ref/${n}.elf.gz"; done
 ELF build "${W}/ref/exe.elf" --oelf "${W}/ref/exe.oelf" --eboot "${W}/ref/eboot.bin" >/dev/null
 ELF build "${W}/ref/mod.elf" --oelf "${W}/ref/mod.oelf" --prx "${W}/ref/mod.prx" >/dev/null
-( cd "${W}/ref" && shasum -a 256 -c "${ORBSDK_ROOT}/tests/orbis-elf/ref/SHA256SUMS" ) > "${W}/ref/log" 2>&1 \
-  || die "the output for a frozen image changed: $(grep FAILED "${W}/ref/log" | tr '\n' ' ')"
+while read -r sum f; do
+  [[ $(orbsdk_sha256 "${W}/ref/${f}") == "${sum}" ]] || die "the output for a frozen image changed: ${f}"
+done < "${ORBSDK_ROOT}/tests/orbis-elf/ref/SHA256SUMS"
 printf 'ok       the .oelf and SELF of two frozen images are byte for byte what they were\n'
 
 # --- the package's param.sfo: the enter button of the system's dialogs is the console's (doc-37) ----

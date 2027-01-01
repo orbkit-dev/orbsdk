@@ -10,6 +10,7 @@
 //
 // The production file is included rather than linked: the block list lives in an anonymous namespace,
 // which is exactly right for the console and means a test must be in the same translation unit.
+#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

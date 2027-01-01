@@ -1,0 +1,2 @@
+LIBXML2_2.4.30 { global: xml*; local: *; };
+LIBXML2_2.6.0 { global: xmlReadMemory; } LIBXML2_2.4.30;

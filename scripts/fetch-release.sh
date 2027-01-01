@@ -23,25 +23,22 @@ else
   URL="$(sed -n 's/^upstream: *//p' "${RECIPE}")"; SHA256="$(sed -n 's/^upstream-sha256: *//p' "${RECIPE}")"
 fi
 [[ -n ${URL} && ${#SHA256} -eq 64 ]] || incomplete "$1 has no address or hash"
-if   command -v sha256sum >/dev/null; then sha256() { sha256sum "$1" | cut -d' ' -f1; }
-elif command -v shasum    >/dev/null; then sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
-else incomplete "neither sha256sum nor shasum is available; cannot verify a download"; fi
 
 FILE="${URL##*/}"; SRC="${ORBSDK_CACHE}/src/${FILE%.tar.*}"; DL="${ORBSDK_CACHE}/downloads/${FILE}"
 [[ $# -eq 1 ]] || { SRC="${ORBSDK_CACHE}/src/$1"; DL="${ORBSDK_CACHE}/downloads/$1-${FILE}"; }
 [[ ! -d ${SRC} ]] || { printf '%s\n' "${SRC}"; exit 0; }
 mkdir -p "${ORBSDK_CACHE}/downloads" "${ORBSDK_CACHE}/src"
 stage="$(mktemp -d "${ORBSDK_CACHE}/src/.$1.XXXXXX")"; trap 'rm -rf "${stage}"' EXIT
-if [[ ! -f ${DL} || $(sha256 "${DL}") != "${SHA256}" ]]; then
+if [[ ! -f ${DL} || $(orbsdk_sha256 "${DL}") != "${SHA256}" ]]; then
   printf 'fetch    %s\n' "${URL}" >&2
   curl --fail --silent --show-error --location --retry 3 --output "${stage}/${FILE}" "${URL}" || die "cannot download ${URL}"
-  got="$(sha256 "${stage}/${FILE}")"
+  got="$(orbsdk_sha256 "${stage}/${FILE}")"
   [[ ${got} == "${SHA256}" ]] || die "${URL} has the hash ${got}, and not ${SHA256}"
   mv "${stage}/${FILE}" "${DL}"
 fi
 mkdir "${stage}/tree"; tar -xf "${DL}" -C "${stage}/tree"
 top="$(find "${stage}/tree" -mindepth 1 -maxdepth 1)"
-[[ -d ${top} ]] || die "${FILE} has more than one top-level entry"
+[[ -d ${top} ]] || top="${stage}/tree"   # an archive without a directory of its own
 # Two builds at once may both get here; the first one's directory is as good.
 mv "${top}" "${SRC}" 2>/dev/null || [[ -d ${SRC} ]] || die "cannot make ${SRC}"
 printf '%s\n' "${SRC}"

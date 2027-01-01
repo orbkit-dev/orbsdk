@@ -28,6 +28,7 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
       portlibs/               Mesa, SDL2 and zlib built on this sysroot (decision-17)
       prospero/               the PlayStation 5's bin/ (prospero-clang, prospero-cmake, ...), sysroot/ and portlibs/,
                               as in the build directory (decision-29)
+      libexec/llvm/           Linux only: libxml2.so.2 for a system that has none (doc-54)
       llvm/                   after install.sh: the pinned release
 
 `share/orbsdk/.orbsdk-installed` is how `scripts/env.sh` and `cmake/orbsdk.cmake` know they are in an
@@ -84,5 +85,5 @@ stage differ in 0 bytes (measured in ORB-79.3.2). The difference is the `.gp4`'s
 ## Not done yet
 
 decision-14 ends here in principle: this is the first thing somebody else would download. The archive is
-built and checked locally, on one host (macos-arm64). CI, the other hosts and a setup action wrap
+built and checked locally, on macOS and on Linux (doc-54). CI and a setup action wrap
 `package-sdk.sh` and `tests/sdk/check.sh` when a release needs them.

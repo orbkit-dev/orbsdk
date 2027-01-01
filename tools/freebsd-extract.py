@@ -141,8 +141,8 @@ LIBC_DIRS = [
     "lib/libc/string", "lib/libc/uuid", "lib/libc/capability", "contrib/libc-pwcache",
     "lib/libmd", "sys/libkern", "sys/kern",
 ]
-# Sources lib/libc/Makefile generates rather than finds. The name-service parser is run through
-# yacc and lex by the meson build; the others are links or copies of a file under another name, and
+# Sources lib/libc/Makefile generates rather than finds. runtime/libc/nss has the name-service parser, made by
+# yacc and lex beforehand; the others are links or copies of a file under another name, and
 # the meson build compiles the original.
 GENERATED = {"nslexer.c": "lib/libc/net/nslexer.l", "nsparser.c": "lib/libc/net/nsparser.y",
              "C99_Exit.c": "lib/libc/stdlib/_Exit.c", "subr_acl_nfs4.c": "sys/kern/subr_acl_nfs4.c"}

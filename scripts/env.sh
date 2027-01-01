@@ -135,6 +135,10 @@ ORBSDK_PKGTOOL="${ORBSDK_BUILD}/libexec/liborbispkg/PkgTool.Core"
 ORBSDK_TOOLCHAIN="${ORBSDK_ROOT}/cmake/orbsdk.cmake"
 (( ORBSDK_INSTALLED )) && ORBSDK_TOOLCHAIN="${ORBIS_SDK}/share/orbsdk/cmake/orbsdk.cmake"
 
+# The sha256 of a file, or of the input. macOS has shasum, a small Linux has sha256sum only.
+if command -v sha256sum >/dev/null 2>&1; then orbsdk_sha256() { sha256sum "$@" | cut -d' ' -f1; }
+else orbsdk_sha256() { shasum -a 256 "$@" | cut -d' ' -f1; }; fi
+
 # The comment at the top of a script, without its licence lines, is the script's help.
 orbsdk_usage() { # orbsdk_usage <script>
   awk 'NR==1 && /^#!/ {next} !/^#/ {exit} /Copyright|SPDX/ {next} {sub(/^# ?/, ""); if (seen || NF) {print; seen=1}}' "$1"

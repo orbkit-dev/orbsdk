@@ -26,7 +26,7 @@ die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 VERSION="$(tr -d '[:space:]' < "${ORBSDK_ROOT}/VERSION")"
 TARBALL="${ORBSDK_BUILD}/dist/orbsdk-${VERSION}-${ORBSDK_HOSTARCH}.tar.zst"
 WORK="${ORBSDK_WORK}/orbsdk-sdk-check"; rm -rf "${WORK}"; mkdir -p "${WORK}"
-treehash() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -c1-16); }
+treehash() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do printf '%s ' "${f}"; orbsdk_sha256 "${f}"; done | orbsdk_sha256 | cut -c1-16); }
 
 # 1. The same inputs give the same sysroot and the same archive.
 build_all() { "${ORBSDK_ROOT}/scripts/build-sdk.sh" >/dev/null; }
@@ -38,9 +38,9 @@ if (( REBUILD )); then
   printf 'ok       two builds give the same sysroot (%s)\n' "${first}"
 fi
 "${ORBSDK_ROOT}/scripts/package-sdk.sh" >/dev/null || die "package-sdk.sh failed"
-a="$(shasum -a 256 "${TARBALL}" | cut -c1-16)"
+a="$(orbsdk_sha256 "${TARBALL}" | cut -c1-16)"
 "${ORBSDK_ROOT}/scripts/package-sdk.sh" >/dev/null || die "package-sdk.sh failed"
-[[ $(shasum -a 256 "${TARBALL}" | cut -c1-16) == "${a}" ]] || die "two packagings gave different archives"
+[[ $(orbsdk_sha256 "${TARBALL}" | cut -c1-16) == "${a}" ]] || die "two packagings gave different archives"
 printf 'ok       %s is reproducible (%s)\n' "$(basename "${TARBALL}")" "${a}"
 
 # 2. It installs.
@@ -71,6 +71,12 @@ named="$(find "${ROOT}" -path "${ROOT}/llvm" -prune -o -type f -print0 |
   LC_ALL=C xargs -0 grep -laF -e "${HOME}/" -e "${ORBSDK_ROOT}" -e "${ORBSDK_CACHE}" -e "${ORBSDK_WORK}" -e "${HOME//\//_}_" || true)"
 [[ -z ${named} ]] || die "files with a path of this computer: $(head -5 <<<"${named}" | tr '\n' ' ')"
 printf 'ok       no file has a path of this computer\n'
+
+#    PkgTool.Core needs only what every system has.
+if [[ $(uname -s) == Darwin ]]; then needs="$(otool -L "${ROOT}/libexec/liborbispkg/PkgTool.Core" | sed 1d | grep -vE '^[[:space:]]*(/usr/lib/|/System/)' || true)"
+else needs="$(ldd "${ROOT}/libexec/liborbispkg/PkgTool.Core" | grep -E 'not found|=> /(nix|home|usr/local)/' || true)"; fi
+[[ -z ${needs} ]] || die "PkgTool.Core needs ${needs}"
+printf 'ok       PkgTool.Core needs only libraries of the system\n'
 
 # 3. For both consoles, examples/hello from the installed root, with nothing set and the system's own shell tools
 #    first, then from this checkout in the same directory, because the ELF has the paths that it was compiled from.

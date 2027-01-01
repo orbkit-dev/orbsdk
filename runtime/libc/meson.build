@@ -96,8 +96,6 @@ plain = []
 patched_parts = []
 gdtoa = []
 special = {}
-yacc_src = ''
-lex_src = ''
 foreach l : fs.read('sources.txt').split('\n')
   if l == '' or l.startswith('#')
     continue
@@ -106,10 +104,8 @@ foreach l : fs.read('sources.txt').split('\n')
     # A patched copy lives in the build tree; its quoted includes still name its own directory.
     patched_parts += static_library('libc-patched-' + fs.stem(l), patched[l],
       include_directories: [include_directories(fs.parent(fb / l)), incs], c_args: c_args)
-  elif l.endswith('.y')
-    yacc_src = fb / l
-  elif l.endswith('.l')
-    lex_src = fb / l
+  elif l.endswith('.y') or l.endswith('.l')
+    continue                 # nss/ has what they generate
   elif l.startswith('contrib/gdtoa/')
     gdtoa += fb / l          # gdtoa/Makefile.inc: CFLAGS.gdtoa_*+=-fno-strict-aliasing
   elif l == 'contrib/tzcode/stdtime/localtime.c'
@@ -119,20 +115,10 @@ foreach l : fs.read('sources.txt').split('\n')
   endif
 endforeach
 
-# The name-service switch parser: net/Makefile.inc runs yacc -p_nsyy and lex -P_nsyy.
-bison = find_program('bison', 'yacc')
-flex = find_program('flex', 'lex')
-nsparser = custom_target('nsparser',
-  input: yacc_src, output: ['nsparser.c', 'nsparser.h'],
-  command: [bison, '-y', '-d', '-p', '_nsyy', '-o', '@OUTPUT0@', '@INPUT@'])
-nslexer = custom_target('nslexer',
-  input: lex_src, output: 'nslexer.c',
-  command: [flex, '-P_nsyy', '-o', '@OUTPUT@', '@INPUT@'])
-
 parts = [
   static_library('libc-gdtoa', gdtoa, include_directories: incs,
                  c_args: c_args + ['-fno-strict-aliasing']),
-  static_library('libc-nss', [nsparser, nslexer], include_directories: incs,
+  static_library('libc-nss', ['nss/nsparser.c', 'nss/nslexer.c'], include_directories: incs,
                  c_args: c_args + ['-DYY_BUF_SIZE=1024']),
 ]
 foreach name, s : special

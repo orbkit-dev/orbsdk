@@ -74,6 +74,17 @@ cp "${ORBSDK_ROOT}/llvm.lock" "${ORBSDK_ROOT}/freebsd.lock" "${ORBSDK_ROOT}/orba
 # --- libexec/liborbispkg: PkgTool.Core, built by orbsdk ------------------------------------------
 cp -R "$(dirname "${ORBSDK_PKGTOOL}")" "${STAGE}/libexec/liborbispkg"
 
+# --- libexec/llvm: a library that the official LLVM for Linux needs and newer systems do not have. doc-54 -------
+if [[ ${ORBSDK_HOSTARCH} == linux-* ]]; then
+  mkdir "${STAGE}/libexec/llvm"
+  "${ORBSDK_LLVM_BIN}/clang" -O1 -fPIC -shared -nostdlib -fuse-ld=lld -Wl,-soname,libxml2.so.2 -Wl,--build-id=none \
+    "-Wl,--version-script=${ORBSDK_ROOT}/toolchain/libxml2.map" "${ORBSDK_ROOT}/toolchain/libxml2.c" -o "${STAGE}/libexec/llvm/libxml2.so.2" \
+    || die "libxml2.so.2 was not built"
+  asks() { "${ORBSDK_LLVM_BIN}/llvm-nm" -D "$1" "$2" | grep -oE 'xml[A-Za-z]+@+LIBXML2_[0-9.]+' | sed 's/@@*/@/' | LC_ALL=C sort; }
+  [[ "$(asks --undefined-only "${ORBSDK_LLVM_BIN}/ld.lld")" == "$(asks --defined-only "${STAGE}/libexec/llvm/libxml2.so.2")" ]] \
+    || die "toolchain/libxml2.c has not exactly what ld.lld asks for"
+fi
+
 cp "${ORBSDK_ROOT}/toolchain/install.sh" "${ORBSDK_ROOT}/toolchain/LICENSES.md" "${STAGE}/"
 
 # --- the archive: sorted, owned by 0:0, dated by the commit ---------------------------------------

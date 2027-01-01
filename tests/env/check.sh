@@ -40,6 +40,8 @@ got="$(sed -n 's/^ORBSDK_ROOT=//p' <<<"${bash_out}")"
 [[ ${got} == "${ROOT}" ]] || die "under bash ORBSDK_ROOT is ${got}, this checkout is ${ROOT}"
 for s in zsh sh; do
   if ! command -v "${s}" >/dev/null; then note "no ${s} on this host; not compared"; continue; fi
+  # Where sh is dash, section 2 has it.
+  if [[ ${s} == sh && -z $(sh -c 'printf %s "${BASH_VERSION:-}"') ]]; then note "sh is not bash on this host; not compared"; continue; fi
   other="$(dump "${s}" "${ENVSH}")"
   if [[ ${other} == "${bash_out}" ]]; then ok "${s} agrees with bash on all ${#VARS[@]} paths"
   else

@@ -13,9 +13,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
 [[ $# -eq 0 ]] || { sed -n '7p' "$0" >&2; exit 2; }
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
-if   command -v sha256sum >/dev/null; then sha256() { sha256sum "$1" | cut -d' ' -f1; }
-elif command -v shasum    >/dev/null; then sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
-else incomplete "neither sha256sum nor shasum is available"; fi
 
 # An installed SDK has them beside runtime/x11.
 (( ! ORBSDK_INSTALLED )) || exit 0
@@ -26,9 +23,9 @@ W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 mkdir -p "${DOWNLOADS}" "${W}/src" "${W}/x11/include" "${W}/x11/licenses"
 while read -r _ url want; do
   f="${DOWNLOADS}/$(basename "${url}")"
-  if [[ ! -f ${f} || $(sha256 "${f}") != "${want}" ]]; then
+  if [[ ! -f ${f} || $(orbsdk_sha256 "${f}") != "${want}" ]]; then
     curl --fail --silent --show-error --location --retry 3 --output "${f}.part" "${url}" || die "cannot download ${url}"
-    [[ $(sha256 "${f}.part") == "${want}" ]] || die "${url} does not have the checksum in x11.lock"
+    [[ $(orbsdk_sha256 "${f}.part") == "${want}" ]] || die "${url} does not have the checksum in x11.lock"
     mv "${f}.part" "${f}"
   fi
   tar -xf "${f}" -C "${W}/src"

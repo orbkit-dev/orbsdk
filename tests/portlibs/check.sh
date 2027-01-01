@@ -34,7 +34,7 @@ printf 'ok       no portlib defines a C11 thread function\n'
 W="$(mktemp -d)"; trap 'rm -rf "${W}"' EXIT
 mkdir -p "${W}/prefix/share/orbsdk/portlibs" "${W}/src"
 printf 'cmake_minimum_required(VERSION 3.16)\nproject(stamp_probe C)\n' > "${W}/src/CMakeLists.txt"
-probe() { rm -rf "${W}/b"; cmake -S "${W}/src" -B "${W}/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" -DORBSDK_PORTLIBS="${W}/prefix" >"${W}/log" 2>&1; }
+probe() { rm -rf "${W}/b"; cmake -G Ninja -S "${W}/src" -B "${W}/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.cmake" -DORBSDK_PORTLIBS="${W}/prefix" >"${W}/log" 2>&1; }
 stamp() { printf '%s\ntarget: %s\n' "$1" "${ORBSDK_TARGET}" > "${W}/prefix/share/orbsdk/portlibs/probe.abi"; }
 stamp "$(head -1 "${ORBSDK_SYSROOT}/.orbsdk-abi")"
 probe || { tail -5 "${W}/log" >&2; die "a portlib with this sysroot's ABI stops the configure"; }
@@ -95,7 +95,7 @@ cmake -G Ninja -S "${W}/ft" -B "${W}/ft/b" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT
 # Both must be complete: an unresolved inflate means zlib did not come along.
 for p in "${W}/ft/b/ft_probe" "${W}/ft/pc-probe"; do
   [[ -s ${p} ]] || die "$(basename "${p}") was not produced"
-  ! "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${p}" | grep -q inflate \
+  ! "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${p}" | grep inflate >/dev/null \
     || die "$(basename "${p}") leaves inflate undefined; zlib did not travel with freetype"
 done
 # ⚠ And the sysroot must hold none of it: the headers were in usr/include/freetype and ft2build.h, and
@@ -174,7 +174,7 @@ own=(-G Ninja -S "${W}/own" -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_ROOT}/cmake/orbsdk.
 if cmake "${own[@]}" -B "${W}/own/without" >"${W}/own.log" 2>&1; then die "the library of a program's own prefix is found without the prefix"; fi
 { cmake "${own[@]}" -B "${W}/own/b" -DORBSDK_EXTRA_PREFIXES="${X}" && cmake --build "${W}/own/b"; } >"${W}/own.log" 2>&1 \
   || { tail -6 "${W}/own.log" >&2; die "a program's own prefix is not found"; }
-"${ORBSDK_LLVM_BIN}/llvm-nm" "$(find "${W}/own/b" -maxdepth 1 -name 'own_probe*' -type f | head -1)" | grep -q own_unnamed \
+"${ORBSDK_LLVM_BIN}/llvm-nm" "$(find "${W}/own/b" -maxdepth 1 -name 'own_probe*' -type f | head -1)" | grep own_unnamed >/dev/null \
   || die "WHOLE_ARCHIVE left out an object"
 printf 'ok       a program finds the libraries of its own prefix, and links a whole archive\n'
 

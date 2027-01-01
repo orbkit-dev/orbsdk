@@ -106,7 +106,7 @@ NONE_OBJ="${WORK}/none.c.o"
 relocs="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -cE '_UTF8_(mbrtowc|mbsinit|mbsnrtowcs|wcrtomb|wcsnrtombs)$' || true)"
 # Ten: five converters in __xlocale_global_ctype and five in __xlocale_C_ctype.
 [[ ${relocs} == 10 ]] || die "none.c installs ${relocs} UTF-8 converters, expected 10 — the C locale is not UTF-8 (ORB-61)"
-"${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -qE '_none_(wcrtomb|mbrtowc)$' \
+"${ORBSDK_LLVM_BIN}/llvm-objdump" -r "${NONE_OBJ}" | grep -E '_none_(wcrtomb|mbrtowc)$' >/dev/null \
   && die "none.c still installs a single-byte converter somewhere; UTF-8 must be the only one"
 data="$("${ORBSDK_LLVM_BIN}/llvm-objdump" -s -j .data "${NONE_OBJ}" | awk '$1 == "0000" && !f {print $2, $3; f = 1}')"
 [[ ${data} == "04000000 80000000" ]] \

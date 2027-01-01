@@ -62,7 +62,7 @@ rm -f "${SRC}/retroarch_orbis.elf"
 
 ELF="${SRC}/retroarch_orbis.elf"
 [[ -s ${ELF} ]] || die "no ${ELF}"
-! "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${ELF}" | grep -q '_ZNSt3__1' || die "std:: symbols are undefined in the executable"
+! "${ORBSDK_LLVM_BIN}/llvm-nm" --undefined-only "${ELF}" | grep '_ZNSt3__1' >/dev/null || die "std:: symbols are undefined in the executable"
 printf 'ok       %s (%s)\n' "${ELF}" "$(du -h "${ELF}" | cut -f1)"
 PKG="$(ls -1 "${SRC}"/IV0000-"${TITLE_ID}"_00-*.pkg 2>/dev/null | head -1)"
 [[ -s ${PKG} && ${PKG} -nt ${ELF} ]] || die "no package for ${TITLE_ID} newer than the executable"

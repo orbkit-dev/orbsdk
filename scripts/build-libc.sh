@@ -85,7 +85,7 @@ if (( ! DEBUG )); then
   LICENCES="${ORBSDK_SYSROOT}/usr/share/licenses/FreeBSD"
   mkdir -p "${LICENCES}"
   cp "${ORBSDK_FREEBSD}/contrib/jemalloc/COPYING" "${LICENCES}/COPYING-jemalloc"
-  python3 "${ORBSDK_ROOT}/scripts/notices.py" "${OUT}" "build=${OUT}" "freebsd=${ORBSDK_FREEBSD}" > "${LICENCES}/NOTICES" \
+  python3 "${ORBSDK_ROOT}/scripts/notices.py" "${OUT}" "build=${OUT}" "nss=${ORBSDK_ROOT}/runtime/libc/nss" "freebsd=${ORBSDK_FREEBSD}" > "${LICENCES}/NOTICES" \
     || die "no notices of the C library"
 fi
 printf 'ok       %s: %s objects\n' "${OUT}/libc.a" "$("${ORBSDK_LLVM_BIN}/llvm-ar" t "${OUT}/libc.a" | wc -l | tr -d ' ')"

@@ -21,6 +21,8 @@ case "$(uname -s)/$(uname -m)" in
   Linux/aarch64|Linux/arm64) HOST=linux-arm64 ;;
   *) printf 'INCOMPLETE  no LLVM release pinned for %s\n' "$(uname -sm)" >&2; exit 4 ;;
 esac
+if command -v sha256sum >/dev/null 2>&1; then sha256() { sha256sum "$1" | cut -d' ' -f1; }
+else sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }; fi
 # value of KEY at top level, or inside [SECTION]
 lock() { awk -v s="$2" -v k="$1" '/^\[/{cur=$0; gsub(/[][]/,"",cur); next}
   (s=="" && cur=="" || cur==s) && $1==k":" {sub(/^[^:]*: */,""); print; exit}' "${LOCK}"; }
@@ -41,7 +43,7 @@ else
     DL="${ROOT}/${FILE}"
     curl --fail --location --retry 3 -o "${DL}" "https://github.com/llvm/llvm-project/releases/download/${TAG}/${FILE}" \
       || die "download of ${FILE} failed"
-    [[ $(shasum -a 256 "${DL}" | cut -d' ' -f1) == "${SUM}" ]] || die "${FILE} does not match llvm.lock's sha256"
+    [[ $(sha256 "${DL}") == "${SUM}" ]] || die "${FILE} does not match llvm.lock's sha256"
     mkdir -p "${ROOT}/llvm.part"
     tar -xf "${DL}" -C "${ROOT}/llvm.part" --strip-components=1 || die "could not unpack ${FILE}"
     rm -f "${DL}"
@@ -50,6 +52,12 @@ else
   [[ -x ${ROOT}/llvm.part/bin/clang ]] || die "the LLVM at ${ROOT}/llvm.part has no bin/clang"
   mv "${ROOT}/llvm.part" "${ROOT}/llvm"
 fi
+
+# The linker for Linux wants libxml2.so.2, which newer systems do not have. Ours is used where the system has none. doc-54.
+if [[ ${HOST} == linux-* ]] && ! "${ROOT}/llvm/bin/ld.lld" --version >/dev/null 2>&1; then
+  cp "${ROOT}/libexec/llvm/libxml2.so.2" "${ROOT}/llvm/lib/"
+fi
+"${ROOT}/llvm/bin/ld.lld" --version >/dev/null || die "the linker does not run"
 
 for c in bin/orbis-clang prospero/bin/prospero-clang; do "${ROOT}/${c}" --version >/dev/null || die "${c} does not run"; done
 printf 'ok       orbsdk %s at %s\n' "$(cat "${ROOT}/share/orbsdk/VERSION")" "${ROOT}"

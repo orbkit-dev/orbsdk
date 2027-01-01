@@ -36,24 +36,18 @@ head="$(git -C "${SRC}" rev-parse HEAD 2>/dev/null || true)"
 [[ -z "$(git -C "${SRC}" status --porcelain --untracked-files=no)" ]] \
   || die "${SRC} has uncommitted changes, so what gets built is not the pinned commit"
 
-case "$(uname -s)/$(uname -m)" in
-  Darwin/arm64)              RID=osx-arm64 ;;
-  Darwin/x86_64)             RID=osx-x64 ;;
-  Linux/x86_64)              RID=linux-x64 ;;
-  Linux/aarch64|Linux/arm64) RID=linux-arm64 ;;
-  *) incomplete "no .NET runtime identifier for $(uname -s)/$(uname -m)" ;;
+# Microsoft's .NET SDK, and not nixpkgs': a program from that one loads libraries from /nix, which other computers do not have.
+DOTNET_VERSION=10.0.404
+case "${ORBSDK_HOSTARCH}" in
+  macos-arm64) RID=osx-arm64;   SHA256=acf7ebe726a030fa3d2bd03b06196971bd9ef123c579b9345d380bc0ef0d4e44 ;;
+  linux-x64)   RID=linux-x64;   SHA256=c0610757a818fde4b960d27a0ac421f273068a05dc5ec7abafc01dbf84e9cb4d ;;
+  linux-arm64) RID=linux-arm64; SHA256=dcc820a4277ab6bb3f648c609d86f2a7912ba9a3d166545e7b95dff419c12f0f ;;
+  *) incomplete "no .NET SDK is pinned for $(uname -s)/$(uname -m)" ;;
 esac
-
-# .NET 10 is an LTS release. A dotnet already on PATH is used only if it has a 10.x SDK; otherwise
-# nix supplies one, the way Mesa's host build tools come from nixpkgs.
-DOTNET=()
-if command -v dotnet >/dev/null && dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
-  DOTNET=(dotnet)
-elif command -v nix >/dev/null; then
-  DOTNET=(nix shell "${ORBSDK_NIXPKGS}#dotnet-sdk_10" --command dotnet)
-else
-  incomplete "no .NET 10 SDK: install one, or install nix (orbsdk takes it from nixpkgs#dotnet-sdk_10)"
-fi
+RUNTIME="$("${ORBSDK_ROOT}/scripts/fetch-release.sh" "dotnet-sdk-${DOTNET_VERSION}-${RID}" \
+  "https://builds.dotnet.microsoft.com/dotnet/Sdk/${DOTNET_VERSION}/dotnet-sdk-${DOTNET_VERSION}-${RID}.tar.gz" "${SHA256}")" || exit $?
+# .NET stops without ICU, which a small Linux does not have: the SDK gets the variable, and the program the option.
+export DOTNET_ROOT="${RUNTIME}" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 
 printf 'tree     %s (%s)\n' "${SRC}" "${PIN:0:12}"
 printf 'target   %s\n' "${RID}"
@@ -61,16 +55,15 @@ rm -rf "${WORK}" "${OUT}"
 mkdir -p "${WORK}" "${OUT}"
 # --artifacts-path keeps obj/ and bin/ out of the fork's checkout.
 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
-  "${DOTNET[@]}" publish "${SRC}/PkgTool.Core/PkgTool.Core.csproj" -c Release -r "${RID}" \
-    --self-contained true -p:PublishSingleFile=true -p:DebugType=none --artifacts-path "${WORK}" -o "${WORK}/publish" \
+  "${RUNTIME}/dotnet" publish "${SRC}/PkgTool.Core/PkgTool.Core.csproj" -c Release -r "${RID}" \
+    --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:InvariantGlobalization=true --artifacts-path "${WORK}" -o "${WORK}/publish" \
     > "${WORK}.log" 2>&1 \
-  || { grep -E ' error ' "${WORK}.log" | head -10 >&2; die "dotnet publish failed; see ${WORK}.log"; }
+  || { { grep -E '(^| )error[ :]' "${WORK}.log" || tail -5 "${WORK}.log"; } | head -10 >&2; die "dotnet publish failed; see ${WORK}.log"; }
 
 [[ -x ${WORK}/publish/PkgTool.Core ]] || die "dotnet publish produced no PkgTool.Core"
 cp "${WORK}/publish/PkgTool.Core" "${OUT}/PkgTool.Core"
 cp "${SRC}/LICENSE.txt" "${OUT}/LICENSE.txt"
 cp "${ORBSDK_ROOT}/toolchain/licenses/GPL-3.0.txt" "${OUT}/"
-RUNTIME="$("${DOTNET[@]}" --list-sdks | sed -n 's/^10\..*\[\(.*\)\/sdk\]$/\1/p' | head -1)"
 cp "${RUNTIME}/LICENSE.txt" "${OUT}/LICENSE-dotnet.txt" && cp "${RUNTIME}/ThirdPartyNotices.txt" "${OUT}/NOTICES-dotnet.txt" \
   || die "no licence texts of .NET at ${RUNTIME:-an unknown place}"
 cat > "${OUT}/NOTICE" <<EOF
@@ -88,5 +81,6 @@ the files it was given, so the package is not under this licence.
 EOF
 file -b "${OUT}/PkgTool.Core" | grep -qE 'arm64|x86-64|x86_64|aarch64' \
   || die "the built PkgTool.Core is not a native executable: $(file -b "${OUT}/PkgTool.Core")"
+! LC_ALL=C grep -qaF /nix/store "${OUT}/PkgTool.Core" || die "PkgTool.Core needs files in /nix"
 printf 'ok       %s (%s, %s)\n' "${OUT}/PkgTool.Core" "$(file -b "${OUT}/PkgTool.Core" | cut -d, -f1)" \
   "$(du -h "${OUT}/PkgTool.Core" | cut -f1)"

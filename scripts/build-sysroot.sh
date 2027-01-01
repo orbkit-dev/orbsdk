@@ -72,7 +72,7 @@ if [[ ${T} == prospero ]]; then
 fi
 
 # Their functions are in the libc and libkernel; the names are for a program that asks for them.
-for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" rc "${LIB}/lib${l}.a"; done
+for l in pthread dl rt; do "${ORBSDK_LLVM_BIN}/llvm-ar" --format=gnu rc "${LIB}/lib${l}.a"; done
 bash "${ORBSDK_ROOT}/runtime/crt/build.sh" "${LIB}" || die "the crt did not build"
 cp "${ORBSDK_ROOT}/sysroot/ldscripts/${T}.ld" "${LIB}/ldscripts/"
 

@@ -26,9 +26,6 @@ TITLE_ID="${TITLE_ID:-ORBS10003}"; TITLE="${TITLE:-Sonic 3 A.I.R.}"
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 usage() { sed -n '9p' "$0" >&2; exit 2; }
-if   command -v sha256sum >/dev/null; then sha256() { sha256sum "$1" | cut -d' ' -f1; }
-elif command -v shasum    >/dev/null; then sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
-else incomplete "neither sha256sum nor shasum is available"; fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -53,9 +50,9 @@ orbsdk_fresh_build_dir "${WORK}" || exit 4
 printf 'target   %s\nsource   %s\nwork     %s\nportlibs %s\n' "${ORBSDK_TARGET}" "${SRC}" "${WORK}" "${ORBSDK_PORTLIBS}"
 
 ZIP="${ORBSDK_CACHE}/downloads/sonic3air-${RELEASE_SHA256:0:12}.zip"; mkdir -p "${ORBSDK_CACHE}/downloads" "${WORK}"
-if [[ ! -f ${ZIP} || $(sha256 "${ZIP}") != "${RELEASE_SHA256}" ]]; then
+if [[ ! -f ${ZIP} || $(orbsdk_sha256 "${ZIP}") != "${RELEASE_SHA256}" ]]; then
   curl --fail --silent --show-error --location --retry 3 --output "${ZIP}.$$" "${RELEASE}" || die "cannot download ${RELEASE}"
-  [[ $(sha256 "${ZIP}.$$") == "${RELEASE_SHA256}" ]] || die "${RELEASE} is not the file that this script names"
+  [[ $(orbsdk_sha256 "${ZIP}.$$") == "${RELEASE_SHA256}" ]] || die "${RELEASE} is not the file that this script names"
   mv "${ZIP}.$$" "${ZIP}"
 fi
 unzip -qo "${ZIP}" 'sonic3air_game/data/*' -d "${WORK}/release" || die "the release cannot be unpacked"
