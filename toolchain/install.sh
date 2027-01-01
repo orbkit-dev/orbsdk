@@ -42,10 +42,13 @@ else
     printf 'ok       LLVM %s copied from %s\n' "${VER}" "${CACHED}"
   else
     DL="${ROOT}/${FILE}"
-    curl --fail --location --retry 3 -o "${DL}" "https://github.com/llvm/llvm-project/releases/download/${TAG}/${FILE}" \
+    printf 'download LLVM %s from the LLVM project, 1.5 to 1.9 GB\n' "${VER}" >&2
+    BAR=(--silent --show-error); [[ ! -t 2 ]] || BAR=(--progress-bar)
+    curl --fail --location --retry 3 "${BAR[@]}" -o "${DL}" "https://github.com/llvm/llvm-project/releases/download/${TAG}/${FILE}" \
       || die "download of ${FILE} failed"
     [[ $(sha256 "${DL}") == "${SUM}" ]] || die "${FILE} does not match llvm.lock's sha256"
     mkdir -p "${ROOT}/llvm.part"
+    printf 'unpack   LLVM %s, this takes minutes\n' "${VER}" >&2
     # The one directory in the archive has the name of the file.
     tar -xf "${DL}" -C "${ROOT}/llvm.part" --strip-components=1 "${KEEP[@]/#/${FILE%.tar.xz}/}" || die "could not unpack ${FILE}"
     rm -f "${DL}"

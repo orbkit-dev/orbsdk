@@ -112,6 +112,7 @@ jobs:
         run: |
           for t in c cpp vulkan sdl2; do
             orbis-new "try-$t" --type "$t"
+            rm "try-$t/.orbsdk" # as in a clone, which takes the SDK from PATH
             "try-$t/build.sh" ps4
             "try-$t/build.sh" ps5
           done

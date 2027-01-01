@@ -118,11 +118,14 @@ cat > "$PROJ/build.sh" <<'BUILD'
 #
 #   ./build.sh ps4|ps5 [--deploy]
 #
-# The SDK is the directory that ORBSDK names, or the one in the file .orbsdk, which belongs to this computer only.
+# The SDK is the directory that ORBSDK names, or the one in the file .orbsdk, which belongs to this computer only, or the one on PATH.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
-[[ -n ${ORBSDK:-} || ! -f .orbsdk ]] || ORBSDK="$(cat .orbsdk)"
-[[ -x ${ORBSDK:-}/bin/orbis-cmake ]] || { echo "set ORBSDK to the directory of orbsdk" >&2; exit 1; }
+if [[ -z ${ORBSDK:-} ]]; then
+  [[ ! -f .orbsdk ]] || ORBSDK="$(cat .orbsdk)"
+  if [[ ! -x ${ORBSDK:-}/bin/orbis-cmake ]] && c="$(command -v orbis-cmake)"; then ORBSDK="$(cd "$(dirname "$c")/.." && pwd)"; fi
+fi
+[[ -x ${ORBSDK:-}/bin/orbis-cmake ]] || { echo "no orbsdk: put its bin directory on PATH, or set ORBSDK to its directory" >&2; exit 1; }
 case "${1:-}" in
   ps4) cmake="$ORBSDK/bin/orbis-cmake" ;;
   ps5) cmake="$ORBSDK/prospero/bin/prospero-cmake" ;;

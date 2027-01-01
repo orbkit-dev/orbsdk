@@ -131,6 +131,14 @@ pids=(); for t in c cpp vulkan sdl2; do project "${t}" & pids+=($!); done
 for p in "${pids[@]}"; do wait "${p}" || exit 1; done
 printf 'ok       orbis-new: c, cpp, vulkan and sdl2 projects build for both consoles from the installed SDK\n'
 
+#    A clone of a project has no .orbsdk, and no build/. The SDK on PATH is enough.
+mkdir "${WORK}/clone"; (cd "${WORK}/new-c" && cp build.sh CMakeLists.txt main.c "${WORK}/clone/")
+for c in ps4 ps5; do
+  env -i HOME="${HOME}" PATH="${ROOT}/bin:${CLEAN}" "${WORK}/clone/build.sh" "${c}" > "${WORK}/clone.log" 2>&1 || { tail -5 "${WORK}/clone.log" >&2; die "a cloned project does not build for ${c}"; }
+done
+! env -i HOME="${HOME}" PATH="${CLEAN}" "${WORK}/clone/build.sh" ps4 2>/dev/null || die "a project built without an SDK"
+printf 'ok       a cloned project builds with the SDK on PATH\n'
+
 # 4. The products, with only ORBIS_SDK set (step 3 already ran the SDK's own scripts under the system's
 #    bash 3.2; these test scripts are the checkout's and want bash 4), then from this checkout
 #    in the same directories, because the ELF carries its own source paths; ps4-app's build stamp

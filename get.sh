@@ -65,7 +65,7 @@ main() {
   zstd -dc "${archive}" | tar -xf - -C "${PART}/new" --strip-components=1 || die "could not unpack ${archive}"
   version="$(cat "${PART}/new/share/orbsdk/VERSION")" || die "${archive} is not an archive of orbsdk"
   [[ ! -e ${to}/${version} ]] || die "${to}/${version} exists; remove it to install ${version} again"
-  "${PART}/new/install.sh" >"${PART}/log" 2>&1 || { cat "${PART}/log" >&2; die "install.sh failed"; }
+  "${PART}/new/install.sh" >/dev/null || die "install.sh failed"
   mv "${PART}/new" "${to}/${version}"
   ln -sfn "${version}" "${to}/current"
   printf 'ok       orbsdk %s is in %s\n' "${version}" "${to}/${version}"

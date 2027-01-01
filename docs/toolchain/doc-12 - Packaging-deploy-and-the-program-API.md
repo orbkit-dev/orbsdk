@@ -163,5 +163,5 @@ what is missing on the computer.
     ./build.sh ps4|ps5 [--deploy]
 
 builds into `build/ps4` or `build/ps5`; `--deploy` builds the CMake target `deploy`, which copies the program to the console
-at `ORBIS_CONSOLE`. The project takes the SDK from `ORBSDK`, or from the file `.orbsdk`, which `orbis-new` writes and git
+at `ORBIS_CONSOLE`. The project takes the SDK from `ORBSDK`, or from the file `.orbsdk` (a clone has none, and takes the SDK on `PATH`), which `orbis-new` writes and git
 ignores, so the project itself has no path of one computer in it.
