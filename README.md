@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/version-1.0.0--rc1-blue" alt="Version 1.0.0-rc1">
   <img src="https://img.shields.io/badge/target-PlayStation%204%20%7C%205-003791" alt="Targets: PlayStation 4 and 5">
   <img src="https://img.shields.io/badge/LLVM-22.1.8-262D3A" alt="LLVM 22.1.8">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-BSD--2--Clause-blue" alt="Licence: BSD-2-Clause"></a>
@@ -191,7 +191,7 @@ run its `install.sh`.
 
 ## Status
 
-Version 0.1.0, in active development. Interfaces still change between versions. Everything is developed and
+Version 1.0.0-rc1, a release candidate for developers and for testing. Interfaces still change between versions. Everything is developed and
 tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 13.60.
 
 | | |

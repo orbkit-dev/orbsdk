@@ -10,7 +10,7 @@ and `install.sh` inside it finishes the install. `tests/sdk/check.sh` checks bot
 
 ## Layout
 
-    orbsdk-0.1.0-macos-arm64/
+    orbsdk-<version>-macos-arm64/
       install.sh              fetches the LLVM
       LICENSES.md             the licences of the libraries, and what to publish with a program (doc-53)
       bin/                    orbis-new (doc-12), orbis-clang and its config files, orbis-cmake,
