@@ -58,7 +58,7 @@ jobs:
       - name: Build, check and package
         if: runner.os == 'Linux'
         env:
-          # GitHub limits requests without a token, and then Ubuntu's nix crashes. The action for macOS sets the same; doc-55.
+          # GitHub limits requests without a token. The action for macOS sets the same.
           NIX_CONFIG: access-tokens = github.com=${{ github.token }}
         run: |
           sudo rm -rf /usr/local/lib/android # for the disk; doc-55

@@ -32,17 +32,19 @@ A build from nothing in the Linux image (ARM64, 4 processors of an M-series Mac)
 LLVM and the builds, 6.9 for nix. So the workflow removes the Android SDK from the runner first. That is enough: the first
 run there, for Linux x86-64 with 2 processors, took 34 minutes, 19 of them for the libraries.
 
-## Nix on Linux needs a token
+## Nix in the Linux image is its own release, not Ubuntu's
 
-On 2027-01-01 both Linux builds stopped twice, each time with a segmentation fault of nix within a fifth of a second, while macOS
-passed. Five hours earlier the same image had built without an error.
+Ubuntu 24.04 has nix 2.18.1. On 2027-01-01 it began to end with a segmentation fault on GitHub's runners, x86-64 and ARM64, in every
+one of ten calls, within a fifth of a second and without a message. Five hours earlier the same image had built there. Its packages
+had not changed, and the same image works in Docker on a Mac. **The cause is not known.** The workflow's token did not help, so it is
+not only GitHub's limit for requests without one.
 
-Ubuntu 24.04 has nix 2.18.1. It crashes when it tries a download again after a compressed error answer: a local server that
-answers 429, 500 or 503 with gzip aborts it every time, and the same answers without compression do not. GitHub limits requests without a
-token by address, and runners share addresses. So the likely cause is such a refusal; the log of the runner does not show the answer.
+The same nix has a defect that can be repeated: it aborts when it tries a download again after a compressed error answer (429, 500
+or 503 with gzip, from a local server).
 
-The action that installs nix on macOS gives it the workflow's token. The Linux job does the same through `NIX_CONFIG`, and
-`ci/build.sh` fetches nix's tools first, in up to three tries, so that a refusal stops a build in its first minutes.
+So `ci/linux/Dockerfile` installs nix 2.36.1 from nixos.org, pinned by its hash: the version that the action installs on macOS, where
+no build failed. `ci/build.sh` fetches nix's tools first, in up to three tries, so that a failure stops a build in its first minutes.
+Nix gets the workflow's token on both systems.
 
 GitHub starts a workflow by hand only when its file is on the default branch.
 

@@ -27,7 +27,7 @@ fork() { at "$1" "$(sed -nE 's/^fork: ([^ ]+).*/\1/p' "ports/$2.recipe")" "$(sed
 both() { local t; for t in orbis prospero; do ORBSDK_TARGET="${t}" "$@"; done; }
 
 step_fetch() {
-  # The tools that Mesa's build takes from nix. Ubuntu's nix 2.18 crashes when a server refuses a request; see doc-55.
+  # The tools that Mesa's build takes from nix. First, because a failure here is then known in minutes; doc-55.
   local try
   for try in 1 2 3; do
     nix develop "${ORBSDK_NIXPKGS}#mesa" --command true && break
