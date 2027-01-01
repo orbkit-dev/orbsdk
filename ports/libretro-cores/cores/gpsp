@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/gpsp.git
+ref: e887ade1761fbd7622ad0f41e7966741b8e7e8ba
+licence: GPL-2.0
+options: HAVE_DYNAREC=0

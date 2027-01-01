@@ -1,0 +1,5 @@
+upstream: https://github.com/Javanaise/mrboom-libretro.git
+ref: 92d4edc59cfb2ee184c34bc7ebbe97eb3dbbefd2
+licence: MIT
+submodules: yes
+flags: -D__STDC_LIMIT_MACROS -D__STDC_CONSTANT_MACROS

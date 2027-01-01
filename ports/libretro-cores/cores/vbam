@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/vbam-libretro.git
+ref: 115defb3a318258ab84746d45258a1aec19d0b4b
+licence: GPL-2.0
+dir: src/libretro

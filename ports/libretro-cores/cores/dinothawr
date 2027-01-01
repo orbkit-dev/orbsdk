@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/Dinothawr.git
+ref: 62d3e1ecf85f0feea01cad6809a80303a87e8a28
+licence: LicenseRef-non-commercial
+flags: -include time.h -include pthread_np.h

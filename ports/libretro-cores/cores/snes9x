@@ -1,3 +1,4 @@
 upstream: https://github.com/libretro/snes9x.git
 ref: af870e0e46e02c64818d02db221040cc06d4aafc
+licence: LicenseRef-non-commercial
 dir: libretro

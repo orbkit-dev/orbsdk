@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/beetle-psx-libretro.git
+ref: 8c7af61f3327f4bb341083dec2cb1994de525bf9
+licence: GPL-2.0
+options: HAVE_HW=1

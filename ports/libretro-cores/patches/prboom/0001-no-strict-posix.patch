@@ -1,0 +1,16 @@
+FreeBSD hides its own functions from a program that asks for POSIX
+
+glibc has _DEFAULT_SOURCE to show them again, and FreeBSD has nothing like it.
+
+diff --git a/Makefile b/Makefile
+index f952b1c..df968d1 100644
+--- a/Makefile
++++ b/Makefile
+@@ -86,7 +86,6 @@ ifeq ($(platform), unix)
+    CFLAGS += -ffunction-sections -fdata-sections
+    SHARED += -Wl,--gc-sections
+    CFLAGS += -std=c99
+-   CFLAGS += -D_POSIX_C_SOURCE=199309L
+    # _DEFAULT_SOURCE: _POSIX_C_SOURCE alone hides madvise()/MADV_DONTNEED,
+    # which libretro-common's memmap.c (data_transfer's page machinery) uses.
+    CFLAGS += -D_DEFAULT_SOURCE

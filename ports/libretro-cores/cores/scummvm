@@ -1,0 +1,6 @@
+upstream: https://github.com/libretro/scummvm.git
+ref: 9ca99835452ed8a1c2ef22d6e30a4795e5417877
+licence: GPL-3.0
+dir: backends/platform/libretro
+options: BUILD_64BIT=1 FORCE_OPENGLNONE=1 component_imgui=0
+ar: cru

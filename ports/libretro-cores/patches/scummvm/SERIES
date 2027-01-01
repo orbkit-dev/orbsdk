@@ -1,0 +1,6 @@
+# scummvm. See doc-14 for the fields. The sources are in cores/scummvm.
+
+patch: 0001-libmad-after-the-system-headers.patch
+  exit: none
+  exit-why: dependencies.mk - libmad's file "version" is taken for the C++ header, because -I goes before the system directories
+  upstream-status: local

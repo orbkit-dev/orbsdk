@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/gong.git
+ref: 69ef0b69dc542af4c1cf2efcc451dd6c378281b6
+licence: GPL-3.0
+makefile: Makefile.libretro

@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/fuse-libretro.git
+ref: 17dc5532aa29448a764a922a1b99f57d5e308dde
+licence: GPL-3.0
+makefile: Makefile.libretro

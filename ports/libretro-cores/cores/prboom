@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/libretro-prboom.git
+ref: 71b29f5e2f2d69fe8225d276c64167a70a5d2625
+licence: GPL-2.0
+flags: -include time.h -include pthread_np.h

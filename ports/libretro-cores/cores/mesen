@@ -1,3 +1,4 @@
 upstream: https://github.com/libretro/Mesen.git
 ref: db07fcfce64cb09e95b4c61bff39d94c457eeddb
+licence: GPL-3.0
 dir: Libretro

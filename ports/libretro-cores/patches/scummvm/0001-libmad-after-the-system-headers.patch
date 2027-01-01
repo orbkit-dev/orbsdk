@@ -1,0 +1,17 @@
+libmad has a file named version, and -I puts it before <version> of libc++
+
+After the system directories it is found only by the code that asks for mad.h.
+
+diff --git a/backends/platform/libretro/dependencies.mk b/backends/platform/libretro/dependencies.mk
+index 2f440d8c..e40e04e8 100644
+--- a/backends/platform/libretro/dependencies.mk
++++ b/backends/platform/libretro/dependencies.mk
+@@ -243,7 +243,7 @@ this_lib_header := mad.h
+ this_lib_flags := -lmad
+ include $(ROOT_PATH)/sharedlib_test.mk
+ ifneq ($(this_lib_available), yes)
+-INCLUDES += -I$(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/libmad
++INCLUDES += -idirafter $(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/libmad
+ OBJS_DEPS += $(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/libmad/bit.o \
+ 	$(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/libmad/decoder.o \
+ 	$(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/libmad/frame.o \

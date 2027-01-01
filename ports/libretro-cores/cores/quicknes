@@ -1,0 +1,3 @@
+upstream: https://github.com/libretro/QuickNES_Core.git
+ref: a3bcb8f7f30a4480d2ca20ecfcf1ab2fea995ee6
+licence: GPL-2.0

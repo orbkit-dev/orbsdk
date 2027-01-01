@@ -1,0 +1,6 @@
+# prboom. See doc-14 for the fields. The sources are in cores/prboom.
+
+patch: 0001-no-strict-posix.patch
+  exit: none
+  exit-why: Makefile - strdup, vsnprintf and madvise are hidden by _POSIX_C_SOURCE on FreeBSD
+  upstream-status: local

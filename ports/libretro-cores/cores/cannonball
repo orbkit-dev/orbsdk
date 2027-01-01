@@ -1,0 +1,3 @@
+upstream: https://github.com/libretro/cannonball.git
+ref: 2e3aa8b7cc447e803be93b2222eacdfacd4e5ddc
+licence: LicenseRef-non-commercial

@@ -1,0 +1,4 @@
+upstream: https://github.com/libretro/xrick-libretro.git
+ref: fcfde3623a04b4e986548e06d46630fcd0bd1e18
+licence: LicenseRef-unclear
+makefile: Makefile.libretro

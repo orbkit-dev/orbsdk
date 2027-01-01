@@ -1,0 +1,5 @@
+upstream: https://github.com/libretro/vba-next.git
+ref: 3bab02be00131526142149e9267e720576ef186b
+licence: GPL-2.0
+makefile: Makefile.libretro
+flags: -include time.h -include pthread_np.h

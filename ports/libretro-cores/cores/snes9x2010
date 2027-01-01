@@ -1,0 +1,5 @@
+upstream: https://github.com/libretro/snes9x2010.git
+ref: 2bdc4d14dbc77828e0d8a9a52fbf346da0d4b2a6
+licence: LicenseRef-non-commercial
+makefile: Makefile.libretro
+flags: -include time.h -include pthread_np.h

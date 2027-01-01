@@ -18,6 +18,7 @@ CHECKS="- abi/check.sh
 - abi/gen-abi-md.py --check
 - tests/env/check.sh
 - tests/pins/check.sh
+- ports/libretro-cores/cores.py --check
 - tests/nids/check.sh
 - tests/orbis-elf/check.sh
 - tests/sysroot/check.sh

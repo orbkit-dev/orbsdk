@@ -1,0 +1,6 @@
+upstream: https://github.com/libretro/swanstation.git
+ref: b3ba8349cb284da25ee05404818bfc533711fa47
+licence: GPL-3.0
+makefile: Makefile.libretro
+options: CPU_ARCH=x64
+flags: -include time.h -include pthread_np.h

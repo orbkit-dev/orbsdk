@@ -1,3 +1,4 @@
 upstream: https://github.com/libretro/Genesis-Plus-GX.git
 ref: 5d0164bc3f6795c84bc1f0035554743d14604acc
+licence: LicenseRef-non-commercial
 makefile: Makefile.libretro
