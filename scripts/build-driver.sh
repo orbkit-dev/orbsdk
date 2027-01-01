@@ -69,4 +69,3 @@ CFG
   linker -Bsymbolic --no-undefined "${LINK[@]}"
   printf '$%s/crtlib.o\n$%s/crttls.o\n' "${LIB}" "${LIB}"
 } > "${ORBSDK_BIN}/${T}-module.cfg"
-for k in exe module; do printf '@%s-%s.cfg\n-include orbis_prefix.h\n' "${T}" "${k}" > "${ORBSDK_BIN}/${T}-${k}++.cfg"; done

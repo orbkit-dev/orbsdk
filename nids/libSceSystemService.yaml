@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceSystemService.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a console over FTP"
 libraries:
 - library: "libSceAppMessaging"
   version: 1
@@ -362,7 +362,7 @@ libraries:
   - {"name": "sceSystemServiceGetParentSocket", "nid": "UMIlrOlGNQU", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}
   - {"name": "sceSystemServiceGetParentSocketForPsmKit", "nid": "4ZYuSI8i2aM", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetRenderingMode", "nid": "jA629PcMCKU", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (int32_t *)"}
-  - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSystemServiceGetStatus", "nid": "rPo6tV8D9bM", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (SceSystemServiceStatus *)"}
   - {"name": "sceSystemServiceGetTitleWorkaroundInfo", "nid": "VrvpoJEoSSU", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceGetVersionNumberOfCameraCalibrationData", "nid": "s4OcLqLsKn0", "type": "function", "args": "unknown"}
   - {"name": "sceSystemServiceHideSplashScreen", "nid": "Vo5V8KAwCmk", "type": "function", "args": 0, "args_from": "orbabi:orbis/libSceSystemService.h", "sig": "int32_t (void)"}

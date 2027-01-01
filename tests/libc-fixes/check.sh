@@ -39,7 +39,7 @@ for h in $(cd "${ORBSDK_ROOT}/sysroot/headers" && find . -name '*.h' | sed 's|^\
   [[ -f ${SR}/usr/include/${h} ]] || continue   # one for the other console
   if grep -qE '^\s*(namespace|template)\b' "${ORBSDK_ROOT}/sysroot/headers/${h}"; then
     printf '#include <%s>\nint main(){return 0;}\n' "${h}" > "${WORK}/one.cpp"
-    "${CXX}" "${ON_SYSROOT[@]}" -include orbis_prefix.h -std=c++17 -fsyntax-only "${WORK}/one.cpp" || die "${h} is not self-contained"
+    "${CXX}" "${ON_SYSROOT[@]}" -std=c++17 -fsyntax-only "${WORK}/one.cpp" || die "${h} is not self-contained"
   else
     printf '#include <%s>\nint main(void){return 0;}\n' "${h}" > "${WORK}/one.c"
     "${CC}" "${ON_SYSROOT[@]}" -fsyntax-only "${WORK}/one.c" || die "${h} is not self-contained"

@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceCamera.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a console over FTP"
 libraries:
 - library: "libSceCamera"
   version: 1
@@ -30,10 +30,10 @@ libraries:
   - {"name": "sceCameraGetCalibData", "nid": "hHA1frlMxYE", "type": "function", "args": "unknown"}
   - {"name": "sceCameraGetCalibDataFromDevice", "nid": "5Oie5RArfWs", "type": "function", "args": "unknown"}
   - {"name": "sceCameraGetCalibrationData", "nid": "RHYJ7GKOSMg", "type": "function", "args": "unknown"}
-  - {"name": "sceCameraGetConfig", "nid": "ZaqmGEtYuL0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceCameraGetConfig", "nid": "ZaqmGEtYuL0", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, SceCameraConfig *)"}
   - {"name": "sceCameraGetContrast", "nid": "a5xFueMZIMs", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, int32_t, uint32_t *, const void *)"}
   - {"name": "sceCameraGetDefectivePixelCancellation", "nid": "tslCukqFE+E", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, int32_t, uint32_t *, const void *)"}
-  - {"name": "sceCameraGetDeviceConfig", "nid": "DSOLCrc3Kh8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceCameraGetDeviceConfig", "nid": "DSOLCrc3Kh8", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, SceCameraConfig *)"}
   - {"name": "sceCameraGetDeviceConfigWithoutHandle", "nid": "n+rFeP1XXyM", "type": "function", "args": "unknown"}
   - {"name": "sceCameraGetDeviceID", "nid": "jTJCdyv9GLU", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceCameraGetDeviceIDWithoutOpen", "nid": "-H3UwGQvNZI", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, void *)"}
@@ -64,7 +64,7 @@ libraries:
   - {"name": "sceCameraSetAutoExposureGain", "nid": "yfSdswDaElo", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, int32_t, uint32_t, const void *)"}
   - {"name": "sceCameraSetAutoWhiteBalance", "nid": "zIKL4kZleuc", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, int32_t, uint32_t, const void *)"}
   - {"name": "sceCameraSetCalibData", "nid": "LEMk5cTHKEA", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int64_t, void *, int64_t, void *)"}
-  - {"name": "sceCameraSetConfig", "nid": "VQ+5kAqsE2Q", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "sceCameraSetConfig", "nid": "VQ+5kAqsE2Q", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, SceCameraConfig *)"}
   - {"name": "sceCameraSetConfigInternal", "nid": "9+SNhbctk64", "type": "function", "args": "unknown"}
   - {"name": "sceCameraSetContrast", "nid": "3i5MEzrC1pg", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceCamera.h", "sig": "int32_t (int32_t, int32_t, uint32_t, const void *)"}
   - {"name": "sceCameraSetDebugStop", "nid": "vejouEusC7g", "type": "function", "args": "unknown"}

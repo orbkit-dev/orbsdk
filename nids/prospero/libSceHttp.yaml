@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceHttp.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceHttp"
   version: 1
@@ -113,7 +113,7 @@ libraries:
   - {"name": "sceHttpUriCopy", "nid": "CR-l-yI-o7o", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (void *, const void *, void *, size_t, size_t *)"}
   - {"name": "sceHttpUriEscape", "nid": "YuOW3dDAKYc", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (char *, size_t *, size_t, const char *)"}
   - {"name": "sceHttpUriMerge", "nid": "3lgQ5Qk42ok", "type": "function", "args": 6, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (char *, const char *, const char *, size_t *, size_t, uint32_t)"}
-  - {"name": "sceHttpUriParse", "nid": "IWalAn-guFs", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (void *, const char *, void *, size_t *, size_t)"}
+  - {"name": "sceHttpUriParse", "nid": "IWalAn-guFs", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (SceHttpUriElement *, const char *, void *, size_t *, size_t)"}
   - {"name": "sceHttpUriSweepPath", "nid": "mUU363n4yc0", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (char *, const char *, size_t)"}
   - {"name": "sceHttpUriUnescape", "nid": "thTS+57zoLM", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (char *, size_t *, size_t, const char *)"}
   - {"name": "sceHttpWaitRequest", "nid": "qISjDHrxONc", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceHttp.h", "sig": "int32_t (void *, void *, int32_t, int32_t)"}

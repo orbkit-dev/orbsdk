@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceVideoOut.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceDbgVideoOut"
   version: 1
@@ -112,7 +112,7 @@ libraries:
   - {"name": "sceVideoOutLatencyMeasureSetStartPoint", "nid": "MCJ8SkzsQxY", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutLockBuffer", "nid": "7ifZFxWJ9Q4", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutModeSetAny_", "nid": "pjkDsgxli6c", "type": "function", "args": "unknown"}
-  - {"name": "sceVideoOutOpen", "nid": "Up36PTk687E", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, const void *)"}
+  - {"name": "sceVideoOutOpen", "nid": "Up36PTk687E", "type": "function", "args": 4, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int32_t, SceVideoOutBusType, int32_t, const void *)"}
   - {"name": "sceVideoOutPostProcessorAddCallback", "nid": "-NhjL1kuqhk", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int64_t, void *)"}
   - {"name": "sceVideoOutPostProcessorRemoveCallback", "nid": "8hTZgKGL-58", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRazorAddCallback", "nid": "ZX7C79uOujU", "type": "function", "args": "unknown"}
@@ -120,14 +120,14 @@ libraries:
   - {"name": "sceVideoOutRazorRemoveCallback", "nid": "zUDW7kIFclI", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRegisterBufferAttribute", "nid": "EJQifjOp8s4", "type": "function", "args": 3, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, const SceVideoOutBufferAttribute *)"}
   - {"name": "sceVideoOutRegisterBuffers", "nid": "w3BY+tAEiQY", "type": "function", "args": 5, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, void *const *, int32_t, const SceVideoOutBufferAttribute *)"}
-  - {"name": "sceVideoOutRegisterBuffers2", "nid": "rKBUtgRrtbk", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, const void *, int32_t, const void *, int32_t, void *)"}
+  - {"name": "sceVideoOutRegisterBuffers2", "nid": "rKBUtgRrtbk", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "int32_t (int32_t, int32_t, int32_t, const void *, int32_t, const SceVideoOutBufferAttribute2 *, int32_t, void *)"}
   - {"name": "sceVideoOutRegisterStereoBuffers", "nid": "lCTCOogRbk0", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRemoveBuffer", "nid": "H8teLntGkWs", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutRemoveBufferAttributeOption", "nid": "k4Ak+e2D1Hg", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetAlphaControl", "nid": "-zRnJ7WoWSY", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetBlankAfterResume", "nid": "zILy8t+5bPo", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetBufferAttribute", "nid": "i6-sR91Wt-4", "type": "function", "args": 7, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "void (SceVideoOutBufferAttribute *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)"}
-  - {"name": "sceVideoOutSetBufferAttribute2", "nid": "PjS5uASwcV8", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "void (void *, uint64_t, uint32_t, uint32_t, uint32_t, uint64_t, uint32_t, uint64_t)"}
+  - {"name": "sceVideoOutSetBufferAttribute2", "nid": "PjS5uASwcV8", "type": "function", "args": 8, "args_from": "orbabi:prospero/libSceVideoOut.h", "sig": "void (SceVideoOutBufferAttribute2 *, uint64_t, uint32_t, uint32_t, uint32_t, uint64_t, uint32_t, uint64_t)"}
   - {"name": "sceVideoOutSetConfigurationMode", "nid": "N1+j0RymMUQ", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetContentDynamicRange", "nid": "WK-TrW+vuqM", "type": "function", "args": "unknown"}
   - {"name": "sceVideoOutSetContentType", "nid": "KHBNAkJhT64", "type": "function", "args": "unknown"}

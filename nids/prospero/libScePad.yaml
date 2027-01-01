@@ -7,7 +7,7 @@ file: "/system/common/lib/libScePad.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libScePad"
   version: 1
@@ -107,13 +107,13 @@ libraries:
   - {"name": "scePadOpenExt2", "nid": "71E9e6n+2R8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (uint64_t, int32_t, const void *)"}
   - {"name": "scePadOutputReport", "nid": "DrUu8cPrje8", "type": "function", "args": 4, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, uint8_t, const void *, size_t)"}
   - {"name": "scePadParseUniqueDataLeonardo", "nid": "d3Q+WyyvihI", "type": "function", "args": "unknown"}
-  - {"name": "scePadRead", "nid": "q1cHNfGycLI", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *, int32_t)"}
+  - {"name": "scePadRead", "nid": "q1cHNfGycLI", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, ScePadData *, int32_t)"}
   - {"name": "scePadReadAstonForTracker", "nid": "GzlAH0Hy5uE", "type": "function", "args": "unknown"}
   - {"name": "scePadReadBlasterForTracker", "nid": "fm1r2vv5+OU", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *, int32_t)"}
   - {"name": "scePadReadExt", "nid": "QjwkT2Ycmew", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *, int32_t)"}
-  - {"name": "scePadReadForTracker", "nid": "2NhkFTRnXHk", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *, int32_t)"}
+  - {"name": "scePadReadForTracker", "nid": "2NhkFTRnXHk", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, ScePadData *, int32_t)"}
   - {"name": "scePadReadHistory", "nid": "3u4M8ck9vJM", "type": "function", "args": 3, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *, int32_t)"}
-  - {"name": "scePadReadState", "nid": "YndgXqQVV7c", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "scePadReadState", "nid": "YndgXqQVV7c", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, ScePadData *)"}
   - {"name": "scePadReadStateExt", "nid": "5Wf4q349s+Q", "type": "function", "args": 2, "args_from": "orbabi:prospero/libScePad.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "scePadRegisterCollaboInputMgrProcess", "nid": "z9FKeblRpBQ", "type": "function", "args": "unknown"}
   - {"name": "scePadRemoteControlInsertData", "nid": "D6ovvSecedE", "type": "function", "args": "unknown"}

@@ -7,7 +7,7 @@ file: "/system/common/lib/libScePad.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a console over FTP"
 libraries:
 - library: "libScePad"
   version: 1
@@ -32,7 +32,7 @@ libraries:
   - {"name": "scePadGetDataInternal", "nid": "Uq6LgTJEmQs", "type": "function", "args": "unknown"}
   - {"name": "scePadGetDeviceId", "nid": "hDgisSGkOgw", "type": "function", "args": "unknown"}
   - {"name": "scePadGetDeviceInfo", "nid": "4rS5zG7RFaM", "type": "function", "args": "unknown"}
-  - {"name": "scePadGetExtControllerInformation", "nid": "hGbf2QTBmqc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libScePad.h", "sig": "int32_t (int32_t, void *)"}
+  - {"name": "scePadGetExtControllerInformation", "nid": "hGbf2QTBmqc", "type": "function", "args": 2, "args_from": "orbabi:orbis/libScePad.h", "sig": "int32_t (int32_t, ScePadExtControllerInformation *)"}
   - {"name": "scePadGetExtensionUnitInfo", "nid": "1DmZjZAuzEM", "type": "function", "args": "unknown"}
   - {"name": "scePadGetFeatureReport", "nid": "PZSoY8j0Pko", "type": "function", "args": "unknown"}
   - {"name": "scePadGetHandle", "nid": "u1GRHp+oWoY", "type": "function", "args": 3, "args_from": "orbabi:orbis/libScePad.h", "sig": "int32_t (int32_t, int32_t, int32_t)"}

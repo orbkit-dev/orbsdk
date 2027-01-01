@@ -8,7 +8,7 @@ variants: ["/system/common/lib/libkernel_sys.sprx", "/system/common/lib/libkerne
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceCoredump"
   version: 1
@@ -850,8 +850,8 @@ libraries:
   - {"name": "sceKernelGetMainSocId", "nid": "0vTn5IDMU9A", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "uint32_t (void)"}
   - {"name": "sceKernelGetMainSocSubId", "nid": "oSQQA8I595Y", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "uint32_t (void)"}
   - {"name": "sceKernelGetModuleInfo", "nid": "kUpgrXIrz7Q", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, void *)"}
-  - {"name": "sceKernelGetModuleInfoForUnwind", "nid": "RpQJJVKTiFM", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, void *)"}
-  - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, void *)"}
+  - {"name": "sceKernelGetModuleInfoForUnwind", "nid": "RpQJJVKTiFM", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, SceKernelModuleInfoForUnwind *)"}
+  - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, SceKernelModuleInfoFromAddr *)"}
   - {"name": "sceKernelGetModuleInfoInternal", "nid": "HZO7xOos4xc", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, void *)"}
   - {"name": "sceKernelGetModuleList", "nid": "IuxnUuXk6Bg", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t *, size_t, size_t *)"}
   - {"name": "sceKernelGetModuleListInternal", "nid": "u+mlUkWpU3Y", "type": "function", "args": "unknown"}
@@ -901,7 +901,7 @@ libraries:
   - {"name": "sceKernelGetSystemExVersion", "nid": "mpbGISNJ6go", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetSystemLevelDebuggerModeForRcmgr", "nid": "fFMg-cBHBBY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetSystemSwBeta", "nid": "3EDFoWECKOg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelGetSystemSwVersion", "nid": "Mv1zUObHvXI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *)"}
+  - {"name": "sceKernelGetSystemSwVersion", "nid": "Mv1zUObHvXI", "type": "function", "args": 1, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (SceKernelSystemSwVersion *)"}
   - {"name": "sceKernelGetThreadName", "nid": "4vkZwDJbMx0", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, char *)"}
   - {"name": "sceKernelGetToolMemoryRange", "nid": "dkBx0YqFQ+Y", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetTraceMemoryStats", "nid": "Od0uMJZoVWg", "type": "function", "args": "unknown"}
@@ -1006,8 +1006,8 @@ libraries:
   - {"name": "sceKernelIsTestKit", "nid": "1CVP7E-WFKk", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsThreadSanitizerEnabled", "nid": "LzoM-wVLJDE", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void)"}
   - {"name": "sceKernelIsTrinityMode", "nid": "tU5e3f9gSiU", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void)"}
-  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, int32_t, int32_t *)"}
+  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, uint64_t, int32_t, int32_t *)"}
   - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, void **, uint64_t *, uint32_t *)"}
   - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "sceKernelKernelHeapGetCount", "nid": "rd23OgUSfZQ", "type": "function", "args": "unknown"}
@@ -1021,12 +1021,12 @@ libraries:
   - {"name": "sceKernelLwfsSetAttribute", "nid": "T4osaR3EDkI", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, int32_t)"}
   - {"name": "sceKernelLwfsTrimBlock", "nid": "kHOS+St2y7M", "type": "function", "args": "unknown"}
   - {"name": "sceKernelLwfsWrite", "nid": "FNigDX9ue0g", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int64_t (int32_t, const void *, size_t)"}
-  - {"name": "sceKernelMapDirectMemory", "nid": "L-Q3LEjIbgA", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int64_t, uint64_t)"}
-  - {"name": "sceKernelMapDirectMemory2", "nid": "BQQniolj9tQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int32_t, int64_t, uint64_t)"}
-  - {"name": "sceKernelMapFlexibleMemory", "nid": "IWIBBdTHit4", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t)"}
+  - {"name": "sceKernelMapDirectMemory", "nid": "L-Q3LEjIbgA", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, SceKernelMapFlags, int64_t, uint64_t)"}
+  - {"name": "sceKernelMapDirectMemory2", "nid": "BQQniolj9tQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, SceKernelMapFlags, int64_t, uint64_t)"}
+  - {"name": "sceKernelMapFlexibleMemory", "nid": "IWIBBdTHit4", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, SceKernelMapFlags)"}
   - {"name": "sceKernelMapFlexibleMemoryInternal", "nid": "z68xkNPqNRk", "type": "function", "args": "unknown"}
   - {"name": "sceKernelMapFlexibleMemoryInternal2", "nid": "dYK287SsmDs", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMapNamedDirectMemory", "nid": "NcaWUxfMNIQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int64_t, uint64_t, const char *)"}
+  - {"name": "sceKernelMapNamedDirectMemory", "nid": "NcaWUxfMNIQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, SceKernelMapFlags, int64_t, uint64_t, const char *)"}
   - {"name": "sceKernelMapNamedFlexibleMemory", "nid": "mL8NDH86iQI", "type": "function", "args": 5, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, SceKernelProtection, int32_t, const char *)"}
   - {"name": "sceKernelMapNamedFlexibleMemoryInternal", "nid": "4h6F1LLbTiw", "type": "function", "args": 5, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, const char *)"}
   - {"name": "sceKernelMapNamedFlexibleMemoryInternal2", "nid": "n7I71nQgO3M", "type": "function", "args": "unknown"}
@@ -1045,11 +1045,11 @@ libraries:
   - {"name": "sceKernelMemoryPoolExpand", "nid": "qCSfqDILlns", "type": "function", "args": 5, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint64_t, uint64_t, uint64_t, uint64_t *)"}
   - {"name": "sceKernelMemoryPoolGetBlockStats", "nid": "bvD+95Q6asU", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t)"}
   - {"name": "sceKernelMemoryPoolMove", "nid": "e1GIcX4AlY4", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelMemoryPoolReserve", "nid": "pU-QydtGcGY", "type": "function", "args": 5, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, uint64_t, int32_t, void **)"}
+  - {"name": "sceKernelMemoryPoolReserve", "nid": "pU-QydtGcGY", "type": "function", "args": 5, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, uint64_t, SceKernelMapFlags, void **)"}
   - {"name": "sceKernelMkdir", "nid": "1-LFLmRFxxM", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, mode_t)"}
   - {"name": "sceKernelMlock", "nid": "3k6kx-zOOSQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const void *, size_t)"}
   - {"name": "sceKernelMlockall", "nid": "EfqmKkirJF0", "type": "function", "args": 1, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (SceKernelMlockallFlags)"}
-  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, int32_t, int32_t, off_t, void **)"}
+  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, SceKernelMapFlags, int32_t, off_t, void **)"}
   - {"name": "sceKernelMprotect", "nid": "vSMAm3cxYTY", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, int32_t)"}
   - {"name": "sceKernelMsync", "nid": "DkNebxmJyVI", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelMsyncFlags)"}
   - {"name": "sceKernelMtypeprotect", "nid": "9bfdLIyuwCY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, int32_t, int32_t)"}
@@ -1061,7 +1061,7 @@ libraries:
   - {"name": "sceKernelNotifyAppStateChanged", "nid": "2z1Tkrqh8jE", "type": "function", "args": "unknown"}
   - {"name": "sceKernelNotifySystemSuspendResumeProgress", "nid": "hjErHT1CwJM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelNotifySystemSuspendStart", "nid": "da6-yq0GbLg", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelOpen", "nid": "1G3lF1Gg1k8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, int32_t, mode_t)"}
+  - {"name": "sceKernelOpen", "nid": "1G3lF1Gg1k8", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, SceKernelOpenFlags, mode_t)"}
   - {"name": "sceKernelOpenEport", "nid": "wibWed78GyY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelOpenEventFlag", "nid": "1vDaenmJtyA", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int64_t *, const char *)"}
   - {"name": "sceKernelOpenInternal", "nid": "fTKdKh-J61s", "type": "function", "args": "unknown"}
@@ -1095,7 +1095,7 @@ libraries:
   - {"name": "sceKernelReportUnpatchedFunctionCall", "nid": "M0z6Dr6TNnM", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReserve2mbPage", "nid": "VjWR6g9qL2k", "type": "function", "args": "unknown"}
   - {"name": "sceKernelReserveSystemDirectMemory", "nid": "4zUh1kGuaiw", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelReserveVirtualRange", "nid": "7oxv3PPCumo", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, size_t)"}
+  - {"name": "sceKernelReserveVirtualRange", "nid": "7oxv3PPCumo", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, SceKernelMapFlags, size_t)"}
   - {"name": "sceKernelResumeDirectMemoryRelease", "nid": "PS5hxxGEVB8", "type": "function", "args": "unknown"}
   - {"name": "sceKernelRmdir", "nid": "naInUjYt3so", "type": "function", "args": 1, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *)"}
   - {"name": "sceKernelRtldControl", "nid": "Kf10sqhOoRY", "type": "function", "args": "unknown"}
@@ -1447,7 +1447,7 @@ libraries:
   named: 2
   symbols:
   - {"name": "mmap", "nid": "BPE9s9vQQXo", "type": "function", "args": 6, "args_from": "sysroot:sys/types.h", "sig": "void *(void *, size_t, int, int, int, off_t)"}
-  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, int32_t, int32_t, off_t, void **)"}
+  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, SceKernelMapFlags, int32_t, off_t, void **)"}
 - library: "libkernel_avlfmem"
   version: 1
   exported: 1
@@ -1513,8 +1513,8 @@ libraries:
   - {"name": "poll", "nid": "ku7D4q1Y9PI", "type": "function", "args": 3, "args_from": "sysroot:poll.h", "sig": "int (struct pollfd *, nfds_t, int)"}
   - {"name": "pthread_kill", "nid": "yH-uQW3LbX0", "type": "function", "args": 2, "args_from": "sysroot:signal.h", "sig": "int (__pthread_t, int)"}
   - {"name": "sceKernelGetExecutableModuleHandle", "nid": "wJABa1X4+ec", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void)"}
-  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, int32_t, int32_t *)"}
+  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, uint64_t, int32_t, int32_t *)"}
   - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, void **, uint64_t *, uint32_t *)"}
   - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "setrlimit", "nid": "4X0QwvuCfjc", "type": "function", "args": 2, "args_from": "sysroot:sys/resource.h", "sig": "int (int, const struct rlimit *)"}
@@ -1541,7 +1541,7 @@ libraries:
   named: 2
   symbols:
   - {"name": "mmap", "nid": "BPE9s9vQQXo", "type": "function", "args": 6, "args_from": "sysroot:sys/types.h", "sig": "void *(void *, size_t, int, int, int, off_t)"}
-  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, int32_t, int32_t, off_t, void **)"}
+  - {"name": "sceKernelMmap", "nid": "PGhQHd-dzv8", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void *, size_t, SceKernelProtection, SceKernelMapFlags, int32_t, off_t, void **)"}
 - library: "libkernel_module_info"
   version: 1
   exported: 2
@@ -1570,15 +1570,15 @@ libraries:
   named: 3
   symbols:
   - {"name": "sceKernelBatchMap", "nid": "2SKEx6bSq-4", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const void *, int32_t, int32_t *)"}
-  - {"name": "sceKernelMapDirectMemory", "nid": "L-Q3LEjIbgA", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int64_t, uint64_t)"}
-  - {"name": "sceKernelMapNamedDirectMemory", "nid": "NcaWUxfMNIQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, int32_t, int64_t, uint64_t, const char *)"}
+  - {"name": "sceKernelMapDirectMemory", "nid": "L-Q3LEjIbgA", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, SceKernelMapFlags, int64_t, uint64_t)"}
+  - {"name": "sceKernelMapNamedDirectMemory", "nid": "NcaWUxfMNIQ", "type": "function", "args": 7, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, size_t, int32_t, SceKernelMapFlags, int64_t, uint64_t, const char *)"}
 - library: "libkernel_ps2emu"
   version: 1
   exported: 5
   named: 5
   symbols:
-  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, int32_t, int32_t *)"}
+  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, uint64_t, int32_t, int32_t *)"}
   - {"name": "sceKernelJitGetSharedMemoryInfo", "nid": "9yxlvURJU6U", "type": "function", "args": 6, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, char *, int32_t, void **, uint64_t *, uint32_t *)"}
   - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "socketpair", "nid": "MZb0GKT3mo8", "type": "function", "args": 4, "args_from": "sysroot:sys/socket.h", "sig": "int (int, int, int, int *)"}
@@ -1605,9 +1605,9 @@ libraries:
   - {"name": "sceKernelDebugRaiseException", "nid": "OMDRKKAZ8I4", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, uint64_t)"}
   - {"name": "sceKernelDebugRaiseExceptionWithContext", "nid": "DKWTYfo-jMY", "type": "function", "args": "unknown"}
   - {"name": "sceKernelGetFsSandboxRandomWord", "nid": "JGfTMBOdUJo", "type": "function", "args": 0, "args_from": "orbabi:prospero/libkernel.h", "sig": "const char *(void)"}
-  - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, void *)"}
-  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": "unknown"}
-  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": "unknown"}
+  - {"name": "sceKernelGetModuleInfoFromAddr", "nid": "f7KBOafysXo", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (uint64_t, uint32_t, SceKernelModuleInfoFromAddr *)"}
+  - {"name": "sceKernelJitCreateAliasOfSharedMemory", "nid": "MR221Mwo0Pc", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, int32_t, int32_t *)"}
+  - {"name": "sceKernelJitCreateSharedMemory", "nid": "avvJ3J0H0EY", "type": "function", "args": 4, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (const char *, uint64_t, int32_t, int32_t *)"}
   - {"name": "sceKernelJitMapSharedMemory", "nid": "YKT49TOLQWs", "type": "function", "args": 3, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (int32_t, SceKernelProtection, void **)"}
   - {"name": "sceKernelOpenSema", "nid": "MwhHNKdBXq8", "type": "function", "args": 2, "args_from": "orbabi:prospero/libkernel.h", "sig": "int32_t (void **, const char *)"}
   - {"name": "sceKernelSetProcessProperty", "nid": "-W4xI5aVI8w", "type": "function", "args": "unknown"}

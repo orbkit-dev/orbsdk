@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceIme.sprx"
 firmware: "13.60"
 sdk_version: "0x13600007"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a decrypted firmware 13.60"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a decrypted firmware 13.60"
 libraries:
 - library: "libSceIme"
   version: 1
@@ -37,7 +37,7 @@ libraries:
   - {"name": "sceImeKeyboardClose", "nid": "PMVehSlfZ94", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceImeKeyboardGetInfo", "nid": "VkqLPArfFdc", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (uint32_t, SceImeKeyboardInfo *)"}
   - {"name": "sceImeKeyboardGetResourceId", "nid": "dKadqZFgKKQ", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (int32_t, void *)"}
-  - {"name": "sceImeKeyboardOpen", "nid": "eaFXjfJv3xs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (int32_t, const void *)"}
+  - {"name": "sceImeKeyboardOpen", "nid": "eaFXjfJv3xs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (SceUserServiceUserId, const void *)"}
   - {"name": "sceImeKeyboardOpenInternal", "nid": "oYkJlMK51SA", "type": "function", "args": "unknown"}
   - {"name": "sceImeKeyboardSetMode", "nid": "ua+13Hk9kKs", "type": "function", "args": 2, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (int32_t, uint32_t)"}
   - {"name": "sceImeKeyboardUpdate", "nid": "3Hx2Uw9xnv8", "type": "function", "args": 1, "args_from": "orbabi:prospero/libSceIme.h", "sig": "int32_t (void *)"}

@@ -3,8 +3,8 @@
 #
 # scripts/fetch-orbabi.sh refuses a checkout whose HEAD is anything else.
 
-commit: eff34466113804a2f9276c517240fccfdfcd3d41
-committed: 2026-12-31
+commit: 6b020fb90112ae7259b7b327a750e0c538d1ee5d
+committed: 2027-01-01
 pinned: 2027-01-01
 source: https://github.com/orbkit-dev/orbabi.git
 

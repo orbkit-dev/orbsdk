@@ -121,7 +121,7 @@ archive() { # archive <library> <source>...
   for src in "$@"; do
     o="${OBJECTS}/$(basename "${src}").o"; objs+=("${o}")
     if [[ ${src} == *.cpp ]]; then
-      "${ORBSDK_LLVM_BIN}/clang++" "${CC[@]}" -std=c++17 -include orbis_prefix.h -c "${src}" -o "${o}" || die "${src} did not compile"
+      "${ORBSDK_LLVM_BIN}/clang++" "${CC[@]}" -std=c++17 -c "${src}" -o "${o}" || die "${src} did not compile"
     else
       "${ORBSDK_LLVM_BIN}/clang" "${CC[@]}" -c "${src}" -o "${o}" || die "${src} did not compile"
     fi

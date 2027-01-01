@@ -1,2 +1,2 @@
-# Functions the runtime calls that orbabi eff344661138 does not declare for orbis.
+# Functions the runtime calls that orbabi 6b020fb90112 does not declare for orbis.
 # Written by tests/orbabi/check.sh --update. A declaration is added in orbdata, never here (decision-32).

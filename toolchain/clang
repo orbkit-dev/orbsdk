@@ -13,4 +13,4 @@ for a do
   shift
   if [ "$a" = -shared ]; then kind=module; else set -- "$@" "$a"; fi
 done
-exec "$d/llvm/bin/$driver" --config="$d/$target-$kind${driver#clang}.cfg" "$@"
+exec "$d/llvm/bin/$driver" --config="$d/$target-$kind.cfg" "$@"

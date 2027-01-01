@@ -7,7 +7,7 @@ file: "/system/common/lib/libScePlayGo.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 0]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a console over FTP"
 libraries:
 - library: "libSceDbgPlayGo"
   version: 1

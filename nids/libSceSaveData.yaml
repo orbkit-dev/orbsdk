@@ -7,7 +7,7 @@ file: "/system/common/lib/libSceSaveData.sprx"
 firmware: "11.00"
 sdk_version: "0x11008001"
 version: [1, 1]
-source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@eff3446; modules from a console over FTP"
+source: "ps4libdoc doc@8bff486 and 9.00@a71315e; orbabi@6b020fb; modules from a console over FTP"
 libraries:
 - library: "libSceSaveData"
   version: 1
@@ -64,7 +64,7 @@ libraries:
   - {"name": "sceSaveDataGetProgress", "nid": "ANmSWUiyyGQ", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (float *)"}
   - {"name": "sceSaveDataGetSaveDataCount", "nid": "SN7rTPHS+Cg", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (int32_t)"}
   - {"name": "sceSaveDataGetSaveDataMemory", "nid": "7Bt5pBC-Aco", "type": "function", "args": 4, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (int32_t, void *, size_t, int64_t)"}
-  - {"name": "sceSaveDataGetSaveDataMemory2", "nid": "QwOO7vegnV8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (void *)"}
+  - {"name": "sceSaveDataGetSaveDataMemory2", "nid": "QwOO7vegnV8", "type": "function", "args": 1, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (SceSaveDataMemoryGetParam2 *)"}
   - {"name": "sceSaveDataGetSaveDataRootDir", "nid": "+bRDRotfj0Y", "type": "function", "args": 2, "args_from": "orbabi:orbis/libSceSaveData.h", "sig": "int32_t (int64_t, void *)"}
   - {"name": "sceSaveDataGetSaveDataRootPath", "nid": "3luF0xq0DkQ", "type": "function", "args": "unknown"}
   - {"name": "sceSaveDataGetSaveDataRootUsbPath", "nid": "DwAvlQGvf1o", "type": "function", "args": "unknown"}

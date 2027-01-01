@@ -20,7 +20,6 @@ so the root can move.
 | `orbis-common.cfg` | target, `--sysroot=<CFGDIR>/../sysroot`, the four platform macros, `-fPIC -funwind-tables`, and the driver options `-nostdlib -fuse-ld=lld`. **Since ORB-62 it carries no link-kind flag at all** |
 | `orbis-exe.cfg` | `@orbis-common.cfg`, then `-pie`; then the rest of the link as `$`-options — the script, the page size, `-z nodynamic-undefined-weak`, one `$-Wl,-u,<name>` per override, the archives, ending at `crt1.o` |
 | `orbis-module.cfg` | the same with `-shared`, `$-Wl,-Bsymbolic` and `$-Wl,--no-undefined` (decision-24, ORB-71), ending at `crtlib.o`; doc-15 has why each of the three flags is there |
-| `orbis-exe++.cfg`, `orbis-module++.cfg` | the same plus `-include orbis_prefix.h` |
 | `orbis-pkg-config` | pkg-config on the portlibs prefix only; `PKG_CONFIG_PATH` is cleared |
 | `orbis-cmake` | cmake with `share/orbsdk/cmake/orbsdk.cmake`; `--build`, `--install` pass through |
 | `orbis-elf` | `tools/orbis-elf.py` through `share/orbsdk/tools`, so one wrapper serves a checkout and an installed root (ORB-26) |
