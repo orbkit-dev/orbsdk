@@ -40,5 +40,6 @@ for d in "${P}"/*/; do
   [[ $(git -C "${into}" rev-parse HEAD) == "$(get "${d}" ref)" ]] || die "$(basename "${d}") is not at the commit that its SERIES names"
   "${ORBSDK_ROOT}/tools/orbis-patch.sh" apply "$1/$(basename "${d}")" "${into}" >&2
 done
-mv "${TMP}" "${DIR}"
+# Not mv, which puts the directory into one that another build has made in the meantime.
+python3 -c 'import os, sys; os.rename(*sys.argv[1:])' "${TMP}" "${DIR}" 2>/dev/null || [[ -d ${DIR} ]] || die "cannot make ${DIR}"
 printf '%s\n' "${DIR}"

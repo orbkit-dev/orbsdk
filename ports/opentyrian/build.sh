@@ -8,7 +8,8 @@
 #
 #   ports/opentyrian/build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]
 #
-# --deploy copies the package, or the PlayStation 5's folder, to the console. TITLE_ID and TITLE name another title.
+# --deploy copies the package, or the PlayStation 5's folder, to the console. TITLE_ID and TITLE name another title, and
+# APP_VERSION the version of the package (01.00).
 # Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
@@ -44,9 +45,11 @@ orbsdk_fresh_build_dir "${WORK}" || exit 4
 printf 'target   %s\nsource   %s\nwork     %s\nportlibs %s\n' "${ORBSDK_TARGET}" "${SRC}" "${WORK}" "${ORBSDK_PORTLIBS}"
 
 mkdir -p "${WORK}"
+"${ORBSDK_ROOT}/scripts/port-licenses.sh" "${WORK}/licenses" "${SRC}/COPYING" SDL2 orbis-mesa zlib || exit $?
 cmake -G Ninja -S "${PORT}" -B "${WORK}/build" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" -DCMAKE_BUILD_TYPE=Release -DORBIS_BUILD_PKG=ON \
   -DSOURCE="${SRC}" -DVERSION="$(git -C "${SRC}" rev-parse --short=7 HEAD)" -DTITLE_ID="${TITLE_ID}" "-DTITLE=${TITLE}" \
+  -DAPP_VERSION="${APP_VERSION:-01.00}" -DLICENSES="${WORK}/licenses" \
   > "${WORK}/configure.log" 2>&1 || { tail -5 "${WORK}/configure.log" >&2; die "configure failed; see ${WORK}/configure.log"; }
 cmake --build "${WORK}/build" -j "${JOBS}" > "${WORK}/make.log" 2>&1 \
   || { grep -E 'error:|undefined symbol' "${WORK}/make.log" >&2; die "build failed; see ${WORK}/make.log"; }

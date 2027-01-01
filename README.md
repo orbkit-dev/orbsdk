@@ -213,7 +213,8 @@ tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 
 | [orbabi](https://github.com/orbkit-dev/orbabi) | generated headers and manual pages for the system API of both consoles |
 | [orbdata](https://github.com/orbkit-dev/orbdata) | the measurements and names behind orbabi |
 | [orbatlas](https://github.com/orbkit-dev/orbatlas) | the tool that measures and generates them |
-| [orbis-ports](https://github.com/orbis-ports) | the games and libraries ported with orbsdk |
+| [orbkit-ports](https://github.com/orbkit-ports) | packages of the games ported with orbsdk, from release 1.0 on |
+| [orbis-ports](https://github.com/orbis-ports) | the forks of the libraries and games that we changed |
 
 ## Proudly vibecoded
 

@@ -14,4 +14,4 @@ target_compile_definitions(opentyrian PRIVATE NDEBUG TARGET_UNIX TYRIAN_DIR="/da
 target_link_libraries(opentyrian PRIVATE SDL2::SDL2-static m)
 target_link_options(opentyrian PRIVATE -Wl,--wrap=main)
 orbis_create_app(opentyrian TITLE_ID "${TITLE_ID}" TITLE "${TITLE}" CONTENT_LABEL OPENTYRIAN
-  ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon0.png")
+  ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon0.png" VERSION "${APP_VERSION}" DATA "${LICENSES}")
