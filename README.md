@@ -227,11 +227,12 @@ Nobody has to take their word for it:
 - **Checks run on every build**, from the layout of structures to a program built with a freshly installed SDK.
 - **Reasons are written down** in [the decisions](docs/decisions), with what would reverse them, and mistakes stay in the history.
 
-If you find something that is wrong anyway, [tell us](CONTRIBUTING.md).
+If you find something that is wrong anyway, open [an issue in the community repository](https://github.com/orbkit-dev/community/issues).
 
 ## Contributing
 
-Bug reports, results from other consoles and small fixes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how. Two rules matter most:
+Bug reports and questions go to the repository [community](https://github.com/orbkit-dev/community). Results from other consoles and small fixes are welcome too:
+[CONTRIBUTING.md](CONTRIBUTING.md) says how. Two rules matter most:
 
 - **Never include Sony's files**, or code copied from Sony or from projects with an incompatible licence.
 - **Measure, do not assume.** A fact about the console comes with the log or test that shows it.

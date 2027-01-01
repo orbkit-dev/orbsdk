@@ -1,11 +1,13 @@
 # Contributing
 
 orbsdk has one maintainer and is in active development. Bug reports, results from other consoles and small fixes are welcome. For a larger
-change, open an issue first.
+change, ask first.
+
+Issues and questions for all of OrbKit are in one place, the repository [community](https://github.com/orbkit-dev/community), and not here.
 
 ## Reporting a problem
 
-Say which version of the SDK you have (`share/orbsdk/VERSION`), on which computer, and for which console and firmware. For a program that
+Open [an issue in the community repository](https://github.com/orbkit-dev/community/issues). Say which version of the SDK you have (`share/orbsdk/VERSION`), on which computer, and for which console and firmware. For a program that
 fails on the console, add the part of the kernel log from its start to its end;
 [this document](docs/console/doc-4%20-%20Working-with-the-console-deploy-logs-and-reading-klog.md) says how to read it. Remove what
 identifies your console or account: user ids, addresses, account names.
