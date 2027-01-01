@@ -1,0 +1,109 @@
+# The SDK's archive for the three hosts, built from nothing and tried on a clean computer. doc-55.
+# By hand only while the repository is private: its minutes are limited then, and macOS counts ten times.
+name: sdk
+on:
+  workflow_dispatch:
+    inputs:
+      hosts:
+        description: The hosts to build for
+        type: choice
+        default: linux-x64
+        options: [linux-x64, linux-arm64, macos-arm64, all]
+permissions:
+  contents: read
+concurrency:
+  group: sdk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hosts:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          HOSTS: ${{ inputs.hosts }}
+        run: |
+          jq -cn --arg want "${HOSTS}" '[
+            {host: "linux-x64", runner: "ubuntu-24.04"},
+            {host: "linux-arm64", runner: "ubuntu-24.04-arm"},
+            {host: "macos-arm64", runner: "macos-15"}
+          ] | map(select($want == "all" or .host == $want)) | "matrix=\({include: .})"' -r >> "${GITHUB_OUTPUT}"
+
+  build:
+    needs: hosts
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.hosts.outputs.matrix) }}
+    name: build ${{ matrix.host }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/../home/.orbis/llvm
+          key: llvm-${{ matrix.host }}-${{ hashFiles('llvm.lock', 'scripts/fetch-llvm.sh', 'scripts/build-runtimes.sh', 'runtime/libcxx/**') }}
+
+      # Linux: in the system that ci/linux/Dockerfile describes. The forks go beside the checkout, so the directory above is mounted.
+      - name: Build, check and package
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/local/lib/android # for the disk; doc-55
+          df -h /
+          docker build -q -t orbsdk-linux ci/linux
+          docker run --rm -v "$(dirname "${GITHUB_WORKSPACE}"):/work" -w "/work/$(basename "${GITHUB_WORKSPACE}")" \
+            -e HOME=/work/home -e GITHUB_ACTIONS -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e 'GIT_CONFIG_VALUE_0=*' \
+            orbsdk-linux ci/build.sh
+          sudo chown -R "$(id -u):$(id -g)" ../home
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        if: runner.os == 'macOS'
+      - name: Build, check and package
+        if: runner.os == 'macOS'
+        run: |
+          brew install --quiet bash cmake glslang lftp meson ninja pkgconf zstd
+          mkdir -p ../home
+          HOME="$(cd ../home && pwd)" ci/build.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: orbsdk-${{ matrix.host }}
+          path: build/dist/orbsdk-*.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  # What a user does, on a computer that has never seen this repository's build.
+  try:
+    needs: [hosts, build]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.hosts.outputs.matrix) }}
+    name: try ${{ matrix.host }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: action.yml
+          sparse-checkout-cone-mode: false
+          path: action
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: orbsdk-${{ matrix.host }}
+          path: archive
+      - uses: ./action
+        with:
+          archive: archive
+      - name: Make and build a project of each type for both consoles
+        run: |
+          for t in c cpp vulkan sdl2; do
+            orbis-new "try-$t" --type "$t"
+            "try-$t/build.sh" ps4
+            "try-$t/build.sh" ps5
+          done

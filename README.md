@@ -117,7 +117,8 @@ draws with Vulkan.
 
 **You need** macOS on ARM64, or Linux on x86-64 or ARM64, with git, CMake, Ninja, Meson, Python 3, pkg-config,
 lftp, and [Nix](https://nixos.org/download), which supplies what Mesa's build needs. The Vulkan example needs
-glslang, and an SDK archive zstd. The pinned LLVM and FreeBSD sources take about 11 GB.
+glslang, and an SDK archive zstd. The pinned LLVM and FreeBSD sources take about 2 GB, and
+as much again for what was downloaded.
 [`ci/linux/Dockerfile`](ci/linux/Dockerfile) is a Linux system with all of it.
 
 ```sh

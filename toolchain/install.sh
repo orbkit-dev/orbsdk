@@ -7,8 +7,8 @@
 #   tar -xf orbsdk-<version>-<host>.tar.zst && orbsdk-<version>-<host>/install.sh
 #
 # The LLVM is the official release named in share/orbsdk/llvm.lock, checked against its sha256. A copy
-# already in ${ORBIS_CACHE:-~/.orbis}/llvm/<version>/<host> is cloned instead of downloaded (a
-# copy-on-write clone where the filesystem has one). Exit codes: 0 ok · 1 failed · 4 incomplete.
+# already in ${ORBIS_CACHE:-~/.orbis}/llvm/<version>/<host> is used instead of a download. Only the files
+# that the lock file names under keep are unpacked. Exit codes: 0 ok · 1 failed · 4 incomplete.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCK="${ROOT}/share/orbsdk/llvm.lock"
@@ -28,7 +28,8 @@ lock() { awk -v s="$2" -v k="$1" '/^\[/{cur=$0; gsub(/[][]/,"",cur); next}
   (s=="" && cur=="" || cur==s) && $1==k":" {sub(/^[^:]*: */,""); print; exit}' "${LOCK}"; }
 VER="$(lock version "")"; TAG="$(lock tag "")"
 FILE="$(lock file "toolchain.${HOST}")"; SUM="$(lock sha256 "toolchain.${HOST}")"
-[[ -n ${VER} && -n ${FILE} && -n ${SUM} ]] || die "llvm.lock names no toolchain for ${HOST}"
+read -ra KEEP <<<"$(lock keep "")"
+[[ -n ${VER} && -n ${FILE} && -n ${SUM} && ${#KEEP[@]} -gt 0 ]] || die "llvm.lock names no toolchain for ${HOST}"
 
 if [[ -x ${ROOT}/llvm/bin/clang ]]; then
   printf 'ok       LLVM %s already at %s/llvm\n' "${VER}" "${ROOT}"
@@ -36,16 +37,17 @@ else
   CACHED="${ORBIS_CACHE:-${HOME}/.orbis}/llvm/${VER}/${HOST}"
   rm -rf "${ROOT}/llvm.part"
   if [[ -x ${CACHED}/bin/clang ]]; then
-    if [[ $(uname -s) == Darwin ]]; then cp -Rc "${CACHED}" "${ROOT}/llvm.part"
-    else cp -R --reflink=auto "${CACHED}" "${ROOT}/llvm.part"; fi
-    printf 'ok       LLVM %s cloned from %s\n' "${VER}" "${CACHED}"
+    mkdir "${ROOT}/llvm.part"
+    (cd "${CACHED}" && tar -cf - "${KEEP[@]}") | tar -xf - -C "${ROOT}/llvm.part" || die "could not copy ${CACHED}"
+    printf 'ok       LLVM %s copied from %s\n' "${VER}" "${CACHED}"
   else
     DL="${ROOT}/${FILE}"
     curl --fail --location --retry 3 -o "${DL}" "https://github.com/llvm/llvm-project/releases/download/${TAG}/${FILE}" \
       || die "download of ${FILE} failed"
     [[ $(sha256 "${DL}") == "${SUM}" ]] || die "${FILE} does not match llvm.lock's sha256"
     mkdir -p "${ROOT}/llvm.part"
-    tar -xf "${DL}" -C "${ROOT}/llvm.part" --strip-components=1 || die "could not unpack ${FILE}"
+    # The one directory in the archive has the name of the file.
+    tar -xf "${DL}" -C "${ROOT}/llvm.part" --strip-components=1 "${KEEP[@]/#/${FILE%.tar.xz}/}" || die "could not unpack ${FILE}"
     rm -f "${DL}"
     printf 'ok       LLVM %s downloaded and checked\n' "${VER}"
   fi

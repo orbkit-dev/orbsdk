@@ -14,9 +14,13 @@ tag: llvmorg-22.1.8
 released: 2026-06-16
 pinned: 2026-09-20
 source: https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8
+# What is unpacked from a toolchain, 0.7 GB of 7 to 12. The rest is other compilers, debuggers and LLVM's own libraries. doc-55.
+keep: bin/clang bin/clang++ bin/clang-22 bin/clang-cpp bin/clang-scan-deps bin/lld bin/ld.lld bin/llvm-ar bin/llvm-ranlib bin/llvm-nm bin/llvm-objcopy bin/llvm-strip bin/llvm-objdump bin/llvm-readobj bin/llvm-readelf bin/llvm-symbolizer bin/llvm-addr2line bin/llvm-cxxfilt bin/llvm-size bin/llvm-strings bin/llvm-dwarfdump lib/clang
 
 [source]
 file: llvm-project-22.1.8.src.tar.xz
+# The runtimes, and what their build reads of the rest.
+keep: LICENSE.TXT cmake compiler-rt libc libcxx libcxxabi libunwind llvm/CMakeLists.txt llvm/cmake llvm/utils/llvm-lit runtimes third-party
 sha256: 922f1817a0df7b1489272d18134ee0087a8b068828f87ac63b9861b1a9965888
 size: 167061596
 

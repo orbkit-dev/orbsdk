@@ -57,11 +57,11 @@ before; the sibling product checkouts (OpenGothic, RetroArch, ...) stay test inp
 
 ## LLVM is not in the archive
 
-The pinned release is 1.5 GB compressed and 7.3 GB unpacked, against 30 MB for everything else.
+The pinned release is 1.5 GB compressed on macOS and 1.9 GB on Linux, against 60 MB for everything else. Of its 7 to 12 GB, 0.6 are
+unpacked: what `keep` in `llvm.lock` names (doc-55).
 `install.sh` downloads the file `llvm.lock` names for the host and checks its sha256. When the same
-version is already in `~/.orbis/llvm` (a checkout's `scripts/fetch-llvm.sh` put it there), it clones that
-instead: `cp -c` on APFS and `cp --reflink=auto` on Linux share the blocks, so an install takes seconds
-and no space.
+version is already in `~/.orbis/llvm` (a checkout's `scripts/fetch-llvm.sh` put it there), it copies that
+instead, which takes seconds.
 
 ## Reproducible
 
@@ -85,5 +85,5 @@ stage differ in 0 bytes (measured in ORB-79.3.2). The difference is the `.gp4`'s
 ## Not done yet
 
 decision-14 ends here in principle: this is the first thing somebody else would download. The archive is
-built and checked locally, on macOS and on Linux (doc-54). CI and a setup action wrap
-`package-sdk.sh` and `tests/sdk/check.sh` when a release needs them.
+built and checked locally, on macOS and on Linux (doc-54). CI and the setup action
+are in doc-55.

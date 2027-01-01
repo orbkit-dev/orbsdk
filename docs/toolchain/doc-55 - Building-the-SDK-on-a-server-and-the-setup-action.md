@@ -1,0 +1,54 @@
+---
+id: doc-55
+title: 'Building the SDK on a server, and the setup action'
+type: guide
+created_date: '2027-01-01'
+---
+**Status: the script and the action ran on computers of ours. The workflow has not run on GitHub yet.**
+
+| file | what |
+|---|---|
+| `ci/build.sh` | the whole build from a checkout and nothing else: fetch the pins, build for both consoles, run `tests/run.sh` and `tests/sdk/check.sh`. It runs on any computer |
+| `.github/workflows/sdk.yml` | runs that script for the three hosts and keeps the archives; then installs each on a fresh runner with the action and builds a project of each type |
+| `action.yml` | `uses: orbkit-dev/orbsdk@v<version>` in another repository: installs the SDK and puts its programs on `PATH` |
+
+The scripts are the source of truth, and the workflow only calls them. On Linux it runs in the image of `ci/linux/Dockerfile`, so a
+failure can be repeated on a computer with Docker.
+
+## When it runs
+
+By hand only, while the repository is private. GitHub's prices on 2027-01-01: a private repository of an organization on the free plan
+has 12 USD of runner time a month, and a minute costs 0.006 USD on Linux x86-64, 0.005 on Linux ARM64 and 0.062 on macOS. So a
+macOS build costs ten times as much. A public repository pays nothing for these runners. When the repository is public, add `push`
+to the workflow's triggers.
+
+Such a runner has 2 or 3 processors, 7 or 8 GB of memory and 14 GB of disk.
+
+A build from nothing in the Linux image (ARM64, 4 processors of an M-series Mac) took 17 minutes and 14.4 GB: 7.5 for the checkouts,
+LLVM and the builds, 6.9 for nix. So the workflow removes the Android SDK from the runner first. Whether that is enough is not known
+before the first run there.
+
+GitHub starts a workflow by hand only when its file is on the default branch.
+
+## LLVM: only what is used
+
+The official archive of LLVM unpacks to 7.3 GB on macOS and 12 GB on Linux, most of it MLIR, LLDB, clang-tidy and LLVM's own
+libraries. `keep` in `llvm.lock` names what `scripts/fetch-llvm.sh` and the SDK's `install.sh` unpack: 0.6 GB. Checked on macOS: both
+sysroots built with it have the same ABI stamp as with the whole LLVM, and `tests/sdk/check.sh` passes. An installed SDK has 1 GB.
+
+The sources are treated the same way: 0.2 GB of 2.4, with the same sysroot.
+
+A program that is missing is added to `keep`. `clang-scan-deps` is there because CMake calls it for C++20 with Ninja.
+
+## Using the action
+
+```yaml
+- uses: actions/checkout@v7
+- uses: orbkit-dev/orbsdk@v1.0.0
+  with:
+    version: 1.0.0
+- run: ./build.sh ps4 && ./build.sh ps5
+```
+
+It downloads the archive and `SHA256SUMS` from the release `v<version>` and refuses a file that does not match. With `archive` it takes
+one from a directory instead, which is how the workflow tries an archive that is not released.

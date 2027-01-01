@@ -44,6 +44,8 @@ lock() { # lock <key> [section]
 
 VERSION="$(lock version)"; [[ -n ${VERSION} ]] || incomplete "llvm.lock has no version"
 TAG="$(lock tag)";         [[ -n ${TAG}     ]] || incomplete "llvm.lock has no tag"
+read -ra KEEP <<<"$(lock keep)"; read -ra KEEP_SRC <<<"$(lock keep source)"
+[[ ${#KEEP[@]} -gt 0 && ${#KEEP_SRC[@]} -gt 0 ]] || incomplete "llvm.lock has no keep"
 BASE="https://github.com/llvm/llvm-project/releases/download/${TAG}"
 
 # --- host -------------------------------------------------------------------
@@ -94,8 +96,8 @@ done
 
 # Extract into a staging directory and re-root on a file the archive must contain,
 # rather than trusting --strip-components to match somebody else's layout.
-fetch() { # fetch <section> <dest> <anchor>
-  local sect="$1" dest="$2" anchor="$3"
+fetch() { # fetch <section> <dest> <anchor> <path to unpack>...
+  local sect="$1" dest="$2" anchor="$3"; shift 3
   local file want top dl
 
   file="$(lock file "${sect}")"; want="$(lock sha256 "${sect}")"
@@ -124,7 +126,8 @@ fetch() { # fetch <section> <dest> <anchor>
   printf 'unpack %s\n' "${file}"
   stage="$(mktemp -d "${CACHE}/.stage.XXXXXX")"
   trap 'rm -rf "${stage}"' EXIT
-  tar -xf "${dl}" -C "${stage}"
+  # The one directory in the archive has the name of the file.
+  tar -xf "${dl}" -C "${stage}" "${@/#/${file%.tar.xz}/}"
 
   # exactly one top-level entry, and it must carry the anchor
   top="$(find "${stage}" -mindepth 1 -maxdepth 1)"
@@ -140,8 +143,8 @@ fetch() { # fetch <section> <dest> <anchor>
 
 printf 'llvm   %s (%s)  host %s\n' "${VERSION}" "${TAG}" "${HOST}"
 
-(( WANT_SRC )) && fetch source              "${SRC_DIR}" "llvm/CMakeLists.txt"
-(( WANT_TC  )) && fetch "toolchain.${HOST}" "${TC_DIR}"  "bin/clang"
+(( WANT_SRC )) && fetch source              "${SRC_DIR}" "llvm/CMakeLists.txt" "${KEEP_SRC[@]}"
+(( WANT_TC  )) && fetch "toolchain.${HOST}" "${TC_DIR}"  "bin/clang" "${KEEP[@]}"
 
 # --- prove it is the version the lock file names ----------------------------
 
