@@ -217,13 +217,15 @@ tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 
 
 ## Proudly vibecoded
 
-orbsdk is written by one person and a lot of Claude. The maintainer decides what gets built and how it should behave, and plays the games on
-real consoles. AI agents write most of the code, the tests and the documents, this page included. Every commit names them as co-author, and
-the rules that they work by are in [CLAUDE.md](CLAUDE.md).
+orbsdk is my project, and I write it with a lot of Claude. I decide what gets built and how it should work: one SDK instead of a pile of parts,
+as few changes to each game as possible, and no hacks left in the code. AI agents follow that and write most of the code, the tests and the
+documents, this page too. I ask why, send things back when they don't make sense to me, and then play the games on my own consoles to see if it
+really works. Every commit names the agents as co-author, and the rules that they work by are in [CLAUDE.md](CLAUDE.md).
 
-Nobody has to take their word for it:
+You don't have to take my word for it, or theirs:
 
-- **The console decides.** What the SDK says about the hardware was measured on it, and the logs are in [`abi/measure`](abi/measure).
+- **The console decides.** An LLM didn't make up the ABI. The sizes, layouts and limits that the SDK depends on are measured on a real PlayStation 4
+  and PlayStation 5, and the logs are in [`abi/measure`](abi/measure). The headers of Sony's functions are worked out from the consoles' own libraries.
 - **Checks run on every build**, from the layout of structures to a program built with a freshly installed SDK.
 - **Reasons are written down** in [the decisions](docs/decisions), with what would reverse them, and mistakes stay in the history.
 
