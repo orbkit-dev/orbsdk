@@ -1,50 +1,56 @@
 <p align="center">
-  <img src="assets/orbkit-256.png" width="128" height="128" alt="OrbKit">
-</p>
-
-<h1 align="center">orbsdk</h1>
-
-<p align="center">
-  An open source SDK for PlayStation 4 and PlayStation 5 homebrew, built from source:<br>
-  stock clang, a FreeBSD C library, a current libc++, and Vulkan and OpenGL ES through Mesa.
+  <img src="assets/banner.svg" width="100%" alt="orbsdk: write C and C++ for the PlayStation 4 and 5. Free, open source, built from source.">
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0--rc1-blue" alt="Version 1.0.0-rc1">
-  <img src="https://img.shields.io/badge/target-PlayStation%204%20%7C%205-003791" alt="Targets: PlayStation 4 and 5">
-  <img src="https://img.shields.io/badge/LLVM-22.1.8-262D3A" alt="LLVM 22.1.8">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-BSD--2--Clause-blue" alt="Licence: BSD-2-Clause"></a>
+  <a href="https://github.com/orbkit-dev/orbsdk/releases"><img src="https://img.shields.io/badge/version-1.0.0--rc1-12bdf2" alt="Version 1.0.0-rc1"></a>
+  <img src="https://img.shields.io/badge/runs%20on-PS4%20%7C%20PS5-3355dd" alt="Runs on PS4 and PS5">
+  <img src="https://img.shields.io/badge/build%20on-macOS%20%7C%20Linux-3355dd" alt="Build on macOS and Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-BSD--2--Clause-3355dd" alt="Licence: BSD-2-Clause"></a>
+  <a href="#proudly-vibecoded"><img src="https://img.shields.io/badge/proudly-vibecoded-7844ff" alt="Proudly vibecoded"></a>
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
+  <b><a href="#quick-start">Quick start</a></b> ·
   <a href="#using-it-in-a-project">Using it</a> ·
   <a href="#building-the-sdk">Building the SDK</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="#status">Status</a>
+  <a href="#status">Status</a> ·
+  <a href="#proudly-vibecoded">How it is made</a>
 </p>
 
----
+Both consoles run a kernel derived from FreeBSD, so orbsdk treats them as two more FreeBSD targets for clang. You write ordinary C and C++,
+build with CMake or make, and get a package that installs on a console able to run homebrew.
 
-Both consoles run a kernel derived from FreeBSD. orbsdk treats them as what that makes them: two more
-FreeBSD targets for clang. You compile ordinary C and C++ with `orbis-clang` or CMake, and get a package
-that installs on a console able to run homebrew. `ORBSDK_TARGET=prospero` chooses the PlayStation 5.
+## Made with it
+
+<table>
+  <tr>
+    <td width="33%"><img src="assets/ports/opengothic.webp" alt="OpenGothic on the PlayStation 5: the town of Khorinis"><br><a href="ports/opengothic"><b>OpenGothic</b></a> · PS5</td>
+    <td width="33%"><img src="assets/ports/sonic3air.webp" alt="Sonic 3 A.I.R. on the PlayStation 5: the title screen"><br><a href="ports/sonic3air"><b>Sonic 3 A.I.R.</b></a> · PS5</td>
+    <td width="33%"><img src="assets/ports/vkquake.webp" alt="vkQuake on the PlayStation 5: a corridor"><br><a href="ports/vkquake"><b>vkQuake</b></a> · PS5</td>
+  </tr>
+  <tr>
+    <td><img src="assets/ports/fheroes2.webp" alt="fheroes2 on the PlayStation 5: the adventure map"><br><a href="ports/fheroes2"><b>fheroes2</b></a> · PS5</td>
+    <td><img src="assets/ports/opentyrian.webp" alt="OpenTyrian on the PlayStation 5: a level"><br><a href="ports/opentyrian"><b>OpenTyrian</b></a> · PS5</td>
+    <td><img src="assets/ports/augustus.webp" alt="Augustus on the PlayStation 4: a city"><br><a href="ports/augustus"><b>Augustus</b></a> · PS4</td>
+  </tr>
+</table>
+
+Each of them builds for both consoles, as do [OpenMW](ports/openmw) and [RBDOOM-3-BFG](ports/doom3bfg).
+[RetroArch](ports/retroarch) and its cores run on the PlayStation 4, and the PlayStation 5 is next. `ports/` has the patches and the build of each;
+you supply the data of the games.
 
 ## Features
 
-- **A current toolchain.** Unmodified LLVM 22.1.8, with libc++, libc++abi and libunwind built from the same
-  release.
-- **A real C library.** FreeBSD 11's libc and libm on top of the console's own libkernel, with FreeBSD's
-  headers.
-- **Graphics.** Vulkan (RADV) and OpenGL ES through a [Mesa port](https://github.com/orbkit-dev/mesa-ps),
-  and SDL2 on top of it.
-- **From source to package.** `orbis_create_app()` in CMake links, converts and packages your program.
-- **An ABI that is measured.** Structure layouts are read off a console and checked by the compiler in
-  [`abi/orbis_abi.h`](abi/orbis_abi.h), so a wrong header fails the build and not your program.
-- **One reproducible archive.** The same inputs give the same SDK, byte for byte.
-
-[`ports/`](ports) has what these programs need to build for both consoles: OpenGothic, Sonic 3 A.I.R., OpenMW, RBDOOM-3-BFG, vkQuake,
-fheroes2, Augustus and OpenTyrian, and RetroArch with its cores for the PlayStation 4. You supply the data of the games.
+| Feature | What you get |
+|---|---|
+| 🛠️ **A current toolchain** | Unmodified LLVM 22.1.8, with libc++, libc++abi and libunwind built from the same release |
+| 📚 **A real C library** | FreeBSD 11's libc and libm on the console's own libkernel, with FreeBSD's headers |
+| 🎮 **Graphics, sound, pad** | Vulkan (RADV) and OpenGL ES through a [Mesa port](https://github.com/orbkit-dev/mesa-ps), SDL2 and OpenAL Soft |
+| 📦 **From source to package** | `orbis_create_app()` in CMake links, converts and packages your program |
+| 📏 **An ABI that is measured** | Structure layouts are read off a console and checked by the compiler, so a wrong header fails the build and not your program |
+| ♻️ **One reproducible archive** | The same inputs give the same SDK, byte for byte |
 
 ## Quick start
 
@@ -209,6 +215,20 @@ tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 
 | [orbatlas](https://github.com/orbkit-dev/orbatlas) | the tool that measures and generates them |
 | [orbis-ports](https://github.com/orbis-ports) | the games and libraries ported with orbsdk |
 
+## Proudly vibecoded
+
+orbsdk is written by one person and a lot of Claude. The maintainer decides what gets built and how it should behave, and plays the games on
+real consoles. AI agents write most of the code, the tests and the documents, this page included. Every commit names them as co-author, and
+the rules that they work by are in [CLAUDE.md](CLAUDE.md).
+
+Nobody has to take their word for it:
+
+- **The console decides.** What the SDK says about the hardware was measured on it, and the logs are in [`abi/measure`](abi/measure).
+- **Checks run on every build**, from the layout of structures to a program built with a freshly installed SDK.
+- **Reasons are written down** in [the decisions](docs/decisions), with what would reverse them, and mistakes stay in the history.
+
+If you find something that is wrong anyway, [tell us](CONTRIBUTING.md).
+
 ## Contributing
 
 Bug reports, results from other consoles and small fixes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how. Two rules matter most:
@@ -224,6 +244,8 @@ orbsdk is released under [BSD-2-Clause](LICENSE). Some files are under [MIT](LIC
 
 A built SDK also holds other projects' work under their own terms: FreeBSD, LLVM, Mesa, SDL2 and others. The
 generated `sysroot/NOTICE.md` lists the origin and licence of every part of the sysroot.
+
+The pictures of games show the work of their owners, running on a console. The OrbKit name and logo are trademarks of Mikołaj Mikołajczyk.
 
 orbsdk is not affiliated with or endorsed by Sony. It contains no Sony code. "PlayStation" is a trademark of
 Sony Interactive Entertainment Inc.
