@@ -4,7 +4,8 @@ title: 'Building the SDK on a server, and the setup action'
 type: guide
 created_date: '2027-01-01'
 ---
-**Status: the script and the action ran on computers of ours. The workflow has not run on GitHub yet.**
+**Status: on GitHub the build for Linux x86-64 passed on 2027-01-01. The install test after it has not passed there yet, and Linux ARM64
+and macOS have not run there.**
 
 | file | what |
 |---|---|
@@ -25,8 +26,8 @@ to the workflow's triggers.
 Such a runner has 2 or 3 processors, 7 or 8 GB of memory and 14 GB of disk.
 
 A build from nothing in the Linux image (ARM64, 4 processors of an M-series Mac) took 17 minutes and 14.4 GB: 7.5 for the checkouts,
-LLVM and the builds, 6.9 for nix. So the workflow removes the Android SDK from the runner first. Whether that is enough is not known
-before the first run there.
+LLVM and the builds, 6.9 for nix. So the workflow removes the Android SDK from the runner first. That is enough: the first
+run there, for Linux x86-64 with 2 processors, took 34 minutes, 19 of them for the libraries.
 
 GitHub starts a workflow by hand only when its file is on the default branch.
 

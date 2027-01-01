@@ -38,9 +38,11 @@ miss() { printf '  missing  %s\n' "$1"; TODO+=("$2"); }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 echo "host tools"
-for t in cmake ninja python3 lftp; do
+for t in cmake ninja python3; do
   if have "$t"; then ok "$t"; else miss "$t" "install $t"; fi
 done
+# A build needs no lftp, so a server can do without it.
+if have lftp; then ok lftp; else printf '  note     no lftp; install it to copy packages to a console\n'; fi
 if [[ $TYPE == vulkan ]]; then
   if have glslangValidator || have glslang; then ok glslang; else miss "glslang, which compiles the shaders at build time" "install glslang"; fi
 fi
