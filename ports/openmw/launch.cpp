@@ -21,7 +21,8 @@ extern "C" int sceSystemServiceLoadExec(const char* path, char* const argv[]);
 
 namespace
 {
-    const fs::path sDir = "/data/openmw";
+    // Every program of ours keeps its files there, each in its own directory.
+    const fs::path sOrbkit = "/data/orbkit", sDir = sOrbkit / "openmw";
 
     void importSettings()
     {
@@ -60,10 +61,11 @@ extern "C" int __wrap_main(int argc, char** argv)
     (void)argv;
     dup2(1, 2);
     umask(0);
+    mkdir(sOrbkit.c_str(), 0777);
     mkdir(sDir.c_str(), 0777);
     for (const char* name : { "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME" })
-        setenv(name, "/data", 1);
-    setenv("HOME", "/data", 1);
+        setenv(name, sOrbkit.c_str(), 1);
+    setenv("HOME", sOrbkit.c_str(), 1);
     // A console has no /tmp.
     mkdir((sDir / "tmp").c_str(), 0777);
     setenv("TMPDIR", (sDir / "tmp").c_str(), 1);

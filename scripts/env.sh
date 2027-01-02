@@ -105,9 +105,10 @@ ORBSDK_FREEBSD_COMMIT="$(_orbsdk_lock freebsd.lock '/^commit:/{print substr($2,1
   || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
 ORBSDK_ORBABI_COMMIT="$(_orbsdk_lock orbabi.lock '/^commit:/{print substr($2,1,12); exit}' commit)" \
   || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
-# What a script gives to nix, as in: nix develop "${ORBSDK_NIXPKGS}#mesa". An installed SDK builds nothing with it.
+# What a script gives to nix, as in: nix develop "${ORBSDK_NIXPKGS}#mesa". An SDK that is installed has no such file,
+# but a checkout that builds a port with one has.
 ORBSDK_NIXPKGS=""
-if (( ! ORBSDK_INSTALLED )); then
+if (( ! ORBSDK_INSTALLED )) || [[ -f ${ORBSDK_ROOT}/nixpkgs.lock ]]; then
   ORBSDK_NIXPKGS="$(_orbsdk_lock nixpkgs.lock '/^commit:/{print $2; exit}' commit)" \
     || { unset -f _orbsdk_lock; return 4 2>/dev/null || exit 4; }
   ORBSDK_NIXPKGS="github:NixOS/nixpkgs/${ORBSDK_NIXPKGS}"

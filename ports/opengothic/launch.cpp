@@ -13,6 +13,7 @@
 #include <sstream>
 #include <string>
 #include <strings.h>
+#include <sys/stat.h>
 #include <vector>
 
 #include <orbis_env.h>
@@ -22,6 +23,8 @@
 
 #include "pad.h"
 
+#define ORBKIT "/data/orbkit"   // every program of ours keeps its files there, each in its own directory
+#define GAME_DIR ORBKIT "/opengothic/"
 extern "C" int __real_main(int argc, const char** argv);
 
 static void logLine(const char* fmt, va_list ap) {
@@ -51,26 +54,24 @@ static bool hasEntry(const std::string& dir, const char* name) {
   return found;
   }
 
-// The game's folder is named freely, on the console's disk, on a USB drive, or in the title's own folder.
+// The game's folder: beside the saves on the console's disk, on a USB drive, or in the title's own folder.
 static std::string findGame() {
-  std::vector<std::string> bases = {"/data"};
+  std::vector<std::string> dirs = {GAME_DIR};
   for(int i=0; i<8; ++i)
-    bases.push_back("/mnt/usb"+std::to_string(i));
-  bases.push_back("/app0");
-  for(const std::string& base:bases)
-    for(const char* name:{"OpenGothic","opengothic","Gothic2","gothic2","GothicII","Gothic II",""}) {
-      const std::string dir = base+"/"+name+(*name!='\0' ? "/" : "");
-      if(hasEntry(dir,"Data") && hasEntry(dir,"_work"))
-        return dir;
-      }
-  orbis_log("no Gothic II in /data, on a USB drive or in /app0: a folder with Data and _work is needed");
+    dirs.push_back("/mnt/usb"+std::to_string(i)+"/orbkit/opengothic/");
+  dirs.push_back("/app0/");
+  for(const std::string& dir:dirs)
+    if(hasEntry(dir,"Data") && hasEntry(dir,"_work"))
+      return dir;
+  orbis_log("no Gothic II in %s, on a USB drive or in /app0: a folder with Data and _work is needed",GAME_DIR);
   return {};
   }
 
 extern "C" int __wrap_main(int argc, const char** argv) {
   orbis_set_log(logLine);
   // The game writes its saves, its settings and log.txt with relative paths.
-  orbis_set_anchor_root("/data/OpenGothic/");
+  mkdir(ORBKIT,0777);
+  orbis_set_anchor_root(GAME_DIR);
 
   writePadKeys();
   Pad::start();

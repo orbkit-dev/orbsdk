@@ -7,7 +7,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define DIR "/data/fheroes2"
+#define ORBKIT "/data/orbkit"   // every program of ours keeps its files there, each in its own directory
+#define DIR ORBKIT "/fheroes2"
 extern int __real_main(int argc, char **argv);
 
 // The game draws its own cursor, which the controller moves. Upstream's speed of 10 needs 4 seconds from one edge to the
@@ -24,10 +25,13 @@ int __wrap_main(int argc, char **argv)
   (void)argc; (void)argv;
   dup2(1, 2);
   umask(0);
+  mkdir(ORBKIT, 0777);
   mkdir(DIR, 0777);
+  if(chdir(DIR) != 0)
+    perror(DIR);
   // The game takes $APPDATA/fheroes2 when there is no HOME.
   unsetenv("HOME");
-  setenv("APPDATA", "/data", 1);
+  setenv("APPDATA", ORBKIT, 1);
   if(access(DIR "/fheroes2.cfg", F_OK) != 0) {
     FILE *f = fopen(DIR "/fheroes2.cfg", "w");
     if(f) {

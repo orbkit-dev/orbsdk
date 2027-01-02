@@ -7,7 +7,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define DIR "/data/opentyrian"
+#define ORBKIT "/data/orbkit"   // every program of ours keeps its files there, each in its own directory
+#define DIR ORBKIT "/opentyrian"
 extern int __real_main(int argc, char **argv);
 
 #ifdef __PROSPERO__
@@ -47,8 +48,11 @@ int __wrap_main(int argc, char **argv)
   (void)argc; (void)argv;
   dup2(1, 2);
   umask(0);
+  mkdir(ORBKIT, 0777);
+  if(access(DIR, F_OK) != 0)
+    rename("/data/opentyrian", DIR);   // where 01.00 had it
   mkdir(DIR, 0777);
-  setenv("XDG_CONFIG_HOME", "/data", 1);   // the game adds /opentyrian
+  setenv("XDG_CONFIG_HOME", ORBKIT, 1);   // the game adds /opentyrian
   if(access(DIR "/opentyrian.cfg", F_OK) != 0) {
     FILE *f = fopen(DIR "/opentyrian.cfg", "w");
     if(f) {

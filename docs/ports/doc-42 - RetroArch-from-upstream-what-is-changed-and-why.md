@@ -34,7 +34,7 @@ of an archive; without the option the program ends with "linked without a Vulkan
 
 ## Files on the console
 
-Everything is under `/data/retroarch`, in the directories that upstream uses on a desktop, and games are in `roms`.
+Everything is under `/data/orbkit/retroarch`, in the directories that upstream uses on a desktop, and games are in `roms`.
 `launch.c` makes the directories that a person copies files to, and writes the first settings when there is no
 `retroarch.cfg`. The fork kept saved games in `savefiles` and `savestates`; here they are in `saves` and `states`.
 

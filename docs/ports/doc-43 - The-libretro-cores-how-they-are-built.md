@@ -13,7 +13,7 @@ ORBSDK_TARGET=prospero ports/libretro-cores/build.sh          # all of them, for
 ```
 
 The results are in `~/.cache/libretro-cores-orbis/out` and `~/.cache/prospero/libretro-cores-prospero/out`. On the
-console they go to `/data/retroarch/cores`.
+console they go to `/data/orbkit/retroarch/cores`.
 
 ## A core's file
 

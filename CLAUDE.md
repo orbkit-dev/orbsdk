@@ -222,6 +222,8 @@ What a program needs from us is in `ports/<program>/`: the pinned commit of upst
   `orbis-new`. What these cannot do is a defect of the SDK, not a reason for a script beside them.
 - **A new build of a program does not replace a version that works** until it is at least as good. Until then it has its
   own title id, so that both can be installed.
+- **A program of ours keeps all its files in `/data/orbkit/<program>/`**, with the name that it has in `ports/`: what the player
+  copies, and what the program writes. A player then knows whose files they are.
 - **Title ids.** `ORBS1xxxx` is a port that players install, one number for both consoles: 10001 RetroArch, 10002 OpenGothic,
   10003 Sonic 3 A.I.R., 10004 OpenMW, 10005 OpenTyrian, 10006 vkQuake, 10007 Heroes of Might and
   Magic II, 10008 Augustus, 10009 RBDOOM-3-BFG. `ORBS0xxxx` is a test or a probe. `TMPSxxxxx` is what `orbis-new` gives a user's program.

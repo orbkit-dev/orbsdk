@@ -24,6 +24,6 @@ The shaders are compiled on the computer that builds, so `glslangValidator` and 
 
 | path | what |
 |---|---|
-| `/data/vkquake/id1/pak0.pak`, `pak1.pak` | the game, copied by the player, with names in small letters. The shareware version has the first only. |
-| `/data/vkquake/id1/music/track02.wav` to `track11.wav` | the music of the disc, optional. Only WAV: the SDK has no library for the other formats. |
-| `/data/vkquake/` | settings and saved games, and a folder for each mod |
+| `/data/orbkit/vkquake/id1/pak0.pak`, `pak1.pak` | the game, copied by the player, with names in small letters. The shareware version has the first only. |
+| `/data/orbkit/vkquake/id1/music/track02.wav` to `track11.wav` | the music of the disc, optional. Only WAV: the SDK has no library for the other formats. |
+| `/data/orbkit/vkquake/` | settings and saved games, and a folder for each mod |

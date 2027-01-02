@@ -10,7 +10,7 @@ created_date: '2027-01-01 00:30'
 
 ## Files on the console
 
-Everything is in `/data/openmw/`. The player copies `Morrowind.ini` and the directory `Data Files` of an installed Morrowind
+Everything is in `/data/orbkit/openmw/`. The player copies `Morrowind.ini` and the directory `Data Files` of an installed Morrowind
 there. The programs (`.exe`, `.dll`) are not needed. The package has only the engine's own files.
 
 At the first start `launch.cpp` does the work of upstream's launcher. It makes `openmw.cfg` from `Morrowind.ini` with

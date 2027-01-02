@@ -6,7 +6,8 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#define DIR "/data/retroarch"
+#define ORBKIT "/data/orbkit"   // every program of ours keeps its files there, each in its own directory
+#define DIR ORBKIT "/retroarch"
 extern int __real_main(int argc, char **argv);
 static const char settings[] =
 	"libretro_info_path = \"" DIR "/info\"\n"
@@ -20,7 +21,7 @@ static const char settings[] =
 	"input_menu_toggle_gamepad_combo = \"4\"\n" /* Options and the touchpad open the menu in a game */
 	"quit_press_twice = \"false\"\n";
 // What a person copies files to or from. RetroArch makes its directories so that FTP cannot open them.
-static const char *const directories[] = {DIR, DIR "/roms", DIR "/cores", DIR "/info", DIR "/system", DIR "/saves", DIR "/states"};
+static const char *const directories[] = {ORBKIT, DIR, DIR "/roms", DIR "/cores", DIR "/info", DIR "/system", DIR "/saves", DIR "/states"};
 int __wrap_main(int argc, char **argv)
 {
 	char *args[] = {"retroarch", "-v", NULL};
@@ -30,8 +31,10 @@ int __wrap_main(int argc, char **argv)
 	umask(0);
 	for (size_t i = 0; i < sizeof directories / sizeof *directories; i++)
 		mkdir(directories[i], 0777);
-	setenv("HOME", "/data", 1);
-	setenv("XDG_CONFIG_HOME", "/data", 1); /* RetroArch adds its name */
+	if (chdir(DIR))
+		perror(DIR);
+	setenv("HOME", ORBKIT, 1);
+	setenv("XDG_CONFIG_HOME", ORBKIT, 1); /* RetroArch adds its name */
 	setenv("XDG_CACHE_HOME", DIR "/.cache", 1);
 	if (access(DIR "/retroarch.cfg", F_OK)) {
 		FILE *f = fopen(DIR "/retroarch.cfg", "w");

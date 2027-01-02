@@ -15,7 +15,7 @@ The script packs the engine's pictures with upstream's packer, which it first bu
 
 ## Files on the console
 
-Everything is in `/data/augustus/`: the files of an installed Caesar III, copied by the player, and the game's settings and
+Everything is in `/data/orbkit/augustus/`: the files of an installed Caesar III, copied by the player, and the game's settings and
 saved games. The programs (`.exe`, `.dll`) are not needed. The package has only the engine's own files.
 
 The first settings enlarge the picture to 150 %, for a television. The player changes that in the game.

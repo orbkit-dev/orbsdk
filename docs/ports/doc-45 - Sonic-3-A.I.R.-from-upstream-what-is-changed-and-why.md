@@ -27,9 +27,9 @@ program for the laptop first, to make the data with it, and that needed more pat
 
 | path | what |
 |---|---|
-| `/data/sonic3air/Sonic_Knuckles_wSonic3.bin` | the ROM of the Steam release, copied by the player. It is never in a package. |
-| `/data/sonic3air/savedata/` | settings, saves, mods and `logfile.txt`, as with the fork |
-| `/data/sonic3air/savedata/data/audioremaster.bin` | the remastered soundtrack, optional. The fork looked in `/data/sonic3air`. |
+| `/data/orbkit/sonic3air/Sonic_Knuckles_wSonic3.bin` | the ROM of the Steam release, copied by the player. It is never in a package. |
+| `/data/orbkit/sonic3air/savedata/` | settings, saves, mods and `logfile.txt`, as with the fork |
+| `/data/orbkit/sonic3air/savedata/data/audioremaster.bin` | the remastered soundtrack, optional |
 
 The game adds `Sonic3AIR` to its data directory. `launch.c` writes upstream's `redirect.json` in `.home/Sonic3AIR`, which sends it
 to `savedata`.
@@ -52,6 +52,8 @@ The file that was tried is from
 
 The program is GPL-3.0. Its emulation of the PSG sound chip comes from Genesis Plus GX, whose terms do not allow selling it or using it
 in a commercial product. The package has these terms in `licenses/sound`.
+
+Version 01.00 had its directory in `/data/sonic3air`. `launch.c` moves it at the first start, if there is no new one.
 
 ## Differences from the fork
 

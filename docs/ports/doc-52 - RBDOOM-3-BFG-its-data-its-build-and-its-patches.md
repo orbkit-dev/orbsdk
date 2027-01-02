@@ -14,7 +14,7 @@ than a year older. The picture is made with Vulkan, by Mesa's driver on both con
 
 | path | what |
 |---|---|
-| `/data/doom3bfg/base/` | the directory `base` of an installed Doom 3 BFG Edition, 7.9 GB, copied by the player |
+| `/data/orbkit/doom3bfg/base/` | the directory `base` of an installed Doom 3 BFG Edition, 7.9 GB, copied by the player |
 | the same directory | settings, saved games, and what the engine computes from the game's data |
 | `/app0/base/` | in the package: the engine's own materials, scripts and maps, and the compiled shaders in `renderprogs2/spirv` |
 

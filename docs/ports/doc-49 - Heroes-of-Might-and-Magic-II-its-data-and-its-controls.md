@@ -15,10 +15,10 @@ starts with the controller and has the game's own keyboard on the screen, as ups
 
 | path | what |
 |---|---|
-| `/data/fheroes2/data/` | the files of the game's `DATA` directory, copied by the player |
-| `/data/fheroes2/maps/` | the files of the game's `MAPS` directory |
-| `/data/fheroes2/files/save/` | saved games |
-| `/data/fheroes2/fheroes2.cfg` | the settings |
+| `/data/orbkit/fheroes2/data/` | the files of the game's `DATA` directory, copied by the player |
+| `/data/orbkit/fheroes2/maps/` | the files of the game's `MAPS` directory |
+| `/data/orbkit/fheroes2/files/save/` | saved games |
+| `/data/orbkit/fheroes2/fheroes2.cfg` | the settings |
 
 The package has upstream's own files: pictures, maps, translations and the instruments for the music. The game's data is not in
 it. **The README of the instruments allows no commercial use of drum set 25 and of the pistol sounds.**

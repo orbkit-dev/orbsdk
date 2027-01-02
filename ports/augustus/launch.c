@@ -6,7 +6,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define DIR "/data/augustus"
+#define ORBKIT "/data/orbkit"   // every program of ours keeps its files there, each in its own directory
+#define DIR ORBKIT "/augustus"
 extern int __real_main(int argc, char **argv);
 
 // Upstream's handler hides a crash from the console's own report.
@@ -29,6 +30,7 @@ int __wrap_main(int argc, char **argv)
   (void)argc; (void)argv;
   dup2(1, 2);
   umask(0);
+  mkdir(ORBKIT, 0777);
   mkdir(DIR, 0777);
   chdir(DIR);
   if(access(DIR "/augustus.ini", F_OK) != 0) {
