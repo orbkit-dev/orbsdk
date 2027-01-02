@@ -24,7 +24,7 @@ failed on the *name* of a header rather than on anything it contains:
 same byte-order macros. FreeBSD's `<malloc.h>` exists only to `#error`, which is good advice for code
 being written and no help to a port that already includes it.
 
-The alternative is a patch per core, in `ports/patches/libretro/`, saying `#include <sys/endian.h>`
+The alternative is a patch per core, in `ports/libretro-cores/patches/`, saying `#include <sys/endian.h>`
 instead. Five patches today, and one more every time a port is added, for a difference that is not
 about this platform at all.
 

@@ -23,7 +23,7 @@ at() { # at <directory> <address> <commit>
   git -C "$1" fetch -q --depth 1 "$2" "$3" && git -C "$1" -c advice.detachedHead=false checkout -q FETCH_HEAD || die "cannot fetch $3 from $2"
   printf 'ok       %s at %s\n' "$1" "${3:0:12}"
 }
-fork() { at "$1" "$(sed -nE 's/^fork: ([^ ]+).*/\1/p' "ports/$2.recipe")" "$(sed -n 's/^pin: //p' "ports/$2.recipe")"; }
+fork() { at "$1" "$(sed -nE 's/^fork: ([^ ]+).*/\1/p' "ports/libraries/$2.recipe")" "$(sed -n 's/^pin: //p' "ports/libraries/$2.recipe")"; }
 both() { local t; for t in orbis prospero; do ORBSDK_TARGET="${t}" "$@"; done; }
 
 step_fetch() {

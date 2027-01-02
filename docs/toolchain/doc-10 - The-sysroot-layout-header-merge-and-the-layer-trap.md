@@ -85,7 +85,7 @@ Layer 4 once also carried `EGL`, `GLES2`, `KHR` and `SDL2`, and `usr/lib` carrie
 
 | in both trees | the sysroot had | the portlib has | identical files |
 |---|---|---|---|
-| `SDL2/` — 82 headers | SDL 2.0.9, from the SDK | SDL 2.32.10, `ports/sdl2.recipe` | 0 of 82 |
+| `SDL2/` — 82 headers | SDL 2.0.9, from the SDK | SDL 2.32.10, `ports/libraries/sdl2.recipe` | 0 of 82 |
 | `EGL/`, `GLES2/`, `KHR/` — 7 headers | the SDK's Khronos headers | Mesa 26.3.0-devel's | 0 of 7 |
 | `libSDL2.a` | 2 758 916 bytes, the SDK's | 1 883 190 bytes, ours | — |
 

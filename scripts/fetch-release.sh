@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Mikołaj Mikołajczyk
 # SPDX-License-Identifier: MIT
 #
-# The sources of a portlib that upstream publishes as an archive: ports/<name>.recipe has the address (upstream), the
+# The sources of a portlib that upstream publishes as an archive: ports/libraries/<name>.recipe has the address (upstream), the
 # hash (upstream-sha256) and the version. Prints the directory, ${ORBSDK_CACHE}/src/<archive's name>.
 #
 #   scripts/fetch-release.sh <name>
@@ -18,8 +18,8 @@ incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
 if [[ $# -eq 3 ]]; then URL="$2"; SHA256="$3"
 else
-  RECIPE="${ORBSDK_ROOT}/ports/$1.recipe"
-  [[ -f ${RECIPE} ]] || { printf 'no ports/%s.recipe\n' "$1" >&2; exit 2; }
+  RECIPE="${ORBSDK_ROOT}/ports/libraries/$1.recipe"
+  [[ -f ${RECIPE} ]] || { printf 'no ports/libraries/%s.recipe\n' "$1" >&2; exit 2; }
   URL="$(sed -n 's/^upstream: *//p' "${RECIPE}")"; SHA256="$(sed -n 's/^upstream-sha256: *//p' "${RECIPE}")"
 fi
 [[ -n ${URL} && ${#SHA256} -eq 64 ]] || incomplete "$1 has no address or hash"

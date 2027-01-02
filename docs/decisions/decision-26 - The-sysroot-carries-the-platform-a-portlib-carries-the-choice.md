@@ -11,7 +11,7 @@ without saying which. Measured 2026-09-23 (ORB-74, doc-10):
 
 | in both trees | sysroot | portlib | identical |
 |---|---|---|---|
-| `SDL2/` — 82 headers | SDL 2.0.9, from the OpenOrbis SDK | SDL 2.32.10, `ports/sdl2.recipe` | 0 of 82 |
+| `SDL2/` — 82 headers | SDL 2.0.9, from the OpenOrbis SDK | SDL 2.32.10, `ports/libraries/sdl2.recipe` | 0 of 82 |
 | `EGL/`, `GLES2/`, `KHR/` — 7 headers | the SDK's Khronos headers | Mesa 26.3.0-devel's | 0 of 7 |
 | `libSDL2.a` | 2 758 916 bytes | 1 883 190 bytes | — |
 

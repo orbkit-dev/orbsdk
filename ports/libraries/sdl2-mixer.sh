@@ -7,8 +7,8 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  4 incomplete
 set -euo pipefail
-# shellcheck source=../scripts/env.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 
 SRC="$("${ORBSDK_ROOT}/scripts/fetch-release.sh" sdl2-mixer)" || exit $?

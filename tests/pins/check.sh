@@ -67,7 +67,7 @@ printf 'ok       the control: a pushed commit passes, an unpushed one and a miss
 # 2. The recipes that build from a fork: "fork: <url> branch <name> ...".
 field() { sed -n "s/^$2:[[:space:]]*//p" "$1" | head -1; }
 n=0
-for r in "${ORBSDK_ROOT}"/ports/*.recipe; do
+for r in "${ORBSDK_ROOT}"/ports/libraries/*.recipe; do
   fork="$(field "${r}" fork)"; pin="$(field "${r}" pin)"
   [[ -n ${fork}${pin} ]] || continue
   n=$((n+1)); read -r url word branch _ <<<"${fork}"
@@ -75,7 +75,7 @@ for r in "${ORBSDK_ROOT}"/ports/*.recipe; do
   case "$(field "${r}" source)" in
     "\$ORBSDK_MESA_SRC") lend="${ORBSDK_MESA_SRC}" ;; "\$ORBSDK_SDL2_SRC") lend="${ORBSDK_SDL2_SRC}" ;; *) lend="" ;;
   esac
-  check "ports/$(basename "${r}")" "${url}" "${branch}" "${pin}" "${lend}"
+  check "ports/libraries/$(basename "${r}")" "${url}" "${branch}" "${pin}" "${lend}"
 done
 (( n > 0 )) || { printf 'FAILED  no recipe names a fork\n' >&2; exit 1; }
 

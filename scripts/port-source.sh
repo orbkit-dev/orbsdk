@@ -36,7 +36,10 @@ git -C "${TMP}" -c advice.detachedHead=false checkout -q FETCH_HEAD
 [[ $(get "${main}" submodules) != recursive ]] \
   || git -C "${TMP}" submodule --quiet update --init --recursive --depth 1 --jobs 4 >&2 || die "a submodule cannot be fetched"
 for d in "${P}"/*/; do
-  d="${d%/}"; into="${TMP}/$(get "${d}" into)"
+  d="${d%/}"; into="$(get "${d}" into)"
+  [[ -n ${into} ]] || die "$(basename "${d}"): its SERIES has no into:"
+  [[ ${into} != none ]] || continue   # a library that the port builds by itself
+  into="${TMP}/${into}"
   [[ $(git -C "${into}" rev-parse HEAD) == "$(get "${d}" ref)" ]] || die "$(basename "${d}") is not at the commit that its SERIES names"
   "${ORBSDK_ROOT}/tools/orbis-patch.sh" apply "$1/$(basename "${d}")" "${into}" >&2
 done

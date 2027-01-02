@@ -83,6 +83,11 @@ LO="${ORBSDK_ROOT}/runtime/liborbis"
   && "${WORK}/jit_host" >/dev/null || die "the executable-memory allocator broke an invariant"
 printf 'ok       the executable-memory allocator holds its invariants on the host\n'
 
+# Without optimization: a compiler that inlines the calls leaves no frames to count.
+"${HOST_CC:-cc}" -O0 -w -I "${ORBSDK_ROOT}/runtime/include" "${LF}/test/backtrace_host.c" "${LF}/src/orbis_backtrace.c" -o "${WORK}/backtrace_host" \
+  && "${WORK}/backtrace_host" > "${WORK}/backtrace_host.log" || die "backtrace() lost a frame or wrote past its buffer"
+printf 'ok       backtrace() collects its frames on the host\n'
+
 # 6. ⚠ NO CYCLE BETWEEN open AND _open, which cost a console run: the syscall table makes `_open` a
 #    jump to `open` so that the whole libc goes through whatever defines `open` (23 of its members
 #    call the underscore spelling, fopen among them), and the correction that defines `open` must

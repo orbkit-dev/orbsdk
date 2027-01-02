@@ -7,7 +7,7 @@ patches: none
 source: $ORBSDK_CACHE/src/SDL2_mixer-2.8.2
 
 depends: sdl2
-build: $ORBSDK_ROOT/ports/sdl2-mixer.sh
+build: $ORBSDK_ROOT/ports/libraries/sdl2-mixer.sh
 
 build-dir: $ORBSDK_WORK/orbsdk-sdl2-mixer
 

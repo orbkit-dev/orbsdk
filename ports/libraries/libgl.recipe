@@ -2,7 +2,7 @@
 patches: none, it is orbsdk's own code in runtime/libgl
 source: $ORBSDK_ROOT/runtime/libgl
 depends: orbis-mesa
-build: $ORBSDK_ROOT/ports/libgl.sh
+build: $ORBSDK_ROOT/ports/libraries/libgl.sh
 
 build-dir: $ORBSDK_WORK/orbsdk-libgl
 

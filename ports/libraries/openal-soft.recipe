@@ -7,7 +7,7 @@ patches: none
 source: $ORBSDK_CACHE/src/openal-soft-1.24.3
 
 depends: sdl2
-build: $ORBSDK_ROOT/ports/openal-soft.sh
+build: $ORBSDK_ROOT/ports/libraries/openal-soft.sh
 
 build-dir: $ORBSDK_WORK/orbsdk-openal-soft
 

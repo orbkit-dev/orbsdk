@@ -30,7 +30,7 @@
 #   ORBSDK_BIN         orbis-clang, orbis-pkg-config, orbis-cmake, orbis.ini (scripts/build-driver.sh);
 #                      prospero-clang and so on for the other target
 #   ORBSDK_DEFS        the macros that name the target to a program (decision-30)
-#   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/orbis-mesa.sh)
+#   ORBSDK_MESA_BUILD  Mesa's meson build directory (ports/libraries/orbis-mesa.sh)
 #   ORBSDK_PORTLIBS    the portlibs prefix (decision-17)  override: ORBSDK_PORTLIBS
 #   ORBSDK_TOOLCHAIN   the CMake toolchain file: the installed root's, or this checkout's
 #   ORBSDK_PKGTOOL     PkgTool.Core, built from the LibOrbisPkg fork (scripts/build-pkgtool.sh)

@@ -2,6 +2,7 @@
 # the same commit.
 upstream: https://github.com/OpenMW/osg.git
 ref: e568aace1e62de021df9955c62429cbe55516fd3
+into: none
 
 patch: 0001-OpenGL-through-EGL-on-the-PlayStation.patch
   exit: upstream (candidate)

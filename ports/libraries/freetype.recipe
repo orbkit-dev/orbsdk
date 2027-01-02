@@ -12,14 +12,14 @@ source: $ORBSDK_CACHE/src/freetype-2.14.3
 # gzip-compressed font files. zlib is required rather than discovered, so a missing portlib fails the
 # configure instead of silently dropping the feature.
 depends: zlib
-build: $ORBSDK_ROOT/ports/freetype.sh
+build: $ORBSDK_ROOT/ports/libraries/freetype.sh
 
 # Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
 # against (ORB-58).
 build-dir: $ORBSDK_WORK/orbsdk-freetype
 
 version: 2.14.3
-# No version-from: freetype2.pc has libtool's version. ports/freetype.sh compares the installed header.
+# No version-from: freetype2.pc has libtool's version. ports/libraries/freetype.sh compares the installed header.
 
 # A CMake program must call find_package(ZLIB) first: FreeType's package names ZLIB::ZLIB and does not look for it.
 find-package: freetype

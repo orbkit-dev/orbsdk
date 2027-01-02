@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: MIT
 #
 # Apply orbsdk's patch series to a checkout, or check that they still apply. doc-14. A series is
-# ports/patches/<family>/<project> or, for a program of ours, ports/<program>/patches/<project>.
+# ports/<program>/patches/<project>, or patches-unused/ for one that nothing builds yet.
 #
-#   tools/orbis-patch.sh apply  <family>/<project> <srcdir>   apply every patch SERIES names, in order
-#   tools/orbis-patch.sh check  <family>/<project>            shallow-clone SERIES' ref and dry-run
+#   tools/orbis-patch.sh apply  <program>/<project> <srcdir>   apply every patch SERIES names, in order
+#   tools/orbis-patch.sh check  <program>/<project>            shallow-clone SERIES' ref and dry-run
 #   tools/orbis-patch.sh check  --all                         every series
-#   tools/orbis-patch.sh list   <family>/<project>            the series as this script reads it
+#   tools/orbis-patch.sh list   <program>/<project>            the series as this script reads it
 #   tools/orbis-patch.sh debt                                 every patch and the route by which it leaves
 #
 # Exit codes: 0 applied or clean · 1 a patch would not apply · 2 usage or a missing series · 3 the
@@ -34,10 +34,10 @@ series_patches(){ # <series file> -> patch file names in order
   sed -n 's/[[:space:]]*#.*//; s/^patch:[[:space:]]*//p' "$1" | sed '/^$/d'
 }
 
-series_name(){ sed 's|^\./||; s|^patches/||; s|/patches/|/|; s|/SERIES$||'; } # <path of a SERIES> -> <family>/<project>
-resolve(){ # <family>/<project>
-  local d="$REG/patches/$1"
-  [[ -d "$d" ]] || d="$REG/${1%%/*}/patches/${1#*/}"
+series_name(){ sed 's|^\./||; s|/patches\(-unused\)\{0,1\}/|/|; s|/SERIES$||'; } # <path of a SERIES> -> <program>/<project>
+resolve(){ # <program>/<project>
+  local d="$REG/${1%%/*}/patches/${1#*/}"
+  [[ -d "$d" ]] || d="$REG/${1%%/*}/patches-unused/${1#*/}"
   [[ -d "$d" ]] || { err "no such series: $1 (looked in $d)"; exit 2; }
   [[ -f "$d/SERIES" ]] || { err "$1 has no SERIES file"; exit 2; }
   printf '%s\n' "$d"
@@ -144,13 +144,13 @@ cmd_check_all(){
 }
 
 case "${1:-}" in
-  apply) [[ $# -eq 3 ]] || { err "usage: orbis-patch.sh apply <family>/<project> <srcdir>"; exit 2; }
+  apply) [[ $# -eq 3 ]] || { err "usage: orbis-patch.sh apply <program>/<project> <srcdir>"; exit 2; }
          cmd_apply "$2" "$3" ;;
   debt)  cmd_debt ;;
   check) if [[ "${2:-}" == --all ]]; then cmd_check_all; else
-           [[ $# -eq 2 ]] || { err "usage: orbis-patch.sh check <family>/<project>|--all"; exit 2; }
+           [[ $# -eq 2 ]] || { err "usage: orbis-patch.sh check <program>/<project>|--all"; exit 2; }
            cmd_check_one "$2"; fi ;;
-  list)  [[ $# -eq 2 ]] || { err "usage: orbis-patch.sh list <family>/<project>"; exit 2; }
+  list)  [[ $# -eq 2 ]] || { err "usage: orbis-patch.sh list <program>/<project>"; exit 2; }
          cmd_list "$2" ;;
   *)     sed -n '2,14p' "$0"; exit 2 ;;
 esac

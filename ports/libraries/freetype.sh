@@ -10,8 +10,8 @@
 # FreeType needs no change, so its source is upstream's release archive.
 set -euo pipefail
 
-# shellcheck source=../scripts/env.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -24,7 +24,7 @@ done
 die()        { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 incomplete() { printf 'INCOMPLETE  %s\n' "$*" >&2; exit 4; }
 
-RECIPE="${ORBSDK_ROOT}/ports/freetype.recipe"
+RECIPE="${ORBSDK_ROOT}/ports/libraries/freetype.recipe"
 VERSION="$(sed -n 's/^version: *//p' "${RECIPE}")"
 BUILD="${ORBSDK_WORK}/orbsdk-freetype"
 

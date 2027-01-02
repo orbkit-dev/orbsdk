@@ -12,8 +12,8 @@
 # the OrbisMesa and ZLIB packages into $ORBSDK_PORTLIBS; it compiles nothing.
 set -euo pipefail
 
-# shellcheck source=../scripts/env.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

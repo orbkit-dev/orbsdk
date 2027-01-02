@@ -77,7 +77,7 @@ int main(void) {
   return FT_Done_FreeType(lib);
 }
 EOF
-# The CMake route. ZLIB first, for the reason above; ports/freetype.recipe states it too.
+# The CMake route. ZLIB first, for the reason above; ports/libraries/freetype.recipe states it too.
 cat > "${W}/ft/CMakeLists.txt" <<'EOF'
 cmake_minimum_required(VERSION 3.16)
 project(ft_probe C)

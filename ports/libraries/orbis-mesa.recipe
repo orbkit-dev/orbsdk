@@ -7,7 +7,7 @@ patches: fork - see the branch; the base is named above
 source: $ORBSDK_MESA_SRC
 
 # meson into $ORBSDK_MESA_BUILD, then mesa-ps's packaging project (compiles nothing) into the prefix.
-build: $ORBSDK_ROOT/ports/orbis-mesa.sh
+build: $ORBSDK_ROOT/ports/libraries/orbis-mesa.sh
 
 # Removed when the sysroot ABI changes, so that no object outlives the headers it was compiled
 # against (ORB-58).

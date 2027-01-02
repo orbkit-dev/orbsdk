@@ -7,12 +7,12 @@
 #
 # Exit codes are the interface:  0 ok  ·  1 failed  ·  4 incomplete
 set -euo pipefail
-# shellcheck source=../scripts/env.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 die() { printf 'FAILED  %s\n' "$*" >&2; exit 1; }
 
 # Upstream's archive is called 1.24.3.tar.gz, so the directory of the sources gets its name here.
-recipe() { sed -n "s/^$1: *//p" "${ORBSDK_ROOT}/ports/openal-soft.recipe"; }
+recipe() { sed -n "s/^$1: *//p" "${ORBSDK_ROOT}/ports/libraries/openal-soft.recipe"; }
 VERSION="$(recipe version)"; URL="$(recipe upstream)"; SHA256="$(recipe upstream-sha256)"
 SRC="$("${ORBSDK_ROOT}/scripts/fetch-release.sh" "openal-soft-${VERSION}" "${URL}" "${SHA256}")" || exit $?
 BUILD="${ORBSDK_WORK}/orbsdk-openal-soft"

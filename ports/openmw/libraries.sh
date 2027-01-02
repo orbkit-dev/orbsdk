@@ -45,7 +45,7 @@ for p in orbis-mesa sdl2 openal-soft zlib freetype; do
   "${ORBSDK_ROOT}/tools/orbis-portlib.sh" check "${p}" >/dev/null || incomplete "no current ${p}; run tools/orbis-portlib.sh build ${p}"
 done
 
-PATCHES="${ORBSDK_ROOT}/ports/patches/openmw"
+PATCHES="${ORBSDK_ROOT}/ports/openmw/patches"
 KEY="$( { cat "$0" "${ORBSDK_SYSROOT}/.orbsdk-abi" "${OPENMW}/extern/icufilters.json" "${PATCHES}"/*/*; printf '%s\n' "${ORBSDK_SYSROOT}"; } \
   | git hash-object --stdin | cut -c1-12)"
 WORK="${ORBSDK_WORK}/openmw-libraries-${ORBSDK_TARGET}"; PREFIX="${WORK}/prefix"; LOGS="${WORK}/logs"

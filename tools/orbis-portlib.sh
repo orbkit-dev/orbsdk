@@ -11,14 +11,14 @@
 #                                                 the prefix matches the recipe and the sysroot ABI; --pinned: and
 #                                                 was built from the commit that the recipe pins, unchanged
 #
-# Recipes are ports/<name>.recipe. Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
+# Recipes are ports/libraries/<name>.recipe. Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 set -uo pipefail
 # shellcheck source=../scripts/env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
 # shellcheck source=../scripts/stale-build.sh
 source "${ORBSDK_ROOT}/scripts/stale-build.sh"
 
-REG="${ORBSDK_ROOT}/ports"
+REG="${ORBSDK_ROOT}/ports/libraries"
 PREFIX="${ORBSDK_PORTLIBS}"
 STAMPS="${PREFIX}/share/orbsdk/portlibs"
 TOOLCHAIN="${ORBSDK_TOOLCHAIN}"
@@ -32,7 +32,7 @@ TMPROOT="$(mktemp -d)"; trap 'rm -rf "$TMPROOT"' EXIT
 
 rget()  { sed -n "s/[[:space:]]*#.*//; s/^$2:[[:space:]]*//p" "$1" | sed '/^[[:space:]]*$/d' | head -1; }
 rlist() { sed -n "s/^$2:[[:space:]]*//p" "$1" | sed 's/[[:space:]]#.*//; /^[[:space:]]*$/d'; }
-recipe() { local f="$REG/$1.recipe"; [[ -f $f ]] || { echo "no recipe ports/$1.recipe" >&2; exit 2; }; printf '%s\n' "$f"; }
+recipe() { local f="$REG/$1.recipe"; [[ -f $f ]] || { echo "no recipe ports/libraries/$1.recipe" >&2; exit 2; }; printf '%s\n' "$f"; }
 # A recipe with a targets: line is only for those consoles.
 for_target() { local t; t="$(rget "$REG/$1.recipe" targets)"; [[ -z $t || " $t " == *" ${ORBSDK_TARGET} "* ]]; }
 names() { local n; while read -r n; do if for_target "$n"; then printf '%s\n' "$n"; fi; done < <((cd "$REG" && ls ./*.recipe 2>/dev/null | sed 's|^\./||; s|\.recipe$||') | LC_ALL=C sort); }

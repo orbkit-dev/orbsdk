@@ -7,8 +7,8 @@
 #
 # Exit codes: 0 ok · 1 failed · 4 incomplete
 set -euo pipefail
-# shellcheck source=../scripts/env.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"
+# shellcheck source=../../scripts/env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 
 SRC="${ORBSDK_ROOT}/runtime/libgl"; B="${ORBSDK_WORK}/orbsdk-libgl"; P="${ORBSDK_PORTLIBS}"
 MESA="${P}/lib/pkgconfig/orbis-mesa-gl.pc"

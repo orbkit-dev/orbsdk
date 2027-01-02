@@ -17,7 +17,7 @@ Measured on 2027-01-01 between macOS and Linux, for both consoles:
   The fifth is `libgallium-*.a`: Mesa's `zink_instance.py` adds `VK_KHR_portability_enumeration` when the computer that builds is a
   Mac, and not when the target is. Our Vulkan driver does not have that extension, so zink does not use it (orb-misc.41).
 
-Mesa also had the path between the source and the build directory in `__FILE__`. `ports/orbis-mesa.sh` now maps that path to `mesa/`.
+Mesa also had the path between the source and the build directory in `__FILE__`. `ports/libraries/orbis-mesa.sh` now maps that path to `mesa/`.
 
 What had to change for that: the reader of `nsswitch.conf` was made by the host's bison and flex. `runtime/libc/nss` has it
 now, made once by byacc and flex of the pinned nixpkgs. The three empty archives say their format, because llvm-ar otherwise

@@ -179,7 +179,7 @@ run its `install.sh`.
 | [`runtime/`](runtime) | startup code, the C library's build, and `liborbis`: JIT memory, logging, text input |
 | [`abi/`](abi) | what was measured on the console, as compile-time checks, with the logs |
 | [`nids/`](nids) | the names and identifiers of the console's system functions |
-| [`ports/`](ports) | recipes for the ported libraries, and what a ported program needs |
+| [`ports/`](ports) | one directory for each ported program, the cores of RetroArch, and the recipes of the libraries |
 | [`tools/`](tools) | post-link conversion, packaging, deployment, logs, project creation |
 | [`examples/`](examples), [`tests/`](tests) | example programs, and the checks; `tests/run.sh` runs those that need no console |
 

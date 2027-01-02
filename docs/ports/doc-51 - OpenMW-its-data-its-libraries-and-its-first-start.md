@@ -30,7 +30,7 @@ upstream's importer, and it writes the first `settings.cfg`. After that both fil
 file look there. They are not portlibs, because no other program uses them yet, and each portlib is in every release of the
 SDK. Where OpenMW names a version, it is that version. Their licence texts are in the prefix.
 
-Two have patches, in `ports/patches/openmw/`: OpenSceneGraph gets the addresses of OpenGL from EGL, and MyGUI's strings use
+Two have patches, in `ports/openmw/patches/`: OpenSceneGraph gets the addresses of OpenGL from EGL, and MyGUI's strings use
 the character types that libc++ has. FFmpeg reads only the formats of Morrowind and of common music files.
 
 OpenAL is a portlib, `openal-soft`, because RBDOOM-3-BFG uses it too.

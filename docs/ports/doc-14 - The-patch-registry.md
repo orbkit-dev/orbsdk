@@ -5,23 +5,21 @@ type: guide
 created_date: '2026-09-21 17:31'
 updated_date: '2026-09-23 10:08'
 ---
-ORB-46. `ports/patches/<family>/<project>/` holds patch series for software built on this platform, read
-by `tools/orbis-patch.sh`. It came from orbis-porting-kit at 88508eb;
-this text was its README.
+ORB-46. A program's directory holds its patch series, one for each upstream project (decision-35). `tools/orbis-patch.sh` reads them.
+
+    ports/<program>/patches/<project>/NNNN-<slug>.patch
+    ports/<program>/patches/<project>/SERIES
+
+`ref:` is a commit there, and `into:` says where in the program's sources the project is. `into: none` is for a
+library that the port fetches and builds by itself, such as OpenMW's MyGUI.
+
+`ports/libretro-cores/patches-unused/` has the series of cores that nothing builds yet. They came from orbis-porting-kit at 88508eb,
+and the SDK has learned since then much of what they work around: of three that became recipes (mupen64plus_next, prboom and
+swanstation), none needed its old patches. So try a core without its series first. Until 2027-01-02 they were in `ports/patches/`.
 
 Every line in here is a line somebody has to carry at each update, so the registry exists to make that
 cost **visible and finite** rather than to make it comfortable. A patch lives here instead of in a fork
 of the project, and a fork lives on only when a patch genuinely cannot do the job.
-
-    patches/<family>/<project>/NNNN-<slug>.patch
-    patches/<family>/<project>/SERIES
-
-A program that this repository builds itself keeps its series beside its other files, one for each upstream project:
-`ports/<program>/patches/<project>/` (decision-35). `ref:` is then a commit, and `into:` says where in the program's
-sources the project is. `tools/orbis-patch.sh` reads both places.
-
-A family is just a directory: a plain engine, an SDL game or a submodule of a submodule goes beside
-`libretro/` under a name that says where it came from.
 
 ## SERIES, and the one field that matters
 
@@ -41,7 +39,7 @@ consumer of that library: one SDL2 backend serves every game that links it, whic
 76 of them for the Switch and why its SDL2 port is a 26,628-line patch on 41 files rather than a fork. A
 patch on an **application** serves one project and composes with nothing.
 
-Almost every patch in `libretro/` is the second kind, and that is not a reason to delete the registry —
+Almost every patch of a libretro core is the second kind, and that is not a reason to delete the registry —
 the alternative is not "no patches", it is forks and edited clones that the next `--update` throws away.
 It is a reason to treat the registry as a **staging area that drains**, and to say out loud how each
 line leaves.
@@ -86,7 +84,7 @@ shim, and the four fastmem hunks beside it are kernel truth that nothing in the 
 
 Two examples of why the field is worth the typing:
 
-- `libretro/play/0001` touches exactly one file, `deps/Dependencies/build_cmake/zlib/CMakeLists.txt`. It
+- `play/0001` touches exactly one file, `deps/Dependencies/build_cmake/zlib/CMakeLists.txt`. It
   is a **zlib patch wearing an application's name**, and it dies the day zlib arrives prebuilt.
 - **Seven patches across five cores** were one absent executable-memory allocator, and an eighth in
   part. `orbis_jit` in the overlay is that allocator, and on **2026-09-19 all eight were wired to it** —
@@ -100,9 +98,9 @@ Two examples of why the field is worth the typing:
 
 ## How a series is applied
 
-`tools/orbis-patch.sh apply <family>/<project> <srcdir>`, on a checkout or on a submodule from the superproject. A
+`tools/orbis-patch.sh apply <program>/<project> <srcdir>`, on a checkout or on a submodule from the superproject. A
 project that fetches its sources while CMake configures runs the same command as its `PATCH_COMMAND`;
-`libretro/melondsds/0004` is such a case, because melonDS-DS gets its dependencies with `FetchContent`.
+`melondsds/0004` is such a case, because melonDS-DS gets its dependencies with `FetchContent`.
 
 `SERIES` has `key: value` lines, and `#` starts a comment. The patches are applied in the order it names them.
 
