@@ -165,7 +165,9 @@ With the call, the system suspended the program in 99 ms. Measured on 2026-12-29
   submission took 985 us, against 15 us without it. So call it once for a frame, not after each submission.
 
 The numbers are from the Mesa work's recordings `ps4-submitdone-1.log` and `ps4-submitdone-2.log`, which stay outside the
-repository. The Mesa fork does it since commit `4fb02e37677`. The PlayStation 5 has another call for this, `sceAgcSuspendPoint`
+repository. The Mesa fork does it since commit `4fb02e37677`, and since `ea2892a9288` as soon as the
+GPU is idle. Before, it did so only with the next submission, and a program that waited for its user on a still screen was
+killed: OpenTyrian in its menu, on 2027-01-02. With the fix the system suspended it in 124 ms. The PlayStation 5 has another call for this, `sceAgcSuspendPoint`
 (doc-36, section 3).
 
 ## Related

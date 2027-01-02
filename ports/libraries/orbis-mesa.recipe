@@ -1,8 +1,8 @@
 # Mesa for the consoles: EGL, GLES, gallium (zink) and RADV. See doc-13.
 upstream: https://gitlab.freedesktop.org/mesa/mesa.git
 ref: mesa-26.3.3
-fork: https://github.com/orbkit-dev/mesa-ps.git branch console-26.3 (65 commits on top of the release mesa-26.3.3)
-pin: 1e3aedc37c5fe0f1f3b230805b6aff6214b745c8
+fork: https://github.com/orbkit-dev/mesa-ps.git branch console-26.3 (66 commits on top of the release mesa-26.3.3)
+pin: ea2892a92881c2b994738c1a83bf56740fc50f97
 patches: fork - see the branch; the base is named above
 source: $ORBSDK_MESA_SRC
 
