@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/orbkit-dev/orbsdk/releases"><img src="https://img.shields.io/badge/version-1.0.0--rc2-12bdf2" alt="Version 1.0.0-rc2"></a>
+  <a href="https://github.com/orbkit-dev/orbsdk/releases"><img src="https://img.shields.io/badge/version-1.0.0--rc3-12bdf2" alt="Version 1.0.0-rc3"></a>
   <img src="https://img.shields.io/badge/runs%20on-PS4%20%7C%20PS5-3355dd" alt="Runs on PS4 and PS5">
   <img src="https://img.shields.io/badge/build%20on-macOS%20%7C%20Linux-3355dd" alt="Build on macOS and Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-BSD--2--Clause-3355dd" alt="Licence: BSD-2-Clause"></a>
@@ -197,7 +197,7 @@ run its `install.sh`.
 
 ## Status
 
-Version 1.0.0-rc2, a release candidate for developers and for testing. Interfaces still change between versions. Everything is developed and
+Version 1.0.0-rc3, a release candidate for developers and for testing. Interfaces still change between versions. Everything is developed and
 tested on one PlayStation 4 on firmware 11.00 and one PlayStation 5 on firmware 13.60.
 
 | | |
