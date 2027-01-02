@@ -1,0 +1,56 @@
+A failed download is not a soundtrack
+
+diff --git a/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp b/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp
+index fc0a031..f4dbc9c 100644
+--- a/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp
++++ b/Oxygen/oxygenengine/source/oxygen/download/Downloader.cpp
+@@ -131,26 +131,45 @@ void Downloader::performDownload()
+ 		return;
+ 	}
+ 
+-	mOutputFile.open(Configuration::instance().mAppDataPath + mOutputFilename, FILE_ACCESS_WRITE);
++	// The file gets its real name only when it is complete, so that an interrupted download is never loaded
++	const std::wstring filename = Configuration::instance().mAppDataPath + mOutputFilename;
++	const std::wstring partFilename = filename + L".part";
++	mOutputFile.open(partFilename, FILE_ACCESS_WRITE);
+ 	mThreadRunning = true;
+ 
+ 	curl_easy_setopt(curl, CURLOPT_URL, mURL.c_str());
+ 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, &Downloader::writeDataStatic);
+ 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, this);
++	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
++	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
++	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 20L);
++	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
++	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
++
++	// This gets called regularly even when no data arrives, so a stop does not have to wait for a timeout
++	curl_xferinfo_callback checkForStop = [](void* downloader, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
++	{
++		return static_cast<Downloader*>(downloader)->mThreadRunning ? 0 : 1;
++	};
++	curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, checkForStop);
++	curl_easy_setopt(curl, CURLOPT_XFERINFODATA, this);
++	curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
++
+ 	const CURLcode res = curl_easy_perform(curl);
+ 	curl_easy_cleanup(curl);
+ 
+ 	mOutputFile.close();
+ 
+-	// Check if aborted
+-	if (mThreadRunning)
++	if (res == CURLE_OK && FTX::FileSystem->renameFile(partFilename, filename))
+ 	{
+ 		mThreadRunning = false;
+ 		mState = State::DONE;
+ 	}
+ 	else
+ 	{
+-		// TODO: Delete the output file
++		RMX_LOG_WARNING("Download of " << mURL << " failed: " << curl_easy_strerror(res));
++		FTX::FileSystem->removeFile(partFilename);
++		mThreadRunning = false;
+ 		mState = State::FAILED;
+ 	}
+ 

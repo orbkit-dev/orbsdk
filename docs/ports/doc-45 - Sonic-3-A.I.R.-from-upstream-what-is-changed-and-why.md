@@ -13,9 +13,10 @@ were a copy of OpenGL's function names, packaging and logging, and the SDK has a
 | what | why |
 |---|---|
 | patch 0001, one line | upstream stops on a system that it has no name for. As Linux, FreeBSD gets all of its desktop code. |
-| patch 0002, one line | upstream's Linux means curl, which the SDK does not have |
+| patch 0002 | upstream ignores curl's result, so an error page or half a file became the soundtrack. Now the file gets its name when it is complete. |
 | patch 0003 | upstream's own later repair of a build without ImGui |
-| `CMakeLists.txt` | upstream's builds its own SDL and links curl. This one has the same source files and the SDK's libraries. |
+| `libraries.sh`, `entropy.c` | curl and mbedTLS for the download of the soundtrack, because upstream's server has HTTPS only |
+| `CMakeLists.txt` | upstream's builds its own SDL. This one has the same source files and the SDK's libraries. |
 | `launch.c` | a home directory, and the first settings |
 | `config.json` | the window's size, and where the ROM is |
 
@@ -33,8 +34,18 @@ program for the laptop first, to make the data with it, and that needed more pat
 The game adds `Sonic3AIR` to its data directory. `launch.c` writes upstream's `redirect.json` in `.home/Sonic3AIR`, which sends it
 to `savedata`.
 
-The soundtrack is 132 MB and not in the package. Players get it from upstream's server,
-`https://sonic3air.org/download/audioremaster.bin`, the address that the game itself has for it. The file that was tried is from
+The soundtrack is 132 MB and not in the package. From version 01.01 the game downloads it from its options menu, from
+`https://sonic3air.org/download/audioremaster.bin`; a player can also copy the file. Tried on both consoles on
+2027-01-02: the whole file came in 48 s on the PlayStation 4 and 37 s on the PlayStation 5, and it was upstream's. A missing file and
+certificates that are of another host, self-signed or of an unknown authority were refused on both, an expired one on the
+PlayStation 5 (on the PlayStation 4 the server with it did not answer).
+
+curl has HTTP and HTTPS only, and no change. It trusts the authorities in `cacert.pem`, Mozilla's list as curl's project publishes it
+(MPL-2.0), which is in the package. A console whose clock is wrong refuses the server. mbedTLS takes its random numbers from
+`arc4random_buf`, the console's generator, because a title may not have `/dev/random`. Both are built here and not in
+`ports/libraries`, because no other port needs them yet.
+
+The file that was tried is from
 `sonic3air_web_data.zip` of release v26.03.28.0-stable; the two differ in three bytes of the header, which are the date.
 
 ## Licence
@@ -45,4 +56,4 @@ in a commercial product. The package has these terms in `licenses/sound`.
 ## Differences from the fork
 
 - **The online features are upstream's**, so the game can ask its server for updates. The fork had them off.
-- There is no download of the remastered soundtrack in the game, and no developer mode.
+- There is no developer mode.

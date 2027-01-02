@@ -4,7 +4,7 @@ title: 'Releasing a port: the files and the workflow'
 type: guide
 created_date: '2027-01-01'
 ---
-**Status: OpenTyrian 01.00 was published this way on 2027-01-02.**
+**Status: OpenTyrian 01.00 and Sonic 3 A.I.R. 01.00 were published this way on 2027-01-02.**
 
 `scripts/release-port.sh <program> --version 01.00` makes the files of a release and publishes nothing. It works in a checkout with its
 own SDK, and with an installed one that `ORBIS_SDK` names.

@@ -10,9 +10,9 @@ patch: 0001-freebsd-is-built-as-linux-is.patch
   exit-why: librmx/source/PlatformDefinitions.h - upstream has no name for FreeBSD and stops there
   upstream-status: local
 
-patch: 0002-no-curl-builds-without-the-downloader.patch
-  exit: overlay:curl
-  exit-why: oxygen/download/Downloader.cpp - Linux means curl there, and the SDK has none; it fetches the remastered soundtrack
+patch: 0002-a-failed-download-is-not-a-soundtrack.patch
+  exit: upstream (candidate)
+  exit-why: oxygen/download/Downloader.cpp - curl's result is ignored, so an error page or half a file counts as the soundtrack
   upstream-status: local
 
 patch: 0003-imgui-can-be-left-out.patch
