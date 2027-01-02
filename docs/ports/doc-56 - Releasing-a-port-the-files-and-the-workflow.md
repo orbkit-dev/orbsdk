@@ -4,7 +4,7 @@ title: 'Releasing a port: the files and the workflow'
 type: guide
 created_date: '2027-01-01'
 ---
-**Status: tried with OpenTyrian and the public SDK 1.0.0-rc1, on a Mac and in a clean Ubuntu 24.04 (ARM64). Nothing is published yet.**
+**Status: OpenTyrian 01.00 was published this way on 2027-01-02.**
 
 `scripts/release-port.sh <program> --version 01.00` makes the files of a release and publishes nothing. It works in a checkout with its
 own SDK, and with an installed one that `ORBIS_SDK` names.
@@ -31,7 +31,7 @@ It is `00.00`, the form of the PlayStation 4's `APP_VER`. The PlayStation 5's `c
   and those of the portlibs that `build.sh` names.
 - `build.sh` prints `ok  <path>` last, with the package or the title's folder.
 
-OpenTyrian has all three. The other ports get them before their first release.
+OpenTyrian and Sonic 3 A.I.R. have all three. The other ports get them before their first release.
 
 ## On GitHub
 

@@ -8,7 +8,8 @@
 #
 #   ports/sonic3air/build.sh [--deploy] [--tag <text>] [--host <ip>] [--jobs N]
 #
-# --deploy copies the package, or the PlayStation 5's folder, to the console. TITLE_ID and TITLE name another title.
+# --deploy copies the package, or the PlayStation 5's folder, to the console. TITLE_ID and TITLE name another title,
+# APP_VERSION the version of the package (01.00).
 # Exit codes: 0 ok · 1 failed · 2 usage · 4 incomplete
 set -euo pipefail
 # shellcheck source=../../scripts/env.sh
@@ -57,9 +58,19 @@ if [[ ! -f ${ZIP} || $(orbsdk_sha256 "${ZIP}") != "${RELEASE_SHA256}" ]]; then
 fi
 unzip -qo "${ZIP}" 'sonic3air_game/data/*' -d "${WORK}/release" || die "the release cannot be unpacked"
 
+LICENSES="${WORK}/licenses"; PARTS="${SRC}/Oxygen/sonic3air/_master_image_template/doc/license-thirdparty"
+"${ORBSDK_ROOT}/scripts/port-licenses.sh" "${LICENSES}" "${SRC}/LICENSE" SDL2 orbis-mesa zlib || exit $?
+cp "${PARTS}/glew_LICENSE.txt" "${PARTS}/jsoncpp_LICENSE.txt" "${SRC}/Oxygen/oxygenengine/data/font/ttf/DroidSans_LICENSE.txt" "${LICENSES}/"
+for l in libogg libvorbis; do cp "${SRC}/framework/external/ogg-vorbis/${l}/COPYING" "${LICENSES}/${l}_COPYING.txt"; done
+# The sound chips and the image filters have their terms at the head of each file, and no other text.
+mkdir -p "${LICENSES}/sound" "${LICENSES}/shader"
+cp "${SRC}"/Oxygen/oxygenengine/source/oxygen/simulation/sound/{blip_buf,sn76489,ym2612}.cpp "${LICENSES}/sound/"
+cp "${SRC}"/Oxygen/oxygenengine/data/shader/upscaler_{hqx,xbrz-freescale-pass0,xbrz-freescale-pass1}.shader "${LICENSES}/shader/"
+
 cmake -G Ninja -S "${PORT}" -B "${WORK}/build" \
   -DCMAKE_TOOLCHAIN_FILE="${ORBSDK_TOOLCHAIN}" -DCMAKE_BUILD_TYPE=Release -DORBIS_BUILD_PKG=ON \
   -DSOURCE="${SRC}" -DDATA="${WORK}/release/sonic3air_game" -DTITLE_ID="${TITLE_ID}" "-DTITLE=${TITLE}" \
+  -DAPP_VERSION="${APP_VERSION:-01.00}" -DLICENSES="${LICENSES}" \
   > "${WORK}/configure.log" 2>&1 || { tail -5 "${WORK}/configure.log" >&2; die "configure failed; see ${WORK}/configure.log"; }
 cmake --build "${WORK}/build" -j "${JOBS}" > "${WORK}/make.log" 2>&1 \
   || { grep -E 'error:|undefined symbol' "${WORK}/make.log" >&2; die "build failed; see ${WORK}/make.log"; }

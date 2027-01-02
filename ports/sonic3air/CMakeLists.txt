@@ -39,4 +39,5 @@ foreach(f enginedata.bin gamedata.bin audiodata.bin metadata.json scripts.bin)
   list(APPEND FILES "${DATA}/data/${f}:data/${f}")
 endforeach()
 orbis_create_app(sonic3air TITLE_ID "${TITLE_ID}" TITLE "${TITLE}" CONTENT_LABEL SONIC3AIR
-  ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon0.png" EXTRA_FILES ${FILES})
+  ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon0.png" VERSION "${APP_VERSION}" DATA "${LICENSES}"
+  EXTRA_FILES ${FILES})

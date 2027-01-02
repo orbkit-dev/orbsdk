@@ -4,7 +4,8 @@ title: 'Sonic 3 A.I.R. from upstream: what is changed and why'
 type: guide
 created_date: '2026-12-31 17:30'
 ---
-**It runs on both consoles, and saved games load after a restart (2026-12-31).**
+**It runs on both consoles. Saved games load after a restart (2026-12-31); the remastered soundtrack plays, and the system menu
+closes the game without an error (2027-01-02, built with the public SDK 1.0.0-rc2).**
 
 `ports/sonic3air/build.sh` builds upstream's sources at the commit of a release. The fork had about 3800 changed lines. Most
 were a copy of OpenGL's function names, packaging and logging, and the SDK has all three now.
@@ -31,6 +32,15 @@ program for the laptop first, to make the data with it, and that needed more pat
 
 The game adds `Sonic3AIR` to its data directory. `launch.c` writes upstream's `redirect.json` in `.home/Sonic3AIR`, which sends it
 to `savedata`.
+
+The soundtrack is 132 MB and not in the package. Players get it from upstream's server,
+`https://sonic3air.org/download/audioremaster.bin`, the address that the game itself has for it. The file that was tried is from
+`sonic3air_web_data.zip` of release v26.03.28.0-stable; the two differ in three bytes of the header, which are the date.
+
+## Licence
+
+The program is GPL-3.0. Its emulation of the PSG sound chip comes from Genesis Plus GX, whose terms do not allow selling it or using it
+in a commercial product. The package has these terms in `licenses/sound`.
 
 ## Differences from the fork
 
